@@ -764,6 +764,7 @@ Par symétrie, quelques idées séduisantes qui coûteraient plus qu'elles ne ra
     5. *mascotte.*
   - *Reporté en 1.1 : rappels par lieu, guide NFC, corrélations.*
   - *L'app reste gratuite ; la synchronisation sort gratuite en v1 derrière un interrupteur d'entitlement ; Rive est reporté, les visuels sont natifs.*
+  - *Gamification, tranche 1 (« série calme ») livrée en local le 13 décembre 2026 : régularité à 50 % de l'objectif, jours de grâce, pauses déclarées, médaillons de jalon, note de sécurité, widgets et Mac alignés. Hors périmètre, à venir selon la [spécification](superpowers/specs/2026-12-13-gamification-serie-calme-design.md) § 10 : synchronisation et export des pauses (sous-projet 2), objectifs adaptatifs, programmes et défis (sous-projet 4), Watch et Live Activities (sous-projet 5), mascotte (sous-projet 6) ; puis seuil de série réglable, séries partagées, médaillons de saison, partage sur Mac.*
 - **Traduction dans davantage de langues.** Les 9 langues annoncées sont
   désormais complètes (voir
   [P3-5](AUDIT_TECHNIQUE.md#p3-5--localisation-incomplète-et-changement-de-langue-par-redémarrage)) ;

@@ -50,7 +50,7 @@ struct MilestoneBanner: View {
                 }
                 .buttonStyle(.plain)
                 .foregroundStyle(.secondary)
-                .accessibilityLabel(Text("Close", comment: "Closes the milestone celebration"))
+                .accessibilityLabel(Text("Close", comment: "Close button for a celebration or a note"))
             }
             .padding(10)
             .background(RoundedRectangle(cornerRadius: Theme.Radius.card).fill(Theme.water.opacity(0.08)))
@@ -70,7 +70,7 @@ struct SafetyLine: View {
                 Spacer(minLength: 0)
                 Button { manager.dismissSafetyNote() } label: { Image(systemName: "xmark") }
                     .buttonStyle(.plain)
-                    .accessibilityLabel(Text("Close", comment: "Closes the safety note"))
+                    .accessibilityLabel(Text("Close", comment: "Close button for a celebration or a note"))
             }
             .font(Theme.Font.captionMedium)
             .foregroundStyle(.secondary)

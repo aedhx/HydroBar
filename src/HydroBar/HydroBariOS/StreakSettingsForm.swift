@@ -38,6 +38,6 @@ struct StreakSettingsForm: View {
                 }
             }
         }
-        .navigationTitle(Text("Streak", comment: "Streak sheet title"))
+        .navigationTitle(Text("Streak", comment: "Streak title: section, sheet or KPI label"))
     }
 }

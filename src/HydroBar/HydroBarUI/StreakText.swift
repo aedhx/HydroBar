@@ -25,7 +25,7 @@ enum StreakText {
 
     static func pausedUntil(_ pause: StreakPause) -> String {
         let end = StreakPauses.date(fromDayKey: pause.endDay, calendar: .current) ?? Date()
-        return String(localized: "Paused until \(end.formatted(.dateTime.day().month(.abbreviated)))",
+        return String(localized: "Streak paused until \(end.formatted(.dateTime.day().month(.abbreviated)))",
                       comment: "Streak chip during a declared pause; the argument is a short date")
     }
 

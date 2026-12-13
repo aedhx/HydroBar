@@ -27,11 +27,11 @@ struct StreakSheet: View {
     var body: some View {
         NavigationStack {
             content
-                .navigationTitle(Text("Streak", comment: "Streak sheet title"))
+                .navigationTitle(Text("Streak", comment: "Streak title: section, sheet or KPI label"))
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {
                     ToolbarItem(placement: .principal) {
-                        Text("Streak", comment: "Streak sheet title")
+                        Text("Streak", comment: "Streak title: section, sheet or KPI label")
                             .font(BrandFonts.display(18, relativeTo: .headline))
                             .accessibilityAddTraits(.isHeader)
                     }

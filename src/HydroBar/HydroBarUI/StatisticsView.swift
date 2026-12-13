@@ -112,7 +112,7 @@ struct StatisticsView: View {
 
             // Section Série calme (jours réguliers)
             if manager.showStreak {
-                StatsSection(Text("Streak", comment: "Statistics section title for the regular-days streak")) {
+                StatsSection(Text("Streak", comment: "Streak title: section, sheet or KPI label")) {
                     StreakKPIs(manager: manager)
                 }
             }

@@ -86,6 +86,15 @@ Le simulateur ne couvre pas tout ; à contrôler sur l'appareil :
 - **Widgets** : rendu en petit, moyen et en mode teinté de l'écran d'accueil ; le
   pourcentage et la quantité du petit widget ne doivent pas paraître serrés.
 - **Dynamic Type** au maximum sur Aujourd'hui.
+- **Série calme** : la puce passe à « régulier » avec un tic haptique au franchissement
+  de 50 % de l'objectif.
+- **Médaillon de jalon** : il apparaît après la gerbe de l'anneau, et le partage
+  produit une image nette.
+- **Pause de série** : une pause « Hier » couvre un jour manqué.
+- **Widget** : il montre la série et redevient neutre après minuit.
+- **Note de sécurité** : elle apparaît après 1,1 L en moins d'une heure, et ne revient
+  pas une fois fermée.
+- **Last Call** : la notification ne cite plus de montant.
 
 ## Arguments de lancement de débogage
 
@@ -97,7 +106,8 @@ accepte ces arguments de `xcrun simctl launch` :
 - `-HBOnboardingStep N` : ouvre l'accueil à l'étape N ;
 - `-HBLog form|undo` : dans le journal, ouvre le formulaire de boisson oubliée ou
   montre la plaque d'annulation ;
-- `-HBStatsAnchor recap|heatmap` : fait défiler les statistiques jusqu'à cette section.
+- `-HBStatsAnchor recap|heatmap` : fait défiler les statistiques jusqu'à cette section ;
+- `-HBMilestone days30` : affiche directement le médaillon de jalon.
 
 ## Hors phase 1
 

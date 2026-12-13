@@ -21,7 +21,7 @@ struct StreakKPIs: View {
                 GridItem(.flexible(), spacing: Theme.Spacing.tile),
                 GridItem(.flexible(), spacing: Theme.Spacing.tile)
             ], spacing: Theme.Spacing.tile) {
-                KPICardView(title: String(localized: "Streak", comment: "Statistics KPI: current streak"),
+                KPICardView(title: String(localized: "Streak", comment: "Streak title: section, sheet or KPI label"),
                             value: "\(status.current)",
                             unit: String(localized: "days", comment: "Unit after a day count"),
                             icon: "drop.fill")

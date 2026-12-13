@@ -52,7 +52,7 @@ struct MilestoneOverlay: View {
                         .foregroundStyle(.white)
                     }
                     Button(action: onClose) {
-                        Text("Close", comment: "Closes the milestone celebration")
+                        Text("Close", comment: "Close button for a celebration or a note")
                     }
                     .buttonStyle(PressableStyle())
                     .padding(.horizontal, 20).padding(.vertical, 12)

@@ -34,7 +34,7 @@ struct SafetyPlate: View {
                     .foregroundStyle(Brand.labelOnDark2)
                     .frame(width: 44, height: 44)
             }
-            .accessibilityLabel(Text("Close", comment: "Closes the milestone celebration"))
+            .accessibilityLabel(Text("Close", comment: "Close button for a celebration or a note"))
         }
         .padding(.leading, 14)
         .padding(.vertical, 4)
