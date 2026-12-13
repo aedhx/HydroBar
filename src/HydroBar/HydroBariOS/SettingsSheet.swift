@@ -104,6 +104,9 @@ struct SettingsSheet: View {
                     NavigationLink { HydrationSettingsForm(manager: manager) } label: {
                         Label { Text("Hydration", comment: "Settings tab") } icon: { Image(systemName: "drop.fill") }
                     }
+                    NavigationLink { StreakSettingsForm(manager: manager) } label: {
+                        Label { Text("Streak", comment: "Streak sheet title") } icon: { Image(systemName: "drop.circle") }
+                    }
                     NavigationLink { RemindersSettingsForm(manager: manager) } label: {
                         Label { Text("Reminders", comment: "Settings tab") } icon: { Image(systemName: "bell.fill") }
                     }

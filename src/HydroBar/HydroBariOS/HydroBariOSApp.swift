@@ -96,7 +96,7 @@ struct RootView: View {
         withAnimation(Brand.uiCurve(0.4)) { showsLaunchVeil = false }
     }
 
-    /// Debug : l'argument de lancement `-HBScreen today|log|stats|settings|onboarding`
+    /// Debug : l'argument de lancement `-HBScreen today|log|stats|settings|streak|onboarding`
     /// (domaine des arguments de UserDefaults) ouvre directement un écran,
     /// pour les captures au simulateur. Toujours nil en Release.
     private static var debugScreen: String? {
@@ -112,6 +112,7 @@ struct RootView: View {
         case "log": .log
         case "stats": .statistics
         case "settings": .settings
+        case "streak": .streak
         default: .none
         }
     }

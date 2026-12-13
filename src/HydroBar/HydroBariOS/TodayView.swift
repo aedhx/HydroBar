@@ -15,7 +15,7 @@ import SwiftUI
 struct TodayView: View {
     /// Feuille à ouvrir au premier affichage : sert à l'argument de lancement
     /// Debug `-HBScreen` (captures de recette), `.none` sinon.
-    enum InitialSheet { case none, log, statistics, settings }
+    enum InitialSheet { case none, log, statistics, settings, streak }
 
     @ObservedObject var manager: HydrationManager
     let initialSheet: InitialSheet
@@ -25,6 +25,7 @@ struct TodayView: View {
     @State private var showsStatistics = false
     @State private var showsSettings = false
     @State private var showsLog = false
+    @State private var showsStreak = false
     @State private var didOpenInitialSheet = false
     /// Vrai pendant « Maintenir pour ajouter » : des bulles montent dans l'eau.
     @State private var isHolding = false
@@ -81,6 +82,7 @@ struct TodayView: View {
         .sheet(isPresented: $showsStatistics) { StatisticsSheet(manager: manager) }
         .sheet(isPresented: $showsSettings) { SettingsSheet(manager: manager) }
         .sheet(isPresented: $showsLog) { TodayLogSheet(manager: manager) }
+        .sheet(isPresented: $showsStreak) { StreakSheet(manager: manager) }
         .task { openInitialSheet() }
     }
 
@@ -128,6 +130,9 @@ struct TodayView: View {
                     VStack(spacing: 18) {
                         ring
                         caption
+                        if manager.showStreak {
+                            StreakChip(status: manager.streakStatus) { showsStreak = true }
+                        }
                         if manager.dayPlan.enabled {
                             DayKindChip(manager: manager)
                                 .padding(.horizontal, 12)
@@ -323,6 +328,7 @@ struct TodayView: View {
         case .log: showsLog = true
         case .statistics: showsStatistics = true
         case .settings: showsSettings = true
+        case .streak: showsStreak = true
         }
     }
 }

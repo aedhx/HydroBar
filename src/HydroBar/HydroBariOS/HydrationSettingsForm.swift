@@ -24,6 +24,9 @@ struct HydrationSettingsForm: View {
                 } label: {
                     Text("Unit", comment: "Settings row: unit used to display amounts")
                 }
+            } footer: {
+                Text("If you're on treatment or a fluid restriction, ask your doctor.",
+                     comment: "Medical note under the daily goal setting")
             }
 
             Section {
