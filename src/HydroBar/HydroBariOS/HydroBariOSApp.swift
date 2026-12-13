@@ -58,11 +58,9 @@ struct RootView: View {
                 .modifier(LaunchVeil(isShown: showsLaunchVeil))
             }
             .onAppear {
-                let needsOnboarding = Self.debugScreen == "onboarding" || OnboardingGate.isNeeded(
-                    completed: UserDefaults.standard.bool(forKey: OnboardingGate.completedKey),
-                    hasEvents: !manager.log.events.isEmpty,
-                    hasStoredGoal: UserDefaults.standard.object(forKey: "targetMl") != nil,
-                    hasStoredPresets: UserDefaults.standard.object(forKey: "presetsMl") != nil)
+                // Même règle que la carte « Qu'est-ce qui vous amène ? »
+                // (HydrationManager+UsageReason.swift).
+                let needsOnboarding = Self.debugScreen == "onboarding" || !manager.onboardingIsSettled
                 // Accueil forcé (`-HBScreen onboarding`) pour les captures,
                 // sans toucher à hasCompletedOnboarding.
                 if needsOnboarding && showsLaunchVeil {

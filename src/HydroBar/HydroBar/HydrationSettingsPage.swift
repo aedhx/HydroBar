@@ -19,6 +19,7 @@ struct HydrationSettingsPage: View {
         SettingsPage {
             goalCard
             streakCard
+            reasonCard
             presetsCard
             weekdayGoalsCard
             bottleCard
@@ -69,6 +70,12 @@ struct HydrationSettingsPage: View {
             Toggle(isOn: Binding(get: { manager.showStreak }, set: { manager.setShowStreak($0) })) {
                 Text("Show streak and milestones", comment: "Settings toggle for the streak")
             }
+        }
+    }
+
+    private var reasonCard: some View {
+        SettingsCard {
+            UsageReasonPicker(manager: manager)
         }
     }
 

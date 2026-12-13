@@ -75,6 +75,10 @@ struct HydrationSettingsForm: View {
                     }
                 }
             }
+
+            Section {
+                UsageReasonPicker(manager: manager)
+            }
         }
         .modifier(KeyboardDoneToolbar())
         .navigationTitle(Text("Hydration", comment: "Settings tab"))
