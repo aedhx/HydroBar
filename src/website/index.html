@@ -529,9 +529,21 @@
   .bottle-band { color: #fff; padding-block: clamp(96px, 12vw, 160px); }
   .bottle-grid { display: grid; grid-template-columns: auto 1fr; gap: clamp(48px, 8vw, 128px); align-items: center; }
   @media (max-width: 760px) { .bottle-grid { grid-template-columns: 1fr; } }
-  .bottle { width: clamp(170px, 18vw, 240px); aspect-ratio: 150 / 280; }
+  .bottle { width: clamp(180px, 19vw, 250px); aspect-ratio: 160 / 340; }
   .bottle svg { width: 100%; height: 100%; overflow: visible; }
-  .bottle .level { transition: transform 1s var(--spring); }
+  .bottle .level { transition: transform 1.1s var(--spring); }
+  .bottle .bt-shadow { filter: blur(5px); }
+  .bottle .bt-pool { transition: opacity 1s var(--ease-out); }
+  .bottle.empty .bt-pool, .bottle.empty .bubbles { opacity: 0; }
+  .bottle .bubbles { fill: #fff; fill-opacity: .55; transition: opacity .6s; }
+  .bottle .bubbles circle { transform-box: fill-box; animation: bubble 5.2s linear infinite; opacity: 0; }
+  .bottle .bubbles circle:nth-child(2) { animation-delay: -1.1s; animation-duration: 4.4s; }
+  .bottle .bubbles circle:nth-child(3) { animation-delay: -2.6s; animation-duration: 6s; }
+  .bottle .bubbles circle:nth-child(4) { animation-delay: -3.4s; }
+  .bottle .bubbles circle:nth-child(5) { animation-delay: -.5s; animation-duration: 6.6s; }
+  .bottle .bubbles circle:nth-child(6) { animation-delay: -4.2s; animation-duration: 4.8s; }
+  @keyframes bubble { 0% { transform: translate(0, 0); opacity: 0; } 15% { opacity: 1; } 50% { transform: translate(2px, -22px); } 85% { opacity: .8; } 100% { transform: translate(-1px, -44px); opacity: 0; } }
+  @media (prefers-reduced-motion: reduce) { .bottle .bubbles { display: none; } }
   .bottle-band .lede { color: var(--label-on-dark-2); }
   .marks { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 36px; }
   .marks button { font: 700 22px var(--rounded); min-width: 72px; height: 60px; padding: 0 20px; border-radius: 14px; border: 0; background: rgba(10, 132, 255, .25); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .14); color: #fff; cursor: pointer; transition: background-color .2s, transform .25s var(--ease-out), color .2s; }
@@ -730,7 +742,6 @@
   <defs>
     <linearGradient id="g-water" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0a84ff"/><stop offset="1" stop-color="#64d2ff"/></linearGradient>
     <linearGradient id="g-goal" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#30d158"/><stop offset="1" stop-color="#66d4cf"/></linearGradient>
-    <linearGradient id="g-bottle" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#64d2ff"/><stop offset="1" stop-color="#0a84ff"/></linearGradient>
   </defs>
 </svg>
 
@@ -945,14 +956,50 @@
   <div class="glass" aria-hidden="true"></div>
   <div class="wrap bottle-grid">
     <div class="bottle" aria-hidden="true" data-reveal>
-      <svg viewBox="0 0 150 280">
-        <defs><clipPath id="bottle-clip"><rect x="50" y="0" width="50" height="46" rx="10"/><rect x="0" y="38" width="150" height="242" rx="44"/></clipPath></defs>
-        <g clip-path="url(#bottle-clip)">
-          <rect width="150" height="280" fill="rgba(255,255,255,.12)"/>
-          <g class="level js-level"><path class="js-wave-back" d="M-10 52 H160 V320 H-10z" fill="#9be3ff" opacity=".5"/><path class="js-wave-front" d="M-10 54 H160 V320 H-10z" fill="url(#g-bottle)"/></g>
+      <svg viewBox="0 0 160 340">
+        <defs>
+          <clipPath id="bt-wave"><use href="#bt-front"/></clipPath>
+          <clipPath id="bt-body"><path d="M62 44 H98 V56 C98 70 150 74 150 108 V282 C150 304 136 318 114 318 H46 C24 318 10 304 10 282 V108 C10 74 62 70 62 56 Z"/></clipPath>
+          <linearGradient id="bt-glass" x1="0" x2="1"><stop offset="0" stop-color="#fff" stop-opacity=".2"/><stop offset=".18" stop-color="#fff" stop-opacity=".05"/><stop offset=".7" stop-color="#fff" stop-opacity=".03"/><stop offset="1" stop-color="#fff" stop-opacity=".16"/></linearGradient>
+          <linearGradient id="bt-water" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8ee4ff"/><stop offset=".45" stop-color="#3ab0ff"/><stop offset="1" stop-color="#0a6cf0"/></linearGradient>
+          <linearGradient id="bt-depth" x1="0" x2="1"><stop offset="0" stop-color="#001a4d" stop-opacity=".38"/><stop offset=".3" stop-color="#001a4d" stop-opacity="0"/><stop offset=".72" stop-color="#001a4d" stop-opacity="0"/><stop offset="1" stop-color="#001a4d" stop-opacity=".3"/></linearGradient>
+          <linearGradient id="bt-shine" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".7"/><stop offset=".6" stop-color="#fff" stop-opacity=".22"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+          <linearGradient id="bt-cap" x1="0" x2="1"><stop offset="0" stop-color="#fff" stop-opacity=".34"/><stop offset=".35" stop-color="#fff" stop-opacity=".16"/><stop offset="1" stop-color="#fff" stop-opacity=".26"/></linearGradient>
+          <radialGradient id="bt-pool"><stop offset="0" stop-color="#64d2ff" stop-opacity=".5"/><stop offset="1" stop-color="#64d2ff" stop-opacity="0"/></radialGradient>
+        </defs>
+        <!-- Ombre et lumière que l'eau jette au sol -->
+        <ellipse cx="80" cy="326" rx="70" ry="9" fill="#000814" opacity=".32" class="bt-shadow"/>
+        <ellipse class="bt-pool" cx="80" cy="324" rx="62" ry="11" fill="url(#bt-pool)"/>
+        <!-- Verre -->
+        <path d="M62 44 H98 V56 C98 70 150 74 150 108 V282 C150 304 136 318 114 318 H46 C24 318 10 304 10 282 V108 C10 74 62 70 62 56 Z" fill="url(#bt-glass)"/>
+        <g clip-path="url(#bt-body)">
+          <g class="level js-level">
+            <path class="js-wave-back" d="M-10 80 H170 V360 H-10z" fill="#b5ecff" opacity=".45"/>
+            <path id="bt-front" class="js-wave-front" d="M-10 82 H170 V360 H-10z" fill="url(#bt-water)"/>
+            <rect x="0" y="60" width="160" height="300" fill="url(#bt-depth)" clip-path="url(#bt-wave)"/>
+            <path class="js-wave-line" d="M-10 82 H170" fill="none" stroke="#e6f8ff" stroke-opacity=".85" stroke-width="1.6"/>
+            <g class="bubbles">
+              <circle cx="46" cy="306" r="2.6"/><circle cx="70" cy="312" r="1.6"/><circle cx="96" cy="302" r="2.1"/>
+              <circle cx="118" cy="310" r="1.4"/><circle cx="58" cy="298" r="1.2"/><circle cx="108" cy="314" r="2.4"/>
+            </g>
+          </g>
+          <!-- Épaisseur du verre : une bande plus claire le long du bord -->
+          <path d="M62 44 H98 V56 C98 70 150 74 150 108 V282 C150 304 136 318 114 318 H46 C24 318 10 304 10 282 V108 C10 74 62 70 62 56 Z" fill="none" stroke="#fff" stroke-opacity=".14" stroke-width="9"/>
         </g>
-        <rect x="51" y="1" width="48" height="44" rx="10" fill="none" stroke="rgba(255,255,255,.55)" stroke-width="2.5"/>
-        <rect x="1.25" y="39.25" width="147.5" height="239.5" rx="43" fill="none" stroke="rgba(255,255,255,.55)" stroke-width="2.5"/>
+        <!-- Graduations : un quart, la moitié, trois quarts de bouteille bus -->
+        <g class="ticks" stroke="#fff" stroke-linecap="round">
+          <path d="M126 142 H140 M130 202 H140 M126 262 H140" stroke-opacity=".5" stroke-width="2"/>
+        </g>
+        <!-- Reflets -->
+        <rect x="22" y="112" width="7" height="150" rx="3.5" fill="url(#bt-shine)"/>
+        <rect x="34" y="120" width="2.5" height="96" rx="1.25" fill="url(#bt-shine)" opacity=".55"/>
+        <path d="M108 72 C124 78 136 86 140 98" fill="none" stroke="#fff" stroke-opacity=".5" stroke-width="2.5" stroke-linecap="round"/>
+        <path d="M62 44 H98 V56 C98 70 150 74 150 108 V282 C150 304 136 318 114 318 H46 C24 318 10 304 10 282 V108 C10 74 62 70 62 56 Z" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="2"/>
+        <!-- Bouchon vissé -->
+        <rect x="56" y="38" width="48" height="8" rx="3" fill="#fff" fill-opacity=".22" stroke="#fff" stroke-opacity=".45" stroke-width="1.5"/>
+        <rect x="58" y="4" width="44" height="36" rx="9" fill="url(#bt-cap)" stroke="#fff" stroke-opacity=".55" stroke-width="2"/>
+        <path d="M66 12 V34 M72 11 V35 M78 11 V35 M84 11 V35 M90 11 V35 M96 12 V34" stroke="#fff" stroke-opacity=".16" stroke-width="1.5"/>
+        <rect x="62" y="8" width="5" height="26" rx="2.5" fill="#fff" fill-opacity=".35"/>
       </svg>
     </div>
     <div>
@@ -1812,27 +1859,28 @@
 
   // ---------- Gourde ----------
   (() => {
-    const CAP = 750, H = 240;
+    const CAP = 750, H = 240; // l'eau pleine affleure les épaules (y 82), vide elle touche le fond
     const level = $('.js-level'), status = $('.js-bottle-status'), bottle = $('.bottle');
-    const front = $('.js-wave-front'), back = $('.js-wave-back');
+    const front = $('.js-wave-front'), back = $('.js-wave-back'), line = $('.js-wave-line');
 
     // L'eau a de l'inertie : le défilement de la page la fait pencher et onduler,
     // un appui sur une graduation aussi, puis elle se calme. Deux vagues, l'une
     // derrière l'autre, donnent la profondeur.
     const liquid = { amp: 0, phase: 0, tilt: 0, lean: 0, raf: 0, last: 0, seen: false };
     const REST = 1.4; // la ride qui reste quand l'eau est au repos
-    function surface(base, amp, phase, tilt) {
+    function crest(base, amp, phase, tilt) {
       let d = '';
-      for (let x = -10; x <= 160; x += 10) {
-        const y = base + amp * Math.sin(x * .062 + phase) + amp * .38 * Math.sin(x * .13 - phase * 1.4) + tilt * (x - 75) / 75;
+      for (let x = -10; x <= 170; x += 5) {
+        const y = base + amp * Math.sin(x * .062 + phase) + amp * .38 * Math.sin(x * .13 - phase * 1.4) + tilt * (x - 80) / 80;
         d += `${x === -10 ? 'M' : 'L'}${x} ${y.toFixed(2)}`;
       }
-      return `${d} V320 H-10z`;
+      return d;
     }
     function drawLiquid() {
-      const amp = Math.max(liquid.amp, REST);
-      front.setAttribute('d', surface(54, amp, liquid.phase, liquid.tilt));
-      back.setAttribute('d', surface(52, amp * 1.25, liquid.phase * .8 + 2.1, -liquid.tilt * .6));
+      const amp = Math.max(liquid.amp, REST), top = crest(82, amp, liquid.phase, liquid.tilt);
+      front.setAttribute('d', `${top} V360 H-10z`);
+      line.setAttribute('d', top);
+      back.setAttribute('d', `${crest(80, amp * 1.25, liquid.phase * .8 + 2.1, -liquid.tilt * .6)} V360 H-10z`);
     }
     function stepLiquid(now) {
       const dt = Math.min(now - (liquid.last || now - 16), 50);
@@ -1862,7 +1910,9 @@
     const buttons = $$('.marks button');
     let drunk = 0;
     function draw(text) {
-      level.style.transform = `translateY(${(H * drunk / CAP).toFixed(1)}px)`;
+      // Finie, l'eau descend sous le fond pour qu'aucune vague n'en dépasse
+      level.style.transform = `translateY(${(drunk >= CAP ? H + 24 : H * drunk / CAP).toFixed(1)}px)`;
+      bottle.classList.toggle('empty', drunk >= CAP);
       stir(9);
       buttons.forEach((b) => b.setAttribute('aria-pressed', String(drunk > 0 && Number(b.dataset.f) * CAP <= drunk)));
       status.textContent = text;

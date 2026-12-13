@@ -277,7 +277,7 @@ A **desk** (`.desk`) is the opposite cut: an opening in a pane that shows the sh
 
 ## Shapes
 
-Continuous, Mac-like rounding, stepped down as elements nest: windows 30px (24px on phones), the recap card 22px, plates 18px (the preset tray 16px), buttons, wells and keys 14px, segments 10px, small keys 9px, chips and focus rings 8px. Rings use round caps on their arcs; the pace tick is a 160-unit rounded bar. The bottle is a rounded silhouette (44-unit body corners, 10-unit cap) clipped around its water. Borders are inner hairlines (inset box-shadows), never outer strokes, except the 1px rules between list rows.
+Continuous, Mac-like rounding, stepped down as elements nest: windows 30px (24px on phones), the recap card 22px, plates 18px (the preset tray 16px), buttons, wells and keys 14px, segments 10px, small keys 9px, chips and focus rings 8px. Rings use round caps on their arcs; the pace tick is a 160-unit rounded bar. The bottle is a glass object drawn in one silhouette (shoulders into a neck, 36-unit body corners, a ridged screw cap) clipped around its water: a lighter band for the glass thickness, vertical highlights, a bright meniscus line, slow bubbles, ticks at the quarter marks its keys log, and a soft pool of light beneath it. Borders are inner hairlines (inset box-shadows), never outer strokes, except the 1px rules between list rows.
 
 ## Components
 
