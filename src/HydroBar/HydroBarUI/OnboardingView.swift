@@ -143,7 +143,8 @@ struct OnboardingView: View {
             }
             // Sport ou chaleur : la suggestion compte 500 ml de plus, et le dit.
             if reason == .active {
-                Text(verbatim: UsageReasonText.activeExtraNote)
+                Text(verbatim: UsageReasonText.activeExtraNote(
+                    amount: manager.displayValue(for: UsageReason.active.goalSuggestionExtraMl)))
                     .font(Theme.Font.caption)
                     .fixedSize(horizontal: false, vertical: true)
             }

@@ -349,7 +349,8 @@ extension PhoneOnboardingView {
             }
             // Sport ou chaleur : la suggestion compte 500 ml de plus, et le dit.
             if reason == .active {
-                Text(verbatim: UsageReasonText.activeExtraNote)
+                Text(verbatim: UsageReasonText.activeExtraNote(
+                    amount: manager.displayValue(for: UsageReason.active.goalSuggestionExtraMl)))
                     .font(BrandFonts.text(14, weight: .medium, relativeTo: .footnote))
                     .foregroundStyle(Brand.waterLight)
                     .fixedSize(horizontal: false, vertical: true)

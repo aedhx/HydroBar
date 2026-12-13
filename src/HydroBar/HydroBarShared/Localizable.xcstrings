@@ -8552,56 +8552,56 @@
         }
       }
     },
-    "Includes 500 ml more for exercise or heat." : {
-      "comment" : "Onboarding: shown under the goal suggestion when the usage reason is sport or heat",
+    "Includes %@ more for exercise or heat." : {
+      "comment" : "Onboarding: shown under the goal suggestion when the usage reason is sport or heat; %@ is an amount",
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Enthält 500 ml mehr für Sport oder Hitze."
+            "value" : "Enthält %@ mehr für Sport oder Hitze."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Incluye 500 ml más para el deporte o el calor."
+            "value" : "Incluye %@ más para el deporte o el calor."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Inclut 500 ml de plus pour le sport ou la chaleur."
+            "value" : "Inclut %@ de plus pour le sport ou la chaleur."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Include 500 ml in più per lo sport o il caldo."
+            "value" : "Include %@ in più per lo sport o il caldo."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "運動や暑さの分として500 ml多く含みます。"
+            "value" : "運動や暑さの分として%@多く含みます。"
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Inclusief 500 ml extra voor sport of warmte."
+            "value" : "Inclusief %@ extra voor sport of warmte."
           }
         },
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Inclui 500 ml a mais para exercício ou calor."
+            "value" : "Inclui %@ a mais para exercício ou calor."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "已额外包含 500 ml，用于运动或炎热天气。"
+            "value" : "已额外包含 %@，用于运动或炎热天气。"
           }
         }
       }

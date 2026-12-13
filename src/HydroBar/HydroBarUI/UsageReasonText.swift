@@ -72,9 +72,11 @@ enum UsageReasonText {
     }
 
     /// Sous la suggestion de l'étape Objectif, pour `active` seulement.
-    static var activeExtraNote: String {
-        String(localized: "Includes 500 ml more for exercise or heat.",
-               comment: "Onboarding: shown under the goal suggestion when the usage reason is sport or heat")
+    /// `amount` est le supplément déjà formaté dans l'unité de la personne.
+    static func activeExtraNote(amount: String) -> String {
+        String(format: String(localized: "Includes %@ more for exercise or heat.",
+                              comment: "Onboarding: shown under the goal suggestion when the usage reason is sport or heat; %@ is an amount"),
+               amount)
     }
 
     static var settingsLabel: String {
