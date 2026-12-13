@@ -72,6 +72,27 @@ private func snapshot(at date: Date, presets: [Double]? = nil) -> HydrationSnaps
     #expect(decoded.widgetPresetsMl == HydrationSnapshot.defaultPresetsMl)
 }
 
+@Test func snapshotWithoutStreakStillDecodes() throws {
+    let encoded = try JSONEncoder().encode(HydrationSnapshot(currentMl: 500, targetMl: 2000, unit: "ml",
+                                                             lastUpdated: Date(timeIntervalSinceReferenceDate: 0),
+                                                             weekHistory: []))
+    var object = try #require(try JSONSerialization.jsonObject(with: encoded) as? [String: Any])
+    object.removeValue(forKey: "streak")
+    let legacy = try JSONSerialization.data(withJSONObject: object)
+    #expect(try JSONDecoder().decode(HydrationSnapshot.self, from: legacy).streak == nil)
+}
+
+@Test func streakCrossesMidnightWithoutTodayFlag() {
+    let evening = utc.date(from: DateComponents(year: 2026, month: 9, day: 15, hour: 21))!
+    let morning = utc.date(from: DateComponents(year: 2026, month: 9, day: 16, hour: 7))!
+    let snapshot = HydrationSnapshot(currentMl: 1200, targetMl: 2000, unit: "ml", lastUpdated: evening,
+                                     weekHistory: [],
+                                     streak: StreakSnapshot(current: 5, todayRegular: true, paused: false))
+    #expect(snapshot.asOf(morning, calendar: utc).streak
+            == StreakSnapshot(current: 5, todayRegular: false, paused: false))
+    #expect(snapshot.asOf(evening, calendar: utc).streak?.todayRegular == true)
+}
+
 // MARK: - Raccourcis
 
 @Test func displaysShortcutsWithModifierSymbols() {
