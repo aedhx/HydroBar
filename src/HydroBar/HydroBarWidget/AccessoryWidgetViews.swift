@@ -41,6 +41,9 @@ struct AccessoryRectangularView: View {
             Text(verbatim: "/ " + unit.format(ml: snapshot.targetMl))
                 .font(.caption)
                 .foregroundStyle(.secondary)
+            if let streak = snapshot.streak {
+                WidgetStreakLabel(streak: streak)
+            }
             Gauge(value: snapshot.progress) { EmptyView() }
                 .gaugeStyle(.accessoryLinearCapacity)
         }
