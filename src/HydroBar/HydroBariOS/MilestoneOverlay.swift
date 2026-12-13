@@ -3,6 +3,8 @@
 //  HydroBariOS
 //
 //  Le palier 2 (spec § 7.3) : médaillon en verre, gerbe, Partager, Fermer.
+//  Sous le titre, la phrase de rappel de la raison d'usage, s'il y en a une ;
+//  elle ne figure pas sur l'image partagée (MilestoneShareCard).
 //  Réduire les animations : fondu seul, sans gerbe ni effet d'échelle ;
 //  l'haptique reste.
 //
@@ -11,6 +13,8 @@ import SwiftUI
 
 struct MilestoneOverlay: View {
     let milestone: Milestone
+    /// Phrase de rappel de la raison d'usage ; `nil` sans raison ou pour « juste voir ».
+    let recall: String?
     let onClose: () -> Void
     @State private var appeared = false
     @State private var burst = 0
@@ -36,6 +40,12 @@ struct MilestoneOverlay: View {
                     .font(BrandFonts.display(28, weight: .bold, relativeTo: .title))
                     .foregroundStyle(Brand.labelOnDark)
                     .multilineTextAlignment(.center)
+                if let recall {
+                    Text(verbatim: recall)
+                        .font(BrandFonts.text(16, weight: .medium, relativeTo: .callout))
+                        .foregroundStyle(Brand.waterLight)
+                        .multilineTextAlignment(.center)
+                }
                 Text(verbatim: milestone.subtitle)
                     .font(BrandFonts.text(17, relativeTo: .body))
                     .foregroundStyle(Brand.labelOnDark2)

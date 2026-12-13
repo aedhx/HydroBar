@@ -59,6 +59,14 @@ struct TodayView: View {
         isCovered || showsStatistics || showsSettings || showsLog
     }
 
+    /// La carte « Qu'est-ce qui vous amène ? » : une fois, pour qui a passé
+    /// l'accueil (ou n'en a pas eu besoin) sans répondre. Jamais sous l'accueil.
+    private var showsReasonPrompt: Bool {
+        !isCovered && UsageReasonCard.isNeeded(onboardingCompleted: manager.onboardingIsSettled,
+                                               reason: manager.usageReason,
+                                               asked: manager.usageReasonAsked)
+    }
+
     var body: some View {
         VStack(spacing: 14) {
             header
@@ -76,7 +84,7 @@ struct TodayView: View {
         }
         .overlay {
             if manager.showStreak, let milestone = presentedMilestone {
-                MilestoneOverlay(milestone: milestone) {
+                MilestoneOverlay(milestone: milestone, recall: manager.usageReason?.recall) {
                     milestones.markCelebrated(milestone)
                     presentedMilestone = nil
                 }
@@ -174,8 +182,14 @@ struct TodayView: View {
                         }
                         TodayLogPreview(manager: manager) { showsLog = true }
                             .id(Self.logAnchor)
+                        if showsReasonPrompt {
+                            UsageReasonPrompt(manager: manager)
+                                .id(Self.reasonAnchor)
+                                .transition(.opacity)
+                        }
                         PresetSuggestionBanner(manager: manager)
                     }
+                    .animation(reduceMotion ? nil : Brand.uiCurve(0.45), value: showsReasonPrompt)
                     .padding(.horizontal, 20)
                     .padding(.top, 22)
                     .padding(.bottom, 12)
@@ -339,16 +353,21 @@ struct TodayView: View {
         }
     }
 
-    /// Identifiant de l'aperçu du journal dans le défilement de la vitre.
+    /// Identifiants de l'aperçu du journal et de la carte de la raison dans
+    /// le défilement de la vitre.
     private static let logAnchor = "todayLog"
+    private static let reasonAnchor = "reasonPrompt"
 
     #if DEBUG
-    /// Debug : `-HBTodayAnchor log` fait défiler la vitre jusqu'à l'aperçu
-    /// du journal (captures de recette aux grandes tailles de texte).
+    /// Debug : `-HBTodayAnchor log|reason` fait défiler la vitre jusqu'à
+    /// l'aperçu du journal ou jusqu'à la carte de la raison (captures de
+    /// recette).
     private func debugScroll(_ reader: ScrollViewProxy) async {
-        guard UserDefaults.standard.string(forKey: "HBTodayAnchor") == "log" else { return }
+        let anchors = ["log": Self.logAnchor, "reason": Self.reasonAnchor]
+        guard let requested = UserDefaults.standard.string(forKey: "HBTodayAnchor"),
+              let anchor = anchors[requested] else { return }
         try? await Task.sleep(for: .seconds(1.5))
-        reader.scrollTo(Self.logAnchor, anchor: .bottom)
+        reader.scrollTo(anchor, anchor: .bottom)
     }
     #endif
 

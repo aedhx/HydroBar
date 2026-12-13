@@ -126,12 +126,21 @@ struct StreakSheet: View {
         .accessibilityLabel(spoken ?? "\(title), \(value)")
     }
 
+    /// Les règles, puis la phrase de rappel de la raison, s'il y en a une
+    /// (spec onboarding-pourquoi § 5).
     private var explanation: some View {
-        Text("A day counts once you reach half of your goal. If you miss one, a grace day covers it, without asking anything of you.",
-             comment: "Streak rules, short explanation")
-            .font(BrandFonts.text(15, relativeTo: .subheadline))
-            .foregroundStyle(Brand.labelOnDark2)
-            .frame(maxWidth: .infinity, alignment: .leading)
+        VStack(alignment: .leading, spacing: 8) {
+            Text("A day counts once you reach half of your goal. If you miss one, a grace day covers it, without asking anything of you.",
+                 comment: "Streak rules, short explanation")
+                .font(BrandFonts.text(15, relativeTo: .subheadline))
+                .foregroundStyle(Brand.labelOnDark2)
+            if let recall = manager.usageReason?.recall {
+                Text(verbatim: recall)
+                    .font(BrandFonts.text(15, weight: .semibold, relativeTo: .subheadline))
+                    .foregroundStyle(Brand.labelOnDark)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     @ViewBuilder
