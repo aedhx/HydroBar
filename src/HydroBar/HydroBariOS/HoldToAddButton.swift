@@ -15,6 +15,10 @@ struct HoldToAddButton: View {
     @State private var timer: Timer?
     @State private var lastTotal: Double = 0
     @State private var steps = 0
+    /// Numéro de la prise en cours : l'arrêt différé de VoiceOver ne coupe
+    /// que la prise qui l'a lancé, jamais une prise plus récente.
+    @State private var sessionID = 0
+    @Environment(\.scenePhase) private var scenePhase
 
     private var label: String {
         isHolding
@@ -54,13 +58,25 @@ struct HoldToAddButton: View {
             .accessibilityAddTraits(.isButton)
             // VoiceOver : un « appui » équivaut à maintenir une seconde, comme sur Mac.
             .accessibilityAction {
+                guard !isHolding else { return }
                 start()
-                DispatchQueue.main.asyncAfter(deadline: .now() + 1) { stop() }
+                let session = sessionID
+                DispatchQueue.main.asyncAfter(deadline: .now() + 1) {
+                    if session == sessionID { stop() }
+                }
             }
             .onDisappear { stop() }
+            // En arrière-plan, le geste peut ne jamais se terminer : on referme la prise.
+            .onChange(of: scenePhase) { _, phase in
+                if phase != .active { stop() }
+            }
     }
 
     private func start() {
+        // Jamais deux prises ni deux minuteurs en même temps.
+        guard !isHolding else { return }
+        timer?.invalidate()
+        sessionID += 1
         isHolding = true
         lastTotal = 0
         manager.beginHoldSession()
