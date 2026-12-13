@@ -26,6 +26,8 @@ struct TodayView: View {
     @State private var showsSettings = false
     @State private var showsLog = false
     @State private var showsStreak = false
+    @ObservedObject private var milestones: MilestoneTracker
+    @State private var presentedMilestone: Milestone?
     @State private var didOpenInitialSheet = false
     /// Vrai pendant « Maintenir pour ajouter » : des bulles montent dans l'eau.
     @State private var isHolding = false
@@ -43,6 +45,7 @@ struct TodayView: View {
 
     init(manager: HydrationManager, initialSheet: InitialSheet = .none, isCovered: Bool = false) {
         self.manager = manager
+        self.milestones = manager.milestones
         self.initialSheet = initialSheet
         self.isCovered = isCovered
     }
@@ -70,6 +73,21 @@ struct TodayView: View {
             CelebrationBurst(trigger: shownBurstID)
                 .frame(width: 900, height: 900)
                 .position(ringCenter.value)
+        }
+        .overlay {
+            if manager.showStreak, let milestone = presentedMilestone {
+                MilestoneOverlay(milestone: milestone) {
+                    milestones.markCelebrated(milestone)
+                    presentedMilestone = nil
+                }
+                .transition(.opacity)
+            }
+        }
+        // La gerbe de l'anneau joue d'abord ; le médaillon s'ouvre 1,2 s après.
+        .task(id: milestones.pending) {
+            guard let pending = milestones.pending else { return }
+            try? await Task.sleep(for: .seconds(1.2))
+            presentedMilestone = pending
         }
         .sensoryFeedback(.success, trigger: shownBurstID)
         .onChange(of: manager.currentMl) { old, new in
@@ -160,6 +178,13 @@ struct TodayView: View {
                 #if DEBUG
                 .task { await debugScroll(reader) }
                 #endif
+            }
+
+            if let note = manager.safetyNote {
+                SafetyPlate(note: note) { manager.dismissSafetyNote() }
+                    .padding(.horizontal, 16)
+                    .padding(.bottom, 8)
+                    .transition(.opacity)
             }
 
             controls
@@ -323,6 +348,11 @@ struct TodayView: View {
     private func openInitialSheet() {
         guard !didOpenInitialSheet else { return }
         didOpenInitialSheet = true
+        #if DEBUG
+        if let raw = UserDefaults.standard.string(forKey: "HBMilestone"), let milestone = Milestone(rawValue: raw) {
+            milestones.force(milestone)
+        }
+        #endif
         switch initialSheet {
         case .none: break
         case .log: showsLog = true
