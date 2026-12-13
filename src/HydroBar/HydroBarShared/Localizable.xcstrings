@@ -455,7 +455,7 @@
       }
     },
     "%lld days in a row. Well done!" : {
-      "comment" : "Goal celebration body; %lld is the streak length",
+      "comment" : "Goal celebration body; the number is the streak length",
       "localizations" : {
         "de" : {
           "variations" : {
@@ -598,7 +598,7 @@
       }
     },
     "%lld entries restored." : {
-      "comment" : "Import result; %lld is the number of entries added",
+      "comment" : "Import result; the number is the count of entries added",
       "localizations" : {
         "de" : {
           "variations" : {
@@ -3726,7 +3726,7 @@
       }
     },
     "Current streak: %lld days." : {
-      "comment" : "Weekly summary streak; %lld is the streak length",
+      "comment" : "Weekly summary streak; the number is the streak length",
       "localizations" : {
         "de" : {
           "variations" : {
@@ -5394,7 +5394,7 @@
       }
     },
     "Goal reached %lld days out of 7, %@ a day on average." : {
-      "comment" : "Weekly summary; %lld is a day count, %@ an amount",
+      "comment" : "Weekly summary; first number is a day count, then an amount",
       "localizations" : {
         "de" : {
           "stringUnit" : {
