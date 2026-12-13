@@ -412,10 +412,13 @@ class HydrationManager: ObservableObject {
     /// un widget, rappels à reprogrammer. Le Mac, toujours actif, ne s'en
     /// sert pas.
     func catchUp() {
+        // Rappels empilés pendant la suspension : seul le plus récent reste.
+        keepOnlyLatestDeliveredReminder()
         rollOverIfNewDay()
         resumeRemindersIfSnoozeEnded()
-        applyPendingWidgetDrinks()
-        if notificationsEnabled { scheduleNotifications() }
+        // Des prises appliquées ont déjà reprogrammé les rappels.
+        let appliedDrinks = applyPendingWidgetDrinks()
+        if notificationsEnabled, !appliedDrinks { scheduleNotifications() }
         checkReminderStatus()
     }
     

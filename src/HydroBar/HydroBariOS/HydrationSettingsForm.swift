@@ -55,8 +55,8 @@ struct HydrationSettingsForm: View {
             } header: {
                 Text("Your usual glasses", comment: "Onboarding step title")
             } footer: {
-                Text("One click on a preset logs it. Set them to the glasses and bottles you actually use.",
-                     comment: "Onboarding step subtitle")
+                Text("One tap on a preset logs it. Set them to the glasses and bottles you actually use.",
+                     comment: "Onboarding step subtitle (iPhone; the Mac says click)")
             }
 
             Section {

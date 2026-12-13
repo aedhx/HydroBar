@@ -41,7 +41,12 @@ struct TodayLogSheet: View {
                 }
                 Section {
                     if addsPastDrink {
+                        // Dans une ligne de liste, un bouton au style par défaut
+                        // fait de toute la ligne sa zone de tap : un tap sur
+                        // « Annuler » déclenchait aussi « Ajouter ». Sans bordure,
+                        // chaque bouton ne répond qu'à son propre tap.
                         PastDrinkForm(manager: manager) { addsPastDrink = false }
+                            .buttonStyle(.borderless)
                     } else {
                         Button {
                             addsPastDrink = true

@@ -40,8 +40,9 @@ Archive, puis Distribute App › App Store Connect › Upload.
 
 ## 5. TestFlight
 
-App Store Connect › TestFlight : ajouter le build au groupe interne ; répondre au
-questionnaire de conformité (pas de chiffrement non exempté).
+App Store Connect › TestFlight : ajouter le build au groupe interne. Le questionnaire
+de conformité sur le chiffrement n'est pas posé : l'`Info.plist` déclare déjà
+`ITSAppUsesNonExemptEncryption` à `false`.
 
 ## 6. Fermeture d'App Store Connect pendant les fêtes
 
@@ -53,13 +54,20 @@ Le simulateur ne couvre pas tout ; à contrôler sur l'appareil :
 
 - **Notifications** : activer les rappels, puis vérifier qu'une bannière de rappel
   apparaît réellement ; tester leurs actions, dont « Autre quantité ».
-- **Widgets d'accueil** : petit, moyen et grand s'affichent et se mettent à jour.
+- **Widgets d'accueil** : petit et moyen s'affichent et se mettent à jour.
 - **Widgets d'écran verrouillé** : circulaire, rectangulaire et en ligne s'affichent
   sans le message de remplacement « adopt containerBackground ».
 - **Centre de contrôle** : la commande ajoute le premier preset.
 - **Prise ajoutée depuis un widget ou le Centre de contrôle**, puis app rouverte : la
   prise apparaît au retour au premier plan (ou au prochain rafraîchissement en
   arrière-plan, pas instantanément).
+- **Prise ajoutée depuis un widget juste avant minuit** (vers 23 h 50), app rouverte
+  seulement le lendemain matin : la prise compte pour la veille, à l'heure du tap, et
+  la journée du jour repart de zéro.
+- **Prise par Siri ou Raccourcis** (raccourci « Enregistrer un preset ») : le widget
+  d'écran verrouillé se met à jour sans ouvrir l'app.
+- **Prise oubliée** : dans le journal du jour, « Ajouter une boisson oubliée… », puis
+  « Annuler » : aucune prise n'est ajoutée.
 - **Accueil au premier lancement** (désinstaller l'app avant de tester), dans la
   langue de l'iPhone.
 - **Export et restauration** des données.

@@ -101,6 +101,11 @@ struct LogWaterIntent: AppIntent {
         }
         let manager = HydrationManager.shared
         manager.addWater(amount: ml)
+        #if os(iOS)
+        // Lancée en arrière-plan, l'app peut être suspendue avant l'écriture
+        // différée de l'instantané : les widgets resteraient en retard.
+        manager.flushPendingWrites()
+        #endif
         return .result(value: manager.currentMl, dialog: "\(todaySummary(manager))")
     }
 }
@@ -127,6 +132,11 @@ struct LogPresetIntent: AppIntent {
             throw HydroBarIntentError.presetNotFound
         }
         manager.addWater(amount: presets[preset - 1])
+        #if os(iOS)
+        // Lancée en arrière-plan, l'app peut être suspendue avant l'écriture
+        // différée de l'instantané : les widgets resteraient en retard.
+        manager.flushPendingWrites()
+        #endif
         return .result(value: manager.currentMl, dialog: "\(todaySummary(manager))")
     }
 }
@@ -156,6 +166,9 @@ struct UndoLastDrinkIntent: AppIntent {
     func perform() async throws -> some IntentResult & ProvidesDialog {
         let manager = HydrationManager.shared
         guard manager.undo() else { throw HydroBarIntentError.nothingToUndo }
+        #if os(iOS)
+        manager.flushPendingWrites()
+        #endif
         return .result(dialog: "\(todaySummary(manager))")
     }
 }
@@ -188,6 +201,9 @@ struct SetDailyGoalIntent: AppIntent {
         }
         let manager = HydrationManager.shared
         manager.targetMl = ml
+        #if os(iOS)
+        manager.flushPendingWrites()
+        #endif
         return .result(dialog: "\(todaySummary(manager))")
     }
 }
@@ -273,6 +289,9 @@ struct SetDayTypeIntent: AppIntent {
         let manager = HydrationManager.shared
         guard manager.dayPlan.enabled else { throw HydroBarIntentError.daysOffDisabled }
         manager.setTodayKind(dayType.dayKind)
+        #if os(iOS)
+        manager.flushPendingWrites()
+        #endif
         return .result(dialog: "\(todaySummary(manager))")
     }
 }
