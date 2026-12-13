@@ -145,7 +145,8 @@ final class HydrationStore {
         let current = now()
         guard !isReadOnly, drink.amountMl > 0, drink.amountMl.isFinite else { return nil }
         let date = min(drink.date, current)
-        let event = Self.makeEvent(amountMl: drink.amountMl, date: date, drink: DrinkCatalog.water)
+        let kind = DrinkCatalog.resolve(drink.drinkID, custom: log.customDrinks)
+        let event = Self.makeEvent(amountMl: drink.amountMl, date: date, drink: kind)
         log.add(event)
         if calendar.isDate(date, inSameDayAs: current) || log.goal(on: date, calendar: calendar) == nil {
             noteGoal(goalMl, on: date)

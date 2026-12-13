@@ -27,31 +27,6 @@ enum MenuBarIconStyle: String, CaseIterable, Codable {
 
 // `AppUnit` est défini dans AppGroupStore.swift, partagé avec le widget.
 
-// MARK: - Presets
-
-/// Encodage des presets dans UserDefaults. Remplace une conformance rétroactive
-/// `Array: RawRepresentable` — qui changeait la sémantique de *tout* `[Double]`
-/// du projet et pouvait entrer en conflit avec une future conformance d'Apple
-/// (cf. AUDIT_TECHNIQUE.md § P1-6).
-enum PresetStorage {
-    static let defaults: [Double] = [200, 500, 750]
-
-    static func decode(_ raw: String) -> [Double] {
-        guard let data = raw.data(using: .utf8),
-              let values = try? JSONDecoder().decode([Double].self, from: data),
-              !values.isEmpty
-        else { return defaults }
-        return values
-    }
-
-    static func encode(_ values: [Double]) -> String {
-        guard let data = try? JSONEncoder().encode(values),
-              let raw = String(data: data, encoding: .utf8)
-        else { return "[]" }
-        return raw
-    }
-}
-
 // MARK: - HydrationManager
 class HydrationManager: ObservableObject {
     static let shared = HydrationManager()
@@ -59,7 +34,11 @@ class HydrationManager: ObservableObject {
     // MARK: - AppStorage Properties
     @AppStorage("targetMl") private var storedTargetMl: Double = 2000.0
     @AppStorage("selectedUnit") private var storedSelectedUnitRaw: String = AppUnit.cl.rawValue
-    @AppStorage("presetsMl") private var storedPresetsMlRaw: String = "[200.0, 500.0, 750.0]" // Toujours en ml en interne
+    /// Touches rapides typées, JSON de `[QuickPreset]`. Vide tant que l'ancienne
+    /// clé `presetsMl` fait foi (`migrateLegacyPresetsIfNeeded`).
+    @AppStorage(QuickPresetStorage.key) var quickPresetsRaw: String = ""
+    /// Boissons intégrées masquées, JSON de `[String]`.
+    @AppStorage("hiddenDrinks") var hiddenDrinksRaw: String = ""
     @AppStorage("lastResetDate") private var lastResetDateString: String = ""
     /// Total du jour de la v1. Lu une seule fois, par la migration vers le journal.
     @AppStorage("currentMl") private var storedCurrentMl: Double = 0.0
@@ -343,7 +322,7 @@ class HydrationManager: ObservableObject {
 
     /// Recopie le journal du store dans la propriété publiée, ce qui
     /// rafraîchit le total et l'historique (didSet de `log`).
-    private func publishJournal() {
+    func publishJournal() {
         log = journal.log
     }
     
@@ -508,18 +487,27 @@ class HydrationManager: ObservableObject {
         }
     }
     
-    var presetsMl: [Double] {
+    /// Les touches rapides. Une touche dont la boisson perso est archivée
+    /// revient à l'eau.
+    var quickPresets: [QuickPreset] {
         get {
-            PresetStorage.decode(storedPresetsMlRaw)
+            QuickPresetStorage.resolvingArchived(
+                QuickPresetStorage.load(quickRaw: quickPresetsRaw,
+                                        legacyRaw: UserDefaults.standard.string(forKey: QuickPresetStorage.legacyKey)),
+                custom: log.customDrinks)
         }
         set {
             objectWillChange.send()
-            storedPresetsMlRaw = PresetStorage.encode(newValue)
-            // Les boutons des notifications et le widget affichent les presets.
+            quickPresetsRaw = QuickPresetStorage.encode(newValue)
+            // Les boutons des notifications et le widget affichent les touches.
             refreshNotificationCategories()
             syncToAppGroup()
         }
     }
+
+    /// Volumes des touches, pour les écrans qui ne montrent que des quantités
+    /// (accueil, notifications).
+    var presetVolumesMl: [Double] { quickPresets.map(\.ml) }
     
     var notificationInterval: NotificationInterval {
         get {
@@ -549,6 +537,7 @@ class HydrationManager: ObservableObject {
         }
 
         loadLog()
+        migrateLegacyPresetsIfNeeded()
         // Lancé un autre jour que le précédent : le widget montre encore la
         // veille. L'ancienne bascule le rafraîchissait au lancement ; on garde
         // ce geste. La date persistée ne sert plus qu'à cela et à la migration
@@ -895,15 +884,19 @@ class HydrationManager: ObservableObject {
     
     // MARK: - Public Methods
     
-    /// Ajoute une prise, en ml. `bottle` : numéro de la gourde du jour, en
-    /// mode gourde.
+    /// Ajoute de l'eau, en ml. `bottle` : numéro de la gourde du jour, en mode gourde.
     func addWater(amount: Double, bottle: Int? = nil) {
+        addDrink(amount: amount, drink: DrinkCatalog.water, bottle: bottle)
+    }
+
+    /// Ajoute une prise de `drink`, en ml de volume bu.
+    func addDrink(amount: Double, drink: DrinkKind, bottle: Int? = nil) {
         // Un verre bu après minuit appartient à la nouvelle journée.
         rollOverIfNewDay()
         // Total du journal, sans l'appui « Hold to Add » en cours que
         // `currentMl` inclut (AUDIT § R3-15).
         let previousTotal = journal.todayTotal
-        guard journal.add(amountMl: amount, bottle: bottle, goalMl: targetMl) != nil else { return }
+        guard journal.add(amountMl: amount, bottle: bottle, drink: drink, goalMl: targetMl) != nil else { return }
         publishJournal()
 
         updateLastWaterAddedDate()
@@ -918,9 +911,9 @@ class HydrationManager: ObservableObject {
 
     /// Ajoute une prise oubliée, à une date passée (« j'ai oublié de noter
     /// hier »). Annulable. Une journée passée n'était jusqu'ici plus modifiable.
-    func addPastDrink(amount: Double, at date: Date) {
+    func addPastDrink(amount: Double, at date: Date, drink: DrinkKind = DrinkCatalog.water) {
         rollOverIfNewDay()
-        guard journal.addPast(amountMl: amount, at: date, goalMl: targetMl) != nil else { return }
+        guard journal.addPast(amountMl: amount, at: date, drink: drink, goalMl: targetMl) != nil else { return }
         publishJournal()
         if let last = getLastWaterAddedDate(), date > last {
             lastWaterAddedDateString = DateFormat.iso8601.string(from: date)
@@ -1213,7 +1206,7 @@ class HydrationManager: ObservableObject {
 
     /// Conservé sous ce nom : c'est l'appel des points de mutation (objectif,
     /// unité, bascule de jour, ajout, annulation, reset).
-    private func syncToAppGroup() {
+    func syncToAppGroup() {
         schedulePersist()
     }
 
@@ -1233,13 +1226,16 @@ class HydrationManager: ObservableObject {
     }
 
     private func writeWidgetSnapshot() {
+        let presets = quickPresets
         AppGroupStore.write(HydrationSnapshot(
             currentMl: currentMl,
             targetMl: targetMl,
             unit: selectedUnit.rawValue,
             lastUpdated: Date(),
             weekHistory: getLast7DaysSnapshotsForWidget(),
-            presetsMl: presetsMl
+            presetsMl: presets.map(\.ml),
+            presets: presets.map(snapshotPreset),
+            drinks: snapshotDrinks
         ))
         WidgetCenter.shared.reloadTimelines(ofKind: "HydroBarWidget")
     }

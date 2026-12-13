@@ -14,12 +14,12 @@ struct PresetSuggestionBanner: View {
 
     var body: some View {
         if let suggestion = manager.presetSuggestion,
-           manager.presetsMl.indices.contains(suggestion.replacingIndex) {
+           manager.quickPresets.indices.contains(suggestion.replacingIndex) {
             VStack(alignment: .leading, spacing: 6) {
                 Label {
                     Text(String(format: String(localized: "You often log %@. Make it a preset?",
                                                comment: "Preset suggestion; %@ is an amount"),
-                                manager.displayValue(for: suggestion.amountMl)))
+                                manager.presetTitle(suggestion.preset)))
                         .fixedSize(horizontal: false, vertical: true)
                 } icon: {
                     Image(systemName: "sparkles")
@@ -29,7 +29,7 @@ struct PresetSuggestionBanner: View {
 
                 HStack(spacing: 8) {
                     Button(String(format: String(localized: "Replace %@", comment: "Preset suggestion: replace this preset; %@ is an amount"),
-                                  manager.displayValue(for: manager.presetsMl[suggestion.replacingIndex]))) {
+                                  manager.presetTitle(manager.quickPresets[suggestion.replacingIndex]))) {
                         manager.acceptPresetSuggestion()
                     }
                     Button(String(localized: "No Thanks", comment: "Preset suggestion: dismiss")) {

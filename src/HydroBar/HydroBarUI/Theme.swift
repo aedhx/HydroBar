@@ -175,3 +175,10 @@ enum Theme {
         reduceMotion ? nil : animation
     }
 }
+
+extension Color {
+    /// La teinte d'une boisson (`DrinkPalette`), en sRGB.
+    init(drinkTint tint: DrinkTint) {
+        self.init(.sRGB, red: tint.red, green: tint.green, blue: tint.blue)
+    }
+}

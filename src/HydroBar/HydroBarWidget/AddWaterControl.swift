@@ -20,10 +20,10 @@ struct AddWaterControl: ControlWidget {
     var body: some ControlWidgetConfiguration {
         StaticControlConfiguration(kind: Self.kind) {
             let snapshot = AppGroupStore.read()
-            let amount = snapshot.widgetPresetsMl.first ?? HydrationSnapshot.defaultPresetsMl[0]
+            let preset = snapshot.widgetPresets.first ?? .water(HydrationSnapshot.defaultPresetsMl[0])
             let unit = AppUnit(rawValue: snapshot.unit) ?? .cl
-            ControlWidgetButton(action: AddWaterIntent(amountMl: amount)) {
-                Label("+" + unit.format(ml: amount), systemImage: "drop.fill")
+            ControlWidgetButton(action: AddWaterIntent(preset: preset)) {
+                Label("+" + unit.format(ml: preset.ml), systemImage: preset.symbol)
             }
         }
         .displayName("Add Water")

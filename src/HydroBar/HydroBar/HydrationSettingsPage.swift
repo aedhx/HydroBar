@@ -74,7 +74,7 @@ struct HydrationSettingsPage: View {
                      footer: Text("One click on a preset logs it. Set them to the glasses and bottles you actually use.",
                                   comment: "Onboarding step subtitle")) {
             HStack(spacing: 12) {
-                ForEach(Array(manager.presetsMl.enumerated()), id: \.offset) { index, preset in
+                ForEach(Array(manager.presetVolumesMl.enumerated()), id: \.offset) { index, preset in
                     AmountField(manager: manager, valueMl: preset, rangeMl: HydrationLimits.single,
                                 fieldWidth: 54, isBordered: false) {
                         updatePreset(at: index, ml: $0)
@@ -91,10 +91,7 @@ struct HydrationSettingsPage: View {
     }
 
     private func updatePreset(at index: Int, ml: Double) {
-        var presets = manager.presetsMl
-        guard presets.indices.contains(index) else { return }
-        presets[index] = ml
-        manager.presetsMl = presets
+        manager.setPresetVolume(ml, at: index)
     }
 
     // MARK: - Objectif par jour de la semaine

@@ -29,7 +29,7 @@ final class OnboardingWindowController {
             completed: false,
             hasEvents: !HydrationManager.shared.log.events.isEmpty,
             hasStoredGoal: defaults.object(forKey: "targetMl") != nil,
-            hasStoredPresets: defaults.object(forKey: "presetsMl") != nil)
+            hasStoredPresets: QuickPresetStorage.hasStored(in: defaults))
         if !needed {
             isCompleted = true
             return

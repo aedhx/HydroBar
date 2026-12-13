@@ -438,8 +438,8 @@ class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCenterDele
         } else if event.modifierFlags.contains(.option) {
             // ⌥-clic : premier preset, sans ouvrir le popover (F14).
             let manager = HydrationManager.shared
-            if let first = manager.presetsMl.first {
-                manager.addWater(amount: first)
+            if let first = manager.quickPresets.first {
+                manager.add(first)
                 NSSound(named: "Pop")?.play()
             }
         } else {
@@ -470,7 +470,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCenterDele
     /// Charge les raccourcis sauvegardés depuis UserDefaults
     private func loadSavedShortcuts() {
         let hotkeys = GlobalHotkeyManager.shared
-        let presetActions = HydrationManager.shared.presetsMl.indices.map { HotkeyAction.preset($0) }
+        let presetActions = HydrationManager.shared.quickPresets.indices.map { HotkeyAction.preset($0) }
         for action in presetActions + HotkeyAction.general {
             hotkeys.registerSavedShortcut(for: action)
         }
@@ -495,9 +495,9 @@ class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCenterDele
         // Un élément par preset réel. L'ancien « Add 25cl / 250ml » ajoutait une
         // quantité codée en dur, quels que soient les presets de l'utilisateur.
         let manager = HydrationManager.shared
-        for (index, preset) in manager.presetsMl.enumerated() {
+        for (index, preset) in manager.quickPresets.enumerated() {
             let title = String(format: String(localized: "Add %@", comment: "Context menu item; %@ is an amount"),
-                               manager.displayValue(for: preset))
+                               manager.presetTitle(preset))
             let item = NSMenuItem(title: title, action: #selector(addPresetFromMenu(_:)), keyEquivalent: "")
             item.target = self
             item.tag = index
@@ -552,7 +552,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCenterDele
         let shortcutsTitle = String(localized: "Keyboard Shortcuts", comment: "Context menu submenu for configured shortcuts")
         let shortcutsItem = NSMenuItem(title: shortcutsTitle, action: nil, keyEquivalent: "")
         let shortcutsSubmenu = NSMenu()
-        let presetActions = HydrationManager.shared.presetsMl.indices.map { HotkeyAction.preset($0) }
+        let presetActions = HydrationManager.shared.quickPresets.indices.map { HotkeyAction.preset($0) }
         for action in presetActions + HotkeyAction.general {
             let displayText: String
             if let data = UserDefaults.standard.data(forKey: action.defaultsKey),
@@ -595,8 +595,8 @@ class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCenterDele
     
     @objc func addPresetFromMenu(_ sender: NSMenuItem) {
         let manager = HydrationManager.shared
-        guard manager.presetsMl.indices.contains(sender.tag) else { return }
-        manager.addWater(amount: manager.presetsMl[sender.tag])
+        guard manager.quickPresets.indices.contains(sender.tag) else { return }
+        manager.add(manager.quickPresets[sender.tag])
     }
 
     @objc func snoozeFromMenu(_ sender: NSMenuItem) {

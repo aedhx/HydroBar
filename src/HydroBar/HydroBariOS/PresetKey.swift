@@ -16,7 +16,7 @@ import SwiftUI
 /// `"today"` (posé par TodayView), d'où part la goutte.
 struct PresetKey: View {
     @ObservedObject var manager: HydrationManager
-    let amountMl: Double
+    let preset: QuickPreset
     let onAdd: (CGPoint) -> Void
     /// Vrai pendant 0,35 s après un tap : la touche passe en bleu action.
     @State private var flash = false
@@ -26,27 +26,37 @@ struct PresetKey: View {
     @State private var center: CGPoint = .zero
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    init(manager: HydrationManager, amountMl: Double, onAdd: @escaping (CGPoint) -> Void) {
+    init(manager: HydrationManager, preset: QuickPreset, onAdd: @escaping (CGPoint) -> Void) {
         self.manager = manager
-        self.amountMl = amountMl
+        self.preset = preset
         self.onAdd = onAdd
     }
 
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: 14, style: .continuous)
-        let amount = manager.displayValue(for: amountMl)
+        let amount = manager.displayValue(for: preset.ml)
         Button {
-            manager.addWater(amount: amountMl)
+            manager.add(preset)
             flash = true
             taps += 1
             onAdd(center)
         } label: {
-            Text(verbatim: amount)
-                .font(BrandFonts.text(18, weight: .bold, relativeTo: .headline))
-                .monospacedDigit()
-                .foregroundStyle(Brand.labelOnDark)
-                .lineLimit(1)
-                .minimumScaleFactor(0.7)
+            HStack(spacing: 5) {
+                // L'eau reste sans icône : la touche d'avant, à l'identique.
+                if !preset.isWater {
+                    let drink = manager.drink(withID: preset.drinkID)
+                    Image(systemName: drink.symbol)
+                        .font(.system(size: 15, weight: .semibold))
+                        .foregroundStyle(Color(drinkTint: DrinkPalette.tint(at: drink.tint)))
+                        .accessibilityHidden(true)
+                }
+                Text(verbatim: amount)
+                    .font(BrandFonts.text(18, weight: .bold, relativeTo: .headline))
+                    .monospacedDigit()
+                    .foregroundStyle(Brand.labelOnDark)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
+            }
                 .padding(.horizontal, 6)
                 .frame(maxWidth: .infinity, minHeight: 52)
                 .background(shape.fill(flash ? Brand.action : Brand.waterTint))
@@ -67,6 +77,6 @@ struct PresetKey: View {
         }
         .sensoryFeedback(.impact(weight: .light), trigger: taps)
         .accessibilityLabel(String(format: String(localized: "Add %@", comment: "Context menu item; %@ is an amount"),
-                                   amount))
+                                   manager.presetTitle(preset)))
     }
 }

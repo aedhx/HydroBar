@@ -306,7 +306,7 @@ extension PhoneOnboardingView {
                    subtitle: presetsSubtitle) {
             // Le plateau des presets du site : une plaque qui porte les touches.
             HStack(alignment: .top, spacing: 10) {
-                ForEach(Array(manager.presetsMl.enumerated()), id: \.offset) { index, preset in
+                ForEach(Array(manager.presetVolumesMl.enumerated()), id: \.offset) { index, preset in
                     VStack(spacing: 10) {
                         presetKey(index: index, preset: preset)
                             // Toucher une touche (ou son champ) choisit le
@@ -380,7 +380,7 @@ extension PhoneOnboardingView {
 
     /// L'index de l'aperçu, ramené dans les bornes si la liste raccourcit.
     private var shownPreviewPreset: Int {
-        min(max(previewPreset, 0), max(manager.presetsMl.count - 1, 0))
+        min(max(previewPreset, 0), max(manager.presetVolumesMl.count - 1, 0))
     }
 
     private func selectPreview(_ index: Int) {
@@ -390,7 +390,7 @@ extension PhoneOnboardingView {
     /// Ce qu'un verre représente dans la journée : l'anneau d'eau rempli de
     /// preset / objectif, et « 25 cl / 200 cl » dessous. Décoratif.
     private var presetPreview: some View {
-        let presets = manager.presetsMl
+        let presets = manager.presetVolumesMl
         let goal = manager.defaultTargetMl
         let amount = presets.indices.contains(shownPreviewPreset) ? presets[shownPreviewPreset] : 0
         let progress = goal > 0 ? min(amount / goal, 1) : 0

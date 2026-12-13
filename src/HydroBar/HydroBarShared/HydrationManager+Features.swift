@@ -37,26 +37,26 @@ extension HydrationManager {
 
     // MARK: - Preset suggéré
 
-    private var dismissedSuggestions: Set<Double> {
-        Set(dismissedSuggestionsRaw.split(separator: ",").compactMap { Double($0) })
+    private var dismissedSuggestions: Set<String> {
+        PresetSuggestion.dismissedTokens(dismissedSuggestionsRaw)
     }
 
-    var presetSuggestion: (amountMl: Double, replacingIndex: Int)? {
-        PresetSuggestion.suggest(events: log.events, presets: presetsMl, now: Date(),
+    var presetSuggestion: (preset: QuickPreset, replacingIndex: Int)? {
+        PresetSuggestion.suggest(events: log.events, presets: quickPresets, now: Date(),
                                  dismissed: dismissedSuggestions)
     }
 
     func acceptPresetSuggestion() {
         guard let suggestion = presetSuggestion else { return }
-        var presets = presetsMl
-        presets[suggestion.replacingIndex] = suggestion.amountMl
-        presetsMl = presets
+        var presets = quickPresets
+        presets[suggestion.replacingIndex] = suggestion.preset
+        quickPresets = presets
     }
 
     func dismissPresetSuggestion() {
         guard let suggestion = presetSuggestion else { return }
         objectWillChange.send()
-        let values = dismissedSuggestions.union([suggestion.amountMl])
-        dismissedSuggestionsRaw = values.map { String(Int($0)) }.joined(separator: ",")
+        let token = PresetSuggestion.token(drinkID: suggestion.preset.drinkID, ml: suggestion.preset.ml)
+        dismissedSuggestionsRaw = dismissedSuggestions.union([token]).sorted().joined(separator: ",")
     }
 }

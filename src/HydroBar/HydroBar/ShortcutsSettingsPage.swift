@@ -31,7 +31,7 @@ struct ShortcutsSettingsPage: View {
 
     private var shortcutsSection: some View {
         SettingsCard(title: Text("Keyboard Shortcuts", comment: "Settings section title for keyboard shortcuts")) {
-            ForEach(Array(manager.presetsMl.indices), id: \.self) { index in
+            ForEach(Array(manager.quickPresets.indices), id: \.self) { index in
                 shortcutRow(for: .preset(index))
             }
             // Au-delà des presets (F20).

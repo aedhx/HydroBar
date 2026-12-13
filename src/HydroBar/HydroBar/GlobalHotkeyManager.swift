@@ -409,8 +409,8 @@ class GlobalHotkeyManager {
         let manager = HydrationManager.shared
         switch action {
         case .preset(let index):
-            guard manager.presetsMl.indices.contains(index) else { return }
-            manager.addWater(amount: manager.presetsMl[index])
+            guard manager.quickPresets.indices.contains(index) else { return }
+            manager.add(manager.quickPresets[index])
             playFeedbackSound()
         case .undo:
             if manager.undo() { playFeedbackSound() }

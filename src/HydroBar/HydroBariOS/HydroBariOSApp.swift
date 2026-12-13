@@ -62,7 +62,7 @@ struct RootView: View {
                     completed: UserDefaults.standard.bool(forKey: OnboardingGate.completedKey),
                     hasEvents: !manager.log.events.isEmpty,
                     hasStoredGoal: UserDefaults.standard.object(forKey: "targetMl") != nil,
-                    hasStoredPresets: UserDefaults.standard.object(forKey: "presetsMl") != nil)
+                    hasStoredPresets: QuickPresetStorage.hasStored(in: .standard))
                 // Accueil forcé (`-HBScreen onboarding`) pour les captures,
                 // sans toucher à hasCompletedOnboarding.
                 if needsOnboarding && showsLaunchVeil {

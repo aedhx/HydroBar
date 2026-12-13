@@ -259,8 +259,8 @@ struct TodayView: View {
     private var controls: some View {
         VStack(spacing: 12) {
             HStack(spacing: 10) {
-                ForEach(manager.presetsMl, id: \.self) { preset in
-                    PresetKey(manager: manager, amountMl: preset) { origin in
+                ForEach(Array(manager.quickPresets.enumerated()), id: \.offset) { _, preset in
+                    PresetKey(manager: manager, preset: preset) { origin in
                         launchDrop(from: origin)
                     }
                 }

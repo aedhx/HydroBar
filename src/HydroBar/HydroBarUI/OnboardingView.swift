@@ -130,7 +130,7 @@ struct OnboardingView: View {
                    subtitle: presetsSubtitle)
 
             HStack(spacing: 12) {
-                ForEach(Array(manager.presetsMl.enumerated()), id: \.offset) { index, preset in
+                ForEach(Array(manager.presetVolumesMl.enumerated()), id: \.offset) { index, preset in
                     VStack(spacing: 4) {
                         ValidatedNumberField(
                             value: manager.selectedUnit.fromMl(preset),
@@ -280,10 +280,7 @@ struct OnboardingView: View {
     }
 
     private func updatePreset(at index: Int, displayValue: Double) {
-        var presets = manager.presetsMl
-        guard presets.indices.contains(index) else { return }
-        presets[index] = manager.mlValue(from: displayValue)
-        manager.presetsMl = presets
+        manager.setPresetVolume(manager.mlValue(from: displayValue), at: index)
     }
 }
 #if os(iOS)

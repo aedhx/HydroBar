@@ -116,6 +116,11 @@ struct HydrationSnapshot: Codable {
     /// son ajout, qui doivent rester décodables. Le widget affichait jusqu'ici
     /// trois valeurs codées en dur, quels que soient les presets de l'app.
     var presetsMl: [Double]?
+    /// Touches typées, dans l'ordre de l'app. Absent des instantanés d'avant
+    /// les boissons : `widgetPresets` retombe alors sur `presetsMl`.
+    var presets: [SnapshotPreset]?
+    /// Boissons proposées à Raccourcis : les visibles, et celles des touches.
+    var drinks: [SnapshotDrink]?
 
     var progress: Double { min(currentMl / max(targetMl, 1.0), 1.0) }
     var rawProgress: Double { currentMl / max(targetMl, 1.0) }
@@ -126,6 +131,12 @@ struct HydrationSnapshot: Codable {
     var widgetPresetsMl: [Double] {
         let stored = (presetsMl ?? []).filter { $0 > 0 }
         return stored.isEmpty ? Self.defaultPresetsMl : Array(stored.prefix(3))
+    }
+
+    /// Les trois touches du widget, avec leur boisson.
+    var widgetPresets: [SnapshotPreset] {
+        let typed = (presets ?? []).filter { $0.ml > 0 }
+        return typed.isEmpty ? widgetPresetsMl.map(SnapshotPreset.water) : Array(typed.prefix(3))
     }
 
     /// L'instantané tel qu'il doit s'afficher à `date`. Passé minuit, le total
@@ -139,7 +150,9 @@ struct HydrationSnapshot: Codable {
             unit: unit,
             lastUpdated: lastUpdated,
             weekHistory: weekHistory,
-            presetsMl: presetsMl
+            presetsMl: presetsMl,
+            presets: presets,
+            drinks: drinks
         )
     }
 
@@ -158,6 +171,36 @@ struct HistoryEntrySnapshot: Codable {
     let amountMl: Double
     let targetMl: Double
     var isComplete: Bool { amountMl >= targetMl }
+}
+
+/// Une boisson telle que le widget l'affiche. Ce fichier est compilé seul dans
+/// les widgets : il ne connaît ni `DrinkKind` ni `DrinkPalette`, d'où la
+/// teinte en RGB et le nom déjà traduit.
+struct SnapshotDrink: Codable, Equatable {
+    let id: String
+    let name: String
+    let symbol: String
+    let tintHex: UInt32
+    let factor: Double
+}
+
+/// Une touche du widget : volume et boisson.
+struct SnapshotPreset: Codable, Equatable {
+    /// Même valeur que `DrinkCatalog.waterID` (vérifié par un test).
+    static let waterID = "water"
+
+    let ml: Double
+    let drinkID: String
+    let name: String
+    let symbol: String
+    let tintHex: UInt32
+    let factor: Double
+
+    var isWater: Bool { drinkID == Self.waterID }
+
+    static func water(_ ml: Double) -> SnapshotPreset {
+        SnapshotPreset(ml: ml, drinkID: waterID, name: "", symbol: "drop.fill", tintHex: 0x0a84ff, factor: 1)
+    }
 }
 
 // MARK: - App Group Store
@@ -210,8 +253,8 @@ struct AppGroupStore {
 
     /// Note une prise ajoutée depuis le widget ou le Centre de contrôle, avec
     /// l'heure du tap. L'app l'appliquera à cette heure-là, même plus tard.
-    static func addPendingDrink(_ ml: Double, at date: Date = Date()) {
-        PendingDrinkQueue(defaults: defaults).enqueue(PendingDrink(date: date, amountMl: ml))
+    static func addPendingDrink(_ ml: Double, drinkID: String? = nil, at date: Date = Date()) {
+        PendingDrinkQueue(defaults: defaults).enqueue(PendingDrink(date: date, amountMl: ml, drinkID: drinkID))
     }
 
     /// Prises en attente, dans l'ordre des taps, retirées du conteneur.
@@ -242,22 +285,36 @@ struct AppGroupStore {
 struct PendingDrink: Equatable {
     let date: Date
     let amountMl: Double
+    /// Boisson de la touche, `nil` pour l'eau.
+    let drinkID: String?
 
-    /// Valeur stockée : `[date en secondes depuis 2001, ml]`. Un tableau de
-    /// nombres reste lisible par n'importe quelle version, sans encodeur.
-    var storedValue: [Double] { [date.timeIntervalSinceReferenceDate, amountMl] }
+    /// Valeur stockée : `[date en secondes depuis 2001, ml]` pour l'eau, et
+    /// `[date, ml, drinkID]` sinon. Un tableau de deux nombres, écrit par un
+    /// widget d'avant les boissons, reste lu comme de l'eau.
+    var storedValue: [Any] {
+        let base: [Any] = [date.timeIntervalSinceReferenceDate, amountMl]
+        return drinkID.map { base + [$0] } ?? base
+    }
 
-    init(date: Date, amountMl: Double) {
+    init(date: Date, amountMl: Double, drinkID: String? = nil) {
         self.date = date
         self.amountMl = amountMl
+        self.drinkID = drinkID
     }
 
     /// `nil` pour une valeur illisible ou une quantité invalide.
     init?(storedValue: Any?) {
-        guard let values = storedValue as? [Double], values.count == 2,
-              values[0].isFinite, values[1].isFinite, values[1] > 0
+        guard let values = storedValue as? [Any], values.count == 2 || values.count == 3,
+              let time = (values[0] as? NSNumber)?.doubleValue,
+              let ml = (values[1] as? NSNumber)?.doubleValue,
+              time.isFinite, ml.isFinite, ml > 0
         else { return nil }
-        self.init(date: Date(timeIntervalSinceReferenceDate: values[0]), amountMl: values[1])
+        var drinkID: String?
+        if values.count == 3 {
+            guard let id = values[2] as? String, !id.isEmpty else { return nil }
+            drinkID = id
+        }
+        self.init(date: Date(timeIntervalSinceReferenceDate: time), amountMl: ml, drinkID: drinkID)
     }
 }
 

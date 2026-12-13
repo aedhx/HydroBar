@@ -39,44 +39,63 @@ enum PresetSuggestion {
     /// Une quantité doit revenir au moins autant de fois sur 30 jours.
     static let minimumOccurrences = 5
 
-    /// Quantité saisie souvent (arrondie à 10 ml) qui ne correspond à aucun
-    /// preset, et le preset le moins utilisé qu'elle pourrait remplacer.
+    /// Jeton d'une suggestion refusée : « drinkID:ml ».
+    static func token(drinkID: String, ml: Double) -> String {
+        "\(drinkID):\(Int(ml.rounded()))"
+    }
+
+    /// Lit la liste des refus (séparés par des virgules). Un nombre seul,
+    /// écrit avant les boissons, est un volume d'eau.
+    static func dismissedTokens(_ raw: String) -> Set<String> {
+        Set(raw.split(separator: ",").compactMap { part -> String? in
+            let text = part.trimmingCharacters(in: .whitespaces)
+            if text.contains(":") { return text }
+            return Double(text).map { token(drinkID: DrinkCatalog.waterID, ml: $0) }
+        })
+    }
+
+    /// Boisson et volume saisis souvent (volume arrondi à 10 ml) qui ne
+    /// correspondent à aucune touche, et la touche la moins utilisée qu'ils
+    /// pourraient remplacer. Une touche ne couvre que sa propre boisson.
     ///
     /// Les totaux repris de la v1 sont ignorés : ce ne sont pas des prises.
     static func suggest(events: [IntakeEvent],
-                        presets: [Double],
+                        presets: [QuickPreset],
                         now: Date,
-                        dismissed: Set<Double> = [],
-                        calendar: Calendar = .current) -> (amountMl: Double, replacingIndex: Int)? {
+                        dismissed: Set<String> = [],
+                        calendar: Calendar = .current) -> (preset: QuickPreset, replacingIndex: Int)? {
         guard !presets.isEmpty,
               let windowStart = calendar.date(byAdding: .day, value: -30, to: now)
         else { return nil }
 
         let recent = events.filter { !$0.isAggregate && $0.date >= windowStart && $0.date <= now }
-        var counts: [Double: Int] = [:]
-        for event in recent {
-            counts[(event.amountMl / 10).rounded() * 10, default: 0] += 1
+        func drinkID(of event: IntakeEvent) -> String { event.drinkID ?? DrinkCatalog.waterID }
+        func covers(_ preset: QuickPreset, drinkID: String, amount: Double) -> Bool {
+            preset.drinkID == drinkID && abs(preset.ml - amount) <= max(preset.ml * 0.05, 5)
         }
 
-        func matchesPreset(_ amount: Double) -> Bool {
-            presets.contains { abs($0 - amount) <= max($0 * 0.05, 5) }
+        var counts: [QuickPreset: Int] = [:]
+        for event in recent {
+            counts[QuickPreset(ml: (event.amountMl / 10).rounded() * 10, drinkID: drinkID(of: event)), default: 0] += 1
         }
 
         guard let best = counts
-            .filter({ !matchesPreset($0.key) && !dismissed.contains($0.key) })
-            .max(by: { ($0.value, $0.key) < ($1.value, $1.key) }),
+            .filter({ candidate in
+                !presets.contains { covers($0, drinkID: candidate.key.drinkID, amount: candidate.key.ml) }
+                    && !dismissed.contains(token(drinkID: candidate.key.drinkID, ml: candidate.key.ml))
+            })
+            .max(by: { ($0.value, $0.key.ml, $0.key.drinkID) < ($1.value, $1.key.ml, $1.key.drinkID) }),
               best.value >= minimumOccurrences
         else { return nil }
-        let amount = best.key, count = best.value
 
-        // Le preset le moins utilisé ; à égalité, le dernier.
+        // La touche la moins utilisée ; à égalité, la dernière.
         let usage = presets.map { preset in
-            recent.filter { abs($0.amountMl - preset) <= max(preset * 0.05, 5) }.count
+            recent.filter { covers(preset, drinkID: drinkID(of: $0), amount: $0.amountMl) }.count
         }
         guard let fewest = usage.min(),
               let replacing = usage.lastIndex(of: fewest),
-              fewest < count
+              fewest < best.value
         else { return nil }
-        return (amount, replacing)
+        return (best.key, replacing)
     }
 }

@@ -192,22 +192,24 @@ private func glasses(_ ml: Double, count: Int) -> [IntakeEvent] {
     (0..<count).map { IntakeEvent(date: daysAgo($0 + 1).addingTimeInterval(3600 * 10), amountMl: ml) }
 }
 
+private let waterPresets = [200.0, 500, 750].map(QuickPreset.water)
+
 @Test func suggestsAFrequentAmountThatIsNotAPreset() throws {
     let events = glasses(330, count: 6) + glasses(500, count: 4)
-    let suggestion = try #require(PresetSuggestion.suggest(events: events, presets: [200, 500, 750], now: now, calendar: utc))
-    #expect(suggestion.amountMl == 330)
+    let suggestion = try #require(PresetSuggestion.suggest(events: events, presets: waterPresets, now: now, calendar: utc))
+    #expect(suggestion.preset == .water(330))
     #expect(suggestion.replacingIndex == 2)   // 750 jamais utilisé ; à égalité avec 200, le dernier
 }
 
 @Test func doesNotSuggestRareAmountsOrExistingPresets() {
-    #expect(PresetSuggestion.suggest(events: glasses(330, count: 4), presets: [200, 500, 750], now: now, calendar: utc) == nil)
-    #expect(PresetSuggestion.suggest(events: glasses(505, count: 9), presets: [200, 500, 750], now: now, calendar: utc) == nil)
+    #expect(PresetSuggestion.suggest(events: glasses(330, count: 4), presets: waterPresets, now: now, calendar: utc) == nil)
+    #expect(PresetSuggestion.suggest(events: glasses(505, count: 9), presets: waterPresets, now: now, calendar: utc) == nil)
 }
 
 @Test func remembersADismissedSuggestion() {
     let events = glasses(330, count: 6)
-    #expect(PresetSuggestion.suggest(events: events, presets: [200, 500, 750], now: now,
-                                     dismissed: [330], calendar: utc) == nil)
+    #expect(PresetSuggestion.suggest(events: events, presets: waterPresets, now: now,
+                                     dismissed: ["water:330"], calendar: utc) == nil)
 }
 
 // MARK: - Par mois

@@ -127,11 +127,11 @@ struct LogPresetIntent: AppIntent {
     @MainActor
     func perform() async throws -> some IntentResult & ReturnsValue<Double> & ProvidesDialog {
         let manager = HydrationManager.shared
-        let presets = manager.presetsMl
+        let presets = manager.quickPresets
         guard presets.indices.contains(preset - 1) else {
             throw HydroBarIntentError.presetNotFound
         }
-        manager.addWater(amount: presets[preset - 1])
+        manager.add(presets[preset - 1])
         #if os(iOS)
         // Lancée en arrière-plan, l'app peut être suspendue avant l'écriture
         // différée de l'instantané : les widgets resteraient en retard.

@@ -44,7 +44,7 @@ extension HydrationManager {
             options: []
         )
 
-        let presets = presetsMl.prefix(Self.presetActionCount).enumerated().map { index, amount in
+        let presets = presetVolumesMl.prefix(Self.presetActionCount).enumerated().map { index, amount in
             UNNotificationAction(identifier: NotificationID.presetActionPrefix + String(index),
                                  title: "+" + displayValue(for: amount),
                                  options: [])
@@ -98,12 +98,12 @@ extension HydrationManager {
             else { return }
             addWater(amount: amount)
         case NotificationID.legacyDrinkAction:
-            if let first = presetsMl.first { addWater(amount: first) }
+            if let first = presetVolumesMl.first { addWater(amount: first) }
         case let id where id.hasPrefix(NotificationID.presetActionPrefix):
             guard let index = Int(id.dropFirst(NotificationID.presetActionPrefix.count)),
-                  presetsMl.indices.contains(index)
+                  presetVolumesMl.indices.contains(index)
             else { return }
-            addWater(amount: presetsMl[index])
+            addWater(amount: presetVolumesMl[index])
         case let id where id.hasPrefix(NotificationID.bottleActionPrefix):
             guard let percent = Int(id.dropFirst(NotificationID.bottleActionPrefix.count)) else { return }
             setBottleLevel(Double(percent) / 100)

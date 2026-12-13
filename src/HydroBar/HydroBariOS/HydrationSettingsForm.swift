@@ -45,10 +45,10 @@ struct HydrationSettingsForm: View {
             }
 
             Section {
-                ForEach(manager.presetsMl.indices, id: \.self) { index in
+                ForEach(manager.presetVolumesMl.indices, id: \.self) { index in
                     AmountRow(manager: manager,
                               title: Text(String(format: String(localized: "Preset %lld", comment: "Preset label with index"), index + 1)),
-                              valueMl: manager.presetsMl[index], rangeMl: HydrationLimits.single) {
+                              valueMl: manager.presetVolumesMl[index], rangeMl: HydrationLimits.single) {
                         updatePreset(at: index, ml: $0)
                     }
                 }
@@ -84,10 +84,7 @@ struct HydrationSettingsForm: View {
     }
 
     private func updatePreset(at index: Int, ml: Double) {
-        var presets = manager.presetsMl
-        guard presets.indices.contains(index) else { return }
-        presets[index] = ml
-        manager.presetsMl = presets
+        manager.setPresetVolume(ml, at: index)
     }
 
     private func setWeekdayGoal(_ goal: Double?, on weekday: Int) {

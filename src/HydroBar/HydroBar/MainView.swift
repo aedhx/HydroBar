@@ -237,11 +237,19 @@ struct MainContentView: View {
                 GridItem(.flexible(), spacing: 12),
                 GridItem(.flexible(), spacing: 12)
             ], spacing: 12) {
-                ForEach(manager.presetsMl, id: \.self) { preset in
+                ForEach(Array(manager.quickPresets.enumerated()), id: \.offset) { _, preset in
                     Button(action: {
-                        manager.addWater(amount: preset)
+                        manager.add(preset)
                     }) {
-                        Text(verbatim: manager.displayValue(for: preset))
+                        HStack(spacing: 4) {
+                            if !preset.isWater {
+                                let drink = manager.drink(withID: preset.drinkID)
+                                Image(systemName: drink.symbol)
+                                    .foregroundColor(Color(drinkTint: DrinkPalette.tint(at: drink.tint)))
+                                    .accessibilityHidden(true)
+                            }
+                            Text(verbatim: manager.displayValue(for: preset.ml))
+                        }
                             .font(Theme.Font.bodyMedium)
                             .foregroundColor(.primary)
                             .frame(maxWidth: .infinity)
@@ -251,7 +259,7 @@ struct MainContentView: View {
                     .buttonStyle(.plain)
                     // « Ajouter 25 cl » plutôt que « 25 cl » seul.
                     .accessibilityLabel(String(format: String(localized: "Add %@", comment: "Context menu item; %@ is an amount"),
-                                               manager.displayValue(for: preset)))
+                                               manager.presetTitle(preset)))
                 }
             }
             .padding(.horizontal, 20)

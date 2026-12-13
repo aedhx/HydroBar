@@ -110,9 +110,15 @@ struct SmallWidgetView: View {
 
             // Preset buttons
             HStack(spacing: 4) {
-                ForEach(entry.snapshot.widgetPresetsMl, id: \.self) { ml in
-                    Button(intent: AddWaterIntent(amountMl: ml)) {
-                        Text("+\(formatMl(ml, unit: unit))")
+                ForEach(Array(entry.snapshot.widgetPresets.enumerated()), id: \.offset) { _, preset in
+                    Button(intent: AddWaterIntent(preset: preset)) {
+                        HStack(spacing: 2) {
+                            if !preset.isWater {
+                                Image(systemName: preset.symbol)
+                                    .foregroundStyle(widgetTint(preset.tintHex))
+                            }
+                            Text("+\(formatMl(preset.ml, unit: unit))")
+                        }
                             .font(.system(size: 9, weight: .medium))
                             .lineLimit(1)
                             .minimumScaleFactor(0.6)
@@ -199,9 +205,15 @@ struct MediumWidgetView: View {
 
                 // Preset buttons
                 HStack(spacing: 5) {
-                    ForEach(entry.snapshot.widgetPresetsMl, id: \.self) { ml in
-                        Button(intent: AddWaterIntent(amountMl: ml)) {
-                            Text("+\(formatMl(ml, unit: unit))")
+                    ForEach(Array(entry.snapshot.widgetPresets.enumerated()), id: \.offset) { _, preset in
+                        Button(intent: AddWaterIntent(preset: preset)) {
+                            HStack(spacing: 2) {
+                                if !preset.isWater {
+                                    Image(systemName: preset.symbol)
+                                        .foregroundStyle(widgetTint(preset.tintHex))
+                                }
+                                Text("+\(formatMl(preset.ml, unit: unit))")
+                            }
                                 .font(.system(size: 10, weight: .medium))
                                 .lineLimit(1)
                                 .minimumScaleFactor(0.7)
@@ -281,14 +293,20 @@ private struct WidgetRing: View {
 
 /// Touche de preset interactive : l'intention reste `AddWaterIntent`.
 private struct WidgetPresetButton: View {
-    let ml: Double
+    let preset: SnapshotPreset
     let unit: String
     let fontSize: CGFloat
     let height: CGFloat
 
     var body: some View {
-        Button(intent: AddWaterIntent(amountMl: ml)) {
-            Text(verbatim: "+\(formatMl(ml, unit: unit))")
+        Button(intent: AddWaterIntent(preset: preset)) {
+            HStack(spacing: 3) {
+                if !preset.isWater {
+                    Image(systemName: preset.symbol)
+                        .foregroundStyle(widgetTint(preset.tintHex))
+                }
+                Text(verbatim: "+\(formatMl(preset.ml, unit: unit))")
+            }
                 .font(BrandFonts.text(fontSize, weight: .semibold, relativeTo: .caption2))
                 .monospacedDigit()
                 .foregroundStyle(Brand.labelOnDark)
@@ -311,8 +329,8 @@ extension SmallWidgetView {
             WidgetRing(snapshot: snapshot, showsAmount: true)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
             // Une seule touche : la première. Medium et Centre de contrôle donnent le reste.
-            if let ml = snapshot.widgetPresetsMl.first {
-                WidgetPresetButton(ml: ml, unit: snapshot.unit, fontSize: 12, height: 32)
+            if let preset = snapshot.widgetPresets.first {
+                WidgetPresetButton(preset: preset, unit: snapshot.unit, fontSize: 12, height: 32)
             }
         }
         .padding(6)
@@ -379,8 +397,8 @@ extension MediumWidgetView {
                 }
                 weekStrip
                 HStack(spacing: 6) {
-                    ForEach(snapshot.widgetPresetsMl, id: \.self) { ml in
-                        WidgetPresetButton(ml: ml, unit: snapshot.unit, fontSize: 12, height: 28)
+                    ForEach(Array(snapshot.widgetPresets.enumerated()), id: \.offset) { _, preset in
+                        WidgetPresetButton(preset: preset, unit: snapshot.unit, fontSize: 12, height: 28)
                     }
                 }
             }

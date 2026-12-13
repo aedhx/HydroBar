@@ -89,7 +89,7 @@ struct PastDrinkForm: View {
         }
         .padding(4)
         .onAppear {
-            let preset = manager.presetsMl.first ?? 250
+            let preset = manager.quickPresets.first?.ml ?? 250
             amountText = NumberInput.fieldText(manager.selectedUnit.fromMl(preset),
                                                fractionDigits: manager.selectedUnit.inputFractionDigits)
         }
@@ -146,7 +146,7 @@ struct PastDrinkForm: View {
         .background(Color.primary.opacity(0.04))
         .cornerRadius(6)
         .onAppear {
-            let preset = manager.presetsMl.first ?? 250
+            let preset = manager.quickPresets.first?.ml ?? 250
             amountText = NumberInput.fieldText(manager.selectedUnit.fromMl(preset),
                                                fractionDigits: manager.selectedUnit.inputFractionDigits)
         }

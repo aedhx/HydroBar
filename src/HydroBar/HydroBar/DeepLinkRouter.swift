@@ -149,10 +149,10 @@ final class DeepLinkRouter: ObservableObject {
             return ml
 
         case .addPreset(let index):
-            let presets = manager.presetsMl
+            let presets = manager.quickPresets
             guard index < presets.count else { throw DeepLinkError.presetOutOfRange }
-            manager.addWater(amount: presets[index])
-            return presets[index]
+            manager.add(presets[index])
+            return presets[index].ml
 
         case .undo:
             guard manager.undo() else { throw DeepLinkError.nothingToUndo }
