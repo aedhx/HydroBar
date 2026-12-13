@@ -90,11 +90,16 @@ Pour les mises à jour suivantes, seule l'étape 1 est à refaire.
   sortie, colle le lien de la fiche (achat universel : a priori celle du Mac) : le badge
   devient « Download on the App Store ». Pense alors à revoir la section (`#iphone`),
   l'étiquette « Coming soon to iPhone » de l'iPhone du héros, le titre, la question iPhone de la
-  FAQ et la description.
+  FAQ et la description, ainsi que l'image de partage (`assets/og.jpg`, qui porte l'étiquette).
   La démo iPhone a son propre état, à part de celui du Mac : la synchro n'existe pas encore,
   la page ne doit pas la laisser croire. Quand elle sortira, la colonne « Next » de
   « Where HydroBar lives » sera à mettre à jour.
 - **Version** : « Version 2.0.2 » dans la section Download, et dans le menu de l'icône (section Everywhere).
+- **Image de partage** (`assets/og.jpg`, 1200×630) : une capture du vrai héros, faite avec
+  Playwright en 1200×630 à 2x, Reduce Motion activé, la navigation et tout le texte du héros
+  masqués sauf le titre (64 px), la flèche de l'étiquette iPhone masquée, puis réduite en JPEG
+  qualité 88. Après une nouvelle image, incrémente le `?v=` de `og:image` : les apps (iMessage,
+  Slack, LinkedIn) gardent l'ancienne en cache tant que l'URL ne change pas.
 
 ## Choix de design
 
