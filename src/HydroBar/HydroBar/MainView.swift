@@ -156,7 +156,7 @@ struct MainView: View {
                 case .main, .settings:
                     // Les réglages ont leur fenêtre : le popover n'affiche
                     // jamais `.settings`.
-                    MainContentView(manager: manager)
+                    MainContentView(manager: manager) { currentView = .statistics }
                 case .statistics:
                     // Défilante : avec la vue sur l'année et le bilan du mois, les
                     // statistiques dépassent la hauteur maximale du popover.
@@ -196,6 +196,8 @@ struct MainView: View {
 // MARK: - MainContentView
 struct MainContentView: View {
     @ObservedObject var manager: HydrationManager
+    /// Bascule vers les statistiques (ligne de série).
+    let openStatistics: () -> Void
     @State private var isHolding = false
     @State private var holdTimer: Timer?
 
@@ -224,6 +226,15 @@ struct MainContentView: View {
                 DayKindChip(manager: manager)
                     .padding(.top, -12)
             }
+
+            // Série calme : une ligne, un bandeau de jalon, la note de sécurité.
+            StreakLine(manager: manager, openStatistics: openStatistics)
+            if manager.showStreak {
+                MilestoneBanner(milestones: manager.milestones)
+                    .padding(.horizontal, 20)
+            }
+            SafetyLine(manager: manager)
+                .padding(.horizontal, 20)
             
             // Mode gourde
             if manager.bottleModeEnabled {
