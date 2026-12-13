@@ -140,8 +140,8 @@
   .desk::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .22), inset 0 2px 14px rgba(0, 0, 0, .28); }
 
   /* Apparition des contenus à leur entrée dans la fenêtre. */
-  .js [data-reveal] { opacity: 0; transform: translateY(20px); transition: opacity .7s var(--ease-out), transform .9s var(--ease-out); transition-delay: calc(var(--i, 0) * 70ms); }
-  .js [data-reveal].in { opacity: 1; transform: none; }
+  .js [data-reveal] { opacity: 0; transform: translateY(14px); filter: blur(6px); transition: opacity .8s var(--ease-out), transform 1s var(--ease-out), filter .8s var(--ease-out); transition-delay: calc(var(--i, 0) * 70ms); }
+  .js [data-reveal].in { opacity: 1; transform: none; filter: none; }
   /* Un calque fixe ne supporte pas d'ancêtre transformé : le bureau n'apparaît qu'en fondu. */
   .js .desk[data-reveal] { transform: none; }
 
@@ -284,6 +284,15 @@
     /* L'iPhone mène sur mobile : le popover attend le début de la journée. */
     .js .story.phone-lead:not(.past-hero) .pop-anchor { opacity: 0; visibility: hidden; pointer-events: none; animation: none; }
   }
+
+  /* ---------- Le mouvement mené par anime.js (classe .anim) ----------
+     Les entrées CSS cèdent la place ; les lignes découpées des titres gardent
+     leurs jambages hors de la découpe. */
+  .anim .hero-copy > *, .anim .pop-anchor, .anim .hero-phone, .anim .dl-menu { animation: none; }
+  .popover { transform-origin: var(--arrow, 50%) 0; }
+  .anim h1 span:has(> [data-line]), .anim h2 span:has(> [data-line]), .anim h3 span:has(> [data-line]) { padding: .08em 0 .16em; margin: -.08em 0 -.16em; }
+  /* Le premier remplissage de l'anneau prend son temps. */
+  .filling .halo .arc, .filling .p-ring .arc, .filling .menubar .mini circle { transition-duration: 1.5s; transition-timing-function: cubic-bezier(.16, 1, .3, 1); }
 
   /* Sans JS : la journée se lit comme une liste. Avec JS : un seul moment à la fois. */
   .events { list-style: none; margin: 0; padding: 48px 24px 96px; }
@@ -653,6 +662,9 @@
   @media (max-width: 860px) { .eco-cols { grid-template-columns: 1fr; } }
   .eco-head { display: grid; grid-template-columns: 26px 1fr; gap: 0 12px; align-items: center; }
   .eco-head svg { width: 26px; height: 26px; grid-row: span 2; }
+  /* Les anneaux se tracent quand la colonne arrive : plein, à moitié, vide. */
+  .js .eco-head .draw { stroke-dasharray: 1 1; stroke-dashoffset: 1; transition: stroke-dashoffset 1.2s var(--ease-out) calc(var(--i, 0) * 140ms + 250ms); }
+  .js .in .eco-head .draw { stroke-dashoffset: 0; }
   .eco-head b { font: 680 21px/1.2 var(--display); }
   .eco-head span { font-size: 15px; color: var(--label-on-dark-2); }
   .eco ul { list-style: none; margin: 20px 0 0; padding: 0; color: var(--label-on-dark-2); }
@@ -1121,7 +1133,7 @@
       <h3 data-reveal>Where HydroBar lives</h3>
       <div class="eco-cols">
         <div data-reveal style="--i:1">
-          <p class="eco-head"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="url(#g-goal)" stroke-width="4"/></svg><b>Your Mac</b><span>Available now</span></p>
+          <p class="eco-head"><svg viewBox="0 0 24 24" aria-hidden="true"><circle class="draw" cx="12" cy="12" r="9" fill="none" stroke="url(#g-goal)" stroke-width="4" pathLength="1" transform="rotate(-90 12 12)"/></svg><b>Your Mac</b><span>Available now</span></p>
           <ul>
             <li>The menu bar app and its popover</li>
             <li>A desktop widget</li>
@@ -1132,7 +1144,7 @@
           </ul>
         </div>
         <div data-reveal style="--i:2">
-          <p class="eco-head"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="rgba(255,255,255,.22)" stroke-width="4"/><path d="M12 3a9 9 0 0 1 0 18" fill="none" stroke="url(#g-water)" stroke-width="4" stroke-linecap="round"/></svg><b>Your iPhone</b><span>Coming soon</span></p>
+          <p class="eco-head"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="rgba(255,255,255,.22)" stroke-width="4"/><path class="draw" d="M12 3a9 9 0 0 1 0 18" fill="none" stroke="url(#g-water)" stroke-width="4" stroke-linecap="round" pathLength="1"/></svg><b>Your iPhone</b><span>Coming soon</span></p>
           <ul>
             <li>The app, with water you can tilt</li>
             <li>Home Screen and Lock Screen widgets</li>
@@ -1227,6 +1239,7 @@
   </div>
 </footer>
 
+<script src="assets/js/anime.min.js"></script>
 <script>
   // Lien de la fiche Mac App Store, une fois l'app publiée. Vide : le badge
   // annonce son arrivée et ne mène nulle part.
@@ -1241,6 +1254,11 @@
   const $$ = (s, root = document) => [...root.querySelectorAll(s)];
   const clamp = (v, lo, hi) => Math.min(Math.max(v, lo), hi);
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
+  // anime.js mène les entrées quand il est là et que le mouvement est permis ;
+  // sinon, les animations CSS restent en place.
+  const A = window.anime;
+  const motion = Boolean(A) && !calm.matches;
+  if (motion) document.documentElement.classList.add('anim');
   // Relance une animation CSS portée par une classe.
   const replay = (el, cls) => { el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); };
 
@@ -1538,7 +1556,10 @@
     phoneCopy.removeAttribute('aria-label');
     phoneCopy.querySelectorAll('button').forEach((b) => { b.tabIndex = -1; });
     $('.js-hp-device', heroPhone).append(phoneCopy);
-    phoneWater(phoneCopy, { area: stage, rest: -5, range: 4 });
+    const heroWater = phoneWater(phoneCopy, { area: stage, rest: -5, range: 4 });
+    // L'ouverture vide le téléphone, puis le remplit quand il arrive.
+    phoneCopy.addEventListener('hb:empty', () => heroWater.set(0));
+    phoneCopy.addEventListener('hb:pour', () => { heroWater.nudge(-8); setTimeout(() => heroWater.fill(.64, true), 250); });
     function placePhone(z, left, top) {
       const on = z > 0;
       heroPhone.hidden = !on;
@@ -1727,9 +1748,29 @@
   (() => {
     const items = $$('[data-reveal]');
     if (!('IntersectionObserver' in window)) { items.forEach((n) => n.classList.add('in')); return; }
+    // Les titres montent ligne par ligne, chacune sortant de sa découpe ; une
+    // fois arrivés, le découpage est défait pour que le texte suive la fenêtre.
+    // anime.js 5 découpe les lignes à l'image suivante : l'effet part quand
+    // elles existent, une seule fois.
+    function revealLines(h) {
+      let done = false;
+      const split = A.splitText(h, { lines: { wrap: 'clip' } });
+      split.addEffect(({ lines }) => {
+        if (done || !lines.length) return;
+        done = true;
+        lines.forEach((n) => { n.style.transform = 'translateY(118%)'; });
+        h.style.transition = 'none';
+        h.classList.add('in');
+        A.animate(lines, {
+          y: ['118%', '0%'], duration: 1000, ease: 'out(4)', delay: A.stagger(90),
+          onComplete: () => { split.revert(); h.style.transition = ''; },
+        });
+      });
+    }
     const io = new IntersectionObserver((entries) => entries.forEach((e) => {
       if (!e.isIntersecting) return;
-      e.target.classList.add('in');
+      if (motion && e.target.matches('h2, h3')) revealLines(e.target);
+      else e.target.classList.add('in');
       io.unobserve(e.target);
     }), { rootMargin: '0px 0px -12% 0px', threshold: .12 });
     items.forEach((n) => io.observe(n));
@@ -1939,6 +1980,10 @@
     return {
       // Le niveau rejoint sa cible ; une prise fait des vagues.
       fill(frac, splash) { w.target = frac; if (splash) w.amp = Math.max(w.amp, 6); wake(); },
+      // Pose un niveau sans transition (avant une entrée).
+      set(frac) { w.level = w.target = frac; draw(); },
+      // Un à-coup : le téléphone penche de plus, puis revient ; l'eau ballotte.
+      nudge(deg) { if (calm.matches) return; w.tilt += deg; w.vel -= deg * 6; w.amp = Math.max(w.amp, 5); wake(); },
     };
   }
 
@@ -2052,6 +2097,31 @@
     $('.js-ph-reset').addEventListener('click', () => { entries = []; paint(true); el.live.textContent = 'iPhone: the day starts over at zero.'; });
 
     paint(false);
+
+    // L'arrivée : le téléphone monte sur un ressort, se pose en penchant un peu,
+    // et l'anneau comme l'eau se remplissent jusqu'à la journée en cours.
+    if (motion) {
+      const stage = $('.phone-stage', section);
+      stage.removeAttribute('data-reveal');
+      const empty = () => {
+        el.arc.setAttribute('stroke-dashoffset', ARC);
+        el.arc.style.opacity = 0;
+        pctShown = 0;
+        el.pct.textContent = '0%';
+        water.set(0);
+      };
+      empty();
+      stage.style.opacity = 0;
+      new IntersectionObserver(([e], obs) => {
+        if (!e.isIntersecting) return;
+        obs.disconnect();
+        A.animate(stage, {
+          opacity: [0, 1], y: [120, 0], ease: A.spring({ bounce: .26, duration: 850 }),
+          onComplete: () => { stage.style.transform = ''; },
+        });
+        setTimeout(() => { water.nudge(6); paint(false); }, 420);
+      }, { threshold: .3 }).observe(stage);
+    }
   })();
 
   // ---------- Copier le lien profond ----------
@@ -2063,6 +2133,69 @@
       b.classList.add('done');
       setTimeout(() => { b.textContent = 'Copy'; b.classList.remove('done'); }, 1600);
     });
+  })();
+
+  // ---------- L'ouverture : la journée commence ----------
+  // Le titre monte ligne par ligne, le popover tombe de l'icône de la barre de
+  // menus, l'anneau se remplit jusqu'à 68 %, puis l'iPhone arrive, penche, et
+  // son eau se remplit en ballottant. Un seul enchaînement, une seule fois.
+  (() => {
+    if (!motion || scrollY > innerHeight * .3) return;
+    const { createTimeline, stagger, spring, splitText } = A;
+    const story = $('.js-story'), copy = $('.hero-copy'), h1 = $('h1', copy);
+    const others = [...copy.children].filter((n) => n !== h1);
+    const pop = $('.js-popover'), device = $('.js-hero-phone .hp-device'), tag = $('.js-hero-phone .hp-tag');
+    const heroCopyPhone = $('.js-hero-phone .phone');
+    const clean = (nodes) => nodes.forEach((n) => ['opacity', 'transform', 'filter'].forEach((p) => n.style.removeProperty(p)));
+
+    // Tout part caché ; le titre attend que ses lignes soient découpées.
+    h1.style.opacity = 0;
+    others.forEach((n) => { n.style.opacity = 0; });
+    pop.style.opacity = 0;
+    device.style.opacity = 0;
+    tag.style.opacity = 0;
+    hydro.paintIntake([], { celebrate: false });
+    heroCopyPhone.dispatchEvent(new Event('hb:empty'));
+
+    const play = (lines) => createTimeline({ defaults: { ease: 'out(4)', duration: 1000 } })
+      .add(lines, { y: ['118%', '0%'] }, stagger(90, { start: 80 }))
+      .add(others, { opacity: [0, 1], y: [16, 0], filter: ['blur(6px)', 'blur(0px)'], duration: 800 }, stagger(80, { start: 380 }))
+      .add(pop, { opacity: [0, 1], scale: [.84, 1], y: [-14, 0], ease: spring({ bounce: .24, duration: 700 }) }, 520)
+      .call(() => {
+        story.classList.add('filling');
+        hydro.paintIntake(hydro.live.entries, { celebrate: false });
+        setTimeout(() => story.classList.remove('filling'), 1600);
+      }, 760)
+      .add(device, {
+        opacity: [0, 1], y: [160, 0], ease: spring({ bounce: .3, duration: 900 }),
+        onBegin: () => heroCopyPhone.dispatchEvent(new Event('hb:pour')),
+      }, 980)
+      .add(tag, { opacity: [0, 1], y: [12, 0], duration: 600 }, 1500)
+      .then(() => { split.revert(); clean([...others, pop, device, tag]); });
+
+    let started = false;
+    const split = splitText(h1, { lines: { wrap: 'clip' } });
+    split.addEffect(({ lines }) => {
+      if (started || !lines.length) return;
+      started = true;
+      lines.forEach((n) => { n.style.transform = 'translateY(118%)'; });
+      h1.style.removeProperty('opacity');
+      play(lines);
+    });
+    // Filet de sécurité : si le découpage n'arrive pas, tout s'affiche.
+    setTimeout(() => { if (!started) { started = true; split.revert(); h1.style.removeProperty('opacity'); clean([...others, pop, device, tag]); hydro.paintIntake(hydro.live.entries, { celebrate: false }); heroCopyPhone.dispatchEvent(new Event('hb:pour')); } }, 1200);
+
+  })();
+
+  // ---------- Le menu de téléchargement s'ouvre sur un ressort ----------
+  (() => {
+    if (!motion) return;
+    const dl = $('.js-dl'), menu = $('.dl-menu', dl);
+    dl.addEventListener('toggle', () => {
+      if (!dl.open) return;
+      A.animate(menu, { opacity: [0, 1], scale: [.94, 1], y: [-6, 0], ease: A.spring({ bounce: .2, duration: 380 }) });
+    });
+    menu.style.transformOrigin = '28px 0';
   })();
 </script>
 </body>
