@@ -11,6 +11,10 @@ import SwiftUI
 struct HydroBariOSApp: App {
     @UIApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
 
+    init() {
+        BrandFonts.register()
+    }
+
     var body: some Scene {
         WindowGroup {
             RootView(manager: .shared)
