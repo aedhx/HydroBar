@@ -168,3 +168,6 @@ src/design/.impeccable/mocks/
 
 # Couverture de code laissée par xcodebuild test
 *.profraw
+
+# Compagnon visuel de brainstorming (maquettes locales)
+.superpowers/
