@@ -25,7 +25,8 @@ struct AddWaterIntent: AppIntent {
             unit: current.unit,
             lastUpdated: now,
             weekHistory: current.weekHistory,
-            presetsMl: current.presetsMl
+            presetsMl: current.presetsMl,
+            streak: current.streak
         )
         AppGroupStore.write(updated)
         // L'heure du tap voyage avec la prise : l'app peut ne l'appliquer que
