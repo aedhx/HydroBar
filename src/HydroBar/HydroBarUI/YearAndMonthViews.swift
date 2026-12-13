@@ -76,7 +76,7 @@ struct MonthlyRecapView: View {
     var body: some View {
         if let month = manager.monthlySummaries.last, month.trackedDays > 0 {
             let card = MonthlyRecapCard(summary: month,
-                                        streak: manager.currentStreak,
+                                        streak: manager.showStreak ? manager.currentStreak : 0,
                                         format: manager.displayValue(for:))
             VStack(alignment: .leading, spacing: Theme.Spacing.title) {
                 card

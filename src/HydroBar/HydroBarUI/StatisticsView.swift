@@ -65,10 +65,6 @@ struct StatisticsView: View {
     @ObservedObject var manager: HydrationManager
     @Binding var currentView: ViewType
 
-    private var streak: Int {
-        manager.currentStreak
-    }
-
     /// Le bilan n'existe qu'à partir du premier jour noté du mois. Sans lui,
     /// la section se réduisait à son titre, collé à la section suivante.
     private var hasMonthlyRecap: Bool {
@@ -114,51 +110,12 @@ struct StatisticsView: View {
                 YearChartView(manager: manager)
             }
 
-            // Section Streak (mise en valeur)
-            VStack(spacing: 4) {
-                Text(String(localized: "Current streak: \(streak) days 🔥", comment: "Current streak display with number of days"))
-                    .font(.system(size: 15, weight: .bold, design: .rounded))
-                    .foregroundColor(.primary)
-
-                if streak > 3 {
-                    Text("You're unstoppable!", comment: "Motivational message for long streaks")
-                        #if os(iOS)
-                        .font(StatsFont.captionMedium)
-                        #else
-                        .font(Theme.Font.captionMedium)
-                        #endif
-                        .foregroundColor(Theme.goal)
+            // Section Série calme (jours réguliers)
+            if manager.showStreak {
+                StatsSection(Text("Streak", comment: "Statistics section title for the regular-days streak")) {
+                    StreakKPIs(manager: manager)
                 }
             }
-            .frame(maxWidth: .infinity)
-            .padding(.vertical, 10)
-            .padding(.horizontal, Theme.Spacing.tile)
-            #if os(iOS)
-            .statCardBackground()
-            #else
-            .background(
-                RoundedRectangle(cornerRadius: Theme.Radius.card)
-                    .fill(
-                        LinearGradient(
-                            colors: [
-                                Theme.goal.opacity(0.1),
-                                Theme.water.opacity(0.05)
-                            ],
-                            startPoint: .leading,
-                            endPoint: .trailing
-                        )
-                    )
-            )
-            .overlay(
-                // strokeBorder : le trait reste à l'intérieur du bloc, sur la
-                // même ligne que les autres (stroke débordait de 0,75 pt).
-                RoundedRectangle(cornerRadius: Theme.Radius.card)
-                    .strokeBorder(
-                        streak > 3 ? Theme.goal.opacity(0.3) : Theme.water.opacity(0.2),
-                        lineWidth: 1.5
-                    )
-            )
-            #endif
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
