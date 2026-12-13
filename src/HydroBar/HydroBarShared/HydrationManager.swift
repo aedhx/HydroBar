@@ -927,7 +927,7 @@ class HydrationManager: ObservableObject {
     /// hier »). Annulable. Une journée passée n'était jusqu'ici plus modifiable.
     func addPastDrink(amount: Double, at date: Date) {
         rollOverIfNewDay()
-        guard journal.addPast(amountMl: amount, at: date, goalMl: plannedGoal(on: date)) != nil else { return }
+        guard journal.addPast(amountMl: amount, at: date, goalMl: clampedGoal(plannedGoal(on: date))) != nil else { return }
         publishJournal()
         if let last = getLastWaterAddedDate(), date > last {
             lastWaterAddedDateString = DateFormat.iso8601.string(from: date)
