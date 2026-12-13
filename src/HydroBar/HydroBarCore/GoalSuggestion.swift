@@ -21,10 +21,11 @@ enum GoalSuggestion {
     static let plausibleWeightKg: ClosedRange<Double> = 25...300
 
     /// Objectif suggéré, arrondi aux 50 ml et borné comme toute saisie
-    /// d'objectif ; `nil` pour un poids invraisemblable.
-    static func goalMl(forWeightKg weight: Double) -> Double? {
+    /// d'objectif ; `nil` pour un poids invraisemblable. `extraMl` s'ajoute
+    /// avant l'arrondi (cf. UsageReason : + 500 ml pour le sport ou la chaleur).
+    static func goalMl(forWeightKg weight: Double, extraMl: Double = 0) -> Double? {
         guard weight.isFinite, plausibleWeightKg.contains(weight) else { return nil }
-        let rounded = (weight * millilitersPerKilogram / 50).rounded() * 50
+        let rounded = ((weight * millilitersPerKilogram + extraMl) / 50).rounded() * 50
         return min(max(rounded, HydrationLimits.goal.lowerBound), HydrationLimits.goal.upperBound)
     }
 
