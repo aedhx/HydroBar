@@ -147,8 +147,7 @@ struct OnboardingView: View {
     private var presetsStep: some View {
         VStack(alignment: .leading, spacing: 14) {
             header(title: String(localized: "Your usual glasses", comment: "Onboarding step title"),
-                   subtitle: String(localized: "One click on a preset logs it. Set them to the glasses and bottles you actually use.",
-                                    comment: "Onboarding step subtitle"))
+                   subtitle: presetsSubtitle)
 
             HStack(spacing: 12) {
                 ForEach(Array(manager.presetsMl.enumerated()), id: \.offset) { index, preset in
@@ -167,6 +166,7 @@ struct OnboardingView: View {
                 }
             }
 
+            #if os(macOS)
             Label {
                 Text("You can give each preset a global keyboard shortcut in Settings.",
                      comment: "Onboarding: hint about keyboard shortcuts")
@@ -175,7 +175,18 @@ struct OnboardingView: View {
             }
             .font(Theme.Font.callout)
             .foregroundColor(.secondary)
+            #endif
         }
+    }
+
+    private var presetsSubtitle: String {
+        #if os(macOS)
+        String(localized: "One click on a preset logs it. Set them to the glasses and bottles you actually use.",
+               comment: "Onboarding step subtitle")
+        #else
+        String(localized: "One tap on a preset logs it. Set them to the glasses and bottles you actually use.",
+               comment: "Onboarding step subtitle (iPhone; the Mac says click)")
+        #endif
     }
 
     // MARK: Étape 3 — rappels

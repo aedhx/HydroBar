@@ -5527,6 +5527,9 @@
       "comment" : "App name",
       "shouldTranslate" : false
     },
+    "HydroBar can remind you to drink when you haven't logged anything for a while. iOS will ask for your permission." : {
+      "comment" : "Onboarding step subtitle (iPhone; the Mac says macOS)"
+    },
     "HydroBar can remind you to drink when you haven't logged anything for a while. macOS will ask for your permission." : {
       "comment" : "Onboarding step subtitle",
       "localizations" : {
@@ -5579,9 +5582,6 @@
           }
         }
       }
-    },
-    "HydroBar can remind you to drink when you haven't logged anything for a while. iOS will ask for your permission." : {
-      "comment" : "Onboarding step subtitle (iPhone; the Mac says macOS)"
     },
     "HydroBar link ignored" : {
       "comment" : "Deep link failure notification title",
@@ -7862,6 +7862,9 @@
           }
         }
       }
+    },
+    "One tap on a preset logs it. Set them to the glasses and bottles you actually use." : {
+      "comment" : "Onboarding step subtitle (iPhone; the Mac says click)"
     },
     "Only for today. Tomorrow follows your week again." : {
       "comment" : "Explanation of today's day type override",
