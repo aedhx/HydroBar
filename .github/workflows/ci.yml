@@ -95,6 +95,20 @@ jobs:
           fi
           test -f build-appstore/Build/Products/Release/HydroBar.app/Contents/Resources/PrivacyInfo.xcprivacy
 
+      # Étape 1 ter : l'app iPhone compile pour le simulateur. Pas de
+      # `|| true` ici : avec pipefail, un échec de xcodebuild fait échouer l'étape.
+      - name: Compile iPhone app (simulator)
+        run: |
+          set -o pipefail
+          xcodebuild build \
+            -project "$PROJECT" \
+            -scheme HydroBariOS \
+            -configuration Debug \
+            -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath build-ios \
+            CODE_SIGNING_ALLOWED=NO \
+            2>&1 | tee compile-ios.log | grep -E "error:|BUILD (SUCCEEDED|FAILED)"
+
       # Étape 2 : les tests unitaires.
       # Séparée volontairement de la compilation : lancer un bundle de tests dans
       # une app sandboxée demande une signature (ad-hoc suffit), ce qui est une
@@ -149,6 +163,7 @@ jobs:
             swiftlint.log
             compile.log
             compile-appstore.log
+            compile-ios.log
             test.log
           if-no-files-found: ignore
           retention-days: 7
