@@ -80,14 +80,19 @@ struct TodayView: View {
                     milestones.markCelebrated(milestone)
                     presentedMilestone = nil
                 }
+                .id(milestone)
                 .transition(.opacity)
             }
         }
         // La gerbe de l'anneau joue d'abord ; le médaillon s'ouvre 1,2 s après.
-        .task(id: milestones.pending) {
-            guard let pending = milestones.pending else { return }
-            try? await Task.sleep(for: .seconds(1.2))
-            presentedMilestone = pending
+        // La tâche suit le jalon en attente et l'interrupteur de la série.
+        .task(id: "\(milestones.pending?.rawValue ?? "-")/\(manager.showStreak)") {
+            guard milestones.pending != nil else { presentedMilestone = nil; return }
+            // Un médaillon déjà à l'écran n'est jamais remplacé : le suivant
+            // s'ouvre après sa fermeture, quand `pending` change.
+            guard manager.showStreak, presentedMilestone == nil else { return }
+            do { try await Task.sleep(for: .seconds(1.2)) } catch { return }
+            if let pending = milestones.pending, presentedMilestone == nil { presentedMilestone = pending }
         }
         .sensoryFeedback(.success, trigger: shownBurstID)
         .onChange(of: manager.currentMl) { old, new in
