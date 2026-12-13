@@ -13,6 +13,20 @@ struct HydroBariOSApp: App {
 
     init() {
         BrandFonts.register()
+        Self.applyDebugUsageReasonReset()
+    }
+
+    /// Debug : `-HBResetUsageReason` efface la raison et le drapeau « déjà
+    /// demandé » enregistrés, avant le premier rendu, pour rejouer la carte
+    /// d'Aujourd'hui sans passer `-usageReasonAsked NO` (qui masquerait
+    /// l'écriture de « Plus tard »). Absent de Release.
+    private static func applyDebugUsageReasonReset() {
+        #if DEBUG
+        let defaults = UserDefaults.standard
+        guard defaults.bool(forKey: "HBResetUsageReason") else { return }
+        defaults.removeObject(forKey: "usageReason")
+        defaults.removeObject(forKey: "usageReasonAsked")
+        #endif
     }
 
     var body: some Scene {
