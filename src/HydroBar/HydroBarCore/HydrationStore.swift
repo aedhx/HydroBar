@@ -1,0 +1,205 @@
+//
+//  HydrationStore.swift
+//  HydroBar
+//
+//  Journal des prises, pile d'annulation et bascule de jour, sortis de
+//  HydrationManager (AUDIT § P3-1). Ni interface, ni notifications, ni
+//  UserDefaults : l'horloge et le calendrier sont injectés, ce qui rend tout
+//  ceci testable et partageable avec l'app iPhone. `changes` sera branché
+//  sur la synchronisation iCloud (phase 2).
+//
+
+import Foundation
+import Combine
+
+final class HydrationStore {
+
+    /// Chaque modification réussie du journal, dans l'ordre où elle a lieu.
+    enum Change: Equatable {
+        case added(IntakeEvent)
+        case removed([IntakeEvent])
+        case restored([IntakeEvent])
+        case merged(count: Int)
+        case goalChanged(dayKey: String, goalMl: Double)
+    }
+
+    /// Ce qu'annuler veut dire, action par action.
+    private enum UndoAction {
+        /// Annuler retire cette prise.
+        case added(UUID)
+        /// Annuler remet ces prises (suppression à l'unité, ou reset du jour).
+        case removed([IntakeEvent])
+    }
+
+    static let maxUndoDepth = 50
+
+    private(set) var log: IntakeLog
+    let calendar: Calendar
+    let changes = PassthroughSubject<Change, Never>()
+    /// Appelé quand l'écriture échoue. Le journal en mémoire reste à jour :
+    /// mieux vaut un verre affiché qu'un verre perdu sans trace.
+    var onSaveError: ((Error) -> Void)?
+
+    private let persistence: IntakeLogStore?
+    private let now: () -> Date
+    private var undoStack: [UndoAction] = []
+    /// Début de la journée à laquelle appartient la pile d'annulation.
+    private var currentDay: Date
+
+    init(log: IntakeLog = IntakeLog(), persistence: IntakeLogStore? = nil,
+         calendar: Calendar = .current, now: @escaping () -> Date = Date.init) {
+        self.log = log
+        self.persistence = persistence
+        self.calendar = calendar
+        self.now = now
+        self.currentDay = calendar.startOfDay(for: now())
+    }
+
+    // MARK: - Lecture
+
+    var canUndo: Bool { !undoStack.isEmpty }
+
+    var todayTotal: Double { log.total(on: now(), calendar: calendar) }
+
+    /// Prises du jour, de la plus récente à la plus ancienne.
+    var todayEvents: [IntakeEvent] { log.events(on: now(), calendar: calendar).reversed() }
+
+    // MARK: - Journée
+
+    /// Passe à la nouvelle journée si la date a changé. Il n'y a rien à
+    /// archiver : les prises portent leur date. La bascule vide seulement la
+    /// pile d'annulation. Appelée avant chaque écriture.
+    /// - Returns: `true` si un changement de jour a eu lieu.
+    @discardableResult
+    func rollOverIfNewDay() -> Bool {
+        let today = calendar.startOfDay(for: now())
+        guard currentDay < today else { return false }
+        currentDay = today
+        undoStack.removeAll()
+        return true
+    }
+
+    // MARK: - Écriture
+
+    /// Ajoute une prise maintenant et note l'objectif du jour.
+    @discardableResult
+    func add(amountMl: Double, bottle: Int? = nil, goalMl: Double) -> IntakeEvent? {
+        rollOverIfNewDay()
+        guard amountMl > 0, amountMl.isFinite else { return nil }
+        let date = now()
+        let event = IntakeEvent(date: date, amountMl: amountMl, bottle: bottle)
+        log.add(event)
+        log.setGoal(goalMl, on: date, calendar: calendar)
+        pushUndo(.added(event.id))
+        save()
+        changes.send(.added(event))
+        return event
+    }
+
+    /// Ajoute une prise oubliée, à une date passée. Une journée sans objectif
+    /// noté prend `goalMl`.
+    @discardableResult
+    func addPast(amountMl: Double, at date: Date, goalMl: Double) -> IntakeEvent? {
+        rollOverIfNewDay()
+        guard amountMl > 0, amountMl.isFinite, date <= now() else { return nil }
+        let event = IntakeEvent(date: date, amountMl: amountMl)
+        log.add(event)
+        if log.goal(on: date, calendar: calendar) == nil {
+            log.setGoal(goalMl, on: date, calendar: calendar)
+        }
+        pushUndo(.added(event.id))
+        save()
+        changes.send(.added(event))
+        return event
+    }
+
+    @discardableResult
+    func remove(id: UUID) -> IntakeEvent? {
+        rollOverIfNewDay()
+        guard let removed = log.remove(id: id) else { return nil }
+        pushUndo(.removed([removed]))
+        save()
+        changes.send(.removed([removed]))
+        return removed
+    }
+
+    /// Retire les prises du jour. Annulable : l'annulation les remet toutes.
+    @discardableResult
+    func resetToday() -> [IntakeEvent] {
+        rollOverIfNewDay()
+        let removed = log.removeEvents(on: now(), calendar: calendar)
+        guard !removed.isEmpty else { return [] }
+        pushUndo(.removed(removed))
+        save()
+        changes.send(.removed(removed))
+        return removed
+    }
+
+    /// Annule la dernière action du jour.
+    /// - Returns: `false` si la pile est vide.
+    @discardableResult
+    func undo() -> Bool {
+        rollOverIfNewDay()
+        guard let action = undoStack.popLast() else { return false }
+        switch action {
+        case .added(let id):
+            if let removed = log.remove(id: id) {
+                changes.send(.removed([removed]))
+            }
+        case .removed(let events):
+            log.restore(events)
+            changes.send(.restored(events))
+        }
+        save()
+        return true
+    }
+
+    /// Fusionne une sauvegarde : seules les prises absentes sont ajoutées.
+    /// - Returns: le nombre de prises ajoutées.
+    @discardableResult
+    func importBackup(_ backup: IntakeLog) -> Int {
+        var merged = log
+        let added = merged.merge(backup)
+        guard added > 0 || merged != log else { return 0 }
+        log = merged
+        save()
+        changes.send(.merged(count: added))
+        return added
+    }
+
+    /// Note l'objectif du jour : une journée se juge contre l'objectif qu'elle avait.
+    func setTodayGoal(_ goalMl: Double) {
+        let date = now()
+        log.setGoal(goalMl, on: date, calendar: calendar)
+        save()
+        changes.send(.goalChanged(dayKey: IntakeLog.dayKey(for: date, calendar: calendar), goalMl: goalMl))
+    }
+
+    /// Remplace le journal entier (chargement, migration, données de debug).
+    /// Vide la pile d'annulation et n'émet aucun changement.
+    func replaceLog(_ newLog: IntakeLog, persist: Bool) {
+        log = newLog
+        undoStack.removeAll()
+        if persist { save() }
+    }
+
+    /// Écrit le journal tout de suite : une écriture différée exposerait le
+    /// dernier verre à un crash.
+    func save() {
+        guard let persistence else { return }
+        do {
+            try persistence.save(log)
+        } catch {
+            onSaveError?(error)
+        }
+    }
+
+    // MARK: - Annulation
+
+    private func pushUndo(_ action: UndoAction) {
+        undoStack.append(action)
+        if undoStack.count > Self.maxUndoDepth {
+            undoStack.removeFirst()
+        }
+    }
+}
