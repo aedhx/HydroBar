@@ -511,8 +511,16 @@ private let previewEmpty = HydrationSnapshot(currentMl: 0, targetMl: 2000, unit:
 #Preview("iPhone moyen", as: .systemMedium) {
     HydroBarWidget()
 } timeline: {
+    HydrationEntry(date: .now, snapshot: previewStreak)
     HydrationEntry(date: .now, snapshot: previewBelow)
     HydrationEntry(date: .now, snapshot: previewGoal)
     HydrationEntry(date: .now, snapshot: previewEmpty)
+}
+
+#Preview("Écran verrouillé rectangulaire", as: .accessoryRectangular) {
+    HydroBarWidget()
+} timeline: {
+    HydrationEntry(date: .now, snapshot: previewStreak)
+    HydrationEntry(date: .now, snapshot: previewBelow)
 }
 #endif
