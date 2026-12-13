@@ -80,8 +80,8 @@ xcodebuild build -project src/HydroBar/HydroBar.xcodeproj -scheme HydroBariOS \
 # LINT
 swiftlint lint --config src/HydroBar/.swiftlint.yml --quiet | grep ": error:" ; echo "lint exit: done"
 
-# SIM — simulateur iPhone 18 Pro (iOS 27.0)
-DEV=51015D1B-BDC8-4FD9-9B92-CD63B9A5E9E0
+# SIM — simulateur iPhone 18 Pro Max (iOS 27.0), propre à cette branche
+DEV=0F6CB3BD-C3FA-448E-8335-DA52F0F680CE  # iPhone 18 Pro Max : le 18 Pro sert à la session damselfish
 xcrun simctl boot $DEV 2>/dev/null; xcrun simctl bootstatus $DEV -b >/dev/null
 xcrun simctl terminate $DEV com.adxcool.HydroBar 2>/dev/null
 xcrun simctl install $DEV build/dd-ios/Build/Products/Debug-iphonesimulator/HydroBar.app
