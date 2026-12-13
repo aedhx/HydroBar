@@ -21,6 +21,7 @@ struct AccessoryCircularView: View {
         }
         .gaugeStyle(.accessoryCircular)
         .widgetAccentable()
+        .containerBackground(for: .widget) { AccessoryWidgetBackground() }
     }
 }
 
@@ -43,6 +44,7 @@ struct AccessoryRectangularView: View {
             Gauge(value: snapshot.progress) { EmptyView() }
                 .gaugeStyle(.accessoryLinearCapacity)
         }
+        .containerBackground(for: .widget) { Color.clear }
     }
 }
 
@@ -56,6 +58,7 @@ struct AccessoryInlineView: View {
         } icon: {
             Image(systemName: "drop.fill")
         }
+        .containerBackground(for: .widget) { Color.clear }
     }
 }
 #endif
