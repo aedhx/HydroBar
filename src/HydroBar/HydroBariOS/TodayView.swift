@@ -19,7 +19,11 @@ struct TodayView: View {
         NavigationStack {
             ScrollView {
                 VStack(spacing: 20) {
-                    ProgressRingView(manager: manager)
+                    // Branchement provisoire (Task 3) : la Task 4 recompose l'écran.
+                    LiveWaterRing(manager: manager,
+                                  isGoalReached: manager.targetMl > 0 && manager.currentMl >= manager.targetMl,
+                                  bubbles: manager.holdTotalMl > 0)
+                        .frame(width: 260, height: 260)
                         .padding(.top, 8)
                     if manager.dayPlan.enabled {
                         DayKindChip(manager: manager)

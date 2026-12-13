@@ -1,0 +1,107 @@
+//
+//  LiveWaterRing.swift
+//  HydroBariOS
+//
+//  L'anneau d'eau vivant de l'écran Aujourd'hui.
+//
+
+import SwiftUI
+
+/// L'anneau vivant de l'écran Aujourd'hui : il anime WaterRingView avec le
+/// gyroscope (ressort de SloshPhysics), l'ondulation et la montée à
+/// l'ouverture. Avec « Réduire les animations », l'eau est plate et le
+/// niveau change sans transition.
+///
+/// Toute l'animation vit ici ; WaterRingView ne fait qu'afficher un état
+/// (et pourra être remplacée par un rendu Rive sans toucher à ce fichier).
+/// La TimelineView ne produit des images que si l'eau bouge ou s'il y a des
+/// bulles : au repos, plus aucun calcul par image.
+struct LiveWaterRing: View {
+    @ObservedObject var manager: HydrationManager
+    let isGoalReached: Bool
+    let bubbles: Bool
+    @StateObject private var tilt = MotionTilt()
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.scenePhase) private var scenePhase
+    @State private var slosh = SloshState.rest
+    @State private var phase = 0.0
+    @State private var lastTick: Date?
+    @State private var shownProgress = 0.0
+    /// Faux jusqu'à la première apparition : l'arc part de 0 et le repère
+    /// d'allure glisse depuis le haut jusqu'à sa place.
+    @State private var hasOpened = false
+
+    init(manager: HydrationManager, isGoalReached: Bool, bubbles: Bool) {
+        self.manager = manager
+        self.isGoalReached = isGoalReached
+        self.bubbles = bubbles
+    }
+
+    private var progress: Double {
+        manager.targetMl > 0 ? manager.currentMl / manager.targetMl : 0
+    }
+
+    private var showsBubbles: Bool { bubbles && !reduceMotion }
+
+    private var isPaused: Bool {
+        reduceMotion || scenePhase != .active
+            || (SloshPhysics.isAtRest(slosh, target: tilt.target) && !showsBubbles)
+    }
+
+    private var state: WaterRingState {
+        WaterRingState(progress: shownProgress,
+                       paceFraction: manager.expectedProgress.map { hasOpened ? $0 : 0 },
+                       tiltRadians: reduceMotion ? 0 : slosh.angle,
+                       wavePhase: phase,
+                       isGoalReached: isGoalReached,
+                       bubbles: showsBubbles)
+    }
+
+    var body: some View {
+        TimelineView(.animation(paused: isPaused)) { context in
+            WaterRingView(state: state,
+                          percentText: "\(Int((shownProgress * 100).rounded()))%",
+                          accessibilityLabel: manager.progressAccessibilitySummary)
+                // L'état avance après chaque image, jamais pendant le calcul de body.
+                .onChange(of: context.date) { _, date in advance(to: date) }
+        }
+        .onAppear {
+            open()
+            updateTilt()
+        }
+        .onDisappear { tilt.stop() }
+        .onChange(of: scenePhase) { updateTilt() }
+        .onChange(of: reduceMotion) {
+            if reduceMotion { slosh = .rest }
+            updateTilt()
+        }
+        .onChange(of: progress) { _, newValue in
+            withAnimation(reduceMotion ? nil : Brand.springy) { shownProgress = newValue }
+        }
+        // Après une pause, la première image repart d'un pas nul.
+        .onChange(of: isPaused) { if isPaused { lastTick = nil } }
+    }
+
+    private func open() {
+        guard !hasOpened else { return }
+        withAnimation(reduceMotion ? nil : Brand.uiCurve(1.0)) {
+            hasOpened = true
+            shownProgress = progress
+        }
+    }
+
+    private func advance(to date: Date) {
+        guard !isPaused else { return }
+        let dt = lastTick.map { min(max(date.timeIntervalSince($0), 0), SloshPhysics.maxStep) } ?? 0
+        lastTick = date
+        guard dt > 0 else { return }
+        let moving = !SloshPhysics.isAtRest(slosh, target: tilt.target)
+        slosh = SloshPhysics.step(slosh, target: tilt.target, dt: dt)
+        phase += dt * (moving || showsBubbles ? 1.2 : 0.4)
+    }
+
+    /// Le gyroscope ne tourne que l'app active et sans « Réduire les animations ».
+    private func updateTilt() {
+        if scenePhase == .active && !reduceMotion { tilt.start() } else { tilt.stop() }
+    }
+}
