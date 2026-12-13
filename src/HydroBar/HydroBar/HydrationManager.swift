@@ -826,7 +826,8 @@ class HydrationManager: ObservableObject {
         let now = Date()
         let dayKey = IntakeLog.dayKey(for: now, calendar: calendar)
         guard notificationsEnabled, !isQuietMode,
-              targetMl > 0, previousTotal < targetMl, currentMl >= targetMl,
+              GoalCelebration.justReached(previousTotalMl: previousTotal,
+                                          newTotalMl: journal.todayTotal, goalMl: targetMl),
               lastGoalCelebrationDay != dayKey
         else { return }
         lastGoalCelebrationDay = dayKey
@@ -855,7 +856,9 @@ class HydrationManager: ObservableObject {
     func addWater(amount: Double, bottle: Int? = nil) {
         // Un verre bu après minuit appartient à la nouvelle journée.
         rollOverIfNewDay()
-        let previousTotal = currentMl
+        // Total du journal, sans l'appui « Hold to Add » en cours que
+        // `currentMl` inclut (AUDIT § R3-15).
+        let previousTotal = journal.todayTotal
         guard journal.add(amountMl: amount, bottle: bottle, goalMl: targetMl) != nil else { return }
         publishJournal()
 
