@@ -103,7 +103,7 @@ Le simulateur ne couvre pas tout ; à contrôler sur l'appareil :
   et changer de raison ne masque rien.
 - **Carte d'Aujourd'hui** (iPhone déjà installé) : une raison ou « Plus tard » la fait
   disparaître pour de bon, sans changer aucun réglage ; Dynamic Type au maximum.
-  Pour la voir au simulateur : `-HBResetUsageReason -hasCompletedOnboarding YES
+  Pour la voir au simulateur : `-HBResetUsageReason YES -hasCompletedOnboarding YES
   -HBTodayAnchor reason` (sans `-usageReasonAsked NO` ni `-usageReason` : un argument
   de lancement masque les lectures pour tout le processus). Pour vérifier que « Plus
   tard » et un tap sur une raison font disparaître la carte, relancer ensuite l'app
@@ -122,8 +122,8 @@ accepte ces arguments de `xcrun simctl launch` :
 - `-HBUsageReason forget|habit|active|medical|track` : présélectionne une raison
   dans l'accueil ;
 - `-HBTodayAnchor log|reason` : fait défiler Aujourd'hui jusqu'au journal ou jusqu'à
-  la carte de la raison (avec `-HBResetUsageReason -hasCompletedOnboarding YES`) ;
-- `-HBResetUsageReason` : efface la raison et `usageReasonAsked` enregistrées au
+  la carte de la raison (avec `-HBResetUsageReason YES -hasCompletedOnboarding YES`) ;
+- `-HBResetUsageReason YES` : efface la raison et `usageReasonAsked` enregistrées au
   lancement, pour rejouer la carte ;
 - `-HBLog form|undo` : dans le journal, ouvre le formulaire de boisson oubliée ou
   montre la plaque d'annulation ;

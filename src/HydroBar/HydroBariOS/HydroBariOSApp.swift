@@ -16,7 +16,7 @@ struct HydroBariOSApp: App {
         Self.applyDebugUsageReasonReset()
     }
 
-    /// Debug : `-HBResetUsageReason` efface la raison et le drapeau « déjà
+    /// Debug : `-HBResetUsageReason YES` efface la raison et le drapeau « déjà
     /// demandé » enregistrés, avant le premier rendu, pour rejouer la carte
     /// d'Aujourd'hui sans passer `-usageReasonAsked NO` (qui masquerait
     /// l'écriture de « Plus tard »). Absent de Release.
