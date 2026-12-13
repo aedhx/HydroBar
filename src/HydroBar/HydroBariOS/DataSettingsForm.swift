@@ -33,9 +33,15 @@ struct DataSettingsForm: View {
         Form {
             Section {
                 Button(String(localized: "Export as CSV…", comment: "Button: export daily totals as CSV")) {
-                    let csv = DataPortability.dailyCSV(from: manager.log, calendar: .current, defaultGoal: manager.targetMl)
-                    export = (ExportFile(data: Data(csv.utf8)), .commaSeparatedText, fileName("csv"))
+                    do {
+                        let csv = try DataPortability.dailyCSV(from: manager.log, calendar: .current,
+                                                               defaultGoal: manager.targetMl)
+                        export = (ExportFile(data: Data(csv.utf8)), .commaSeparatedText, fileName("csv"))
+                    } catch {
+                        message = error.localizedDescription
+                    }
                 }
+                .disabled(manager.log.isFromNewerVersion)
                 Button(String(localized: "Back Up (JSON)…", comment: "Button: export the full intake log as JSON")) {
                     do {
                         export = (ExportFile(data: try DataPortability.backupJSON(from: manager.log)), .json, fileName("json"))
@@ -43,6 +49,7 @@ struct DataSettingsForm: View {
                         message = error.localizedDescription
                     }
                 }
+                .disabled(manager.log.isFromNewerVersion)
                 Button(String(localized: "Restore from Backup…", comment: "Button: import a JSON backup")) {
                     importing = true
                 }
@@ -79,6 +86,9 @@ struct DataSettingsForm: View {
             let added = manager.importBackup(backup)
             message = String(localized: "\(added) entries restored.",
                                comment: "Import result; the number is the count of entries added")
+        } catch DataPortability.ImportError.newerVersion {
+            message = String(localized: "This backup comes from a newer version of HydroBar. Update HydroBar to restore it.",
+                             comment: "Import error: backup written by a newer version")
         } catch DataPortability.ImportError.invalidAmounts {
             message = String(localized: "This file contains invalid amounts. Nothing was imported.",
                              comment: "Import error: amounts out of range")

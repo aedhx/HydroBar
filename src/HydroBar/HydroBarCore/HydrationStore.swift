@@ -5,8 +5,8 @@
 //  Journal des prises, pile d'annulation et bascule de jour, sortis de
 //  HydrationManager (AUDIT § P3-1). Ni interface, ni notifications, ni
 //  UserDefaults : l'horloge et le calendrier sont injectés, ce qui rend tout
-//  ceci testable et partageable avec l'app iPhone. `changes` sera branché
-//  sur la synchronisation iCloud (phase 2).
+//  ceci testable et partageable avec l'app iPhone. `changes` alimente la
+//  synchronisation iCloud ; ce qui vient d'iCloud entre par `applyRemote`.
 //
 
 import Foundation
@@ -14,14 +14,19 @@ import Combine
 
 final class HydrationStore {
 
-    /// Chaque modification du journal, dans l'ordre où elle a lieu. L'événement
-    /// part même si l'écriture disque a échoué : le journal en mémoire, lui, a bien changé.
+    /// Chaque modification locale du journal, dans l'ordre où elle a lieu.
+    /// L'événement part même si l'écriture disque a échoué : le journal en
+    /// mémoire, lui, a bien changé. `applyRemote` n'émet rien.
     enum Change: Equatable {
         case added(IntakeEvent)
-        case removed([IntakeEvent])
+        /// Prises supprimées, et la date de leur pierre tombale.
+        case removed([IntakeEvent], deletedAt: Date)
+        /// Prises remises par une annulation, avec leur `restoredAt`.
         case restored([IntakeEvent])
         case merged(count: Int)
         case goalChanged(dayKey: String, goalMl: Double)
+        /// Boissons perso créées, modifiées ou archivées.
+        case drinksChanged([DrinkKind])
     }
 
     /// Ce qu'annuler veut dire, action par action.
@@ -59,8 +64,12 @@ final class HydrationStore {
 
     // MARK: - Lecture
 
+    /// Journal écrit par une version plus récente : rien ne le modifie.
+    var isReadOnly: Bool { log.isFromNewerVersion }
+
     var canUndo: Bool { !undoStack.isEmpty }
 
+    /// Part comptée du jour.
     var todayTotal: Double { log.total(on: now(), calendar: calendar) }
 
     /// Prises du jour, de la plus récente à la plus ancienne.
@@ -83,13 +92,23 @@ final class HydrationStore {
 
     // MARK: - Écriture
 
+    /// Une prise de `drink` : l'eau ne porte ni boisson ni coefficient, les
+    /// autres copient le leur (coefficient figé, spec § 3.3).
+    static func makeEvent(amountMl: Double, date: Date, bottle: Int? = nil, drink: DrinkKind) -> IntakeEvent {
+        let isWater = drink.id == DrinkCatalog.waterID
+        return IntakeEvent(date: date, amountMl: amountMl, bottle: bottle,
+                           drinkID: isWater ? nil : drink.id,
+                           factor: isWater || drink.factor == 1 ? nil : drink.factor)
+    }
+
     /// Ajoute une prise maintenant et note l'objectif du jour.
     @discardableResult
-    func add(amountMl: Double, bottle: Int? = nil, goalMl: Double) -> IntakeEvent? {
+    func add(amountMl: Double, bottle: Int? = nil, drink: DrinkKind = DrinkCatalog.water,
+             goalMl: Double) -> IntakeEvent? {
         rollOverIfNewDay()
-        guard amountMl > 0, amountMl.isFinite else { return nil }
+        guard !isReadOnly, amountMl > 0, amountMl.isFinite else { return nil }
         let date = now()
-        let event = IntakeEvent(date: date, amountMl: amountMl, bottle: bottle)
+        let event = Self.makeEvent(amountMl: amountMl, date: date, bottle: bottle, drink: drink)
         log.add(event)
         noteGoal(goalMl, on: date)
         pushUndo(.added(event.id))
@@ -101,10 +120,11 @@ final class HydrationStore {
     /// Ajoute une prise oubliée, à une date passée. Une journée sans objectif
     /// noté prend `goalMl`.
     @discardableResult
-    func addPast(amountMl: Double, at date: Date, goalMl: Double) -> IntakeEvent? {
+    func addPast(amountMl: Double, at date: Date, drink: DrinkKind = DrinkCatalog.water,
+                 goalMl: Double) -> IntakeEvent? {
         rollOverIfNewDay()
-        guard amountMl > 0, amountMl.isFinite, date <= now() else { return nil }
-        let event = IntakeEvent(date: date, amountMl: amountMl)
+        guard !isReadOnly, amountMl > 0, amountMl.isFinite, date <= now() else { return nil }
+        let event = Self.makeEvent(amountMl: amountMl, date: date, drink: drink)
         log.add(event)
         if log.goal(on: date, calendar: calendar) == nil {
             noteGoal(goalMl, on: date)
@@ -123,9 +143,9 @@ final class HydrationStore {
     func addPending(_ drink: PendingDrink, goalMl: Double) -> IntakeEvent? {
         rollOverIfNewDay()
         let current = now()
-        guard drink.amountMl > 0, drink.amountMl.isFinite else { return nil }
+        guard !isReadOnly, drink.amountMl > 0, drink.amountMl.isFinite else { return nil }
         let date = min(drink.date, current)
-        let event = IntakeEvent(date: date, amountMl: drink.amountMl)
+        let event = Self.makeEvent(amountMl: drink.amountMl, date: date, drink: DrinkCatalog.water)
         log.add(event)
         if calendar.isDate(date, inSameDayAs: current) || log.goal(on: date, calendar: calendar) == nil {
             noteGoal(goalMl, on: date)
@@ -147,10 +167,11 @@ final class HydrationStore {
     @discardableResult
     func remove(id: UUID) -> IntakeEvent? {
         rollOverIfNewDay()
-        guard let removed = log.remove(id: id, at: now().wholeSeconds) else { return nil }
+        let deletedAt = now().wholeSeconds
+        guard !isReadOnly, let removed = log.remove(id: id, at: deletedAt) else { return nil }
         pushUndo(.removed([removed]))
         save()
-        changes.send(.removed([removed]))
+        changes.send(.removed([removed], deletedAt: deletedAt))
         return removed
     }
 
@@ -158,11 +179,13 @@ final class HydrationStore {
     @discardableResult
     func resetToday() -> [IntakeEvent] {
         rollOverIfNewDay()
-        let removed = log.removeEvents(on: now(), calendar: calendar, at: now().wholeSeconds)
+        guard !isReadOnly else { return [] }
+        let deletedAt = now().wholeSeconds
+        let removed = log.removeEvents(on: now(), calendar: calendar, at: deletedAt)
         guard !removed.isEmpty else { return [] }
         pushUndo(.removed(removed))
         save()
-        changes.send(.removed(removed))
+        changes.send(.removed(removed, deletedAt: deletedAt))
         return removed
     }
 
@@ -171,24 +194,27 @@ final class HydrationStore {
     @discardableResult
     func undo() -> Bool {
         rollOverIfNewDay()
-        guard let action = undoStack.popLast() else { return false }
+        guard !isReadOnly, let action = undoStack.popLast() else { return false }
+        let stamp = now().wholeSeconds
         switch action {
         case .added(let id):
-            if let removed = log.remove(id: id, at: now().wholeSeconds) {
-                changes.send(.removed([removed]))
+            if let removed = log.remove(id: id, at: stamp) {
+                changes.send(.removed([removed], deletedAt: stamp))
             }
         case .removed(let events):
-            let back = log.restore(events, at: now().wholeSeconds)
+            let back = log.restore(events, at: stamp)
             changes.send(.restored(back))
         }
         save()
         return true
     }
 
-    /// Fusionne une sauvegarde : seules les prises absentes sont ajoutées.
+    /// Fusionne une sauvegarde : seules les prises absentes sont ajoutées, et
+    /// une prise supprimée ici ne revient pas.
     /// - Returns: le nombre de prises ajoutées.
     @discardableResult
     func importBackup(_ backup: IntakeLog) -> Int {
+        guard !isReadOnly else { return 0 }
         var merged = log
         let added = merged.merge(backup)
         guard added > 0 || merged != log else { return 0 }
@@ -200,10 +226,51 @@ final class HydrationStore {
 
     /// Note l'objectif du jour : une journée se juge contre l'objectif qu'elle avait.
     func setTodayGoal(_ goalMl: Double) {
+        guard !isReadOnly else { return }
         let date = now()
         noteGoal(goalMl, on: date)
         save()
         changes.send(.goalChanged(dayKey: IntakeLog.dayKey(for: date, calendar: calendar), goalMl: goalMl))
+    }
+
+    // MARK: - Boissons perso
+
+    /// Crée ou modifie une boisson perso (nom validé, coefficient ramené au pas).
+    /// - Returns: la boisson enregistrée, `nil` si elle est refusée.
+    @discardableResult
+    func saveCustomDrink(_ drink: DrinkKind) -> DrinkKind? {
+        guard !isReadOnly, !drink.isBuiltIn, let name = DrinkCatalog.validatedName(drink.name) else { return nil }
+        var saved = drink
+        saved.name = name
+        saved.factor = DrinkCatalog.snappedFactor(drink.factor)
+        saved.modifiedAt = now().wholeSeconds
+        log.upsertCustomDrink(saved)
+        save()
+        changes.send(.drinksChanged([saved]))
+        return saved
+    }
+
+    /// « Supprimer » une boisson perso l'archive : les prises passées la gardent.
+    @discardableResult
+    func archiveCustomDrink(id: String) -> DrinkKind? {
+        guard var drink = log.customDrinks.first(where: { $0.id == id }), !drink.archived else { return nil }
+        drink.archived = true
+        return saveCustomDrink(drink)
+    }
+
+    // MARK: - Réception (synchro)
+
+    /// Remplace le journal par sa version fusionnée avec iCloud. N'émet aucun
+    /// changement (sinon la synchro renverrait ce qu'elle vient de recevoir)
+    /// et ne touche pas la pile d'annulation.
+    /// - Returns: `false` si rien n'a changé.
+    @discardableResult
+    func applyRemote(_ newLog: IntakeLog) -> Bool {
+        guard !isReadOnly, newLog != log else { return false }
+        rollOverIfNewDay()
+        log = newLog
+        save()
+        return true
     }
 
     /// Remplace le journal entier (chargement, migration, données de debug).
@@ -217,7 +284,7 @@ final class HydrationStore {
     /// Écrit le journal tout de suite : une écriture différée exposerait le
     /// dernier verre à un crash.
     func save() {
-        guard let persistence else { return }
+        guard let persistence, !isReadOnly else { return }
         do {
             try persistence.save(log)
         } catch {

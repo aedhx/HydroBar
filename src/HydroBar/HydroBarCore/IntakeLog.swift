@@ -229,8 +229,9 @@ struct IntakeLog: Codable, Equatable {
         events.filter { calendar.isDate($0.date, inSameDayAs: day) }
     }
 
+    /// Part comptée de la journée.
     func total(on day: Date, calendar: Calendar) -> Double {
-        events(on: day, calendar: calendar).reduce(0) { $0 + $1.amountMl }
+        events(on: day, calendar: calendar).totalHydratedMl
     }
 
     func goal(on day: Date, calendar: Calendar) -> Double? {
@@ -243,18 +244,22 @@ struct IntakeLog: Codable, Equatable {
 
     var lastEvent: IntakeEvent? { events.last }
 
-    /// Une entrée par journée ayant au moins une prise, triées par date.
-    /// Une journée sans objectif enregistré prend `defaultGoal`.
+    /// Une entrée par journée ayant au moins une prise, triées par date, en
+    /// part comptée. Une journée sans objectif enregistré prend `defaultGoal`.
     func dailyEntries(calendar: Calendar, defaultGoal: Double) -> [HistoryEntry] {
-        var totals: [Date: Double] = [:]
-        for event in events {
-            totals[calendar.startOfDay(for: event.date), default: 0] += event.amountMl
-        }
+        let totals = Dictionary(grouping: events) { calendar.startOfDay(for: $0.date) }
+            .mapValues(\.totalHydratedMl)
         return totals.keys.sorted().map { day in
             HistoryEntry(date: day,
                          amountMl: totals[day] ?? 0,
                          targetMl: goal(on: day, calendar: calendar) ?? defaultGoal)
         }
+    }
+
+    /// Volume bu par journée (début de journée -> ml), pour la colonne
+    /// `volume_ml` du CSV.
+    func dailyVolumes(calendar: Calendar) -> [Date: Double] {
+        Dictionary(grouping: events) { calendar.startOfDay(for: $0.date) }.mapValues(\.totalVolumeMl)
     }
 
     // MARK: Écriture

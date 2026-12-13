@@ -1179,7 +1179,7 @@ class HydrationManager: ObservableObject {
         var addedTodayMl = 0.0
         for drink in drinks {
             guard let event = journal.addPending(drink, goalMl: goal) else { continue }
-            if journal.calendar.isDate(event.date, inSameDayAs: now) { addedTodayMl += event.amountMl }
+            if journal.calendar.isDate(event.date, inSameDayAs: now) { addedTodayMl += event.hydratedMl }
             latestTap = max(latestTap ?? event.date, event.date)
         }
         guard let latestTap else { return false }

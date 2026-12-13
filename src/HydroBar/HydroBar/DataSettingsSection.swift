@@ -40,8 +40,10 @@ struct DataSettingsSection: View {
         layout {
             Button(String(localized: "Export as CSV…", comment: "Button: export daily totals as CSV"),
                    action: exportCSV)
+                .disabled(manager.log.isFromNewerVersion)
             Button(String(localized: "Back Up (JSON)…", comment: "Button: export the full intake log as JSON"),
                    action: exportBackup)
+                .disabled(manager.log.isFromNewerVersion)
             if spread { Spacer(minLength: 0) }
             Button(String(localized: "Restore from Backup…", comment: "Button: import a JSON backup"),
                    action: importBackup)
@@ -51,8 +53,12 @@ struct DataSettingsSection: View {
     // MARK: - Actions
 
     private func exportCSV() {
-        let csv = DataPortability.dailyCSV(from: manager.log, calendar: .current, defaultGoal: manager.targetMl)
-        save(Data(csv.utf8), type: .commaSeparatedText, ext: "csv")
+        do {
+            let csv = try DataPortability.dailyCSV(from: manager.log, calendar: .current, defaultGoal: manager.targetMl)
+            save(Data(csv.utf8), type: .commaSeparatedText, ext: "csv")
+        } catch {
+            show(.failure(error.localizedDescription))
+        }
     }
 
     private func exportBackup() {
@@ -79,6 +85,9 @@ struct DataSettingsSection: View {
             let added = manager.importBackup(backup)
             outcome = .success(String(localized: "\(added) entries restored.",
                                         comment: "Import result; the number is the count of entries added"))
+        } catch DataPortability.ImportError.newerVersion {
+            outcome = .failure(String(localized: "This backup comes from a newer version of HydroBar. Update HydroBar to restore it.",
+                                      comment: "Import error: backup written by a newer version"))
         } catch DataPortability.ImportError.invalidAmounts {
             outcome = .failure(String(localized: "This file contains invalid amounts. Nothing was imported.",
                                       comment: "Import error: amounts out of range"))

@@ -21,11 +21,12 @@ enum Bottle {
     /// Niveaux proposés : un quart, la moitié, trois quarts, finie.
     static let marks: [Double] = [0.25, 0.5, 0.75, 1]
 
-    /// Quantité déjà bue dans la gourde `bottle` du jour `day`.
+    /// Volume déjà bu dans la gourde `bottle` du jour `day` : le niveau d'une
+    /// gourde est physique, le coefficient n'y change rien.
     static func drunkMl(events: [IntakeEvent], bottle: Int, on day: Date, calendar: Calendar) -> Double {
         events
             .filter { $0.bottle == bottle && calendar.isDate($0.date, inSameDayAs: day) }
-            .reduce(0) { $0 + $1.amountMl }
+            .totalVolumeMl
     }
 
     /// Quantité à enregistrer pour atteindre `fraction` de la gourde ; `nil`

@@ -15253,6 +15253,60 @@
           }
         }
       }
+    },
+    "This backup comes from a newer version of HydroBar. Update HydroBar to restore it." : {
+      "comment" : "Import error: backup written by a newer version",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diese Sicherung stammt aus einer neueren HydroBar-Version. Aktualisiere HydroBar, um sie wiederherzustellen."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esta copia viene de una versión más reciente de HydroBar. Actualiza HydroBar para restaurarla."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cette sauvegarde vient d'une version plus récente de HydroBar. Mettez HydroBar à jour pour la restaurer."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Questo backup proviene da una versione più recente di HydroBar. Aggiorna HydroBar per ripristinarlo."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このバックアップは新しいバージョンのHydroBarで作成されています。復元するにはHydroBarをアップデートしてください。"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deze reservekopie komt van een nieuwere versie van HydroBar. Werk HydroBar bij om hem te herstellen."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este backup vem de uma versão mais recente do HydroBar. Atualize o HydroBar para restaurá-lo."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此备份来自更新版本的 HydroBar。请更新 HydroBar 后再恢复。"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

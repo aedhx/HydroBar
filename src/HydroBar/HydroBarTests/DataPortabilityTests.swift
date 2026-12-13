@@ -31,19 +31,19 @@ private func sampleLog() -> IntakeLog {
 
 // MARK: - CSV
 
-@Test func exportsOneCSVLinePerDayWithAHeader() {
-    let csv = DataPortability.dailyCSV(from: sampleLog(), calendar: utc, defaultGoal: 2500)
+@Test func exportsOneCSVLinePerDayWithAHeader() throws {
+    let csv = try DataPortability.dailyCSV(from: sampleLog(), calendar: utc, defaultGoal: 2500)
     #expect(csv == """
-        date,amount_ml,target_ml,goal_reached
-        2026-09-14,2200,2000,true
-        2026-09-15,333.3,2500,false
+        date,amount_ml,target_ml,goal_reached,volume_ml
+        2026-09-14,2200,2000,true,2200
+        2026-09-15,333.3,2500,false,333.3
 
         """)
 }
 
-@Test func writesDecimalsWithAPointWhateverTheLocale() {
+@Test func writesDecimalsWithAPointWhateverTheLocale() throws {
     // Une virgule décimale casserait les colonnes du CSV.
-    let csv = DataPortability.dailyCSV(from: sampleLog(), calendar: utc, defaultGoal: 2500)
+    let csv = try DataPortability.dailyCSV(from: sampleLog(), calendar: utc, defaultGoal: 2500)
     #expect(!csv.contains("333,3"))
 }
 

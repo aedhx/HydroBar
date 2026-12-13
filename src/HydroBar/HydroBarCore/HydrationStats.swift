@@ -80,7 +80,7 @@ enum HydrationStats {
         var sums = Array(repeating: 0.0, count: 24)
         var activeDays = Set<Date>()
         for event in events where !event.isAggregate && event.date >= windowStart && event.date < todayStart {
-            sums[calendar.component(.hour, from: event.date)] += event.amountMl
+            sums[calendar.component(.hour, from: event.date)] += event.hydratedMl
             activeDays.insert(calendar.startOfDay(for: event.date))
         }
         guard !activeDays.isEmpty else { return (sums, 0) }
