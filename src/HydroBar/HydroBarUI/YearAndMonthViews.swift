@@ -184,9 +184,8 @@ struct MonthlyRecapCard: View {
             }
 
             VStack(alignment: .leading, spacing: 3) {
-                Text(String(format: String(localized: "Goal reached %lld of %lld days",
-                                           comment: "Monthly recap; goal days out of tracked days"),
-                            summary.goalDays, summary.trackedDays))
+                Text(String(localized: "Goal reached \(summary.goalDays) of \(summary.trackedDays) days",
+                            comment: "Monthly recap; goal days out of tracked days"))
                 if let best = summary.bestDay {
                     Text(String(format: String(localized: "Best day: %@, %@",
                                                comment: "Monthly recap; %1$@ is a date, %2$@ an amount"),
@@ -194,9 +193,8 @@ struct MonthlyRecapCard: View {
                                 format(best.amountMl)))
                 }
                 if streak > 1 {
-                    Text(String(format: String(localized: "Current streak: %lld days.",
-                                               comment: "Weekly summary streak; %lld is the streak length"),
-                                streak))
+                    Text(String(localized: "Current streak: \(streak) days.",
+                                comment: "Weekly summary streak; the number is the streak length"))
                 }
             }
             #if os(iOS)

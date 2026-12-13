@@ -116,7 +116,7 @@ struct StatisticsView: View {
 
             // Section Streak (mise en valeur)
             VStack(spacing: 4) {
-                Text(String(format: String(localized: "Current streak: %lld days 🔥", comment: "Current streak display with number of days"), streak))
+                Text(String(localized: "Current streak: \(streak) days 🔥", comment: "Current streak display with number of days"))
                     .font(.system(size: 15, weight: .bold, design: .rounded))
                     .foregroundColor(.primary)
 

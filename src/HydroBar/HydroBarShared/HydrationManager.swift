@@ -842,13 +842,11 @@ class HydrationManager: ObservableObject {
         let summary = HydrationStats.weekSummary(history: historyEntries, today: todayForStats)
         let content = UNMutableNotificationContent()
         content.title = String(localized: "Your week", comment: "Weekly summary notification title")
-        var body = String(format: String(localized: "Goal reached %lld days out of 7, %@ a day on average.",
-                                         comment: "Weekly summary; %lld is a day count, %@ an amount"),
-                          summary.goalDays, displayValue(for: summary.averageMl))
+        var body = String(localized: "Goal reached \(summary.goalDays) days out of 7, \(displayValue(for: summary.averageMl)) a day on average.",
+                              comment: "Weekly summary; first number is a day count, then an amount")
         if currentStreak > 1 {
-            body += " " + String(format: String(localized: "Current streak: %lld days.",
-                                                comment: "Weekly summary streak; %lld is the streak length"),
-                                 currentStreak)
+            body += " " + String(localized: "Current streak: \(currentStreak) days.",
+                                       comment: "Weekly summary streak; the number is the streak length")
         }
         content.body = body
         content.sound = .default
@@ -877,8 +875,8 @@ class HydrationManager: ObservableObject {
         content.title = String(localized: "Goal reached!", comment: "Goal celebration notification title")
         let streak = currentStreak
         content.body = streak > 1
-            ? String(format: String(localized: "%lld days in a row. Well done!",
-                                    comment: "Goal celebration body; %lld is the streak length"), streak)
+            ? String(localized: "\(streak) days in a row. Well done!",
+                          comment: "Goal celebration body; the number is the streak length")
             : String(localized: "You reached your daily goal. Well done!",
                      comment: "Goal celebration body without a streak")
         content.sound = .default

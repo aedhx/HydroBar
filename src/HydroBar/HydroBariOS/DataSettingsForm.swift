@@ -77,8 +77,8 @@ struct DataSettingsForm: View {
             let data = try Data(contentsOf: url)
             let backup = try DataPortability.readBackup(data, calendar: .current, defaultGoal: manager.targetMl)
             let added = manager.importBackup(backup)
-            message = String(format: String(localized: "%lld entries restored.",
-                                            comment: "Import result; %lld is the number of entries added"), added)
+            message = String(localized: "\(added) entries restored.",
+                               comment: "Import result; the number is the count of entries added")
         } catch DataPortability.ImportError.invalidAmounts {
             message = String(localized: "This file contains invalid amounts. Nothing was imported.",
                              comment: "Import error: amounts out of range")
