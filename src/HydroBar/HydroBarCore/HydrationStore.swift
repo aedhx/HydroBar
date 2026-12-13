@@ -91,7 +91,7 @@ final class HydrationStore {
         let date = now()
         let event = IntakeEvent(date: date, amountMl: amountMl, bottle: bottle)
         log.add(event)
-        log.setGoal(goalMl, on: date, calendar: calendar, setAt: now().wholeSeconds)
+        noteGoal(goalMl, on: date)
         pushUndo(.added(event.id))
         save()
         changes.send(.added(event))
@@ -107,7 +107,7 @@ final class HydrationStore {
         let event = IntakeEvent(date: date, amountMl: amountMl)
         log.add(event)
         if log.goal(on: date, calendar: calendar) == nil {
-            log.setGoal(goalMl, on: date, calendar: calendar, setAt: now().wholeSeconds)
+            noteGoal(goalMl, on: date)
         }
         pushUndo(.added(event.id))
         save()
@@ -128,12 +128,20 @@ final class HydrationStore {
         let event = IntakeEvent(date: date, amountMl: drink.amountMl)
         log.add(event)
         if calendar.isDate(date, inSameDayAs: current) || log.goal(on: date, calendar: calendar) == nil {
-            log.setGoal(goalMl, on: date, calendar: calendar, setAt: now().wholeSeconds)
+            noteGoal(goalMl, on: date)
         }
         pushUndo(.added(event.id))
         save()
         changes.send(.added(event))
         return event
+    }
+
+    /// Pose l'objectif d'une journée seulement s'il change (ou n'existe pas) :
+    /// logguer une boisson ne doit pas redater un objectif réglé ailleurs.
+    private func noteGoal(_ goalMl: Double, on date: Date) {
+        let key = IntakeLog.dayKey(for: date, calendar: calendar)
+        guard log.dayGoal(forKey: key)?.ml != goalMl else { return }
+        log.setGoal(goalMl, on: date, calendar: calendar, setAt: now().wholeSeconds)
     }
 
     @discardableResult
@@ -193,7 +201,7 @@ final class HydrationStore {
     /// Note l'objectif du jour : une journée se juge contre l'objectif qu'elle avait.
     func setTodayGoal(_ goalMl: Double) {
         let date = now()
-        log.setGoal(goalMl, on: date, calendar: calendar, setAt: now().wholeSeconds)
+        noteGoal(goalMl, on: date)
         save()
         changes.send(.goalChanged(dayKey: IntakeLog.dayKey(for: date, calendar: calendar), goalMl: goalMl))
     }

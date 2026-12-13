@@ -81,7 +81,7 @@ private func temporaryStore() -> IntakeLogStore {
 
 @Test func addPastKeepsAnExistingDayGoal() {
     var log = IntakeLog()
-    log.setGoal(1500, on: at(day: 14, 12), calendar: utc)
+    log.setGoal(1500, on: at(day: 14, 12), calendar: utc, setAt: DayGoal.unknownDate)
     let (store, _) = makeStore(at: at(10), log: log)
     store.addPast(amountMl: 250, at: at(day: 14, 9), goalMl: 2000)
     #expect(store.log.goal(on: at(day: 14, 12), calendar: utc) == 1500)
@@ -233,4 +233,16 @@ private func temporaryStore() -> IntakeLogStore {
     #expect(store.log.events.isEmpty)
     #expect(!store.canUndo)
     #expect(received.isEmpty)
+}
+
+@Test func loggingADrinkDoesNotRestampAnUnchangedGoal() throws {
+    let (store, clock) = makeStore(at: at(9))
+    store.setTodayGoal(2000)
+    let first = try #require(store.log.dayGoal(forKey: "2026-09-15")).setAt
+    clock.now = at(10)
+    store.add(amountMl: 250, goalMl: 2000)
+    #expect(store.log.dayGoal(forKey: "2026-09-15")?.setAt == first)
+    clock.now = at(11)
+    store.add(amountMl: 250, goalMl: 2500)
+    #expect(store.log.dayGoal(forKey: "2026-09-15") == DayGoal(ml: 2500, setAt: at(11)))
 }

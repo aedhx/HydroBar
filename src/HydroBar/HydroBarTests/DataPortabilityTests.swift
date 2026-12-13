@@ -25,7 +25,7 @@ private func sampleLog() -> IntakeLog {
         IntakeEvent(date: at(day: 14, 15), amountMl: 1000),
         IntakeEvent(date: at(day: 15, 10), amountMl: 333.3),
     ])
-    log.setGoal(2000, on: at(day: 14, 0), calendar: utc)
+    log.setGoal(2000, on: at(day: 14, 0), calendar: utc, setAt: DayGoal.unknownDate)
     return log
 }
 

@@ -78,6 +78,17 @@ struct IntakeLogStore {
         return (try? decoder.decode(Probe.self, from: data))?.version
     }
 
+    /// Avant d'écraser un fichier plus ancien que la v3, s'assure que sa copie
+    /// existe. Si la copie échoue, l'écriture échoue : le v2 n'est jamais perdu.
+    private func ensurePreviousVersionBackup() throws {
+        let backup = directory.appendingPathComponent(Self.previousVersionBackupFileName)
+        guard !fileManager.fileExists(atPath: backup.path),
+              let data = try? Data(contentsOf: fileURL),
+              let version = Self.storedVersion(of: data), version < IntakeLog.currentVersion
+        else { return }
+        try data.write(to: backup, options: [.atomic])
+    }
+
     private func keepPreviousVersion(_ data: Data) {
         let backup = directory.appendingPathComponent(Self.previousVersionBackupFileName)
         guard !fileManager.fileExists(atPath: backup.path) else { return }
@@ -98,6 +109,7 @@ struct IntakeLogStore {
     func save(_ log: IntakeLog) throws {
         guard !log.isFromNewerVersion else { throw WriteError.newerVersion }
         try fileManager.createDirectory(at: directory, withIntermediateDirectories: true)
+        try ensurePreviousVersionBackup()
         let data = try Self.encoder.encode(log)
         try data.write(to: fileURL, options: [.atomic])
     }

@@ -50,7 +50,7 @@ private func event(day: Int, _ hour: Int, _ ml: Double) -> IntakeEvent {
 
 @Test func buildsOneHistoryEntryPerDayWithThatDaysGoal() throws {
     var log = IntakeLog(events: [event(day: 13, 9, 1000), event(day: 13, 15, 500), event(day: 14, 10, 800)])
-    log.setGoal(1500, on: at(day: 13, 0), calendar: utc)
+    log.setGoal(1500, on: at(day: 13, 0), calendar: utc, setAt: DayGoal.unknownDate)
 
     let entries = log.dailyEntries(calendar: utc, defaultGoal: 2000)
     #expect(entries.count == 2)
@@ -103,10 +103,10 @@ private func event(day: Int, _ hour: Int, _ ml: Double) -> IntakeEvent {
 
 @Test func mergingKeepsTheGoalsAlreadyKnown() {
     var log = IntakeLog()
-    log.setGoal(2500, on: at(day: 15, 0), calendar: utc)
+    log.setGoal(2500, on: at(day: 15, 0), calendar: utc, setAt: DayGoal.unknownDate)
     var backup = IntakeLog()
-    backup.setGoal(1800, on: at(day: 15, 0), calendar: utc)
-    backup.setGoal(1900, on: at(day: 14, 0), calendar: utc)
+    backup.setGoal(1800, on: at(day: 15, 0), calendar: utc, setAt: DayGoal.unknownDate)
+    backup.setGoal(1900, on: at(day: 14, 0), calendar: utc, setAt: DayGoal.unknownDate)
 
     log.merge(backup)
     #expect(log.goal(on: at(day: 15, 0), calendar: utc) == 2500)
@@ -166,7 +166,7 @@ private func temporaryStore() throws -> IntakeLogStore {
 @Test func savesAndReloadsTheLogUnchanged() throws {
     let store = try temporaryStore()
     var log = IntakeLog(events: [event(day: 15, 9, 250), event(day: 15, 13, 500)])
-    log.setGoal(2200, on: at(day: 15, 0), calendar: utc)
+    log.setGoal(2200, on: at(day: 15, 0), calendar: utc, setAt: DayGoal.unknownDate)
 
     try store.save(log)
     #expect(store.load() == .loaded(log))

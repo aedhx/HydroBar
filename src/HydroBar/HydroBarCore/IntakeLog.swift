@@ -186,6 +186,11 @@ struct IntakeLog: Codable, Equatable {
         return log
     }
 
+    private struct LossyDrink: Decodable {
+        let drink: DrinkKind?
+        init(from decoder: Decoder) throws { drink = try? DrinkKind(from: decoder) }
+    }
+
     private enum CodingKeys: String, CodingKey {
         case version, events, dailyGoals, deletedIDs, customDrinks
     }
@@ -196,7 +201,10 @@ struct IntakeLog: Codable, Equatable {
         events = try container.decode([IntakeEvent].self, forKey: .events).sorted { $0.date < $1.date }
         dailyGoals = try container.decodeIfPresent([String: DayGoal].self, forKey: .dailyGoals) ?? [:]
         deletedIDs = try container.decodeIfPresent([String: Date].self, forKey: .deletedIDs) ?? [:]
-        customDrinks = try container.decodeIfPresent([DrinkKind].self, forKey: .customDrinks) ?? []
+        // Une boisson mal formée est ignorée : elle ne doit pas faire mettre
+        // tout le journal de côté.
+        customDrinks = (try container.decodeIfPresent([LossyDrink].self, forKey: .customDrinks) ?? [])
+            .compactMap(\.drink)
     }
 
     func encode(to encoder: Encoder) throws {
@@ -263,7 +271,9 @@ struct IntakeLog: Codable, Equatable {
     @discardableResult
     mutating func remove(id: UUID, at deletedAt: Date) -> IntakeEvent? {
         guard let index = events.firstIndex(where: { $0.id == id }) else { return nil }
-        deletedIDs[id.uuidString] = deletedAt
+        // Jamais avant la restauration qu'on retire : `restoredAt` peut être une
+        // seconde dans le futur, et une pierre tombale plus ancienne perdrait.
+        deletedIDs[id.uuidString] = max(deletedAt, events[index].restoredAt ?? deletedAt)
         return events.remove(at: index)
     }
 
@@ -295,7 +305,7 @@ struct IntakeLog: Codable, Equatable {
     }
 
     mutating func setGoal(_ goalMl: Double, on day: Date, calendar: Calendar,
-                          setAt: Date = DayGoal.unknownDate) {
+                          setAt: Date) {
         dailyGoals[Self.dayKey(for: day, calendar: calendar)] = DayGoal(ml: goalMl, setAt: setAt)
     }
 
@@ -460,7 +470,7 @@ struct IntakeLog: Codable, Equatable {
             let day = calendar.startOfDay(for: pendingDay)
             log.add(aggregateEvent(on: day, amountMl: pendingMl, calendar: calendar))
             if log.goal(on: day, calendar: calendar) == nil {
-                log.setGoal(defaultGoal, on: day, calendar: calendar)
+                log.setGoal(defaultGoal, on: day, calendar: calendar, setAt: DayGoal.unknownDate)
             }
         }
         return log

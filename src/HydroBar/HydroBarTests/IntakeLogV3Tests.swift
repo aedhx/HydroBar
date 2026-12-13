@@ -152,8 +152,8 @@ private let versionTwoJSON = #"""
 
 @Test func goalTiesResolveTheSameWayOnBothDevices() {
     var a = IntakeLog(), b = IntakeLog()
-    a.setGoal(2000, on: at(8), calendar: utc)
-    b.setGoal(2400, on: at(8), calendar: utc)
+    a.setGoal(2000, on: at(8), calendar: utc, setAt: DayGoal.unknownDate)
+    b.setGoal(2400, on: at(8), calendar: utc, setAt: DayGoal.unknownDate)
     let fromB = b.dayGoal(forKey: "2026-09-15")!, fromA = a.dayGoal(forKey: "2026-09-15")!
     a.mergeGoal(fromB, forKey: "2026-09-15")
     b.mergeGoal(fromA, forKey: "2026-09-15")
@@ -202,5 +202,54 @@ private let versionTwoJSON = #"""
     try store.save(log)
     // Relu en v3 : la copie du v2 ne bouge plus.
     _ = store.load()
+    #expect(try String(contentsOf: backup, encoding: .utf8) == versionTwoJSON)
+}
+
+// MARK: - Correctifs (revue)
+
+@Test func deleteRestoreDeleteInTheSameSecondStaysDeleted() {
+    let glass = IntakeEvent(date: at(9), amountMl: 250)
+    var log = IntakeLog(events: [glass])
+    log.remove(id: glass.id, at: at(10))
+    let back = log.restore([glass], at: at(10))          // restoredAt = 10:00:01
+    log.remove(id: glass.id, at: at(10))                 // même seconde que la première
+    #expect(log.deletedIDs[glass.id.uuidString] == at(10).addingTimeInterval(1))
+
+    var other = IntakeLog(events: back)
+    #expect(other.mergeIntake(id: glass.id, incoming: nil, deletedAt: log.deletedIDs[glass.id.uuidString]).changed)
+    #expect(other.events.isEmpty)
+    var local = log
+    local.mergeIntake(id: glass.id, incoming: back[0], deletedAt: nil)
+    #expect(local.events.isEmpty)
+}
+
+@Test func aLossyCustomDrinkDoesNotSpoilTheLog() throws {
+    let json = #"""
+    {"version":3,"events":[{"amountMl":250,"date":"2026-09-15T09:00:00Z","id":"6F9619FF-8B86-D011-B42D-00C04FC964FF"}],"dailyGoals":{},
+    "customDrinks":[{"id":"bad","name":5},
+    {"id":"c1","name":"Kombucha","symbol":"leaf.fill","tint":2,"factor":0.9,"archived":false,"modifiedAt":"2026-09-15T08:00:00Z"}]}
+    """#
+    let log = try IntakeLogStore.decoder.decode(IntakeLog.self, from: Data(json.utf8))
+    #expect(log.events.count == 1)
+    #expect(log.customDrinks.map(\.id) == ["c1"])
+}
+
+@Test func saveFailsRatherThanOverwriteAV2FileWithoutBackup() throws {
+    let store = temporaryStore()
+    try write(versionTwoJSON, to: store)
+    // Dossier en lecture seule : la copie ne peut pas s'écrire.
+    try FileManager.default.setAttributes([.posixPermissions: 0o500], ofItemAtPath: store.directory.path)
+    defer { try? FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: store.directory.path) }
+    #expect(throws: (any Error).self) { try store.save(IntakeLog()) }
+    #expect(try String(contentsOf: store.fileURL, encoding: .utf8) == versionTwoJSON)
+}
+
+@Test func saveTakesTheBackupAndNeverRefreshesIt() throws {
+    let store = temporaryStore()
+    try write(versionTwoJSON, to: store)
+    try store.save(IntakeLog())
+    let backup = store.directory.appendingPathComponent(IntakeLogStore.previousVersionBackupFileName)
+    #expect(try String(contentsOf: backup, encoding: .utf8) == versionTwoJSON)
+    try store.save(IntakeLog(events: [IntakeEvent(date: at(9), amountMl: 100)]))
     #expect(try String(contentsOf: backup, encoding: .utf8) == versionTwoJSON)
 }

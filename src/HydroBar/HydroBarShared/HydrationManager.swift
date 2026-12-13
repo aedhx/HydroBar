@@ -1288,7 +1288,7 @@ class HydrationManager: ObservableObject {
 
         for offset in 1...29 {
             guard let day = calendar.date(byAdding: .day, value: -offset, to: today) else { continue }
-            fake.setGoal(targetMl, on: day, calendar: calendar)
+            fake.setGoal(targetMl, on: day, calendar: calendar, setAt: DayGoal.unknownDate)
             // Un jour sur dix vide ; sinon 3 à 8 prises, de 50 à 150 % de l'objectif.
             guard Int.random(in: 1...10) != 1 else { continue }
             let count = Int.random(in: 3...8)
