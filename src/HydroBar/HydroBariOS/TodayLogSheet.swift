@@ -2,8 +2,9 @@
 //  TodayLogSheet.swift
 //  HydroBariOS
 //
-//  Journal complet du jour : balayer pour supprimer, bandeau « Annuler »
-//  pour restaurer, prise oubliée en bas.
+//  Journal complet du jour : balayer pour supprimer, plaque « Annuler »
+//  pour restaurer, prise oubliée en bas. Fond d'écran du site, vitre
+//  profonde, lignes fines.
 //
 
 import SwiftUI
@@ -16,76 +17,121 @@ struct TodayLogSheet: View {
     @State private var undoToken = 0
     @State private var addsPastDrink = false
 
+    init(manager: HydrationManager) {
+        self.manager = manager
+        #if DEBUG
+        // Captures de recette : `-HBLog form|undo` ouvre le formulaire ou
+        // affiche la plaque Annuler.
+        let debug = UserDefaults.standard.string(forKey: "HBLog")
+        _addsPastDrink = State(initialValue: debug == "form")
+        _showsUndo = State(initialValue: debug == "undo")
+        #endif
+    }
+
     var body: some View {
         let events = manager.todayEvents
-        NavigationStack {
+        VStack(spacing: 14) {
+            header
             List {
-                Section {
-                    if events.isEmpty {
-                        Text("Nothing logged yet today.", comment: "Empty state of today's log")
-                            .foregroundStyle(.secondary)
-                    }
-                    ForEach(events) { event in
-                        LogEventRow(manager: manager, event: event)
-                            .swipeActions {
-                                Button(role: .destructive) {
-                                    manager.removeEvent(id: event.id)
-                                    offerUndo()
-                                } label: {
-                                    Label(String(localized: "Remove entry",
-                                                 comment: "VoiceOver label of the delete button in today's log"),
-                                          systemImage: "trash")
-                                }
+                if events.isEmpty {
+                    Text("Nothing logged yet today.", comment: "Empty state of today's log")
+                        .font(BrandFonts.text(15, relativeTo: .subheadline))
+                        .foregroundStyle(Brand.labelOnDark2)
+                        .rowStyle()
+                }
+                ForEach(events) { event in
+                    LogEventRow(manager: manager, event: event)
+                        .rowStyle()
+                        .swipeActions {
+                            Button(role: .destructive) {
+                                manager.removeEvent(id: event.id)
+                                offerUndo()
+                            } label: {
+                                Label(String(localized: "Remove entry",
+                                             comment: "VoiceOver label of the delete button in today's log"),
+                                      systemImage: "trash")
                             }
-                    }
-                }
-                Section {
-                    if addsPastDrink {
-                        // Dans une ligne de liste, un bouton au style par défaut
-                        // fait de toute la ligne sa zone de tap : un tap sur
-                        // « Annuler » déclenchait aussi « Ajouter ». Sans bordure,
-                        // chaque bouton ne répond qu'à son propre tap.
-                        PastDrinkForm(manager: manager) { addsPastDrink = false }
-                            .buttonStyle(.borderless)
-                    } else {
-                        Button {
-                            addsPastDrink = true
-                        } label: {
-                            Label(String(localized: "Add an Earlier Drink…",
-                                         comment: "Button to log a drink at a past date or time"),
-                                  systemImage: "clock.arrow.circlepath")
                         }
-                    }
                 }
+                pastDrinkSection
+                    .rowStyle(separator: false)
             }
-            .navigationTitle(Text("Today", comment: "Title for today's view"))
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .confirmationAction) {
-                    Button(String(localized: "Done", comment: "Onboarding navigation")) { dismiss() }
+            .listStyle(.plain)
+            .scrollContentBackground(.hidden)
+            .glassPane(.deep, cornerRadius: 26)
+        }
+        .padding(.horizontal, 16)
+        .padding(.top, 20)
+        .padding(.bottom, 12)
+        .overlay(alignment: .bottom) {
+            if showsUndo {
+                NotificationPlate(title: "HydroBar",
+                                  message: String(localized: "Undo Last Drink",
+                                                  comment: "Menu command that undoes the last drink"),
+                                  actionTitle: String(localized: "Undo", comment: "Undo menu item")) {
+                    _ = manager.undo()
+                    showsUndo = false
                 }
+                .padding(.horizontal, 28)
+                .padding(.bottom, 28)
+                .transition(.move(edge: .bottom).combined(with: .opacity))
             }
-            .overlay(alignment: .bottom) {
-                if showsUndo {
-                    Button {
-                        _ = manager.undo()
-                        showsUndo = false
-                    } label: {
-                        Label(String(localized: "Undo", comment: "Undo menu item"),
-                              systemImage: "arrow.uturn.backward")
-                            .padding(.horizontal, 20)
-                            .padding(.vertical, 12)
-                            .background(Capsule().fill(.regularMaterial))
-                    }
-                    .padding(.bottom, 24)
-                    .transition(.move(edge: .bottom).combined(with: .opacity))
-                }
+        }
+        .animation(reduceMotion ? nil : Brand.uiCurve(0.45), value: showsUndo)
+        .presentationBackground { WallpaperView() }
+        .preferredColorScheme(.dark)
+    }
+
+    private var header: some View {
+        HStack {
+            Text("Today", comment: "Title for today's view")
+                .font(BrandFonts.display(22, relativeTo: .title2))
+                .foregroundStyle(Brand.labelOnDark)
+                .accessibilityAddTraits(.isHeader)
+            Spacer()
+            Button { dismiss() } label: {
+                Text("Done", comment: "Onboarding navigation")
+                    .font(BrandFonts.text(16, weight: .semibold, relativeTo: .subheadline))
+                    .foregroundStyle(Brand.labelOnDark)
+                    .padding(.horizontal, 18)
+                    .frame(minHeight: 44)
+                    .background(Capsule().fill(Brand.glassControl))
+                    .overlay(Capsule().strokeBorder(Color.white.opacity(0.22), lineWidth: 1))
+                    .contentShape(Capsule())
             }
-            .animation(Theme.motion(Theme.Motion.snappy, reduceMotion: reduceMotion), value: showsUndo)
+            .buttonStyle(PressableStyle())
+        }
+        .padding(.horizontal, 4)
+    }
+
+    @ViewBuilder private var pastDrinkSection: some View {
+        if addsPastDrink {
+            // Dans une ligne de liste, un bouton au style par défaut fait de
+            // toute la ligne sa zone de tap : un tap sur « Annuler »
+            // déclenchait aussi « Ajouter ». Sans bordure, chaque bouton ne
+            // répond qu'à son propre tap.
+            PastDrinkForm(manager: manager) { addsPastDrink = false }
+                .buttonStyle(.borderless)
+                .tint(Brand.waterLight)
+                .padding(4)
+                .glassPane(.dark, cornerRadius: 18)
+        } else {
+            Button { addsPastDrink = true } label: {
+                Label(String(localized: "Add an Earlier Drink…",
+                             comment: "Button to log a drink at a past date or time"),
+                      systemImage: "clock.arrow.circlepath")
+                    .font(BrandFonts.text(16, weight: .semibold, relativeTo: .subheadline))
+                    .foregroundStyle(Brand.labelOnDark)
+                    .frame(maxWidth: .infinity, minHeight: 44)
+                    .background(Capsule().fill(Brand.glassControl))
+                    .overlay(Capsule().strokeBorder(Color.white.opacity(0.22), lineWidth: 1))
+                    .contentShape(Capsule())
+            }
+            .buttonStyle(PressableStyle())
         }
     }
 
-    /// Le bandeau reste cinq secondes ; une nouvelle suppression le relance.
+    /// La plaque reste cinq secondes ; une nouvelle suppression la relance.
     private func offerUndo() {
         showsUndo = true
         undoToken += 1
@@ -93,5 +139,15 @@ struct TodayLogSheet: View {
         DispatchQueue.main.asyncAfter(deadline: .now() + 5) {
             if token == undoToken { showsUndo = false }
         }
+    }
+}
+
+private extension View {
+    /// Ligne de liste transparente, filet blanc à 12 %.
+    func rowStyle(separator: Bool = true) -> some View {
+        listRowBackground(Color.clear)
+            .listRowSeparatorTint(Color.white.opacity(0.12))
+            .listRowSeparator(separator ? .visible : .hidden)
+            .listRowInsets(EdgeInsets(top: 8, leading: 18, bottom: 8, trailing: 18))
     }
 }
