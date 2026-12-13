@@ -41,6 +41,9 @@ struct OnboardingView: View {
     /// Hauteur visible du défilement : chaque étape la remplit au moins, pour
     /// poser son bloc au milieu de la vitre.
     @State private var stepViewportHeight: CGFloat = 0
+    /// Preset qui alimente l'anneau d'aperçu de l'étape 2 : le dernier touché
+    /// ou modifié, celui du milieu au départ.
+    @State private var previewPreset = 1
     #endif
 
     var body: some View {
@@ -547,6 +550,9 @@ extension OnboardingView {
                 ForEach(Array(manager.presetsMl.enumerated()), id: \.offset) { index, preset in
                     VStack(spacing: 10) {
                         presetKey(index: index, preset: preset)
+                            // Toucher une touche (ou son champ) choisit le
+                            // preset de l'aperçu.
+                            .simultaneousGesture(TapGesture().onEnded { selectPreview(index) })
                         Text(String(format: String(localized: "Preset %lld", comment: "Preset label with index"), index + 1))
                             .font(BrandFonts.text(13, weight: .medium, relativeTo: .footnote))
                             .foregroundStyle(Brand.labelOnDark2)
@@ -557,6 +563,8 @@ extension OnboardingView {
             }
             .padding(14)
             .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(Color.white.opacity(0.06)))
+
+            presetPreview
 
             // Les touches sont trop étroites pour les bornes : elles
             // s'affichent une fois, en dessous.
@@ -584,7 +592,10 @@ extension OnboardingView {
                     set: { rejected in
                         if rejected { rejectedPresets.insert(index) } else { rejectedPresets.remove(index) }
                     }),
-                onCommit: { updatePreset(at: index, displayValue: $0) }
+                onCommit: {
+                    updatePreset(at: index, displayValue: $0)
+                    selectPreview(index)
+                }
             )
             .font(BrandFonts.display(30, weight: .bold, relativeTo: .title))
             .monospacedDigit()
@@ -596,7 +607,55 @@ extension OnboardingView {
         .padding(.vertical, 16)
         .frame(maxWidth: .infinity)
         .background(shape.fill(Brand.waterTint))
-        .overlay(shape.strokeBorder(Color.white.opacity(0.14), lineWidth: 1))
+        .overlay {
+            // Le preset de l'aperçu porte un liseré d'eau claire.
+            if index == shownPreviewPreset {
+                shape.strokeBorder(Brand.waterLight.opacity(0.85), lineWidth: 2)
+            } else {
+                shape.strokeBorder(Color.white.opacity(0.14), lineWidth: 1)
+            }
+        }
+        .contentShape(shape)
+        .animation(reduceMotion ? nil : Brand.uiCurve(0.25), value: shownPreviewPreset)
+    }
+
+    /// L'index de l'aperçu, ramené dans les bornes si la liste raccourcit.
+    private var shownPreviewPreset: Int {
+        min(max(previewPreset, 0), max(manager.presetsMl.count - 1, 0))
+    }
+
+    private func selectPreview(_ index: Int) {
+        withAnimation(reduceMotion ? nil : Brand.uiCurve(0.6)) { previewPreset = index }
+    }
+
+    /// Ce qu'un verre représente dans la journée : l'anneau d'eau rempli de
+    /// preset / objectif, et « 25 cl / 200 cl » dessous. Décoratif.
+    private var presetPreview: some View {
+        let presets = manager.presetsMl
+        let goal = manager.defaultTargetMl
+        let amount = presets.indices.contains(shownPreviewPreset) ? presets[shownPreviewPreset] : 0
+        let progress = goal > 0 ? min(amount / goal, 1) : 0
+        return VStack(spacing: 12) {
+            WaterRingView(state: WaterRingState(progress: progress,
+                                                paceFraction: nil,
+                                                tiltRadians: 0,
+                                                wavePhase: 0.9,
+                                                isGoalReached: false,
+                                                bubbles: false),
+                          // Même mise en forme que l'anneau d'Aujourd'hui.
+                          percentText: "\(Int((progress * 100).rounded()))%",
+                          accessibilityLabel: "")
+                .aspectRatio(1, contentMode: .fit)
+                .containerRelativeFrame(.horizontal) { width, _ in width * 0.52 }
+                .animation(reduceMotion ? nil : Brand.uiCurve(0.6), value: progress)
+            Text("\(manager.displayValue(for: amount)) / \(manager.displayValue(for: goal))")
+                .font(BrandFonts.text(15, weight: .medium, relativeTo: .subheadline))
+                .foregroundStyle(Brand.labelOnDark2)
+                .monospacedDigit()
+                .contentTransition(.numericText(value: amount))
+        }
+        .frame(maxWidth: .infinity)
+        .accessibilityHidden(true)
     }
 
     // MARK: Étape 3 — rappels
@@ -633,29 +692,36 @@ extension OnboardingView {
         }
     }
 
-    /// Un rappel tel qu'il arrivera, sur la plaque de notification du site.
-    /// Décoratif : VoiceOver lit déjà le sous-titre.
+    /// Les rappels tels qu'ils arriveront, sur la plaque de notification du
+    /// site : un rappel ordinaire et le dernier appel du soir, avec les
+    /// textes que l'app envoie vraiment (ReminderContent), calculés pour une
+    /// journée type d'après l'objectif et la plage active. Décoratif :
+    /// VoiceOver lit déjà le sous-titre.
     private var reminderPreview: some View {
-        let body = String(format: String(localized: "%@ to go today.", comment: "Reminder; %@ is the amount left"),
-                          manager.displayValue(for: manager.defaultTargetMl / 2))
-        return HStack(alignment: .center, spacing: 12) {
-            Image(systemName: "drop.fill")
-                .font(.title3.weight(.semibold))
-                .foregroundStyle(.white)
-                .frame(width: 40, height: 40)
-                .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(Brand.action))
-            VStack(alignment: .leading, spacing: 2) {
-                Text(verbatim: "HydroBar")
-                    .font(BrandFonts.text(15, weight: .bold, relativeTo: .subheadline))
-                Text(verbatim: body)
-                    .font(BrandFonts.text(15, relativeTo: .subheadline))
-                    .foregroundStyle(Brand.labelOnDark2)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
+        let goal = manager.defaultTargetMl
+        let rules = manager.todayRules
+        let endHour = max(rules.endHour, rules.startHour + 2)
+        let calendar = Calendar.current
+        let today = calendar.startOfDay(for: .now)
+        let midday = today.addingTimeInterval(Double(rules.startHour + endHour) / 2 * 3_600)
+        let lastCall = today.addingTimeInterval(Double(endHour) * 3_600 - ReminderContent.lastCallLead)
+        let reminder = ReminderContent.message(
+            at: midday, now: midday,
+            day: ReminderContent.Day(currentMl: goal * 0.6, targetMl: goal,
+                                     startHour: rules.startHour, endHour: endHour),
+            calendar: calendar, format: manager.displayValue(for:))
+        let lastCallBody = ReminderContent.lastCallBody(
+            day: ReminderContent.Day(currentMl: goal * 0.8, targetMl: goal,
+                                     startHour: rules.startHour, endHour: endHour),
+            format: manager.displayValue(for:))
+        return VStack(spacing: 10) {
+            OnboardingReminderPlate(title: "HydroBar",
+                                    time: midday.formatted(date: .omitted, time: .shortened),
+                                    message: reminder.body)
+            OnboardingReminderPlate(title: String(localized: "Last Call", comment: "Last call notification title"),
+                                    time: lastCall.formatted(date: .omitted, time: .shortened),
+                                    message: lastCallBody)
         }
-        .padding(14)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background { Color.clear.glassPane(.plate, cornerRadius: 18) }
         .accessibilityHidden(true)
     }
 
@@ -776,6 +842,47 @@ extension OnboardingView {
         let requested = UserDefaults.standard.integer(forKey: "HBOnboardingStep")
         if (1...stepCount).contains(requested) { step = requested - 1 }
         #endif
+    }
+}
+
+/// Une notification sur la plaque du site (`glassPane(.plate)`), pour
+/// l'aperçu de l'étape Rappels. Propre à l'accueil : la vraie plaque de
+/// notification de l'app viendra ailleurs.
+private struct OnboardingReminderPlate: View {
+    let title: String
+    let time: String
+    let message: String
+    @ScaledMetric(relativeTo: .body) private var iconSize: CGFloat = 48
+
+    var body: some View {
+        HStack(alignment: .top, spacing: 12) {
+            Image(systemName: "drop.fill")
+                .font(.title3.weight(.semibold))
+                .foregroundStyle(.white)
+                .frame(width: iconSize, height: iconSize)
+                .background(RoundedRectangle(cornerRadius: iconSize * 0.24, style: .continuous).fill(Brand.action))
+                .overlay(RoundedRectangle(cornerRadius: iconSize * 0.24, style: .continuous)
+                    .strokeBorder(Color.white.opacity(0.18), lineWidth: 1))
+            VStack(alignment: .leading, spacing: 3) {
+                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                    Text(verbatim: title)
+                        .font(BrandFonts.text(17, weight: .bold, relativeTo: .headline))
+                        .lineLimit(1)
+                    Spacer(minLength: 0)
+                    Text(verbatim: time)
+                        .font(BrandFonts.text(13, weight: .medium, relativeTo: .footnote))
+                        .foregroundStyle(Brand.labelOnDark2)
+                        .monospacedDigit()
+                }
+                Text(verbatim: message)
+                    .font(BrandFonts.text(17, relativeTo: .body))
+                    .foregroundStyle(Brand.labelOnDark2)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .padding(18)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background { Color.clear.glassPane(.plate, cornerRadius: 22) }
     }
 }
 #endif
