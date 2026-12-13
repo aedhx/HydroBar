@@ -35,7 +35,7 @@ Un nouveau moteur `StreakEngine` (dans `HydroBarCore/`) **dérive** tout l'état
 **Classement d'un jour passé** (avant aujourd'hui), dans cet ordre :
 1. **régulier** si `objectif > 0` et `total ≥ 0,5 × objectif`. Cela vaut même pendant une pause : la pause protège, elle n'empêche rien ;
 2. **en pause** si le jour est couvert par une pause, ou par un congé de `DayPlan` (quand les jours off sont activés). Ce jour est neutre : la série ne bouge pas et aucune grâce n'est consommée ;
-3. **grâce** si la réserve contient au moins un jour. Le jour en consomme un, et la série continue sans s'allonger ;
+3. **grâce** si une série est en cours (`current > 0`) et que la réserve contient au moins un jour. Sans série en cours, il n'y a rien à protéger : le jour est **manqué**. Le jour en consomme un, et la série continue sans s'allonger ;
 4. **manqué** sinon : la série retombe à 0 et la réserve est remise à 2, en guise de nouveau départ.
 
 **Aujourd'hui** est soit **régulier** (il compte dans la série), soit **en pause**, soit **en cours**. Un jour en cours ne casse jamais rien et ne consomme pas de grâce.
@@ -49,7 +49,7 @@ Un nouveau moteur `StreakEngine` (dans `HydroBarCore/`) **dérive** tout l'état
 - `graceBank` : 0, 1 ou 2.
 - `today` : `.regular`, `.inProgress` ou `.paused`.
 - `activePause` : la pause en cours, ou `nil`.
-- `recentDays` : les 7 derniers jours, aujourd'hui compris, chacun marqué `regular`, `grace`, `paused`, `missed` ou `inProgress`.
+- `recentDays` : les 7 derniers jours, aujourd'hui compris, chacun marqué `regular`, `grace`, `paused`, `missed`, `inProgress`, ou `beforeStart` pour un jour antérieur à la première prise (affiché en pastille estompée).
 
 **Seuil.** `StreakEngine.regularFraction = 0.5`, une constante, sans réglage dans cette tranche.
 
