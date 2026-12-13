@@ -43,12 +43,13 @@ extension HydrationManager {
 
     var presetSuggestion: (preset: QuickPreset, replacingIndex: Int)? {
         PresetSuggestion.suggest(events: log.events, presets: quickPresets, now: Date(),
-                                 dismissed: dismissedSuggestions)
+                                 dismissed: dismissedSuggestions, allowedDrinkIDs: allowedPresetDrinkIDs)
     }
 
     func acceptPresetSuggestion() {
         guard let suggestion = presetSuggestion else { return }
-        var presets = quickPresets
+        var presets = storedQuickPresets
+        guard presets.indices.contains(suggestion.replacingIndex) else { return }
         presets[suggestion.replacingIndex] = suggestion.preset
         quickPresets = presets
     }

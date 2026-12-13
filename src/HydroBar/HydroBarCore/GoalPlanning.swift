@@ -58,11 +58,16 @@ enum PresetSuggestion {
     /// correspondent à aucune touche, et la touche la moins utilisée qu'ils
     /// pourraient remplacer. Une touche ne couvre que sa propre boisson.
     ///
+    /// `allowedDrinkIDs` : les boissons qu'une touche peut porter. Une boisson
+    /// archivée ou masquée n'est jamais proposée : la touche reviendrait à l'eau
+    /// et la suggestion reviendrait en boucle.
+    ///
     /// Les totaux repris de la v1 sont ignorés : ce ne sont pas des prises.
     static func suggest(events: [IntakeEvent],
                         presets: [QuickPreset],
                         now: Date,
                         dismissed: Set<String> = [],
+                        allowedDrinkIDs: Set<String>? = nil,
                         calendar: Calendar = .current) -> (preset: QuickPreset, replacingIndex: Int)? {
         guard !presets.isEmpty,
               let windowStart = calendar.date(byAdding: .day, value: -30, to: now)
@@ -81,7 +86,8 @@ enum PresetSuggestion {
 
         guard let best = counts
             .filter({ candidate in
-                !presets.contains { covers($0, drinkID: candidate.key.drinkID, amount: candidate.key.ml) }
+                (allowedDrinkIDs?.contains(candidate.key.drinkID) ?? true)
+                    && !presets.contains { covers($0, drinkID: candidate.key.drinkID, amount: candidate.key.ml) }
                     && !dismissed.contains(token(drinkID: candidate.key.drinkID, ml: candidate.key.ml))
             })
             .max(by: { ($0.value, $0.key.ml, $0.key.drinkID) < ($1.value, $1.key.ml, $1.key.drinkID) }),

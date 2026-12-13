@@ -184,6 +184,19 @@ struct SnapshotDrink: Codable, Equatable {
     let factor: Double
 }
 
+extension SnapshotDrink {
+    /// Une boisson par identifiant demandé, dans l'ordre. Absente de
+    /// l'instantané (masquée, archivée, instantané ancien), elle garde son
+    /// identifiant : l'app la résout alors (inconnue : eau ; archivée : sa part).
+    static func lookup(_ ids: [String], in drinks: [SnapshotDrink]?) -> [SnapshotDrink] {
+        ids.map { id in
+            drinks?.first { $0.id == id }
+                ?? SnapshotDrink(id: id, name: String(localized: "Drink", comment: "Shortcuts parameter: the drink type"),
+                                 symbol: "drop.fill", tintHex: 0x0a84ff, factor: 1)
+        }
+    }
+}
+
 /// Une touche du widget : volume et boisson.
 struct SnapshotPreset: Codable, Equatable {
     /// Même valeur que `DrinkCatalog.waterID` (vérifié par un test).
@@ -311,8 +324,8 @@ struct PendingDrink: Equatable {
         else { return nil }
         var drinkID: String?
         if values.count == 3 {
-            guard let id = values[2] as? String, !id.isEmpty else { return nil }
-            drinkID = id
+            // Illisible ou vide : de l'eau, la quantité n'est pas perdue.
+            if let id = values[2] as? String, !id.isEmpty { drinkID = id }
         }
         self.init(date: Date(timeIntervalSinceReferenceDate: time), amountMl: ml, drinkID: drinkID)
     }

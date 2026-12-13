@@ -97,7 +97,9 @@ private let waterPresets = [200.0, 500, 750].map(QuickPreset.water)
     // L'ancien format, `[t, ml]`, reste de l'eau.
     defaults.set([now.timeIntervalSinceReferenceDate, 250.0], forKey: "legacy")
     #expect(PendingDrink(storedValue: defaults.object(forKey: "legacy"))?.drinkID == nil)
-    #expect(PendingDrink(storedValue: [now.timeIntervalSinceReferenceDate, 250, 7] as [Any]) == nil)
+    // Un troisième élément illisible : de l'eau, la quantité n'est pas perdue.
+    #expect(PendingDrink(storedValue: [now.timeIntervalSinceReferenceDate, 250, 7] as [Any])
+            == PendingDrink(date: now, amountMl: 250))
 }
 
 @Test func aPendingCoffeeKeepsItsFactorInTheStore() throws {
@@ -121,4 +123,62 @@ private let waterPresets = [200.0, 500, 750].map(QuickPreset.water)
     let legacy = #"{"currentMl":500,"targetMl":2000,"unit":"ml","lastUpdated":0,"weekHistory":[],"presetsMl":[330]}"#
     let decoded = try JSONDecoder().decode(HydrationSnapshot.self, from: Data(legacy.utf8))
     #expect(decoded.widgetPresets == [.water(330)])
+}
+
+// MARK: - Correctifs de revue
+
+@Test func aSuggestionNeverTargetsADrinkThatIsNotAllowed() {
+    let events = drinks(330, "kombucha-archived", count: 6)
+    #expect(PresetSuggestion.suggest(events: events, presets: waterPresets, now: now, calendar: utc)?.preset
+            == QuickPreset(ml: 330, drinkID: "kombucha-archived"))
+    #expect(PresetSuggestion.suggest(events: events, presets: waterPresets, now: now,
+                                     allowedDrinkIDs: ["water", "coffee"], calendar: utc) == nil)
+    #expect(PresetSuggestion.suggest(events: drinks(330, "coffee", count: 6), presets: waterPresets, now: now,
+                                     allowedDrinkIDs: ["water", "coffee"], calendar: utc)?.preset
+            == QuickPreset(ml: 330, drinkID: "coffee"))
+}
+
+@Test func editingAKeyKeepsTheDrinkOfTheOthersEvenIfUnknownHere() {
+    let stored = [QuickPreset.water(200), QuickPreset(ml: 330, drinkID: "not-synced-yet"), .water(750)]
+    let volume = QuickPresetStorage.settingVolume(600, at: 0, in: stored)
+    #expect(volume == [.water(600), QuickPreset(ml: 330, drinkID: "not-synced-yet"), .water(750)])
+    let drink = QuickPresetStorage.settingDrink("coffee", at: 2, in: stored)
+    #expect(drink == [.water(200), QuickPreset(ml: 330, drinkID: "not-synced-yet"), QuickPreset(ml: 750, drinkID: "coffee")])
+    #expect(QuickPresetStorage.settingVolume(-1, at: 0, in: stored) == nil)
+    #expect(QuickPresetStorage.settingDrink("coffee", at: 9, in: stored) == nil)
+}
+
+@Test func theLegacyKeyIsMigratedOnceOnARealSuite() throws {
+    let name = "QuickPresetTests-\(UUID().uuidString)"
+    let defaults = try #require(UserDefaults(suiteName: name))
+    defer { defaults.removePersistentDomain(forName: name) }
+    defaults.set("[250, 330]", forKey: QuickPresetStorage.legacyKey)
+    let raw = try #require(QuickPresetStorage.migratedRaw(quickRaw: "", defaults: defaults))
+    #expect(QuickPresetStorage.decode(raw) == [.water(250), .water(330)])
+    #expect(defaults.string(forKey: QuickPresetStorage.legacyKey) == "[250, 330]")
+    #expect(QuickPresetStorage.migratedRaw(quickRaw: raw, defaults: defaults) == nil)
+    defaults.removeObject(forKey: QuickPresetStorage.legacyKey)
+    #expect(QuickPresetStorage.migratedRaw(quickRaw: "", defaults: defaults) == nil)
+}
+
+@Test func aPendingDrinkOfAnArchivedOrUnknownDrinkKeepsOrLosesItsFactor() throws {
+    let store = HydrationStore(calendar: utc, now: { now })
+    let kombucha = try #require(DrinkCatalog.newCustom(name: "Kombucha", symbol: "leaf.fill",
+                                                      tint: DrinkPalette.amber, factor: 0.9, now: now))
+    let saved = try #require(store.saveCustomDrink(kombucha))
+    _ = try #require(store.archiveCustomDrink(id: saved.id))
+    let archived = try #require(store.addPending(PendingDrink(date: now, amountMl: 200, drinkID: saved.id), goalMl: 2000))
+    #expect(archived.factor == 0.9)
+    let unknown = try #require(store.addPending(PendingDrink(date: now, amountMl: 200, drinkID: "gone"), goalMl: 2000))
+    #expect(unknown.factor == nil || unknown.factor == 1)
+    #expect(unknown.hydratedMl == 200)
+}
+
+@Test func theShortcutsQueryAlwaysAnswersForEveryRequestedID() {
+    let coffee = SnapshotDrink(id: "coffee", name: "Café", symbol: "mug.fill", tintHex: 0xa9744f, factor: 0.8)
+    let found = SnapshotDrink.lookup(["coffee", "hidden-one"], in: [coffee])
+    #expect(found.map(\.id) == ["coffee", "hidden-one"])
+    #expect(found[0] == coffee)
+    #expect(found[1].symbol == "drop.fill")
+    #expect(SnapshotDrink.lookup(["x"], in: nil).map(\.id) == ["x"])
 }

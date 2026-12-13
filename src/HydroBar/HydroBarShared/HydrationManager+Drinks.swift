@@ -73,36 +73,38 @@ extension HydrationManager {
         addDrink(amount: preset.ml, drink: drink(withID: preset.drinkID))
     }
 
+    /// Les touches telles qu'écrites, sans le retour à l'eau des boissons
+    /// archivées ou inconnues : c'est cette liste qu'on modifie, pour ne pas
+    /// réécrire en eau la touche d'une boisson qui n'est pas encore arrivée.
+    var storedQuickPresets: [QuickPreset] {
+        QuickPresetStorage.load(quickRaw: quickPresetsRaw,
+                                legacyRaw: UserDefaults.standard.string(forKey: QuickPresetStorage.legacyKey))
+    }
+
     func setPresetVolume(_ ml: Double, at index: Int) {
-        var presets = quickPresets
-        guard presets.indices.contains(index), ml.isFinite, ml > 0 else { return }
-        presets[index].ml = ml
+        guard let presets = QuickPresetStorage.settingVolume(ml, at: index, in: storedQuickPresets) else { return }
         quickPresets = presets
     }
 
     func setPresetDrink(_ drinkID: String, at index: Int) {
-        var presets = quickPresets
-        guard presets.indices.contains(index) else { return }
-        presets[index].drinkID = drinkID
+        guard let presets = QuickPresetStorage.settingDrink(drinkID, at: index, in: storedQuickPresets) else { return }
         quickPresets = presets
     }
 
-    /// « 25 cl » pour l'eau, « 25 cl de café » sinon.
+    /// « 25 cl » pour l'eau, « 25 cl · Café » sinon.
     func presetTitle(_ preset: QuickPreset) -> String {
         let amount = displayValue(for: preset.ml)
         guard !preset.isWater else { return amount }
-        return String(format: String(localized: "%1$@ of %2$@",
-                                     comment: "An amount of a drink: the amount, then the drink name"),
+        return String(format: String(localized: "%1$@ · %2$@",
+                                     comment: "A key: the amount, then the drink name"),
                       amount, drinkName(drink(withID: preset.drinkID)))
     }
 
     /// Recopie une fois les anciens volumes (`presetsMl`) en touches d'eau,
     /// sans toucher à l'ancienne clé.
     func migrateLegacyPresetsIfNeeded() {
-        guard quickPresetsRaw.isEmpty,
-              let legacy = QuickPresetStorage.legacyDecode(UserDefaults.standard.string(forKey: QuickPresetStorage.legacyKey))
-        else { return }
-        quickPresetsRaw = QuickPresetStorage.encode(legacy)
+        guard let raw = QuickPresetStorage.migratedRaw(quickRaw: quickPresetsRaw, defaults: .standard) else { return }
+        quickPresetsRaw = raw
     }
 
     // MARK: - Instantané du widget
@@ -112,6 +114,9 @@ extension HydrationManager {
         return SnapshotPreset(ml: preset.ml, drinkID: drink.id, name: drinkName(drink), symbol: drink.symbol,
                               tintHex: DrinkPalette.tint(at: drink.tint).hex, factor: drink.factor)
     }
+
+    /// Les boissons qu'une touche peut porter (suggestions) : visibles, non archivées.
+    var allowedPresetDrinkIDs: Set<String> { Set(visibleDrinks.map(\.id)) }
 
     /// Boissons visibles, puis celles des touches qui seraient masquées.
     var snapshotDrinks: [SnapshotDrink] {

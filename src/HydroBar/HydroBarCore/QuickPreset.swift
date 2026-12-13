@@ -68,6 +68,30 @@ enum QuickPresetStorage {
         }
     }
 
+    /// Les touches, avec le volume de l'une d'elles changé. Elles ne sont pas
+    /// résolues : la boisson d'une autre touche, encore inconnue ici (synchro),
+    /// reste telle quelle. `nil` si l'indice ou le volume sont invalides.
+    static func settingVolume(_ ml: Double, at index: Int, in presets: [QuickPreset]) -> [QuickPreset]? {
+        guard presets.indices.contains(index), ml.isFinite, ml > 0 else { return nil }
+        var result = presets
+        result[index].ml = ml
+        return result
+    }
+
+    static func settingDrink(_ drinkID: String, at index: Int, in presets: [QuickPreset]) -> [QuickPreset]? {
+        guard presets.indices.contains(index) else { return nil }
+        var result = presets
+        result[index].drinkID = drinkID
+        return result
+    }
+
+    /// Valeur à écrire dans la nouvelle clé pour reprendre l'ancienne, une
+    /// seule fois ; `nil` s'il n'y a rien à migrer.
+    static func migratedRaw(quickRaw: String, defaults: UserDefaults) -> String? {
+        guard quickRaw.isEmpty, let legacy = legacyDecode(defaults.string(forKey: legacyKey)) else { return nil }
+        return encode(legacy)
+    }
+
     /// Des touches ont-elles déjà été réglées (accueil à ne pas imposer) ?
     static func hasStored(in defaults: UserDefaults) -> Bool {
         defaults.object(forKey: key) != nil || defaults.object(forKey: legacyKey) != nil

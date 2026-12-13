@@ -32,7 +32,7 @@ struct DrinkEntity: AppEntity {
 
 struct DrinkEntityQuery: EntityQuery {
     func entities(for identifiers: [DrinkEntity.ID]) async throws -> [DrinkEntity] {
-        Self.all().filter { identifiers.contains($0.id) }
+        SnapshotDrink.lookup(identifiers, in: AppGroupStore.read().drinks).map(DrinkEntity.init)
     }
 
     func suggestedEntities() async throws -> [DrinkEntity] {

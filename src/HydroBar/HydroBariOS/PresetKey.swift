@@ -19,6 +19,8 @@ struct PresetKey: View {
     let preset: QuickPreset
     let onAdd: (CGPoint) -> Void
     /// Vrai pendant 0,35 s après un tap : la touche passe en bleu action.
+    /// L'icône suit la taille du texte (Dynamic Type).
+    @ScaledMetric(relativeTo: .headline) private var iconSize: CGFloat = 15
     @State private var flash = false
     /// Incrémenté à chaque tap : déclenche le retour haptique et relance
     /// le minuteur du flash (un second tap rapide le prolonge).
@@ -46,7 +48,7 @@ struct PresetKey: View {
                 if !preset.isWater {
                     let drink = manager.drink(withID: preset.drinkID)
                     Image(systemName: drink.symbol)
-                        .font(.system(size: 15, weight: .semibold))
+                        .font(.system(size: iconSize, weight: .semibold))
                         .foregroundStyle(Color(drinkTint: DrinkPalette.tint(at: drink.tint)))
                         .accessibilityHidden(true)
                 }
