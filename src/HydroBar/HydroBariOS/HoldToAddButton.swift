@@ -6,11 +6,19 @@
 //  remplit comme un verre, un retour haptique marque chaque palier. Une seule
 //  prise, une seule entrée d'annulation à la fin (endHoldSession).
 //
+//  Habillage du site : bleu action (plus sombre pendant l'appui), coins de
+//  14 pt, libellé blanc en Instrument Sans gras. Le remplissage est un voile
+//  blanc qui monte, liseré d'eau claire : le libellé blanc reste lisible.
+//
 
 import SwiftUI
 
 struct HoldToAddButton: View {
     @ObservedObject var manager: HydrationManager
+    /// Prévient l'écran à chaque début et fin d'appui (il fait monter des
+    /// bulles dans l'anneau). Un rappel plutôt qu'un Binding : l'état reste
+    /// la propriété du bouton, l'écran ne fait que l'écouter.
+    var onHoldChange: (Bool) -> Void = { _ in }
     @State private var isHolding = false
     @State private var timer: Timer?
     @State private var lastTotal: Double = 0
@@ -28,24 +36,32 @@ struct HoldToAddButton: View {
 
     var body: some View {
         let fill = min(manager.holdTotalMl / HoldToAdd.fullFillMl, 1)
-        RoundedRectangle(cornerRadius: Theme.Radius.control)
-            .fill(Theme.water)
-            .overlay(alignment: .bottom) {
-                GeometryReader { proxy in
-                    Rectangle()
-                        .fill(Color.cyan.opacity(0.85))
-                        .frame(height: isHolding ? proxy.size.height * fill : 0)
-                        .frame(maxHeight: .infinity, alignment: .bottom)
-                }
+        let shape = RoundedRectangle(cornerRadius: 14, style: .continuous)
+        // Le libellé porte la taille : le bouton grandit avec Dynamic Type.
+        Text(verbatim: label)
+            .font(BrandFonts.text(18, weight: .bold, relativeTo: .headline))
+            .foregroundStyle(.white)
+            .monospacedDigit()
+            .multilineTextAlignment(.center)
+            .padding(.vertical, 14)
+            .padding(.horizontal, 12)
+            .frame(maxWidth: .infinity, minHeight: 56)
+            .background {
+                shape.fill(isHolding ? Brand.actionPressed : Brand.action)
+                    .overlay(alignment: .bottom) {
+                        GeometryReader { proxy in
+                            Rectangle()
+                                .fill(Color.white.opacity(0.14))
+                                .overlay(alignment: .top) {
+                                    Rectangle().fill(Brand.waterLight.opacity(0.9)).frame(height: 2)
+                                }
+                                .frame(height: isHolding ? proxy.size.height * fill : 0)
+                                .frame(maxHeight: .infinity, alignment: .bottom)
+                        }
+                    }
             }
-            .overlay {
-                Text(verbatim: label)
-                    .font(.headline)
-                    .foregroundStyle(.white)
-                    .monospacedDigit()
-            }
-            .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.control))
-            .frame(height: 56)
+            .overlay(shape.strokeBorder(Color.white.opacity(0.14), lineWidth: 1))
+            .clipShape(shape)
             .contentShape(Rectangle())
             .gesture(
                 DragGesture(minimumDistance: 0)
@@ -65,6 +81,7 @@ struct HoldToAddButton: View {
                     if session == sessionID { stop() }
                 }
             }
+            .onChange(of: isHolding) { onHoldChange(isHolding) }
             .onDisappear { stop() }
             // En arrière-plan, le geste peut ne jamais se terminer : on referme la prise.
             .onChange(of: scenePhase) { _, phase in

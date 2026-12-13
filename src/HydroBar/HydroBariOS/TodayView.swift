@@ -2,153 +2,307 @@
 //  TodayView.swift
 //  HydroBariOS
 //
-//  Écran unique, comme le popover Mac (spec § 3, maquette A) : l'anneau en
-//  haut, le journal au milieu, les presets et « Maintenir pour ajouter » en
-//  bas, sous le pouce. Statistiques et réglages s'ouvrent en feuilles.
+//  L'écran Aujourd'hui dans le monde du site (spec § 4.1, direction A) : le
+//  fond d'écran derrière tout, deux boutons ronds en verre et le titre en
+//  haut, puis une seule vitre sombre jusqu'en bas. Dans la vitre, l'anneau
+//  d'eau, sa légende, le journal en lignes fines ; en bas, à portée du
+//  pouce, les presets et « Maintenir pour ajouter ». Statistiques, réglages
+//  et journal complet s'ouvrent en feuilles.
 //
 
 import SwiftUI
 
 struct TodayView: View {
+    /// Feuille à ouvrir au premier affichage : sert à l'argument de lancement
+    /// Debug `-HBScreen` (captures de recette), `.none` sinon.
+    enum InitialSheet { case none, log, statistics, settings }
+
     @ObservedObject var manager: HydrationManager
+    let initialSheet: InitialSheet
     @State private var showsStatistics = false
     @State private var showsSettings = false
     @State private var showsLog = false
+    @State private var didOpenInitialSheet = false
+    /// Vrai pendant « Maintenir pour ajouter » : des bulles montent dans l'eau.
+    @State private var isHolding = false
+    @State private var drops: [DropEffect.Drop] = []
+    /// Centre de l'anneau dans l'espace "today", là où tombent les gouttes.
+    @State private var ringCenter: CGPoint = .zero
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    init(manager: HydrationManager, initialSheet: InitialSheet = .none) {
+        self.manager = manager
+        self.initialSheet = initialSheet
+    }
+
+    private var isGoalReached: Bool {
+        manager.targetMl > 0 && manager.currentMl >= manager.targetMl
+    }
 
     var body: some View {
-        NavigationStack {
+        VStack(spacing: 14) {
+            header
+            pane
+        }
+        .padding(.horizontal, 12)
+        .padding(.bottom, 4)
+        .background { WallpaperView().ignoresSafeArea() }
+        .overlay { DropEffect(drops: drops) }
+        .coordinateSpace(.named("today"))
+        .sheet(isPresented: $showsStatistics) { StatisticsSheet(manager: manager) }
+        .sheet(isPresented: $showsSettings) { SettingsSheet(manager: manager) }
+        .sheet(isPresented: $showsLog) { TodayLogSheet(manager: manager) }
+        .task { openInitialSheet() }
+    }
+
+    // MARK: - En haut
+
+    private var header: some View {
+        HStack(alignment: .center, spacing: 12) {
+            GlassIconButton(systemImage: "chart.bar.fill",
+                            label: String(localized: "Statistics", comment: "Title for statistics view")) {
+                showsStatistics = true
+            }
+            Spacer(minLength: 0)
+            VStack(spacing: 1) {
+                Text("Today", comment: "Title for today's view")
+                    .font(BrandFonts.display(22, relativeTo: .title2))
+                    .foregroundStyle(Brand.labelOnDark)
+                    .accessibilityAddTraits(.isHeader)
+                Text(Date.now, format: .dateTime.weekday(.wide).day().month(.wide))
+                    .font(BrandFonts.text(14, weight: .medium, relativeTo: .subheadline))
+                    .foregroundStyle(Brand.labelOnDark2)
+                    .lineLimit(2)
+            }
+            .multilineTextAlignment(.center)
+            .lineLimit(1)
+            .minimumScaleFactor(0.75)
+            Spacer(minLength: 0)
+            GlassIconButton(systemImage: "gearshape.fill",
+                            label: String(localized: "Settings", comment: "Title for settings view")) {
+                showsSettings = true
+            }
+        }
+        .padding(.horizontal, 4)
+        .padding(.top, 4)
+    }
+
+    // MARK: - La vitre
+
+    private var pane: some View {
+        VStack(spacing: 0) {
             ScrollView {
-                VStack(spacing: 20) {
-                    // Branchement provisoire (Task 3) : la Task 4 recompose l'écran.
-                    LiveWaterRing(manager: manager,
-                                  isGoalReached: manager.targetMl > 0 && manager.currentMl >= manager.targetMl,
-                                  bubbles: manager.holdTotalMl > 0,
-                                  isActive: true)
-                        .frame(width: 260, height: 260)
-                        .padding(.top, 8)
+                VStack(spacing: 18) {
+                    ring
+                    caption
                     if manager.dayPlan.enabled {
                         DayKindChip(manager: manager)
+                            .padding(.horizontal, 12)
+                            .padding(.vertical, 7)
+                            .background(Capsule().fill(Brand.glassControl))
+                            .overlay(Capsule().strokeBorder(Color.white.opacity(0.14), lineWidth: 1))
                     }
                     if manager.bottleModeEnabled {
                         BottleView(manager: manager)
+                            .padding(14)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .background(RoundedRectangle(cornerRadius: 18, style: .continuous)
+                                .fill(Color.white.opacity(0.06)))
                     }
-                    LogPreview(manager: manager) { showsLog = true }
+                    TodayLogPreview(manager: manager) { showsLog = true }
                     PresetSuggestionBanner(manager: manager)
                 }
-                .padding(.horizontal, Theme.Spacing.inset)
-                .padding(.bottom, 16)
+                .padding(.horizontal, 20)
+                .padding(.top, 22)
+                .padding(.bottom, 12)
             }
-            .safeAreaInset(edge: .bottom) {
-                AddControls(manager: manager)
-                    .padding(.horizontal, Theme.Spacing.inset)
-                    .padding(.vertical, 12)
-                    .background(.bar)
+            .scrollIndicators(.hidden)
+            .scrollBounceBehavior(.basedOnSize)
+
+            controls
+        }
+        .frame(maxHeight: .infinity)
+        .glassPane(.dark)
+        .environment(\.colorScheme, .dark)
+    }
+
+    private var ring: some View {
+        LiveWaterRing(manager: manager,
+                      isGoalReached: isGoalReached,
+                      bubbles: isHolding,
+                      isActive: !(showsStatistics || showsSettings || showsLog))
+            .aspectRatio(1, contentMode: .fit)
+            // 75 % de la largeur ; un peu moins aux tailles d'accessibilité,
+            // pour laisser la légende et le journal remonter.
+            .containerRelativeFrame(.horizontal) { width, _ in
+                width * (dynamicTypeSize.isAccessibilitySize ? 0.6 : 0.75)
             }
-            .navigationTitle(Text("Today", comment: "Title for today's view"))
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .topBarLeading) {
-                    Button { showsStatistics = true } label: {
-                        Label(String(localized: "Statistics", comment: "Title for statistics view"),
-                              systemImage: "chart.bar.fill")
+            .onGeometryChange(for: CGPoint.self) { proxy in
+                let frame = proxy.frame(in: .named("today"))
+                return CGPoint(x: frame.midX, y: frame.midY)
+            } action: { ringCenter = $0 }
+    }
+
+    /// Quantité sur objectif et allure, avec les clés et formats de la
+    /// légende de ProgressRingView (« %@ / %@ », « On track », « %@ behind »).
+    /// Côte à côte, ou l'une sous l'autre si Dynamic Type les élargit.
+    private var caption: some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 8) {
+                amountCaption
+                if manager.expectedProgress != nil {
+                    Circle().fill(Brand.labelOnDark2.opacity(0.5)).frame(width: 3, height: 3)
+                    paceCaption
+                }
+            }
+            VStack(spacing: 4) {
+                amountCaption
+                if manager.expectedProgress != nil { paceCaption }
+            }
+        }
+        .font(BrandFonts.text(15, weight: .medium, relativeTo: .subheadline))
+        .foregroundStyle(Brand.labelOnDark2)
+        .monospacedDigit()
+        .multilineTextAlignment(.center)
+        .padding(.top, -2)
+    }
+
+    private var amountCaption: some View {
+        Text("\(manager.displayValue(for: manager.currentMl)) / \(manager.displayValue(for: manager.targetMl))")
+            .contentTransition(.numericText(value: manager.currentMl))
+    }
+
+    @ViewBuilder
+    private var paceCaption: some View {
+        if let deficit = manager.paceDeficitMl {
+            Text(String(format: String(localized: "%@ behind",
+                                       comment: "Pace caption when the user is behind schedule"),
+                        manager.displayValue(for: deficit)))
+                .foregroundStyle(Theme.warning)
+        } else {
+            Text("On track", comment: "Pace caption when the user is on schedule")
+        }
+    }
+
+    // MARK: - En bas, sous le pouce
+
+    private var controls: some View {
+        VStack(spacing: 12) {
+            HStack(spacing: 10) {
+                ForEach(manager.presetsMl, id: \.self) { preset in
+                    PresetKey(manager: manager, amountMl: preset) { origin in
+                        launchDrop(from: origin)
                     }
                 }
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button { showsSettings = true } label: {
-                        Label(String(localized: "Settings", comment: "Title for settings view"),
-                              systemImage: "gearshape.fill")
-                    }
-                }
             }
-            .sheet(isPresented: $showsStatistics) { StatisticsSheet(manager: manager) }
-            .sheet(isPresented: $showsSettings) { SettingsSheet(manager: manager) }
-            .sheet(isPresented: $showsLog) { TodayLogSheet(manager: manager) }
+            HoldToAddButton(manager: manager) { isHolding = $0 }
+        }
+        .padding(.horizontal, 16)
+        .padding(.top, 14)
+        .padding(.bottom, 16)
+        .overlay(alignment: .top) {
+            Rectangle().fill(Color.white.opacity(0.12)).frame(height: 1)
+        }
+    }
+
+    // MARK: - Actions
+
+    /// Une goutte de la touche vers l'anneau, retirée une fois tombée.
+    private func launchDrop(from origin: CGPoint) {
+        guard ringCenter != .zero else { return }
+        let drop = DropEffect.Drop(id: UUID(), from: origin, to: ringCenter)
+        drops.append(drop)
+        DispatchQueue.main.asyncAfter(deadline: .now() + DropEffect.lifetime) {
+            drops.removeAll { $0.id == drop.id }
+        }
+    }
+
+    private func openInitialSheet() {
+        guard !didOpenInitialSheet else { return }
+        didOpenInitialSheet = true
+        switch initialSheet {
+        case .none: break
+        case .log: showsLog = true
+        case .statistics: showsStatistics = true
+        case .settings: showsSettings = true
         }
     }
 }
 
 /// Une prise du journal : heure (ou « Plus tôt » pour un total repris de la
-/// v1), quantité. Partagée par l'aperçu et la feuille du journal.
+/// v1) en chiffres tabulaires, quantité. Partagée par l'aperçu et la feuille
+/// du journal.
 struct LogEventRow: View {
     @ObservedObject var manager: HydrationManager
     let event: IntakeEvent
 
     var body: some View {
         HStack {
-            if event.isAggregate {
-                Text("Earlier", comment: "Time label for a total imported from the previous version")
-                    .foregroundStyle(.secondary)
-            } else {
-                Text(event.date, style: .time)
-                    .foregroundStyle(.secondary)
-            }
-            Spacer()
-            Text(verbatim: "+" + manager.displayValue(for: event.amountMl))
-                .monospacedDigit()
-        }
-        .font(.subheadline)
-    }
-}
-
-/// Les trois presets puis « Maintenir pour ajouter ».
-private struct AddControls: View {
-    @ObservedObject var manager: HydrationManager
-    /// Incrémenté à chaque appui sur un preset : le retour haptique ne répond
-    /// qu'à ce geste, pas aux suppressions ni à « Maintenir pour ajouter ».
-    @State private var presetTaps = 0
-
-    var body: some View {
-        VStack(spacing: 12) {
-            HStack(spacing: 12) {
-                ForEach(manager.presetsMl, id: \.self) { preset in
-                    Button {
-                        manager.addWater(amount: preset)
-                        presetTaps += 1
-                    } label: {
-                        Text(verbatim: manager.displayValue(for: preset))
-                            .font(.body.weight(.medium))
-                            .foregroundStyle(.primary)
-                            .frame(maxWidth: .infinity, minHeight: 44)
-                            .modifier(PresetSurface())
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel(String(format: String(localized: "Add %@", comment: "Context menu item; %@ is an amount"),
-                                               manager.displayValue(for: preset)))
+            Group {
+                if event.isAggregate {
+                    Text("Earlier", comment: "Time label for a total imported from the previous version")
+                } else {
+                    Text(event.date, style: .time)
                 }
             }
-            .sensoryFeedback(.success, trigger: presetTaps)
-            HoldToAddButton(manager: manager)
+            .foregroundStyle(Brand.labelOnDark2)
+            Spacer()
+            Text(verbatim: "+" + manager.displayValue(for: event.amountMl))
+                .font(BrandFonts.text(16, weight: .semibold, relativeTo: .subheadline))
+                .foregroundStyle(Brand.labelOnDark)
         }
+        .font(BrandFonts.text(16, weight: .medium, relativeTo: .subheadline))
+        .monospacedDigit()
     }
 }
 
-/// Les trois dernières prises du jour, et l'accès au journal complet.
-private struct LogPreview: View {
+/// Les trois dernières prises du jour en lignes fines (filets blancs à
+/// 12 %), puis l'accès au journal complet.
+private struct TodayLogPreview: View {
     @ObservedObject var manager: HydrationManager
     let onShowAll: () -> Void
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         let events = manager.todayEvents
-        VStack(alignment: .leading, spacing: 8) {
+        VStack(spacing: 0) {
+            if events.isEmpty {
+                Text("Nothing logged yet today.", comment: "Empty state of today's log")
+                    .font(BrandFonts.text(15, relativeTo: .subheadline))
+                    .foregroundStyle(Brand.labelOnDark2)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.vertical, 12)
+                hairline
+            }
             ForEach(events.prefix(3)) { event in
                 LogEventRow(manager: manager, event: event)
+                    .padding(.vertical, 12)
+                    .transition(.move(edge: .top).combined(with: .opacity))
+                hairline
             }
             Button(action: onShowAll) {
                 HStack {
                     Text(String(format: String(localized: "Today's log (%lld)",
                                                comment: "Disclosure title for today's intake list; %lld is the number of entries"),
                                 events.count))
+                        .monospacedDigit()
                     Spacer()
                     Image(systemName: "chevron.right")
-                        .foregroundStyle(.tertiary)
+                        .font(.system(size: 13, weight: .semibold))
+                        .foregroundStyle(Brand.labelOnDark2)
                         .accessibilityHidden(true)
                 }
-                .font(.subheadline.weight(.medium))
+                .font(BrandFonts.text(16, weight: .semibold, relativeTo: .subheadline))
+                .foregroundStyle(Brand.labelOnDark)
+                .padding(.vertical, 12)
                 .contentShape(Rectangle())
             }
-            .buttonStyle(.plain)
+            .buttonStyle(PressableStyle())
         }
-        .padding(14)
-        .background(RoundedRectangle(cornerRadius: Theme.Radius.card).fill(.thinMaterial))
+        .animation(reduceMotion ? nil : Brand.uiCurve(0.45), value: events.map(\.id))
+    }
+
+    private var hairline: some View {
+        Rectangle().fill(Color.white.opacity(0.12)).frame(height: 1)
     }
 }

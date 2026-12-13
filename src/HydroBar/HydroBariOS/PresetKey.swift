@@ -1,0 +1,72 @@
+//
+//  PresetKey.swift
+//  HydroBariOS
+//
+//  Touche de preset de l'écran Aujourd'hui (spec § 6, point 2).
+//
+
+import SwiftUI
+
+/// Une touche de preset dans le style du site : teinte d'eau à 25 %, filet
+/// intérieur blanc à 14 %, chiffres en Instrument Sans gras. Au tap, elle
+/// s'allume en bleu action 0,35 s, ajoute la quantité et lance une goutte
+/// vers l'anneau.
+///
+/// `onAdd` reçoit le centre de la touche dans l'espace de coordonnées nommé
+/// `"today"` (posé par TodayView), d'où part la goutte.
+struct PresetKey: View {
+    @ObservedObject var manager: HydrationManager
+    let amountMl: Double
+    let onAdd: (CGPoint) -> Void
+    /// Vrai pendant 0,35 s après un tap : la touche passe en bleu action.
+    @State private var flash = false
+    /// Incrémenté à chaque tap : déclenche le retour haptique et relance
+    /// le minuteur du flash (un second tap rapide le prolonge).
+    @State private var taps = 0
+    @State private var center: CGPoint = .zero
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    init(manager: HydrationManager, amountMl: Double, onAdd: @escaping (CGPoint) -> Void) {
+        self.manager = manager
+        self.amountMl = amountMl
+        self.onAdd = onAdd
+    }
+
+    var body: some View {
+        let shape = RoundedRectangle(cornerRadius: 14, style: .continuous)
+        let amount = manager.displayValue(for: amountMl)
+        Button {
+            manager.addWater(amount: amountMl)
+            flash = true
+            taps += 1
+            onAdd(center)
+        } label: {
+            Text(verbatim: amount)
+                .font(BrandFonts.text(18, weight: .bold, relativeTo: .headline))
+                .monospacedDigit()
+                .foregroundStyle(Brand.labelOnDark)
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+                .padding(.horizontal, 6)
+                .frame(maxWidth: .infinity, minHeight: 52)
+                .background(shape.fill(flash ? Brand.action : Brand.waterTint))
+                .overlay(shape.strokeBorder(Color.white.opacity(0.14), lineWidth: 1))
+                .contentShape(shape)
+        }
+        .buttonStyle(PressableStyle())
+        .animation(reduceMotion ? nil : Brand.uiCurve(0.2), value: flash)
+        .onGeometryChange(for: CGPoint.self) { proxy in
+            let frame = proxy.frame(in: .named("today"))
+            return CGPoint(x: frame.midX, y: frame.midY)
+        } action: { center = $0 }
+        .task(id: taps) {
+            guard flash else { return }
+            // Un nouveau tap annule cette attente : seul le dernier éteint la touche.
+            do { try await Task.sleep(for: .milliseconds(350)) } catch { return }
+            flash = false
+        }
+        .sensoryFeedback(.impact(weight: .light), trigger: taps)
+        .accessibilityLabel(String(format: String(localized: "Add %@", comment: "Context menu item; %@ is an amount"),
+                                   amount))
+    }
+}

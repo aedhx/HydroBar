@@ -37,15 +37,23 @@ struct RootView: View {
     @State private var showsOnboarding = false
 
     var body: some View {
-        TodayView(manager: manager)
+        // Vitre sombre partout (spec § 2), quel que soit le réglage du système.
+        TodayView(manager: manager, initialSheet: Self.debugInitialSheet)
+            .preferredColorScheme(.dark)
             .fullScreenCover(isPresented: $showsOnboarding) {
                 OnboardingView(manager: manager) {
                     UserDefaults.standard.set(true, forKey: OnboardingGate.completedKey)
                     showsOnboarding = false
                 }
+                .preferredColorScheme(.dark)
             }
             .onAppear {
                 let defaults = UserDefaults.standard
+                if Self.debugScreen == "onboarding" {
+                    // Accueil forcé pour les captures, sans toucher à hasCompletedOnboarding.
+                    showsOnboarding = true
+                    return
+                }
                 showsOnboarding = OnboardingGate.isNeeded(
                     completed: defaults.bool(forKey: OnboardingGate.completedKey),
                     hasEvents: !manager.log.events.isEmpty,
@@ -61,5 +69,24 @@ struct RootView: View {
                 default: break
                 }
             }
+    }
+    /// Debug : l'argument de lancement `-HBScreen today|log|stats|settings|onboarding`
+    /// (domaine des arguments de UserDefaults) ouvre directement un écran,
+    /// pour les captures au simulateur. Toujours nil en Release.
+    private static var debugScreen: String? {
+        #if DEBUG
+        UserDefaults.standard.string(forKey: "HBScreen")
+        #else
+        nil
+        #endif
+    }
+
+    private static var debugInitialSheet: TodayView.InitialSheet {
+        switch debugScreen {
+        case "log": .log
+        case "stats": .statistics
+        case "settings": .settings
+        default: .none
+        }
     }
 }
