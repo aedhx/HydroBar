@@ -22,7 +22,8 @@ struct TodayView: View {
                     // Branchement provisoire (Task 3) : la Task 4 recompose l'écran.
                     LiveWaterRing(manager: manager,
                                   isGoalReached: manager.targetMl > 0 && manager.currentMl >= manager.targetMl,
-                                  bubbles: manager.holdTotalMl > 0)
+                                  bubbles: manager.holdTotalMl > 0,
+                                  isActive: true)
                         .frame(width: 260, height: 260)
                         .padding(.top, 8)
                     if manager.dayPlan.enabled {

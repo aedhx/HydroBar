@@ -20,6 +20,9 @@ struct LiveWaterRing: View {
     @ObservedObject var manager: HydrationManager
     let isGoalReached: Bool
     let bubbles: Bool
+    /// Faux quand une feuille couvre l'écran Aujourd'hui (onDisappear ne
+    /// vient pas dans ce cas) : gyroscope coupé, plus aucune image calculée.
+    let isActive: Bool
     @StateObject private var tilt = MotionTilt()
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.scenePhase) private var scenePhase
@@ -31,10 +34,11 @@ struct LiveWaterRing: View {
     /// d'allure glisse depuis le haut jusqu'à sa place.
     @State private var hasOpened = false
 
-    init(manager: HydrationManager, isGoalReached: Bool, bubbles: Bool) {
+    init(manager: HydrationManager, isGoalReached: Bool, bubbles: Bool, isActive: Bool) {
         self.manager = manager
         self.isGoalReached = isGoalReached
         self.bubbles = bubbles
+        self.isActive = isActive
     }
 
     private var progress: Double {
@@ -44,7 +48,7 @@ struct LiveWaterRing: View {
     private var showsBubbles: Bool { bubbles && !reduceMotion }
 
     private var isPaused: Bool {
-        reduceMotion || scenePhase != .active
+        reduceMotion || scenePhase != .active || !isActive
             || (SloshPhysics.isAtRest(slosh, target: tilt.target) && !showsBubbles)
     }
 
@@ -71,6 +75,7 @@ struct LiveWaterRing: View {
         }
         .onDisappear { tilt.stop() }
         .onChange(of: scenePhase) { updateTilt() }
+        .onChange(of: isActive) { updateTilt() }
         .onChange(of: reduceMotion) {
             if reduceMotion { slosh = .rest }
             updateTilt()
@@ -100,8 +105,9 @@ struct LiveWaterRing: View {
         phase += dt * (moving || showsBubbles ? 1.2 : 0.4)
     }
 
-    /// Le gyroscope ne tourne que l'app active et sans « Réduire les animations ».
+    /// Le gyroscope ne tourne que l'app active, l'écran découvert et sans
+    /// « Réduire les animations ».
     private func updateTilt() {
-        if scenePhase == .active && !reduceMotion { tilt.start() } else { tilt.stop() }
+        if isActive && scenePhase == .active && !reduceMotion { tilt.start() } else { tilt.stop() }
     }
 }

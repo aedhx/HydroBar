@@ -37,6 +37,26 @@ enum SloshPhysics {
         return SloshState(angle: angle, velocity: angle == state.angle + velocity * dt ? velocity : 0)
     }
 
+    /// Sous cette longueur de la gravité dans le plan de l'écran, le
+    /// téléphone est considéré à plat : pas d'inclinaison.
+    static let flatGravity = 0.15
+    /// Au-delà, l'angle compte entièrement ; entre les deux, il s'installe
+    /// progressivement, pour ne pas sauter au passage du seuil.
+    static let fullGravity = 0.3
+
+    /// L'angle cible de l'eau pour une gravité mesurée (composantes x et y,
+    /// en g, dans le repère de l'écran), borné à ±maxAngle. À plat, x et y
+    /// tendent vers 0 et leur angle n'a plus de sens : il basculerait au
+    /// hasard d'une borne à l'autre. La cible vaut alors 0, puis l'angle
+    /// est pondéré entre `flatGravity` et `fullGravity`.
+    static func tiltTarget(gravityX: Double, gravityY: Double) -> Double {
+        guard gravityX.isFinite, gravityY.isFinite else { return 0 }
+        let length = hypot(gravityX, gravityY)
+        guard length >= flatGravity else { return 0 }
+        let weight = min((length - flatGravity) / (fullGravity - flatGravity), 1)
+        return clamp(atan2(gravityX, -gravityY)) * weight
+    }
+
     static func isAtRest(_ state: SloshState, target: Double) -> Bool {
         abs(state.angle - clamp(target)) < restAngle && abs(state.velocity) < restVelocity
     }
