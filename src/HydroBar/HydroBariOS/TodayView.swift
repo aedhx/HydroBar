@@ -86,8 +86,10 @@ struct TodayView: View {
         }
         // La gerbe de l'anneau joue d'abord ; le médaillon s'ouvre 1,2 s après.
         // La tâche suit le jalon en attente et l'interrupteur de la série.
-        .task(id: "\(milestones.pending?.rawValue ?? "-")/\(manager.showStreak)") {
+        // Pas de médaillon derrière une feuille : il s'ouvre à sa fermeture.
+        .task(id: "\(milestones.pending?.rawValue ?? "-")/\(manager.showStreak)/\(showsLog || showsStatistics || showsSettings || showsStreak)") {
             guard milestones.pending != nil else { presentedMilestone = nil; return }
+            guard !(showsLog || showsStatistics || showsSettings || showsStreak) else { return }
             // Un médaillon déjà à l'écran n'est jamais remplacé : le suivant
             // s'ouvre après sa fermeture, quand `pending` change.
             guard manager.showStreak, presentedMilestone == nil else { return }

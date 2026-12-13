@@ -65,6 +65,7 @@ struct MilestoneOverlay: View {
             .padding(32)
             .opacity(appeared ? 1 : 0)
         }
+        .accessibilityAddTraits(.isModal)
         .sensoryFeedback(.success, trigger: appeared) { _, new in new }
         .onAppear {
             withAnimation(reduceMotion ? .easeOut(duration: 0.2) : Brand.uiCurve(0.5)) { appeared = true }
