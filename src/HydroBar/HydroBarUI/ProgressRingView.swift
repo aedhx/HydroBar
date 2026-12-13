@@ -6,7 +6,9 @@
 //
 
 import SwiftUI
+#if os(macOS)
 import AppKit
+#endif
 
 struct ProgressRingView: View {
     @ObservedObject var manager: HydrationManager
@@ -136,7 +138,9 @@ struct ProgressRingView: View {
     /// Une seule fois par franchissement.
     private func celebrate() {
         celebrations += 1
+        #if os(macOS)
         NSHapticFeedbackManager.defaultPerformer.perform(.levelChange, performanceTime: .now)
+        #endif
         guard !reduceMotion else { return }
 
         burstExpanded = false

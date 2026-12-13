@@ -7,7 +7,9 @@
 
 import SwiftUI
 import Charts
+#if os(macOS)
 import AppKit
+#endif
 
 // MARK: - StatisticsScrollView
 
@@ -32,9 +34,13 @@ struct StatisticsScrollView: View {
         guard viewportWidth > 0, contentWidth > 0 else {
             // Avant la première mesure, ce qu'AppKit annonce : la marge est
             // juste dès la première image.
+            #if os(macOS)
             return NSScroller.preferredScrollerStyle == .legacy
                 ? NSScroller.scrollerWidth(for: .regular, scrollerStyle: .legacy)
                 : 0
+            #else
+            return 0
+            #endif
         }
         return max(viewportWidth - contentWidth, 0)
     }

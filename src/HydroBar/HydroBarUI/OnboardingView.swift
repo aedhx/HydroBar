@@ -12,65 +12,14 @@
 //
 
 import SwiftUI
-import AppKit
-
-// MARK: - Fenêtre
-
-final class OnboardingWindowController {
-    static let shared = OnboardingWindowController()
-
-    private static let completedKey = "hasCompletedOnboarding"
-    private var window: NSWindow?
-
-    var isCompleted: Bool {
-        get { UserDefaults.standard.bool(forKey: Self.completedKey) }
-        set { UserDefaults.standard.set(newValue, forKey: Self.completedKey) }
-    }
-
-    /// Au premier lancement seulement. Un utilisateur de la v1 a déjà réglé son
-    /// app : on ne lui impose pas l'accueil.
-    func showIfNeeded() {
-        guard !isCompleted else { return }
-        let defaults = UserDefaults.standard
-        let isExistingUser = !HydrationManager.shared.log.events.isEmpty
-            || defaults.object(forKey: "targetMl") != nil
-            || defaults.object(forKey: "presetsMl") != nil
-        if isExistingUser {
-            isCompleted = true
-            return
-        }
-        show()
-    }
-
-    func show() {
-        if let window {
-            window.makeKeyAndOrderFront(nil)
-            NSApp.activate(ignoringOtherApps: true)
-            return
-        }
-        let view = OnboardingView(manager: .shared) { [weak self] in self?.finish() }
-        let window = NSWindow(contentViewController: NSHostingController(rootView: view))
-        window.title = String(localized: "Welcome to HydroBar", comment: "Onboarding window title")
-        window.styleMask = [.titled, .closable]
-        window.isReleasedWhenClosed = false
-        window.center()
-        self.window = window
-        window.makeKeyAndOrderFront(nil)
-        NSApp.activate(ignoringOtherApps: true)
-    }
-
-    private func finish() {
-        isCompleted = true
-        window?.close()
-        window = nil
-    }
-}
 
 // MARK: - Vue
 
 struct OnboardingView: View {
     @ObservedObject var manager: HydrationManager
+    #if os(macOS)
     @ObservedObject private var launchAtLogin = LaunchAtLoginManager.shared
+    #endif
     let onFinish: () -> Void
 
     @State private var step = 0
@@ -93,7 +42,11 @@ struct OnboardingView: View {
             footer
         }
         .padding(24)
+        #if os(macOS)
         .frame(width: 440, height: 400)
+        #else
+        .frame(maxWidth: 500, maxHeight: .infinity)
+        #endif
     }
 
     // MARK: Étape 1 — objectif
@@ -216,15 +169,23 @@ struct OnboardingView: View {
                               comment: "Shown when the user enables reminders but notifications are denied")) {
                     manager.openNotificationSettings()
                 }
+                #if os(macOS)
                 .buttonStyle(.link)
+                #else
+                .buttonStyle(.borderless)
+                #endif
                 .font(Theme.Font.caption)
             }
 
+            #if os(macOS)
             Toggle(String(localized: "Launch at login", comment: "Toggle label for launching the app at login"),
                    isOn: Binding(get: { launchAtLogin.isEnabled }, set: { launchAtLogin.setEnabled($0) }))
                 .toggleStyle(.switch)
+            #endif
         }
+        #if os(macOS)
         .onAppear { launchAtLogin.refresh() }
+        #endif
     }
 
     // MARK: Pied de page

@@ -86,6 +86,9 @@ struct ValidatedNumberField: View {
     @ViewBuilder
     private var styledField: some View {
         let field = TextField("", text: $text, prompt: placeholder.map { Text(verbatim: $0) })
+            #if os(iOS)
+            .keyboardType(.decimalPad)
+            #endif
         if isBordered {
             field.textFieldStyle(.roundedBorder)
         } else {

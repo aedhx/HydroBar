@@ -9,7 +9,9 @@
 
 import SwiftUI
 import Charts
+#if os(macOS)
 import AppKit
+#endif
 
 // MARK: - Année
 
@@ -77,6 +79,7 @@ struct MonthlyRecapView: View {
                     .frame(maxWidth: .infinity)
 
                 HStack(spacing: Theme.Spacing.title) {
+                    #if os(macOS)
                     if let image = render(card) {
                         ShareLink(item: Image(nsImage: image),
                                   preview: SharePreview(String(localized: "My month with HydroBar",
@@ -93,6 +96,17 @@ struct MonthlyRecapView: View {
                                   systemImage: "doc.on.doc")
                         }
                     }
+                    #else
+                    if let image = render(card) {
+                        ShareLink(item: Image(uiImage: image),
+                                  preview: SharePreview(String(localized: "My month with HydroBar",
+                                                               comment: "Share preview title of the monthly recap"),
+                                                        image: Image(uiImage: image))) {
+                            Label(String(localized: "Share", comment: "Share the monthly recap image"),
+                                  systemImage: "square.and.arrow.up")
+                        }
+                    }
+                    #endif
                 }
                 .controlSize(.small)
             }
@@ -100,12 +114,21 @@ struct MonthlyRecapView: View {
     }
 
     /// Rendu en image, à deux fois la résolution pour un partage net.
+    #if os(macOS)
     @MainActor
     private func render(_ card: MonthlyRecapCard) -> NSImage? {
         let renderer = ImageRenderer(content: card.frame(width: 300))
         renderer.scale = 2
         return renderer.nsImage
     }
+    #else
+    @MainActor
+    private func render(_ card: MonthlyRecapCard) -> UIImage? {
+        let renderer = ImageRenderer(content: card.frame(width: 300))
+        renderer.scale = 3
+        return renderer.uiImage
+    }
+    #endif
 }
 
 /// La carte elle-même : pensée pour être partagée, donc lisible seule.
