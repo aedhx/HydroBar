@@ -41,6 +41,9 @@ struct StreakChip: View {
             .padding(.vertical, 7)
             .background(Capsule().fill(Brand.glassControl))
             .overlay(Capsule().strokeBorder(Color.white.opacity(0.14), lineWidth: 1))
+            // Zone tactile de 44 pt sans grossir la capsule.
+            .frame(minHeight: 44)
+            .contentShape(Rectangle())
         }
         .buttonStyle(PressableStyle())
         .animation(reduceMotion ? nil : Brand.uiCurve(0.4), value: status.current)

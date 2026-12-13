@@ -103,11 +103,13 @@ struct StreakSheet: View {
             figure(String(localized: "Record", comment: "Statistics KPI: best streak"), "\(status.best)")
             figure(String(localized: "Total", comment: "Total regular days"), "\(status.totalRegularDays)")
             figure(String(localized: "Grace", comment: "Grace days in reserve"),
-                   "\(status.graceBank)/\(StreakEngine.maxGrace)")
+                   "\(status.graceBank)/\(StreakEngine.maxGrace)",
+                   spoken: String(localized: "Grace days: \(status.graceBank) of \(StreakEngine.maxGrace)",
+                                  comment: "Grace days left in reserve"))
         }
     }
 
-    private func figure(_ title: String, _ value: String) -> some View {
+    private func figure(_ title: String, _ value: String, spoken: String? = nil) -> some View {
         VStack(spacing: 4) {
             Text(verbatim: value)
                 .font(BrandFonts.display(24, weight: .bold, relativeTo: .title2))
@@ -121,6 +123,7 @@ struct StreakSheet: View {
         .padding(.vertical, 12)
         .glassPane(.dark, cornerRadius: 18)
         .accessibilityElement(children: .combine)
+        .accessibilityLabel(spoken ?? "\(title), \(value)")
     }
 
     private var explanation: some View {
