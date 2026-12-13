@@ -27,6 +27,14 @@ jobs:
           xcodebuild -version
           xcodebuild -showsdks | grep macosx || true
 
+      # HydroBarCore est partagé avec l'app iPhone : aucun framework
+      # d'interface n'y entre (cf. docs/superpowers/plans/2026-12-13-phase0-fondations.md).
+      - name: Core has no UI imports
+        run: src/scripts/check-core-imports.sh
+
+      - name: Core compiles standalone (macOS + iOS)
+        run: src/scripts/check-core-standalone.sh
+
       # SwiftLint : les erreurs bloquent, les avertissements sont résumés
       # (cf. src/HydroBar/.swiftlint.yml). Lancé avant la compilation : c'est l'échec le
       # moins coûteux à détecter.

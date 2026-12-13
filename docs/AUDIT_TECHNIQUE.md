@@ -21,17 +21,18 @@ HydroBar fait ce qu'il promet et l'UI est soignée. Les problèmes se concentren
 3. **Peu de filet de sécurité** : une division non gardée pouvait faire crasher
    l'app depuis les réglages (**corrigée**, P0-2) et une écriture disque non
    atomique pouvait effacer un mois d'historique en silence (**corrigée**, P3-3). La CI
-   (P3-2) fait désormais tourner SwiftLint et 70 tests ; seuls la bascule de jour
+   (P3-2) fait désormais tourner SwiftLint et 190 tests (décompte du 13 décembre 2026) ; seuls la bascule de jour
    et la persistance restent sans test (P3-1).
 
 Rien n'est irrécupérable — le code est lisible, bien découpé en fichiers, et les
 correctifs P0 représentent environ une journée de travail.
 
 > **Suivi (revue n°3).** Tous les constats sont corrigés, à deux exceptions près :
-> la partie de P3-1 qui demande d'injecter les dépendances du manager, et les
-> étapes manuelles liées au compte Apple (capability Communication Notifications,
-> certificat Developer ID). La passe de corrections a trouvé 14 défauts
-> supplémentaires, dont deux pertes de données — voir
+> R3-15 (« Hold to Add » ne déclenche pas la célébration, trouvé en phase 0 et
+> ouvert) et les étapes manuelles liées au compte Apple (capability
+> Communication Notifications, certificat Developer ID). P3-1 est désormais
+> entièrement corrigé (phase 0, décembre 2026). La passe de corrections d'octobre
+> a trouvé 14 défauts supplémentaires, dont deux pertes de données — voir
 > [Revue n°3](#revue-n3--passe-de-corrections). Historique : P0-1, P0-2, P0-3
 > (hors une étape manuelle), P0-6, P2-5, P3-2, P3-3, P3-6 (outillage), P3-7 et
 > P3-8 avaient été corrigés en premier. P0-4 et P0-5 se sont révélés
@@ -61,6 +62,8 @@ correctifs P0 représentent environ une journée de travail.
 
 ### Décision de périmètre : pas d'iOS
 
+> **Révisée le 13 décembre 2026** : une app iPhone est en cours (spec `docs/superpowers/specs/2026-12-13-hydrobar-ios-design.md`), avec Apple Santé et la synchronisation iCloud. Le texte ci-dessous est conservé pour l'historique.
+
 L'app reste **macOS uniquement**. Conséquences : l'item « Health app
 integration » quitte la roadmap du README (R2-10) — HealthKit n'existe pas pour
 une app macOS native, et le seul chemin restant passait par un iPhone ; l'app iOS
@@ -88,6 +91,15 @@ sont les plus graves de l'application : des **pertes de données silencieuses**.
 | **R3-13** | Le champ des presets modifiait un `@State` depuis le getter d'un `Binding`, pendant le calcul de la vue. | Faible | `d543e40` |
 | **R3-14** | `knownRegions` ne déclarait que 4 des 9 langues livrées ; le widget n'était pas localisé ; le style d'icône s'affichait par sa valeur brute. | Faible | `abd8d5d` |
 
+### Trouvé pendant la phase 0 (décembre 2026)
+
+Défaut déjà présent en 2.0.2, repéré à la relecture du découpage de
+`HydrationManager`. La phase 0 ne l'a pas modifié.
+
+| # | Défaut | Gravité | Statut |
+|---|---|---|---|
+| **R3-15** | « Hold to Add » ne déclenche jamais la célébration de l'objectif atteint. `endHoldSession()` remet `holdSessionTotal` à `nil` sans rafraîchir, puis appelle `addWater` : celui-ci lit `previousTotal = currentMl`, qui contient déjà la quantité maintenue. La condition `previousTotal < targetMl && currentMl >= targetMl` de `celebrateIfGoalJustReached` ne peut donc jamais être vraie pour un ajout par appui prolongé. | Moyenne | **ouvert** |
+
 ### Ce qui reste ouvert
 
 - ~~**P3-1, seconde moitié**~~ — *traité en v2.0 avec F5.* Le journal
@@ -97,6 +109,15 @@ sont les plus graves de l'application : des **pertes de données silencieuses**.
   et se teste dans un dossier temporaire. `HydrationManager` lit toujours
   `UserDefaults` et l'horloge en dur, mais il ne contient plus de logique de
   données à tester.
+
+  > **Corrigé (phase 0, décembre 2026)** : journal, annulation et bascule de
+  > jour vivent dans `HydrationStore` (HydroBarCore), avec horloge et calendrier
+  > injectés et 20 tests ; le choix des rappels est un calcul pur,
+  > `ReminderSchedule`, testé lui aussi. Commits : `c2c79ad` et `2ae10bd`
+  > (`HydrationStore`), `23ff99e` (délégation depuis `HydrationManager`),
+  > `44c9a6c` (`ReminderSchedule`).
+- **R3-15 — « Hold to Add » ne déclenche jamais la célébration de l'objectif
+  atteint** (ouvert, voir le tableau ci-dessus).
 - **Actions côté compte Apple** : capability Communication Notifications (P0-3),
   certificat Developer ID et notarisation (P3-6), vérification de l'App Group
   avec le Team ID (R3-3).
@@ -954,15 +975,15 @@ racine du dépôt.
 ## Plan d'action suggéré
 
 > **Statut (revue n°3).** Les six lots sont livrés. Reste, hors code : les étapes
-> liées au compte Apple (voir « Ce qui reste ouvert », revue n°3). Côté code, le
-> prochain chantier est l'injection de dépendances de `HydrationManager`, à mener
-> avec F5.
+> liées au compte Apple (voir « Ce qui reste ouvert », revue n°3). Côté code,
+> l'injection de dépendances de `HydrationManager` est faite (phase 0, décembre
+> 2026) ; reste R3-15.
 
 | Lot | Contenu | État |
 |---|---|---|
 | **1. Colmatage** | P0-2, P0-5, P0-6, P3-3, P3-8, code mort P4 | ✅ |
 | **2. Deep links** | P0-1 — voir [`specs/DEEP_LINKS.md`](specs/DEEP_LINKS.md) | ✅ |
-| **3. Filet de sécurité** | P3-1 (en partie), P3-2, P3-4 | ✅ sauf l'injection de dépendances |
+| **3. Filet de sécurité** | P3-1 (en partie), P3-2, P3-4 | ✅ (injection de dépendances faite en phase 0) |
 | **4. Refactor du cœur** | P1-1 → P1-4 | ✅ |
 | **5. Perf et finitions** | P2-1 → P2-5, P1-7, P3-5 | ✅ |
 | **6. Widget et distribution** | P0-3, P3-6, P3-7, R3-3, notes P4 du widget | ✅ code ; certificat et capability à faire |

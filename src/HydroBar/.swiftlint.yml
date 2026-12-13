@@ -10,6 +10,8 @@
 # avec `swiftlint lint --config src/HydroBar/.swiftlint.yml`.
 included:
   - HydroBar
+  - HydroBarCore
+  - HydroBarUI
   - HydroBarWidget
   - HydroBarTests
 

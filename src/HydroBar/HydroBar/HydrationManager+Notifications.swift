@@ -24,7 +24,7 @@ extension HydrationManager {
         /// Ancienne action « Boire un verre », encore présente sur les
         /// notifications livrées avant la mise à jour.
         static let legacyDrinkAction = "DRINK_ACTION"
-        static let lastCall = "LAST_CALL"
+        static let lastCall = ReminderSchedule.lastCallIdentifier
         static let afterCall = "AFTER_CALL"
         static let thread = "hydration-reminders"
     }
@@ -128,35 +128,23 @@ extension HydrationManager {
         showReminderBadge = false
 
         let now = Date()
-        let calendar = Calendar.current
-        let context = reminderContext(now: now)
-        var dates = ReminderPlanner.upcoming(context, limit: Self.maxPlannedReminders)
-
         let rules = todayRules
-        let day = ReminderContent.Day(currentMl: log.total(on: now, calendar: calendar), targetMl: targetMl,
+        let day = ReminderContent.Day(currentMl: log.total(on: now, calendar: .current), targetMl: targetMl,
                                       startHour: rules.startHour, endHour: rules.endHour)
+        let planned = ReminderSchedule.plan(
+            ReminderSchedule.Input(context: reminderContext(now: now), day: day,
+                                   lastCallEnabled: lastCallEnabled,
+                                   remindersEnabledToday: rules.remindersEnabled,
+                                   snoozedUntil: remindersSnoozedUntil),
+            format: displayValue(for:))
+        nextPlannedReminder = planned.map(\.date).min()
 
-        var lastCall: Date?
-        if lastCallEnabled, rules.remindersEnabled,
-           let date = ReminderContent.lastCallDate(now: now, day: day, calendar: calendar),
-           remindersSnoozedUntil.map({ date > $0 }) ?? true {
-            lastCall = date
-            // Pas deux notifications à quelques minutes d'écart.
-            dates.removeAll { abs($0.timeIntervalSince(date)) < 20 * 60 }
-        }
-        nextPlannedReminder = (dates + [lastCall].compactMap { $0 }).min()
-
-        for (index, date) in dates.enumerated() {
-            let message = ReminderContent.message(at: date, now: now, day: day, calendar: calendar,
-                                                  format: displayValue(for:))
-            add(reminder: message.body, at: date, now: now,
-                identifier: "\(Self.reminderIdentifierPrefix)_\(index)",
-                sound: message.isBehind)
-        }
-        if let lastCall {
-            add(reminder: ReminderContent.lastCallBody(day: day, format: displayValue(for:)), at: lastCall, now: now,
-                identifier: NotificationID.lastCall, sound: true,
-                title: String(localized: "Last Call", comment: "Last call notification title"))
+        for reminder in planned {
+            let title = reminder.kind == .lastCall
+                ? String(localized: "Last Call", comment: "Last call notification title")
+                : nil
+            add(reminder: reminder.body, at: reminder.date, now: now, identifier: reminder.identifier,
+                sound: reminder.playsSound, title: title)
         }
     }
 

@@ -6,31 +6,6 @@ import WidgetKit
 import Combine
 import os
 
-// MARK: - Formatage de dates
-
-/// Formateur ISO 8601 partagé. `ISO8601DateFormatter()` est coûteux à instancier
-/// et il était recréé à chaque appel — y compris dans le chemin chaud d'`addWater`,
-/// donc 20 fois par seconde pendant « Hold to Add »
-/// (cf. docs/AUDIT_TECHNIQUE.md § P2-5).
-enum DateFormat {
-    static let iso8601 = ISO8601DateFormatter()
-}
-
-// MARK: - HistoryEntry
-struct HistoryEntry: Codable, Identifiable, Equatable {
-    let id: String
-    let date: Date
-    let amountMl: Double
-    let targetMl: Double
-    
-    init(date: Date, amountMl: Double, targetMl: Double) {
-        self.id = DateFormat.iso8601.string(from: date)
-        self.date = date
-        self.amountMl = amountMl
-        self.targetMl = targetMl
-    }
-}
-
 // MARK: - MenuBarIconStyle Enum
 enum MenuBarIconStyle: String, CaseIterable, Codable {
     // Valeurs brutes stockées dans les préférences : ne pas les traduire ni
@@ -323,7 +298,13 @@ class HydrationManager: ObservableObject {
         didSet { refreshDerivedState() }
     }
 
-    private let store: IntakeLogStore
+    /// Journal, annulation et bascule de jour : la logique testable vit dans
+    /// HydroBarCore. Le manager publie son état et déclenche les effets
+    /// (rappels, widget, célébration).
+    let journal: HydrationStore
+
+    /// Fichier du journal, lu une fois au lancement (le store, lui, y écrit).
+    private let logFile: IntakeLogStore
 
     /// Total du jour, dérivé du journal (plus l'appui long en cours). Ce n'est
     /// plus une valeur stockée : l'ancien total en cache était archivé à la
@@ -338,13 +319,19 @@ class HydrationManager: ObservableObject {
 
     /// Prises du jour, de la plus récente à la plus ancienne.
     var todayEvents: [IntakeEvent] {
-        log.events(on: Date(), calendar: .current).reversed()
+        journal.todayEvents
     }
 
     private func refreshDerivedState() {
         let calendar = Calendar.current
         historyEntries = log.dailyEntries(calendar: calendar, defaultGoal: targetMl)
         currentMl = log.total(on: Date(), calendar: calendar) + (holdSessionTotal ?? 0)
+    }
+
+    /// Recopie le journal du store dans la propriété publiée, ce qui
+    /// rafraîchit le total et l'historique (didSet de `log`).
+    private func publishJournal() {
+        log = journal.log
     }
     
     // MARK: - Journalisation et diagnostic
@@ -360,27 +347,6 @@ class HydrationManager: ObservableObject {
     @Published private(set) var historyEntries: [HistoryEntry] = []
     @Published var showReminderBadge: Bool = false
     
-    // MARK: - Undo Stack
-
-    /// Ce qu'annuler veut dire, action par action. Privée : `MainContentView` y
-    /// ajoutait directement ses entrées (cf. AUDIT § P1-3).
-    private enum UndoAction {
-        /// Annuler retire cette prise.
-        case added(UUID)
-        /// Annuler remet ces prises (suppression à l'unité, ou reset du jour).
-        case removed([IntakeEvent])
-    }
-
-    private var undoStack: [UndoAction] = []
-    private let maxUndoStackSize = 50
-
-    private func pushUndo(_ action: UndoAction) {
-        undoStack.append(action)
-        if undoStack.count > maxUndoStackSize {
-            undoStack.removeFirst()
-        }
-    }
-
     // MARK: - Session « Hold to Add »
 
     /// Total ajouté depuis le début de l'appui en cours ; `nil` hors appui.
@@ -467,8 +433,8 @@ class HydrationManager: ObservableObject {
 
     func goalDidChange() {
         // Le jour se juge contre l'objectif qu'il avait : on le note.
-        log.setGoal(targetMl, on: Date(), calendar: .current)
-        persistLog()
+        journal.setTodayGoal(targetMl)
+        publishJournal()
         scheduleNotifications()
         syncToAppGroup()
     }
@@ -542,16 +508,27 @@ class HydrationManager: ObservableObject {
     
     // MARK: - Initialization
     private init(store: IntakeLogStore = .applicationSupport()) {
-        self.store = store
+        self.logFile = store
+        self.journal = HydrationStore(persistence: store)
         // Avant toute lecture de `doNotDisturb` (programmation des rappels).
         Self.migrateFocusOwnedDoNotDisturb()
+        journal.onSaveError = { [weak self] error in
+            Self.logger.error("Échec d'écriture du journal: \(error.localizedDescription, privacy: .public)")
+            self?.report(issue: String(format: String(localized: "Could not save %@.",
+                                                      comment: "Data issue: write failure, %@ is a file name"),
+                                       IntakeLogStore.fileName))
+        }
 
         loadLog()
-        if lastResetDateString.isEmpty || DateFormat.iso8601.date(from: lastResetDateString) == nil {
-            updateLastResetDate()
-        } else {
-            rollOverIfNewDay()
-        }
+        // Lancé un autre jour que le précédent : le widget montre encore la
+        // veille. L'ancienne bascule le rafraîchissait au lancement ; on garde
+        // ce geste. La date persistée ne sert plus qu'à cela et à la migration
+        // de l'ancien format (lue par loadLog() juste au-dessus).
+        let calendar = Calendar.current
+        let launchedOnANewDay = DateFormat.iso8601.date(from: lastResetDateString)
+            .map { calendar.startOfDay(for: $0) < calendar.startOfDay(for: Date()) } ?? false
+        updateLastResetDate()
+        if launchedOnANewDay { syncToAppGroup() }
         refreshDerivedState()
         refreshNotificationCategories()
         CallDetector.shared.onChange = { [weak self] inCall in
@@ -592,12 +569,11 @@ class HydrationManager: ObservableObject {
     /// Charge le journal, ou le construit depuis l'ancien format au premier
     /// lancement de la v2.
     private func loadLog() {
-        switch store.load() {
+        switch logFile.load() {
         case .loaded(let loaded):
-            log = loaded
+            journal.replaceLog(loaded, persist: false)
         case .missing:
-            log = migratedLegacyLog()
-            persistLog()
+            journal.replaceLog(migratedLegacyLog(), persist: true)
             // Le total en cours est désormais dans le journal. Laissé en place, il
             // serait repris une seconde fois par une migration de secours.
             storedCurrentMl = 0
@@ -613,9 +589,9 @@ class HydrationManager: ObservableObject {
                                      IntakeLogStore.fileName))
             }
             // L'ancien historique, s'il existe, vaut mieux qu'un journal vide.
-            log = migratedLegacyLog()
-            persistLog()
+            journal.replaceLog(migratedLegacyLog(), persist: true)
         }
+        publishJournal()
     }
 
     /// Reprend historyEntries.json et le total en cours stocké dans
@@ -623,7 +599,7 @@ class HydrationManager: ObservableObject {
     /// chacune ; l'ancien fichier reste en place.
     private func migratedLegacyLog() -> IntakeLog {
         let pendingDay = DateFormat.iso8601.date(from: lastResetDateString)
-        return IntakeLog.migrating(history: store.loadLegacyHistory() ?? [],
+        return IntakeLog.migrating(history: logFile.loadLegacyHistory() ?? [],
                                    pendingDay: pendingDay,
                                    pendingMl: pendingDay == nil ? 0 : storedCurrentMl,
                                    defaultGoal: targetMl,
@@ -643,11 +619,7 @@ class HydrationManager: ObservableObject {
     /// - Returns: `true` si un changement de jour a eu lieu.
     @discardableResult
     private func rollOverIfNewDay() -> Bool {
-        guard let lastReset = DateFormat.iso8601.date(from: lastResetDateString) else { return false }
-        let calendar = Calendar.current
-        guard calendar.startOfDay(for: lastReset) < calendar.startOfDay(for: Date()) else { return false }
-
-        undoStack.removeAll()
+        guard journal.rollOverIfNewDay() else { return false }
         updateLastResetDate()
         refreshDerivedState()
         syncToAppGroup()
@@ -754,8 +726,8 @@ class HydrationManager: ObservableObject {
     /// série programmée est finie, et l'allure a pu changer depuis.
     var nextPlannedReminder: Date?
 
-    static let reminderIdentifierPrefix = "HYDRATION_REMINDER"
-    static let maxPlannedReminders = 6
+    static let reminderIdentifierPrefix = ReminderSchedule.identifierPrefix
+    static let maxPlannedReminders = ReminderSchedule.maxPlanned
 
     func reminderContext(now: Date) -> ReminderPlanner.Context {
         let calendar = Calendar.current
@@ -883,15 +855,9 @@ class HydrationManager: ObservableObject {
     func addWater(amount: Double, bottle: Int? = nil) {
         // Un verre bu après minuit appartient à la nouvelle journée.
         rollOverIfNewDay()
-        guard amount > 0, amount.isFinite else { return }
-
-        let now = Date()
         let previousTotal = currentMl
-        let event = IntakeEvent(date: now, amountMl: amount, bottle: bottle)
-        log.add(event)
-        log.setGoal(targetMl, on: now, calendar: .current)
-        pushUndo(.added(event.id))
-        persistLog()
+        guard journal.add(amountMl: amount, bottle: bottle, goalMl: targetMl) != nil else { return }
+        publishJournal()
 
         updateLastWaterAddedDate()
         showReminderBadge = false
@@ -907,18 +873,8 @@ class HydrationManager: ObservableObject {
     /// hier »). Annulable. Une journée passée n'était jusqu'ici plus modifiable.
     func addPastDrink(amount: Double, at date: Date) {
         rollOverIfNewDay()
-        let now = Date()
-        guard amount > 0, amount.isFinite, date <= now else { return }
-
-        let calendar = Calendar.current
-        let event = IntakeEvent(date: date, amountMl: amount)
-        log.add(event)
-        // Une journée sans objectif noté prend l'objectif actuel.
-        if log.goal(on: date, calendar: calendar) == nil {
-            log.setGoal(targetMl, on: date, calendar: calendar)
-        }
-        pushUndo(.added(event.id))
-        persistLog()
+        guard journal.addPast(amountMl: amount, at: date, goalMl: targetMl) != nil else { return }
+        publishJournal()
         if let last = getLastWaterAddedDate(), date > last {
             lastWaterAddedDateString = DateFormat.iso8601.string(from: date)
         }
@@ -929,9 +885,8 @@ class HydrationManager: ObservableObject {
     /// Supprime une prise du jour (journal du jour, F17). Annulable.
     func removeEvent(id: UUID) {
         rollOverIfNewDay()
-        guard let removed = log.remove(id: id) else { return }
-        pushUndo(.removed([removed]))
-        persistLog()
+        guard journal.remove(id: id) != nil else { return }
+        publishJournal()
         scheduleNotifications()
         syncToAppGroup()
     }
@@ -941,11 +896,8 @@ class HydrationManager: ObservableObject {
     /// - Returns: le nombre de prises ajoutées.
     @discardableResult
     func importBackup(_ backup: IntakeLog) -> Int {
-        var merged = log
-        let added = merged.merge(backup)
-        guard added > 0 || merged != log else { return 0 }
-        log = merged
-        persistLog()
+        let added = journal.importBackup(backup)
+        publishJournal()
         syncToAppGroup()
         return added
     }
@@ -970,15 +922,8 @@ class HydrationManager: ObservableObject {
     func undo() -> Bool {
         // Pas d'annulation par-dessus minuit : la bascule vide la pile.
         rollOverIfNewDay()
-        guard let action = undoStack.popLast() else { return false }
-
-        switch action {
-        case .added(let id):
-            log.remove(id: id)
-        case .removed(let events):
-            log.restore(events)
-        }
-        persistLog()
+        guard journal.undo() else { return false }
+        publishJournal()
         scheduleNotifications()
         syncToAppGroup()
         return true
@@ -986,16 +931,15 @@ class HydrationManager: ObservableObject {
 
     /// Vérifie si une action peut être annulée
     var canUndo: Bool {
-        !undoStack.isEmpty
+        journal.canUndo
     }
 
     /// Remet la journée à zéro en retirant ses prises. Annulable : l'annulation
     /// les remet toutes.
     func resetDay() {
         rollOverIfNewDay()
-        let removed = log.removeEvents(on: Date(), calendar: .current)
-        if !removed.isEmpty { pushUndo(.removed(removed)) }
-        persistLog()
+        journal.resetToday()
+        publishJournal()
         scheduleNotifications()
         syncToAppGroup()
     }
@@ -1016,20 +960,6 @@ class HydrationManager: ObservableObject {
     }
     
     // MARK: - Persistance du journal
-
-    /// Écrit le journal immédiatement : une prise est un geste rare, et une
-    /// écriture différée exposerait le dernier verre à un crash. L'appui long
-    /// ne passe ici qu'une fois, à la fin.
-    private func persistLog() {
-        do {
-            try store.save(log)
-        } catch {
-            Self.logger.error("Échec d'écriture du journal: \(error.localizedDescription, privacy: .public)")
-            report(issue: String(format: String(localized: "Could not save %@.",
-                                                comment: "Data issue: write failure, %@ is a file name"),
-                                 IntakeLogStore.fileName))
-        }
-    }
 
     private func report(issue: String) {
         DispatchQueue.main.async { [weak self] in
@@ -1287,9 +1217,8 @@ class HydrationManager: ObservableObject {
                 fake.add(IntakeEvent(date: date, amountMl: (dayTotal / Double(count)).rounded()))
             }
         }
-        undoStack.removeAll()
-        log = fake
-        persistLog()
+        journal.replaceLog(fake, persist: true)
+        publishJournal()
         syncToAppGroup()
     }
     #endif
