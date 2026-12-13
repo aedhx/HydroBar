@@ -5,6 +5,7 @@
 | [**BACKLOG.md**](BACKLOG.md) | **La suite** : ce qui vient après la 2.0.1, par version, avec l'ordre conseillé et ce qu'on ne fera pas. À lire en premier. |
 | [**AUDIT_TECHNIQUE.md**](AUDIT_TECHNIQUE.md) | Revue de code complète : 32 points classés P0 → P4, une **revue n°2** (octobre 2026) de 13 points, et la **revue n°3** — la passe de corrections, avec les 14 défauts qu'elle a trouvés. Chaque point porte son statut et le commit qui le corrige ; les points corrigés sont conservés, pas effacés. |
 | [**ROADMAP_FONCTIONNALITES.md**](ROADMAP_FONCTIONNALITES.md) | 21 propositions classées valeur / effort, séquencées v1.3 → v1.6, avec **ce qui est intégrable aujourd'hui** et ce qui bloque le reste. Inclut ce qu'il vaut mieux **ne pas** faire. |
+| [**superpowers/specs/2026-12-13-hydrobar-ios-design.md**](superpowers/specs/2026-12-13-hydrobar-ios-design.md) | Spécification de l'app iPhone : décisions produit, architecture (dossiers partagés `HydroBarCore` / `HydroBarUI`), écrans, synchronisation iCloud, Apple Santé, HydroBar+. Les plans de mise en œuvre sont dans `superpowers/plans/`. |
 | [**specs/DEEP_LINKS.md**](specs/DEEP_LINKS.md) | Spécification du schéma d'URL `hydrobar://` — **implémentée** : grammaire, sécurité, `x-callback-url`, codes d'erreur, code Swift et tests. |
 
 ## Par où commencer
@@ -15,8 +16,9 @@
 2. **Étapes manuelles restantes** : capability Communication Notifications dans
    Xcode (P0-3), certificat Developer ID et notarisation (P3-6), vérification de
    l'App Group avec le Team ID (R3-3).
-3. **Périmètre** : macOS uniquement. iOS et l'intégration Santé sont hors
-   périmètre pour l'instant.
+3. **Périmètre** : Mac et, en cours, iPhone (avec Apple Santé et la synchronisation
+   iCloud) — voir `superpowers/specs/2026-12-13-hydrobar-ios-design.md` et les
+   plans dans `superpowers/plans/`.
 4. **La roadmap** : F1, F3 et F18 sont livrées. Les meilleurs rapports valeur /
    effort encore ouverts sont F19 (snooze, ~3 h) et F20 (raccourcis globaux, ~4 h) ;
    F2 (App Intents) est le prochain gros morceau. F12 (Sparkle) et F13 (Homebrew)

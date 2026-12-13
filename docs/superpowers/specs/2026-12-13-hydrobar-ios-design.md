@@ -47,15 +47,15 @@ l'objectif atteint), un prix une fois, pas de compte, pas de mascotte.
 
 ```
 src/HydroBar/
-├── HydroBarKit/                  package Swift local
-│   ├── HydroBarCore     Foundation seule
-│   ├── HydroBarSync     CloudKit (CKSyncEngine) + NSUbiquitousKeyValueStore
-│   └── HydroBarUI       SwiftUI partagé
-├── HydroBar/                     app Mac (coquille Mac)
-├── HydroBarWidget/               widget Mac
-├── HydroBariOS/                  app iPhone (coquille iOS)
-└── HydroBariOSWidget/            widgets iOS + commande Centre de contrôle
+├── HydroBarCore/      dossier synchronisé partagé — Foundation, Combine, UserNotifications, os
+├── HydroBarUI/        dossier synchronisé partagé — SwiftUI
+├── HydroBar/          app Mac (coquille Mac)
+├── HydroBarWidget/    widget Mac
+├── HydroBariOS/       app iPhone (phase 1)
+└── HydroBariOSWidget/ widgets iOS + commande Centre de contrôle (phase 1)
 ```
+
+> **Révisé le 13 décembre (plan de phase 0)** : des dossiers synchronisés partagés entre cibles plutôt qu'un package Swift. Un package aurait imposé `public` sur des centaines de déclarations et cassé l'extraction automatique des chaînes vers `Localizable.xcstrings` ; les tests gardent `@testable import HydroBar`. L'absence d'AppKit dans Core est vérifiée par `src/scripts/check-core-imports.sh` en CI, puis par la compilation iOS. Les vues partagées rejoignent `HydroBarUI` en phase 1 ; seul `Theme` y est dès la phase 0. `HydroBarSync` sera un sous-dossier de `HydroBarCore`.
 
 **HydroBarCore** reçoit les fichiers déjà indépendants d'AppKit : `IntakeLog`,
 `IntakeLogStore`, `DayPlan`, `ReminderPlanner`, `ReminderContent`,

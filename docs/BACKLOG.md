@@ -118,8 +118,8 @@ Inchangé, et pour les mêmes raisons que dans la roadmap :
 - **Pas d'abonnement.** Un prix, une fois.
 - **Pas de compte ni de serveur.** Si une synchronisation existe un jour, elle
   passe par l'iCloud privé de l'utilisateur.
-- **Pas d'app iOS ni Apple Watch** pour l'instant : c'est un autre produit. Sans
-  elles, pas d'Apple Santé, qui n'est pas accessible aux apps Mac.
+- **Pas d'Apple Watch** en v1 de l'app iPhone (prévue en v1.1). L'app iPhone est
+  en cours : voir la spec du 13 décembre 2026.
 - **Pas de gamification** au-delà de la série de jours.
 - **Pas d'objectif calculé d'après la météo ou l'activité** : des permissions et
   une API externe pour un gain marginal.

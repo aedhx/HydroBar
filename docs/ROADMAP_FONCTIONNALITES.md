@@ -54,6 +54,8 @@ indépendamment, par le backlog produit de la branche
 > l'injection de dépendances de `HydrationManager`. **iOS est hors périmètre
 > pour l'instant** : les pistes qui passaient par un iPhone (Santé via
 > Raccourcis, app compagnon) sont mises de côté.
+>
+> *Révisé le 13 décembre 2026 : l'app iPhone est lancée, Apple Santé inclus — voir `docs/superpowers/specs/2026-12-13-hydrobar-ios-design.md`.*
 
 ### Intégrable maintenant, sans prérequis
 
@@ -149,7 +151,7 @@ cantonnée au target widget et écrit dans l'App Group au lieu de parler à l'ap
 - ~~**Health sur iOS**~~ — *hors périmètre (décision d'octobre 2026 : pas d'iOS
   pour l'instant).* macOS n'a pas HealthKit ; le seul chemin passait par un
   raccourci qui enregistre un échantillon de santé sur un iPhone synchronisé.
-  L'item a été retiré de la roadmap du README.
+  L'item a été retiré de la roadmap du README. *Révisé le 13 décembre 2026 : l'app iPhone est lancée, Apple Santé inclus — voir `docs/superpowers/specs/2026-12-13-hydrobar-ios-design.md`.*
 - **Focus Filters** (`SetFocusFilterIntent`) : suspendre automatiquement les rappels
   pendant un mode de concentration — une alternative **fiable** à
   `INFocusStatusCenter`, qui demande une autorisation dédiée et échoue aujourd'hui en
@@ -749,7 +751,7 @@ Par symétrie, quelques idées séduisantes qui coûteraient plus qu'elles ne ra
   gain d'exactitude marginal face à un objectif fixe bien choisi.
 - **App iOS compagnon.** *Décision d'octobre 2026 : hors périmètre pour
   l'instant.* Effort considérable (nouveau target, nouvelle UI, App Store,
-  synchronisation) pour une app dont la valeur tient à la barre de menu.
+  synchronisation) pour une app dont la valeur tient à la barre de menu. *Révisé le 13 décembre 2026 : l'app iPhone est lancée, Apple Santé inclus — voir `docs/superpowers/specs/2026-12-13-hydrobar-ios-design.md`.*
 - **Traduction dans davantage de langues.** Les 9 langues annoncées sont
   désormais complètes (voir
   [P3-5](AUDIT_TECHNIQUE.md#p3-5--localisation-incomplète-et-changement-de-langue-par-redémarrage)) ;

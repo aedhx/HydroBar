@@ -61,6 +61,8 @@ correctifs P0 représentent environ une journée de travail.
 
 ### Décision de périmètre : pas d'iOS
 
+> **Révisée le 13 décembre 2026** : une app iPhone est en cours (spec `docs/superpowers/specs/2026-12-13-hydrobar-ios-design.md`), avec Apple Santé et la synchronisation iCloud. Le texte ci-dessous est conservé pour l'historique.
+
 L'app reste **macOS uniquement**. Conséquences : l'item « Health app
 integration » quitte la roadmap du README (R2-10) — HealthKit n'existe pas pour
 une app macOS native, et le seul chemin restant passait par un iPhone ; l'app iOS
@@ -88,6 +90,15 @@ sont les plus graves de l'application : des **pertes de données silencieuses**.
 | **R3-13** | Le champ des presets modifiait un `@State` depuis le getter d'un `Binding`, pendant le calcul de la vue. | Faible | `d543e40` |
 | **R3-14** | `knownRegions` ne déclarait que 4 des 9 langues livrées ; le widget n'était pas localisé ; le style d'icône s'affichait par sa valeur brute. | Faible | `abd8d5d` |
 
+### Trouvé pendant la phase 0 (décembre 2026)
+
+Défaut déjà présent en 2.0.2, repéré à la relecture du découpage de
+`HydrationManager`. La phase 0 ne l'a pas modifié.
+
+| # | Défaut | Gravité | Statut |
+|---|---|---|---|
+| **R3-15** | « Hold to Add » ne déclenche jamais la célébration de l'objectif atteint. `endHoldSession()` remet `holdSessionTotal` à `nil` sans rafraîchir, puis appelle `addWater` : celui-ci lit `previousTotal = currentMl`, qui contient déjà la quantité maintenue. La condition `previousTotal < targetMl && currentMl >= targetMl` de `celebrateIfGoalJustReached` ne peut donc jamais être vraie pour un ajout par appui prolongé. | Moyenne | **ouvert** |
+
 ### Ce qui reste ouvert
 
 - ~~**P3-1, seconde moitié**~~ — *traité en v2.0 avec F5.* Le journal
@@ -97,6 +108,15 @@ sont les plus graves de l'application : des **pertes de données silencieuses**.
   et se teste dans un dossier temporaire. `HydrationManager` lit toujours
   `UserDefaults` et l'horloge en dur, mais il ne contient plus de logique de
   données à tester.
+
+  > **Corrigé (phase 0, décembre 2026)** : journal, annulation et bascule de
+  > jour vivent dans `HydrationStore` (HydroBarCore), avec horloge et calendrier
+  > injectés et 20 tests ; le choix des rappels est un calcul pur,
+  > `ReminderSchedule`, testé lui aussi. Commits : `c2c79ad` et `2ae10bd`
+  > (`HydrationStore`), `23ff99e` (délégation depuis `HydrationManager`),
+  > `44c9a6c` (`ReminderSchedule`).
+- **R3-15 — « Hold to Add » ne déclenche jamais la célébration de l'objectif
+  atteint** (ouvert, voir ci-dessous).
 - **Actions côté compte Apple** : capability Communication Notifications (P0-3),
   certificat Developer ID et notarisation (P3-6), vérification de l'App Group
   avec le Team ID (R3-3).
