@@ -237,6 +237,26 @@
   .hero-copy p { margin-top: 26px; font-size: clamp(18px, 1.5vw, 21px); color: var(--label-on-dark-2); max-width: 30em; }
   .hero-copy .ctas { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 16px; margin-top: 40px; }
   .hero-copy .link-arrow { flex-basis: 100%; margin-top: 10px; }
+  /* Un seul bouton de téléchargement : il ouvre un menu à la macOS, le Store
+     d'un côté, le téléchargement direct gratuit de l'autre. */
+  .hero-copy { z-index: 4; }
+  .hero-copy .ctas { position: relative; z-index: 2; }
+  .dl { position: relative; }
+  .dl > summary { list-style: none; }
+  .dl > summary::-webkit-details-marker { display: none; }
+  .dl .chev { width: 18px; height: 18px; margin-right: -6px; transition: transform .3s var(--ease-out); }
+  .dl[open] .chev { transform: rotate(180deg); }
+  .dl[open] > summary { transform: none; background: #005ec2; }
+  .dl-menu { position: absolute; z-index: 10; top: calc(100% + 8px); left: 0; width: min(380px, calc(100vw - 40px)); padding: 6px; border-radius: 14px; color: #fff; background: #2a2c36; box-shadow: 0 24px 60px rgba(0, 0, 0, .4), inset 0 1px 0 rgba(255, 255, 255, .2), inset 0 0 0 1px rgba(255, 255, 255, .12); transform-origin: 24px 0; animation: menu-in .22s var(--ease-out); }
+  @keyframes menu-in { from { opacity: 0; transform: translateY(-6px) scale(.97); } }
+  .dl-item { display: grid; grid-template-columns: 24px 1fr auto; gap: 14px; align-items: center; padding: 11px 12px; border-radius: 9px; text-decoration: none; transition: background-color .15s; }
+  .dl-item + .dl-item { margin-top: 2px; }
+  .dl-item:hover, .dl-item:focus-visible { background: var(--action); outline: none; }
+  .dl-item svg { width: 22px; height: 22px; }
+  .dl-item b { display: block; font: 650 16px/1.25 var(--text); }
+  .dl-item small { display: block; margin-top: 2px; font-size: 13px; line-height: 1.35; color: var(--label-on-dark-2); }
+  .dl-item:hover small, .dl-item:focus-visible small { color: rgba(255, 255, 255, .88); }
+  .dl-item em { font: 650 14px var(--text); font-style: normal; font-variant-numeric: tabular-nums; }
   .hero-copy .meta { margin-top: 22px; font-size: 15px; color: var(--label-on-dark-2); }
   .story.past-hero .hero-copy { opacity: 0; transform: translateY(-60%); pointer-events: none; }
   /* L'entrée : le titre, le texte, les boutons, puis le popover qui s'ouvre. */
@@ -457,7 +477,7 @@
     .hero-copy h1 { font-size: 38px; }
     .hero-copy p { margin-top: 14px; font-size: 16px; }
     .hero-copy .ctas { margin-top: 20px; gap: 18px; }
-    .hero-copy .meta, .hero-copy .link-arrow, .hero-copy .mas { display: none; }
+    .hero-copy .meta, .hero-copy .link-arrow { display: none; }
     .story.past-hero .hero-copy { transform: translateY(-8%); }
     .js .event-text { top: 26px; transform: translateY(8px); }
     .js .event.on .event-text { transform: none; }
@@ -748,8 +768,13 @@
       <h1 style="--i:0">Drink enough water, from your menu bar to your pocket.</h1>
       <p style="--i:1">On your Mac, one click logs a glass, the ring fills, and the light tick shows where your day should be by now. This one works: go on, log a glass.</p>
       <div class="ctas" style="--i:2">
-        <a class="btn btn-light js-primary" href="#download">Download free</a>
-        <a class="mas js-appstore" href="https://apps.apple.com/app/id6822246305"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12.152 6.896c-.948 0-2.415-1.078-3.96-1.04-2.04.027-3.91 1.183-4.961 3.014-2.117 3.675-.546 9.103 1.519 12.09 1.013 1.454 2.208 3.09 3.792 3.039 1.52-.065 2.09-.987 3.935-.987 1.831 0 2.35.987 3.96.948 1.637-.026 2.676-1.48 3.676-2.948 1.156-1.688 1.636-3.325 1.662-3.415-.039-.013-3.182-1.221-3.22-4.857-.026-3.04 2.48-4.494 2.597-4.559-1.429-2.09-3.623-2.324-4.39-2.376-2-.156-3.675 1.09-4.61 1.09zM15.53 3.83c.843-1.012 1.4-2.427 1.245-3.83-1.207.052-2.662.805-3.532 1.818-.78.896-1.454 2.338-1.273 3.714 1.338.104 2.715-.688 3.559-1.701"/></svg><span><span class="js-mas-line">Download on the</span><b>Mac App Store</b></span></a>
+        <details class="dl js-dl">
+          <summary class="btn btn-light">Download for Mac<svg class="chev" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5.5 8 4.5 4.5L14.5 8"/></svg></summary>
+          <div class="dl-menu">
+            <a class="dl-item js-dl-store" href="https://apps.apple.com/app/id6822246305"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12.152 6.896c-.948 0-2.415-1.078-3.96-1.04-2.04.027-3.91 1.183-4.961 3.014-2.117 3.675-.546 9.103 1.519 12.09 1.013 1.454 2.208 3.09 3.792 3.039 1.52-.065 2.09-.987 3.935-.987 1.831 0 2.35.987 3.96.948 1.637-.026 2.676-1.48 3.676-2.948 1.156-1.688 1.636-3.325 1.662-3.415-.039-.013-3.182-1.221-3.22-4.857-.026-3.04 2.48-4.494 2.597-4.559-1.429-2.09-3.623-2.324-4.39-2.376-2-.156-3.675 1.09-4.61 1.09zM15.53 3.83c.843-1.012 1.4-2.427 1.245-3.83-1.207.052-2.662.805-3.532 1.818-.78.896-1.454 2.338-1.273 3.714 1.338.104 2.715-.688 3.559-1.701"/></svg><span><b>Mac App Store</b><small>Desktop widget, Control Center button, automatic updates</small></span><em>€1.99</em></a>
+            <a class="dl-item js-dmg" href="https://github.com/aedhx/HydroBar/releases/latest"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 19h16"/></svg><span><b>Direct download</b><small>Open source, signed and notarized DMG</small></span><em>Free</em></a>
+          </div>
+        </details>
         <a class="link-arrow" href="#day">See how a day fills it <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 4v12M4.5 10.5 10 16l5.5-5.5"/></svg></a>
       </div>
       <p class="meta" style="--i:3">Free direct download · €1.99 on the Mac App Store · macOS 15.1 or later · 9 languages</p>
@@ -1218,6 +1243,26 @@
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
   // Relance une animation CSS portée par une classe.
   const replay = (el, cls) => { el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); };
+
+  // ---------- Le bouton de téléchargement du héros ----------
+  // Un <details> : il s'ouvre aussi sans JS. Ici, il se ferme avec Échap, au
+  // clic ailleurs et quand l'histoire de la journée commence.
+  (() => {
+    const dl = $('.js-dl'), summary = $('summary', dl);
+    const store = $('.js-dl-store', dl);
+    if (APP_STORE_URL) store.href = APP_STORE_URL; else store.remove();
+    const close = (refocus) => { if (!dl.open) return; dl.open = false; if (refocus) summary.focus(); };
+    dl.addEventListener('toggle', () => { if (dl.open) $('.dl-item', dl).focus({ preventScroll: true }); });
+    dl.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') { e.preventDefault(); close(true); return; }
+      if (!dl.open || !['ArrowDown', 'ArrowUp'].includes(e.key)) return;
+      const items = $$('.dl-item', dl), i = items.indexOf(document.activeElement);
+      e.preventDefault();
+      items[(i + (e.key === 'ArrowDown' ? 1 : items.length - 1)) % items.length].focus();
+    });
+    document.addEventListener('pointerdown', (e) => { if (!dl.contains(e.target)) close(false); });
+    addEventListener('scroll', () => { if (scrollY > innerHeight * .3) close(false); }, { passive: true });
+  })();
 
   // ---------- Liens de téléchargement ----------
   // Deux façons d'avoir la même app : le téléchargement direct, gratuit, et le
