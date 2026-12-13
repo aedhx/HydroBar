@@ -3583,6 +3583,7 @@
       }
     },
     "Current streak: %lld days 🔥" : {
+      "comment" : "Statistics: current streak length in days",
       "extractionState" : "manual",
       "localizations" : {
         "de" : {

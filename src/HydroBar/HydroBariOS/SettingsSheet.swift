@@ -52,12 +52,18 @@ private struct SystemStyleObserver: UIViewRepresentable {
         private var registration: (any UITraitChangeRegistration)?
         private var timer: Timer?
 
+        private weak var registeredScene: UIWindowScene?
+
+        override func willMove(toWindow newWindow: UIWindow?) {
+            super.willMove(toWindow: newWindow)
+            if newWindow == nil { tearDown() }
+        }
+
         override func didMoveToWindow() {
             super.didMoveToWindow()
-            timer?.invalidate()
-            timer = nil
-            registration = nil
+            tearDown()
             guard let scene = window?.windowScene else { return }
+            registeredScene = scene
             registration = scene.registerForTraitChanges([UITraitUserInterfaceStyle.self]) {
                 [weak self] (_: UIWindowScene, _: UITraitCollection) in
                 self?.onChange()
@@ -66,8 +72,19 @@ private struct SystemStyleObserver: UIViewRepresentable {
             let poll = Timer(timeInterval: 0.5, repeats: true) { [weak self] _ in
                 MainActor.assumeIsolated { self?.onChange() }
             }
+            poll.tolerance = 0.1
             RunLoop.main.add(poll, forMode: .common)
             timer = poll
+        }
+
+        /// Désinscrit réellement l'observateur de la scène (la mettre à nil
+        /// ne suffit pas) et arrête le sondage.
+        private func tearDown() {
+            timer?.invalidate()
+            timer = nil
+            if let registration { registeredScene?.unregisterForTraitChanges(registration) }
+            registration = nil
+            registeredScene = nil
         }
 
         deinit { timer?.invalidate() }

@@ -121,8 +121,8 @@ struct TiltFilter: Equatable {
               needsSettle || abs(next - published) > Self.settleTolerance else { return nil }
         needsSettle = false
         // Le lissage n'a pas fini sa course (il reste jusqu'à 5,7e-4 rad) :
-        // on publie la cible qu'il rejoint, prolongée d'après son dernier pas.
-        let target = next + (next - previous) * (1 - Self.smoothing) / Self.smoothing
+        // le réglage final d'un seul coup se cale sur la mesure brute.
+        let target = value
         guard target != published else { return nil }
         published = target
         return target
