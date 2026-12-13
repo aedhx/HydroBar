@@ -187,7 +187,11 @@ struct TodayView: View {
                                 .id(Self.reasonAnchor)
                                 .transition(.opacity)
                         }
-                        PresetSuggestionBanner(manager: manager)
+                        // Une seule invitation à la fois : la bannière revient
+                        // une fois la carte répondue ou écartée.
+                        if !showsReasonPrompt {
+                            PresetSuggestionBanner(manager: manager)
+                        }
                     }
                     .animation(reduceMotion ? nil : Brand.uiCurve(0.45), value: showsReasonPrompt)
                     .padding(.horizontal, 20)
