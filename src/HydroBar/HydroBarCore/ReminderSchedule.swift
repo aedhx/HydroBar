@@ -45,13 +45,17 @@ enum ReminderSchedule {
         /// Les rappels sont-ils actifs aujourd'hui (jour off sans rappels) ?
         var remindersEnabledToday: Bool
         var snoozedUntil: Date?
+        /// Nombre maximal de rappels ordinaires programmés d'un coup. Six sur
+        /// Mac, où le minuteur reprogramme au fil de la journée ; davantage
+        /// sur iPhone, où l'app suspendue ne reprogramme rien.
+        var maxPlanned: Int = ReminderSchedule.maxPlanned
     }
 
     /// Rappels réguliers, puis dernier appel s'il y en a un.
     static func plan(_ input: Input, format: (Double) -> String) -> [PlannedReminder] {
         let now = input.context.now
         let calendar = input.context.calendar
-        var dates = ReminderPlanner.upcoming(input.context, limit: maxPlanned)
+        var dates = ReminderPlanner.upcoming(input.context, limit: input.maxPlanned)
 
         var lastCall: Date?
         if input.lastCallEnabled, input.remindersEnabledToday,

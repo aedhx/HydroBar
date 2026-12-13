@@ -82,3 +82,17 @@ private func input(now: Date, lastDrink: Date, currentMl: Double = 500, targetMl
     #expect(lastCall.body == ReminderContent.lastCallBody(
         day: ReminderContent.Day(currentMl: 500, targetMl: 2000, startHour: 8, endHour: 22), format: ml))
 }
+
+@Test func theMacKeepsPlanningSixRemindersByDefault() {
+    // Rappels toutes les 30 min de 8 h à 22 h : bien plus de six possibles.
+    let planned = ReminderSchedule.plan(input(now: at(8), lastDrink: at(8), interval: 30, lastCall: false), format: ml)
+    #expect(planned.count == 6)
+}
+
+@Test func theIPhonePlansTheRestOfTheDayAhead() {
+    var long = input(now: at(8), lastDrink: at(8), interval: 30, lastCall: false)
+    long.maxPlanned = 24
+    let planned = ReminderSchedule.plan(long, format: ml)
+    #expect(planned.count == 24)
+    #expect(planned.first?.date == at(8, 30))
+}

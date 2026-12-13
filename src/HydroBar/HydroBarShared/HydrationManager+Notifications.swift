@@ -114,6 +114,13 @@ extension HydrationManager {
 
     // MARK: - Programmation
 
+    /// Rappels ordinaires programmés d'un coup (voir ReminderSchedule.Input).
+    #if os(macOS)
+    static let plannedReminderCount = ReminderSchedule.maxPlanned
+    #else
+    static let plannedReminderCount = 24
+    #endif
+
     /// Programme les prochains rappels et le dernier appel du soir.
     func scheduleNotifications() {
         removePendingReminders()
@@ -135,7 +142,8 @@ extension HydrationManager {
             ReminderSchedule.Input(context: reminderContext(now: now), day: day,
                                    lastCallEnabled: lastCallEnabled,
                                    remindersEnabledToday: rules.remindersEnabled,
-                                   snoozedUntil: remindersSnoozedUntil),
+                                   snoozedUntil: remindersSnoozedUntil,
+                                   maxPlanned: Self.plannedReminderCount),
             format: displayValue(for:))
         nextPlannedReminder = planned.map(\.date).min()
 
@@ -173,7 +181,7 @@ extension HydrationManager {
 
     func removePendingReminders() {
         let ids = [Self.reminderIdentifierPrefix, NotificationID.lastCall, NotificationID.afterCall]
-            + (0..<Self.maxPlannedReminders).map { "\(Self.reminderIdentifierPrefix)_\($0)" }
+            + (0..<Self.plannedReminderCount).map { "\(Self.reminderIdentifierPrefix)_\($0)" }
         UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: ids)
     }
 

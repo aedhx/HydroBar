@@ -15,6 +15,13 @@ struct HydroBariOSApp: App {
         WindowGroup {
             RootView(manager: .shared)
         }
+        .backgroundTask(.appRefresh(BackgroundRefresh.identifier)) {
+            await MainActor.run {
+                HydrationManager.shared.catchUp()
+                HydrationManager.shared.flushPendingWrites()
+            }
+            BackgroundRefresh.schedule()
+        }
     }
 }
 
@@ -44,7 +51,9 @@ struct RootView: View {
             .onChange(of: scenePhase) { _, phase in
                 switch phase {
                 case .active: manager.catchUp()
-                case .background: manager.flushPendingWrites()
+                case .background:
+                    manager.flushPendingWrites()
+                    BackgroundRefresh.schedule()
                 default: break
                 }
             }
