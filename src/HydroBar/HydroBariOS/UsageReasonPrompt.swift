@@ -32,13 +32,22 @@ struct UsageReasonPrompt: View {
                 Button {
                     manager.setUsageReason(reason)
                 } label: {
+                    // Même rangée que l'accueil : texte blanc, fond discret et
+                    // filet, sans le bleu d'accent du système.
+                    let shape = RoundedRectangle(cornerRadius: Theme.Radius.control, style: .continuous)
                     Text(verbatim: reason.label)
-                        .font(BrandFonts.text(15, weight: .medium, relativeTo: .subheadline))
+                        .font(BrandFonts.text(15, weight: .semibold, relativeTo: .subheadline))
+                        .foregroundStyle(Brand.labelOnDark)
                         .multilineTextAlignment(.leading)
-                        // Avec la marge du style bordé, la touche dépasse 44 pt.
-                        .frame(maxWidth: .infinity, minHeight: 30, alignment: .leading)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .padding(.horizontal, 12)
+                        .padding(.vertical, 10)
+                        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                        .background(shape.fill(Brand.inset))
+                        .overlay(shape.strokeBorder(Brand.keyRim, lineWidth: 1))
+                        .contentShape(shape)
                 }
-                .buttonStyle(.bordered)
+                .buttonStyle(PressableStyle())
             }
 
             Button {
