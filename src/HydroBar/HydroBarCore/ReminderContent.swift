@@ -84,10 +84,12 @@ enum ReminderContent {
         return date
     }
 
+    /// Le dernier appel ne chiffre plus ce qui reste : à une heure de la fin
+    /// de journée, un montant pousserait à boire d'un trait (spec § 6).
+    /// La signature reste pour les appelants existants.
     static func lastCallBody(day: Day, format: (Double) -> String) -> String {
-        String(format: String(localized: "%@ left to reach your goal today.",
-                              comment: "Last call notification; %@ is the amount left"),
-               format(max(day.targetMl - day.currentMl, 0)))
+        String(localized: "A glass before the day ends? Let thirst guide you.",
+               comment: "Last call notification body, deliberately without an amount")
     }
 
     // MARK: Saisie libre
