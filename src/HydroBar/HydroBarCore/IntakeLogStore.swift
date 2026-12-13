@@ -15,6 +15,15 @@ struct IntakeLogStore {
     /// puis laissé en place : on ne détruit pas un fichier utilisateur.
     static let legacyHistoryFileName = "historyEntries.json"
 
+    /// Copie du fichier tel qu'il était avant la première écriture v3, faite
+    /// une seule fois : on peut toujours revenir à l'app d'avant les boissons.
+    static let previousVersionBackupFileName = "intakeLog.v2-backup.json"
+
+    /// Refus d'écrire : le journal vient d'une version plus récente.
+    enum WriteError: Error, Equatable {
+        case newerVersion
+    }
+
     let directory: URL
     var fileManager: FileManager = .default
 
@@ -37,16 +46,42 @@ struct IntakeLogStore {
         /// Fichier présent mais illisible, mis de côté sous ce nom (`nil` si le
         /// renommage a échoué lui aussi).
         case corrupt(backupName: String?)
+        /// Écrit par une version plus récente : ni mis de côté, ni réécrit.
+        /// Le journal est celui qu'on a pu lire, ou un journal vide qui porte
+        /// la version du fichier.
+        case newerVersion(IntakeLog)
     }
 
     func load() -> LoadResult {
         guard fileManager.fileExists(atPath: fileURL.path) else { return .missing }
+        guard let data = try? Data(contentsOf: fileURL) else {
+            return .corrupt(backupName: quarantine(fileURL))
+        }
+        if let version = Self.storedVersion(of: data), version > IntakeLog.currentVersion {
+            let log = (try? Self.decoder.decode(IntakeLog.self, from: data))
+                ?? .placeholder(forNewerVersion: version)
+            return .newerVersion(log)
+        }
         do {
-            let data = try Data(contentsOf: fileURL)
-            return .loaded(try Self.decoder.decode(IntakeLog.self, from: data))
+            let log = try Self.decoder.decode(IntakeLog.self, from: data)
+            if log.version < IntakeLog.currentVersion { keepPreviousVersion(data) }
+            return .loaded(log)
         } catch {
             return .corrupt(backupName: quarantine(fileURL))
         }
+    }
+
+    /// Version annoncée par un journal ou une sauvegarde, sans le décoder en
+    /// entier : un format futur peut ne pas se lire.
+    static func storedVersion(of data: Data) -> Int? {
+        struct Probe: Decodable { let version: Int? }
+        return (try? decoder.decode(Probe.self, from: data))?.version
+    }
+
+    private func keepPreviousVersion(_ data: Data) {
+        let backup = directory.appendingPathComponent(Self.previousVersionBackupFileName)
+        guard !fileManager.fileExists(atPath: backup.path) else { return }
+        try? data.write(to: backup, options: [.atomic])
     }
 
     /// Ancien historique, ou `nil` s'il n'existe pas ou ne se lit pas. Un fichier
@@ -61,6 +96,7 @@ struct IntakeLogStore {
     /// Écriture atomique : un fichier temporaire renommé à la fin, jamais un
     /// JSON à moitié écrit (cf. AUDIT § P3-3).
     func save(_ log: IntakeLog) throws {
+        guard !log.isFromNewerVersion else { throw WriteError.newerVersion }
         try fileManager.createDirectory(at: directory, withIntermediateDirectories: true)
         let data = try Self.encoder.encode(log)
         try data.write(to: fileURL, options: [.atomic])

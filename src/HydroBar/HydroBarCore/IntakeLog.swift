@@ -7,6 +7,10 @@
 //  stockée — ce qui supprime toute la classe de bugs où un total en cache était
 //  réécrit sur la mauvaise journée (cf. AUDIT § R3-1, R3-5).
 //
+//  Version 3 (synchro et boissons, spec § 4) : chaque prise porte sa boisson et
+//  son coefficient, les objectifs du jour sont datés, les suppressions laissent
+//  une pierre tombale, et les boissons perso vivent dans le journal.
+//
 //  Ce fichier est pur : aucune lecture de Date(), de UserDefaults ni du disque.
 //  La persistance est dans `IntakeLogStore`.
 //
@@ -18,6 +22,7 @@ import Foundation
 struct IntakeEvent: Codable, Identifiable, Hashable {
     let id: UUID
     let date: Date
+    /// Volume bu. Les bornes de saisie (`HydrationLimits`) portent sur lui.
     let amountMl: Double
     /// Journée reprise de l'ancien format, qui ne stockait qu'un total : ce n'est
     /// pas une prise réelle, et elle est datée à midi plutôt que d'inventer une
@@ -25,21 +30,43 @@ struct IntakeEvent: Codable, Identifiable, Hashable {
     let isAggregate: Bool
     /// Numéro de la gourde du jour (mode gourde), `nil` pour une prise ordinaire.
     let bottle: Int?
+    /// Boisson, `nil` pour l'eau.
+    let drinkID: String?
+    /// Coefficient copié au moment de la saisie, `nil` pour 1. Modifier une
+    /// boisson ne réécrit donc jamais l'historique.
+    let factor: Double?
+    /// Date de la dernière annulation d'une suppression : elle bat une pierre
+    /// tombale plus ancienne reçue d'un autre appareil.
+    let restoredAt: Date?
 
-    init(id: UUID = UUID(), date: Date, amountMl: Double, isAggregate: Bool = false, bottle: Int? = nil) {
+    init(id: UUID = UUID(), date: Date, amountMl: Double, isAggregate: Bool = false, bottle: Int? = nil,
+         drinkID: String? = nil, factor: Double? = nil, restoredAt: Date? = nil) {
         self.id = id
         self.date = date
         self.amountMl = amountMl
         self.isAggregate = isAggregate
         self.bottle = bottle
+        self.drinkID = drinkID
+        self.factor = factor
+        self.restoredAt = restoredAt
+    }
+
+    /// Part comptée : c'est elle qu'additionnent l'objectif, l'anneau, l'allure,
+    /// les rappels, la série et les statistiques. Jamais `amountMl`.
+    var hydratedMl: Double { amountMl * (factor ?? 1) }
+
+    func withRestoredAt(_ date: Date?) -> IntakeEvent {
+        IntakeEvent(id: id, date: self.date, amountMl: amountMl, isAggregate: isAggregate, bottle: bottle,
+                    drinkID: drinkID, factor: factor, restoredAt: date)
     }
 
     private enum CodingKeys: String, CodingKey {
-        case id, date, amountMl, isAggregate, bottle
+        case id, date, amountMl, isAggregate, bottle, drinkID, factor, restoredAt
     }
 
     // `isAggregate` est facultatif à la lecture : un fichier importé écrit à la
-    // main, ou par un futur outil, n'a pas à le préciser.
+    // main, ou par un futur outil, n'a pas à le préciser. Les champs de la v3
+    // sont absents des fichiers v2.
     init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         id = try container.decode(UUID.self, forKey: .id)
@@ -47,24 +74,138 @@ struct IntakeEvent: Codable, Identifiable, Hashable {
         amountMl = try container.decode(Double.self, forKey: .amountMl)
         isAggregate = try container.decodeIfPresent(Bool.self, forKey: .isAggregate) ?? false
         bottle = try container.decodeIfPresent(Int.self, forKey: .bottle)
+        drinkID = try container.decodeIfPresent(String.self, forKey: .drinkID)
+        factor = try container.decodeIfPresent(Double.self, forKey: .factor)
+        restoredAt = try container.decodeIfPresent(Date.self, forKey: .restoredAt)
     }
+}
+
+extension Sequence where Element == IntakeEvent {
+    /// Somme des parts comptées. Le seul endroit, avec `totalVolumeMl`, où
+    /// l'on additionne des prises (test `noCodeSumsTheVolumeOutsideIntakeLog`).
+    var totalHydratedMl: Double { reduce(0) { $0 + $1.hydratedMl } }
+    /// Somme des volumes bus (niveau de la gourde, colonne `volume_ml` du CSV).
+    var totalVolumeMl: Double { reduce(0) { $0 + $1.amountMl } }
+}
+
+extension Date {
+    /// Arrondie à la seconde : le fichier (ISO 8601) n'en garde pas plus, et
+    /// un tampon doit se comparer égal avant et après une relecture.
+    var wholeSeconds: Date { Date(timeIntervalSinceReferenceDate: timeIntervalSinceReferenceDate.rounded(.down)) }
+}
+
+// MARK: - Objectif du jour
+
+struct DayGoal: Codable, Equatable {
+    var ml: Double
+    /// Date du réglage : entre deux appareils, le plus récent gagne.
+    var setAt: Date
+
+    /// Date d'un objectif v2, qui n'en avait pas : plus ancienne que tout réglage réel.
+    static let unknownDate = Date(timeIntervalSince1970: 0)
+
+    init(ml: Double, setAt: Date) {
+        self.ml = ml
+        self.setAt = setAt
+    }
+
+    private enum CodingKeys: String, CodingKey { case ml, setAt }
+
+    /// Accepte le v2 (`2200`) comme le v3 (`{ "ml": 2200, "setAt": … }`).
+    init(from decoder: Decoder) throws {
+        if let single = try? decoder.singleValueContainer(), let ml = try? single.decode(Double.self) {
+            self.init(ml: ml, setAt: Self.unknownDate)
+            return
+        }
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        self.init(ml: try container.decode(Double.self, forKey: .ml),
+                  setAt: try container.decodeIfPresent(Date.self, forKey: .setAt) ?? Self.unknownDate)
+    }
+
+    /// `true` si `self` doit remplacer `other` : le plus récent, et à égalité
+    /// de date le plus grand, pour que deux appareils tranchent pareil.
+    func wins(over other: DayGoal) -> Bool {
+        setAt != other.setAt ? setAt > other.setAt : ml > other.ml
+    }
+}
+
+// MARK: - Résultats de fusion
+
+enum MergeOutcome: Equatable {
+    /// La valeur reçue remplace la valeur locale.
+    case tookIncoming
+    /// La valeur locale est plus récente : l'autre côté est en retard.
+    case keptLocal
+    case identical
+}
+
+struct IntakeMergeResult: Equatable {
+    /// Le journal local a changé.
+    var changed = false
+    /// Prise qui apparaît ici (nouvelle, ou restaurée ailleurs).
+    var added: IntakeEvent?
+    /// L'autre côté a un état plus ancien que le nôtre : à lui renvoyer.
+    var remoteIsStale = false
 }
 
 // MARK: - Journal
 
 struct IntakeLog: Codable, Equatable {
-    static let currentVersion = 2
+    static let currentVersion = 3
 
+    /// Version lue sur le disque. L'écriture se fait toujours en
+    /// `currentVersion`, sauf pour un journal plus récent, qui n'est jamais écrit.
     private(set) var version: Int = IntakeLog.currentVersion
     /// Triés par date croissante.
     private(set) var events: [IntakeEvent] = []
     /// Objectif de chaque journée, par clé `yyyy-MM-dd` dans le calendrier local.
     /// Une journée se juge contre l'objectif qu'elle avait, pas contre l'actuel.
-    private(set) var dailyGoals: [String: Double] = [:]
+    private(set) var dailyGoals: [String: DayGoal] = [:]
+    /// Pierres tombales : UUID d'une prise supprimée → date de suppression.
+    /// Gardées sans limite (quelques Ko par an).
+    private(set) var deletedIDs: [String: Date] = [:]
+    /// Boissons perso, archivées comprises.
+    private(set) var customDrinks: [DrinkKind] = []
 
-    init(events: [IntakeEvent] = [], dailyGoals: [String: Double] = [:]) {
+    init(events: [IntakeEvent] = [], dailyGoals: [String: DayGoal] = [:],
+         deletedIDs: [String: Date] = [:], customDrinks: [DrinkKind] = []) {
         self.events = events.sorted { $0.date < $1.date }
         self.dailyGoals = dailyGoals
+        self.deletedIDs = deletedIDs
+        self.customDrinks = customDrinks
+    }
+
+    /// Écrit par une version plus récente de HydroBar : lecture seule.
+    var isFromNewerVersion: Bool { version > Self.currentVersion }
+
+    /// Journal vide qui porte la version d'un fichier illisible par cette
+    /// version : l'app reste en lecture seule et n'écrit rien.
+    static func placeholder(forNewerVersion version: Int) -> IntakeLog {
+        var log = IntakeLog()
+        log.version = version
+        return log
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case version, events, dailyGoals, deletedIDs, customDrinks
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        version = try container.decodeIfPresent(Int.self, forKey: .version) ?? 2
+        events = try container.decode([IntakeEvent].self, forKey: .events).sorted { $0.date < $1.date }
+        dailyGoals = try container.decodeIfPresent([String: DayGoal].self, forKey: .dailyGoals) ?? [:]
+        deletedIDs = try container.decodeIfPresent([String: Date].self, forKey: .deletedIDs) ?? [:]
+        customDrinks = try container.decodeIfPresent([DrinkKind].self, forKey: .customDrinks) ?? []
+    }
+
+    func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(max(version, Self.currentVersion), forKey: .version)
+        try container.encode(events, forKey: .events)
+        try container.encode(dailyGoals, forKey: .dailyGoals)
+        try container.encode(deletedIDs, forKey: .deletedIDs)
+        try container.encode(customDrinks, forKey: .customDrinks)
     }
 
     // MARK: Clé de journée
@@ -85,7 +226,11 @@ struct IntakeLog: Codable, Equatable {
     }
 
     func goal(on day: Date, calendar: Calendar) -> Double? {
-        dailyGoals[Self.dayKey(for: day, calendar: calendar)]
+        dailyGoals[Self.dayKey(for: day, calendar: calendar)]?.ml
+    }
+
+    func dayGoal(forKey key: String) -> DayGoal? {
+        dailyGoals[key]
     }
 
     var lastEvent: IntakeEvent? { events.last }
@@ -113,51 +258,175 @@ struct IntakeLog: Codable, Equatable {
         events.insert(event, at: index)
     }
 
-    /// Retire un événement et le renvoie, pour qu'il puisse être restauré.
+    /// Retire un événement, pose sa pierre tombale et le renvoie, pour qu'il
+    /// puisse être restauré.
     @discardableResult
-    mutating func remove(id: UUID) -> IntakeEvent? {
+    mutating func remove(id: UUID, at deletedAt: Date) -> IntakeEvent? {
         guard let index = events.firstIndex(where: { $0.id == id }) else { return nil }
+        deletedIDs[id.uuidString] = deletedAt
         return events.remove(at: index)
     }
 
     /// Retire toutes les prises d'une journée et les renvoie.
     @discardableResult
-    mutating func removeEvents(on day: Date, calendar: Calendar) -> [IntakeEvent] {
+    mutating func removeEvents(on day: Date, calendar: Calendar, at deletedAt: Date) -> [IntakeEvent] {
         let removed = events(on: day, calendar: calendar)
-        let ids = Set(removed.map(\.id))
-        events.removeAll { ids.contains($0.id) }
+        for event in removed { remove(id: event.id, at: deletedAt) }
         return removed
     }
 
-    /// Remet des événements retirés. Ignore ceux déjà présents.
-    mutating func restore(_ restored: [IntakeEvent]) {
+    /// Remet des événements retirés (annulation). Ignore ceux déjà présents.
+    /// La restauration est datée au moins une seconde après la suppression,
+    /// pour gagner contre la pierre tombale déjà partie vers les autres appareils.
+    /// - Returns: les prises remises, avec leur `restoredAt`.
+    @discardableResult
+    mutating func restore(_ restored: [IntakeEvent], at date: Date) -> [IntakeEvent] {
         let existing = Set(events.map(\.id))
+        var back: [IntakeEvent] = []
         for event in restored where !existing.contains(event.id) {
-            add(event)
+            let key = event.id.uuidString
+            let stamp = max(date, (deletedIDs[key] ?? .distantPast).addingTimeInterval(1))
+            deletedIDs[key] = nil
+            let revived = event.withRestoredAt(stamp)
+            add(revived)
+            back.append(revived)
+        }
+        return back
+    }
+
+    mutating func setGoal(_ goalMl: Double, on day: Date, calendar: Calendar,
+                          setAt: Date = DayGoal.unknownDate) {
+        dailyGoals[Self.dayKey(for: day, calendar: calendar)] = DayGoal(ml: goalMl, setAt: setAt)
+    }
+
+    /// Ajoute ou remplace une boisson perso (même identifiant).
+    mutating func upsertCustomDrink(_ drink: DrinkKind) {
+        if let index = customDrinks.firstIndex(where: { $0.id == drink.id }) {
+            customDrinks[index] = drink
+        } else {
+            customDrinks.append(drink)
         }
     }
 
-    mutating func setGoal(_ goalMl: Double, on day: Date, calendar: Calendar) {
-        dailyGoals[Self.dayKey(for: day, calendar: calendar)] = goalMl
+    // MARK: Fusion (import et synchro)
+
+    /// Fusionne l'état d'une prise connu ailleurs.
+    ///
+    /// - Parameters:
+    ///   - incoming: la prise, si l'autre côté l'a vivante (éventuellement restaurée).
+    ///   - deletedAt: la date de suppression connue de l'autre côté.
+    ///
+    /// La suppression gagne toujours, sauf contre une restauration plus
+    /// récente. Les deux côtés finissent avec le même état.
+    @discardableResult
+    mutating func mergeIntake(id: UUID, incoming: IntakeEvent?, deletedAt remoteDeletedAt: Date?) -> IntakeMergeResult {
+        let key = id.uuidString
+        let localIndex = events.firstIndex { $0.id == id }
+        let localEvent = localIndex.map { events[$0] }
+        let localDeletedAt = deletedIDs[key]
+        let deletedAt = [localDeletedAt, remoteDeletedAt].compactMap { $0 }.max()
+        let restoredAt = [localEvent?.restoredAt, incoming?.restoredAt].compactMap { $0 }.max()
+        let body = localEvent ?? incoming
+        var result = IntakeMergeResult()
+
+        let isAlive: Bool
+        if let deletedAt {
+            isAlive = body != nil && (restoredAt.map { $0 > deletedAt } ?? false)
+        } else {
+            isAlive = body != nil
+        }
+
+        if isAlive, let body {
+            let merged = body.withRestoredAt(restoredAt)
+            if localDeletedAt != nil {
+                deletedIDs[key] = nil
+                result.changed = true
+            }
+            if let localIndex {
+                if events[localIndex].restoredAt != restoredAt {
+                    events[localIndex] = merged
+                    result.changed = true
+                }
+            } else {
+                add(merged)
+                result.changed = true
+                result.added = merged
+            }
+            let remoteAlive = incoming != nil && remoteDeletedAt == nil
+            result.remoteIsStale = !remoteAlive || incoming?.restoredAt != restoredAt
+        } else if let deletedAt {
+            if let localIndex {
+                events.remove(at: localIndex)
+                result.changed = true
+            }
+            if localDeletedAt != deletedAt {
+                deletedIDs[key] = deletedAt
+                result.changed = true
+            }
+            result.remoteIsStale = remoteDeletedAt != deletedAt
+        }
+        return result
     }
 
-    // MARK: Fusion
+    /// L'objectif le plus récent gagne (`DayGoal.wins(over:)`).
+    @discardableResult
+    mutating func mergeGoal(_ incoming: DayGoal, forKey key: String) -> MergeOutcome {
+        guard let local = dailyGoals[key] else {
+            dailyGoals[key] = incoming
+            return .tookIncoming
+        }
+        if local == incoming { return .identical }
+        if incoming.wins(over: local) {
+            dailyGoals[key] = incoming
+            return .tookIncoming
+        }
+        return .keptLocal
+    }
 
-    /// Ajoute les événements d'un autre journal qui n'existent pas encore ici.
-    /// Les identifiants rendent l'opération idempotente : importer deux fois la
-    /// même sauvegarde ne compte rien en double. Un objectif déjà connu pour une
-    /// journée n'est pas écrasé.
+    /// La boisson perso la plus récente gagne ; à égalité, la plus grande clé de tri.
+    @discardableResult
+    mutating func mergeCustomDrink(_ incoming: DrinkKind) -> MergeOutcome {
+        guard !incoming.isBuiltIn else { return .identical }
+        guard let local = customDrinks.first(where: { $0.id == incoming.id }) else {
+            customDrinks.append(incoming)
+            return .tookIncoming
+        }
+        if local == incoming { return .identical }
+        let incomingWins = incoming.modifiedAt != local.modifiedAt
+            ? incoming.modifiedAt > local.modifiedAt
+            : Self.tieKey(incoming) > Self.tieKey(local)
+        guard incomingWins else { return .keptLocal }
+        upsertCustomDrink(incoming)
+        return .tookIncoming
+    }
+
+    private static func tieKey(_ drink: DrinkKind) -> String {
+        "\(drink.archived)|\(drink.name)|\(drink.symbol)|\(drink.tint)|\(drink.factor)"
+    }
+
+    /// Fusionne une sauvegarde : prises, pierres tombales, objectifs (le plus
+    /// récent gagne) et boissons perso. Les identifiants rendent l'opération
+    /// idempotente : importer deux fois la même sauvegarde ne compte rien en
+    /// double, et une prise supprimée ici ne revient pas.
     ///
-    /// - Returns: le nombre d'événements ajoutés.
+    /// - Returns: le nombre de prises ajoutées.
     @discardableResult
     mutating func merge(_ other: IntakeLog) -> Int {
-        let existing = Set(events.map(\.id))
-        let incoming = other.events.filter { !existing.contains($0.id) }
-        for event in incoming { add(event) }
-        for (key, goal) in other.dailyGoals where dailyGoals[key] == nil {
-            dailyGoals[key] = goal
+        var added = 0
+        for event in other.events {
+            if mergeIntake(id: event.id, incoming: event, deletedAt: nil).added != nil { added += 1 }
         }
-        return incoming.count
+        for (key, date) in other.deletedIDs {
+            guard let id = UUID(uuidString: key) else { continue }
+            mergeIntake(id: id, incoming: nil, deletedAt: date)
+        }
+        for (key, goal) in other.dailyGoals {
+            mergeGoal(goal, forKey: key)
+        }
+        for drink in other.customDrinks {
+            mergeCustomDrink(drink)
+        }
+        return added
     }
 
     // MARK: Migration
@@ -181,7 +450,7 @@ struct IntakeLog: Codable, Equatable {
         for entry in history {
             let day = calendar.startOfDay(for: entry.date)
             let key = dayKey(for: day, calendar: calendar)
-            log.dailyGoals[key] = entry.targetMl
+            log.dailyGoals[key] = DayGoal(ml: entry.targetMl, setAt: DayGoal.unknownDate)
             // La valeur en cours fait foi sur l'entrée archivée du même jour.
             guard key != pendingKey, entry.amountMl > 0 else { continue }
             log.add(aggregateEvent(on: day, amountMl: entry.amountMl, calendar: calendar))

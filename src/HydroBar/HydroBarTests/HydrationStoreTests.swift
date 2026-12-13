@@ -191,7 +191,8 @@ private func temporaryStore() -> IntakeLogStore {
     store.undo()
     store.setTodayGoal(2500)
     subscription.cancel()
-    #expect(received == [.added(event), .removed([event]), .restored([event]),
+    let restored = event.withRestoredAt(at(10).addingTimeInterval(1))
+    #expect(received == [.added(event), .removed([event]), .restored([restored]),
                          .goalChanged(dayKey: "2026-09-15", goalMl: 2500)])
 }
 

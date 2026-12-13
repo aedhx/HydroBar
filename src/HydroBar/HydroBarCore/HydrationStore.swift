@@ -91,7 +91,7 @@ final class HydrationStore {
         let date = now()
         let event = IntakeEvent(date: date, amountMl: amountMl, bottle: bottle)
         log.add(event)
-        log.setGoal(goalMl, on: date, calendar: calendar)
+        log.setGoal(goalMl, on: date, calendar: calendar, setAt: now().wholeSeconds)
         pushUndo(.added(event.id))
         save()
         changes.send(.added(event))
@@ -107,7 +107,7 @@ final class HydrationStore {
         let event = IntakeEvent(date: date, amountMl: amountMl)
         log.add(event)
         if log.goal(on: date, calendar: calendar) == nil {
-            log.setGoal(goalMl, on: date, calendar: calendar)
+            log.setGoal(goalMl, on: date, calendar: calendar, setAt: now().wholeSeconds)
         }
         pushUndo(.added(event.id))
         save()
@@ -128,7 +128,7 @@ final class HydrationStore {
         let event = IntakeEvent(date: date, amountMl: drink.amountMl)
         log.add(event)
         if calendar.isDate(date, inSameDayAs: current) || log.goal(on: date, calendar: calendar) == nil {
-            log.setGoal(goalMl, on: date, calendar: calendar)
+            log.setGoal(goalMl, on: date, calendar: calendar, setAt: now().wholeSeconds)
         }
         pushUndo(.added(event.id))
         save()
@@ -139,7 +139,7 @@ final class HydrationStore {
     @discardableResult
     func remove(id: UUID) -> IntakeEvent? {
         rollOverIfNewDay()
-        guard let removed = log.remove(id: id) else { return nil }
+        guard let removed = log.remove(id: id, at: now().wholeSeconds) else { return nil }
         pushUndo(.removed([removed]))
         save()
         changes.send(.removed([removed]))
@@ -150,7 +150,7 @@ final class HydrationStore {
     @discardableResult
     func resetToday() -> [IntakeEvent] {
         rollOverIfNewDay()
-        let removed = log.removeEvents(on: now(), calendar: calendar)
+        let removed = log.removeEvents(on: now(), calendar: calendar, at: now().wholeSeconds)
         guard !removed.isEmpty else { return [] }
         pushUndo(.removed(removed))
         save()
@@ -166,12 +166,12 @@ final class HydrationStore {
         guard let action = undoStack.popLast() else { return false }
         switch action {
         case .added(let id):
-            if let removed = log.remove(id: id) {
+            if let removed = log.remove(id: id, at: now().wholeSeconds) {
                 changes.send(.removed([removed]))
             }
         case .removed(let events):
-            log.restore(events)
-            changes.send(.restored(events))
+            let back = log.restore(events, at: now().wholeSeconds)
+            changes.send(.restored(back))
         }
         save()
         return true
@@ -193,7 +193,7 @@ final class HydrationStore {
     /// Note l'objectif du jour : une journée se juge contre l'objectif qu'elle avait.
     func setTodayGoal(_ goalMl: Double) {
         let date = now()
-        log.setGoal(goalMl, on: date, calendar: calendar)
+        log.setGoal(goalMl, on: date, calendar: calendar, setAt: now().wholeSeconds)
         save()
         changes.send(.goalChanged(dayKey: IntakeLog.dayKey(for: date, calendar: calendar), goalMl: goalMl))
     }

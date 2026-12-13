@@ -67,17 +67,17 @@ private func event(day: Int, _ hour: Int, _ ml: Double) -> IntakeEvent {
     let lunch = event(day: 15, 12, 500)
     var log = IntakeLog(events: [event(day: 15, 9, 250), lunch])
 
-    let removedEvent = log.remove(id: lunch.id)
+    let removedEvent = log.remove(id: lunch.id, at: at(day: 15, 13))
     let removed = try #require(removedEvent)
     #expect(log.total(on: at(day: 15, 0), calendar: utc) == 250)
 
-    log.restore([removed])
+    log.restore([removed], at: at(day: 15, 14))
     #expect(log.total(on: at(day: 15, 0), calendar: utc) == 750)
 }
 
 @Test func resettingADayLeavesOtherDaysUntouched() {
     var log = IntakeLog(events: [event(day: 14, 9, 400), event(day: 15, 9, 250), event(day: 15, 10, 250)])
-    let removed = log.removeEvents(on: at(day: 15, 0), calendar: utc)
+    let removed = log.removeEvents(on: at(day: 15, 0), calendar: utc, at: at(day: 15, 12))
     #expect(removed.count == 2)
     #expect(log.total(on: at(day: 15, 0), calendar: utc) == 0)
     #expect(log.total(on: at(day: 14, 0), calendar: utc) == 400)
@@ -86,7 +86,7 @@ private func event(day: Int, _ hour: Int, _ ml: Double) -> IntakeEvent {
 @Test func restoringTwiceDoesNotDuplicate() {
     let glass = event(day: 15, 9, 250)
     var log = IntakeLog(events: [glass])
-    log.restore([glass])
+    log.restore([glass], at: at(day: 15, 10))
     #expect(log.events.count == 1)
 }
 

@@ -610,6 +610,11 @@ class HydrationManager: ObservableObject {
             // Le total en cours est désormais dans le journal. Laissé en place, il
             // serait repris une seconde fois par une migration de secours.
             storedCurrentMl = 0
+        case .newerVersion(let newer):
+            // Écrit par une version plus récente de HydroBar : on l'affiche
+            // tel qu'on a pu le lire, sans jamais l'écrire (spec § 4).
+            Self.logger.error("Journal d'une version plus récente (v\(newer.version, privacy: .public)) : lecture seule")
+            journal.replaceLog(newer, persist: false)
         case .corrupt(let backupName):
             Self.logger.error("Journal illisible, mis de côté sous \(backupName ?? "—", privacy: .public)")
             if let backupName {
