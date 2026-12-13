@@ -5580,6 +5580,9 @@
         }
       }
     },
+    "HydroBar can remind you to drink when you haven't logged anything for a while. iOS will ask for your permission." : {
+      "comment" : "Onboarding step subtitle (iPhone; the Mac says macOS)"
+    },
     "HydroBar link ignored" : {
       "comment" : "Deep link failure notification title",
       "localizations" : {
@@ -5684,6 +5687,9 @@
           }
         }
       }
+    },
+    "HydroBar shows your progress toward it all day, on your iPhone and in its widgets." : {
+      "comment" : "Onboarding step subtitle (iPhone; the Mac says menu bar)"
     },
     "HydroBar shows your progress toward it all day, right in the menu bar." : {
       "comment" : "Onboarding step subtitle",
@@ -7529,6 +7535,9 @@
           }
         }
       }
+    },
+    "Notifications are turned off for HydroBar in Settings." : {
+      "comment" : "iPhone: shown when the user enables reminders but notifications are denied (the iOS Settings app, not macOS System Settings)"
     },
     "Notifications are turned off for HydroBar in System Settings." : {
       "comment" : "Shown when the user enables reminders but notifications are denied",

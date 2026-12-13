@@ -37,8 +37,8 @@ struct RemindersSettingsForm: View {
                     Button {
                         manager.openNotificationSettings()
                     } label: {
-                        Text("Notifications are turned off for HydroBar in System Settings.",
-                             comment: "Shown when the user enables reminders but notifications are denied")
+                        Text("Notifications are turned off for HydroBar in Settings.",
+                             comment: "iPhone: shown when the user enables reminders but notifications are denied (the iOS Settings app, not macOS System Settings)")
                             .foregroundStyle(Theme.warning)
                     }
                 }

@@ -29,6 +29,7 @@ struct OnboardingView: View {
     private let stepCount = 3
 
     var body: some View {
+        #if os(macOS)
         VStack(alignment: .leading, spacing: 20) {
             Group {
                 switch step {
@@ -42,10 +43,29 @@ struct OnboardingView: View {
             footer
         }
         .padding(24)
-        #if os(macOS)
         .frame(width: 440, height: 400)
         #else
+        // iPhone : plein écran ; le contenu défile (Dynamic Type aux grandes
+        // tailles), le pied de page reste visible.
+        VStack(alignment: .leading, spacing: 20) {
+            ScrollView {
+                Group {
+                    switch step {
+                    case 0: goalStep
+                    case 1: presetsStep
+                    default: remindersStep
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .topLeading)
+            }
+            .scrollBounceBehavior(.basedOnSize)
+
+            footer
+        }
+        .padding(.horizontal, 24)
+        .padding(.vertical, 24)
         .frame(maxWidth: 500, maxHeight: .infinity)
+        .modifier(KeyboardDoneToolbar())
         #endif
     }
 
@@ -54,8 +74,7 @@ struct OnboardingView: View {
     private var goalStep: some View {
         VStack(alignment: .leading, spacing: 14) {
             header(title: String(localized: "Your daily goal", comment: "Onboarding step title"),
-                   subtitle: String(localized: "HydroBar shows your progress toward it all day, right in the menu bar.",
-                                    comment: "Onboarding step subtitle"))
+                   subtitle: goalSubtitle)
 
             Picker("", selection: Binding(get: { manager.selectedUnit }, set: { manager.selectedUnit = $0 })) {
                 ForEach(AppUnit.allCases, id: \.self) { unit in
@@ -86,6 +105,9 @@ struct OnboardingView: View {
             HStack(spacing: 8) {
                 TextField("", text: $weightText)
                     .textFieldStyle(.roundedBorder)
+                    #if os(iOS)
+                    .keyboardType(.decimalPad)
+                    #endif
                     .frame(width: 80)
                 Text(verbatim: GoalSuggestion.prefersPounds() ? "lb" : "kg")
                     .foregroundColor(.secondary)
@@ -102,6 +124,16 @@ struct OnboardingView: View {
                 .foregroundColor(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
         }
+    }
+
+    private var goalSubtitle: String {
+        #if os(macOS)
+        String(localized: "HydroBar shows your progress toward it all day, right in the menu bar.",
+               comment: "Onboarding step subtitle")
+        #else
+        String(localized: "HydroBar shows your progress toward it all day, on your iPhone and in its widgets.",
+               comment: "Onboarding step subtitle (iPhone; the Mac says menu bar)")
+        #endif
     }
 
     private var suggestedGoal: Double? {
@@ -148,11 +180,30 @@ struct OnboardingView: View {
 
     // MARK: Étape 3 — rappels
 
+    private var remindersSubtitle: String {
+        #if os(macOS)
+        String(localized: "HydroBar can remind you to drink when you haven't logged anything for a while. macOS will ask for your permission.",
+               comment: "Onboarding step subtitle")
+        #else
+        String(localized: "HydroBar can remind you to drink when you haven't logged anything for a while. iOS will ask for your permission.",
+               comment: "Onboarding step subtitle (iPhone; the Mac says macOS)")
+        #endif
+    }
+
+    private var remindersDeniedLabel: String {
+        #if os(macOS)
+        String(localized: "Notifications are turned off for HydroBar in System Settings.",
+               comment: "Shown when the user enables reminders but notifications are denied")
+        #else
+        String(localized: "Notifications are turned off for HydroBar in Settings.",
+               comment: "iPhone: shown when the user enables reminders but notifications are denied (the iOS Settings app, not macOS System Settings)")
+        #endif
+    }
+
     private var remindersStep: some View {
         VStack(alignment: .leading, spacing: 14) {
             header(title: String(localized: "Reminders", comment: "Onboarding step title"),
-                   subtitle: String(localized: "HydroBar can remind you to drink when you haven't logged anything for a while. macOS will ask for your permission.",
-                                    comment: "Onboarding step subtitle"))
+                   subtitle: remindersSubtitle)
 
             Toggle(String(localized: "Enable reminders", comment: "Toggle label to enable reminders"),
                    isOn: Binding(
@@ -165,8 +216,7 @@ struct OnboardingView: View {
                 .toggleStyle(.switch)
 
             if remindersDenied {
-                Button(String(localized: "Notifications are turned off for HydroBar in System Settings.",
-                              comment: "Shown when the user enables reminders but notifications are denied")) {
+                Button(remindersDeniedLabel) {
                     manager.openNotificationSettings()
                 }
                 #if os(macOS)
@@ -206,6 +256,7 @@ struct OnboardingView: View {
 
             Spacer()
 
+            #if os(macOS)
             if step > 0 {
                 Button(String(localized: "Back", comment: "Onboarding navigation")) { step -= 1 }
             }
@@ -216,6 +267,21 @@ struct OnboardingView: View {
                 Button(String(localized: "Done", comment: "Onboarding navigation")) { onFinish() }
                     .keyboardShortcut(.defaultAction)
             }
+            #else
+            if step > 0 {
+                Button(String(localized: "Back", comment: "Onboarding navigation")) { step -= 1 }
+                    .controlSize(.large)
+            }
+            if step < stepCount - 1 {
+                Button(String(localized: "Next", comment: "Onboarding navigation")) { step += 1 }
+                    .buttonStyle(.borderedProminent)
+                    .controlSize(.large)
+            } else {
+                Button(String(localized: "Done", comment: "Onboarding navigation")) { onFinish() }
+                    .buttonStyle(.borderedProminent)
+                    .controlSize(.large)
+            }
+            #endif
         }
     }
 
@@ -224,7 +290,11 @@ struct OnboardingView: View {
     private func header(title: String, subtitle: String) -> some View {
         VStack(alignment: .leading, spacing: 6) {
             Text(title)
+                #if os(macOS)
                 .font(.system(size: 20, weight: .semibold))
+                #else
+                .font(.title2.weight(.semibold))
+                #endif
             Text(subtitle)
                 .font(Theme.Font.body)
                 .foregroundColor(.secondary)
