@@ -95,6 +95,19 @@ Le simulateur ne couvre pas tout ; à contrôler sur l'appareil :
 - **Note de sécurité** : elle apparaît après 1,1 L en moins d'une heure, et ne revient
   pas une fois fermée.
 - **Last Call** : la notification ne cite plus de montant.
+- **Accueil, étape 1** : VoiceOver annonce « sélectionné » sur la raison choisie ;
+  « Passer » remplace « Suivant » tant que rien n'est choisi.
+- **Raison `forget` ou `habit`** : « Recommandé pour vous » s'affiche à côté de
+  l'interrupteur des rappels, qui reste éteint ; l'autorisation ne se demande qu'au geste.
+- **Raison `track`** : la série n'est masquée qu'après « Terminé ». Revenir en arrière
+  et changer de raison ne masque rien.
+- **Carte d'Aujourd'hui** (iPhone déjà installé) : une raison ou « Plus tard » la fait
+  disparaître pour de bon, sans changer aucun réglage ; Dynamic Type au maximum.
+  Pour la voir au simulateur : `-HBTodayAnchor reason -hasCompletedOnboarding YES
+  -usageReasonAsked NO` (ne pas passer `-usageReason ""` : une chaîne vide garde la
+  carte masquée).
+- **Médaillon** : la phrase de rappel s'affiche sous le titre, mais pas sur l'image
+  partagée.
 
 ## Arguments de lancement de débogage
 
@@ -103,7 +116,11 @@ accepte ces arguments de `xcrun simctl launch` :
 
 - `-HBScreen today|log|stats|settings|onboarding` : ouvre directement un écran ;
 - `-HBTilt <radians>` : fixe l'inclinaison de l'eau, sans gyroscope ;
-- `-HBOnboardingStep N` : ouvre l'accueil à l'étape N ;
+- `-HBOnboardingStep N` : ouvre l'accueil à l'étape N (1 à 4) ;
+- `-HBUsageReason forget|habit|active|medical|track` : présélectionne une raison
+  dans l'accueil ;
+- `-HBTodayAnchor log|reason` : fait défiler Aujourd'hui jusqu'au journal ou jusqu'à
+  la carte de la raison (avec `-hasCompletedOnboarding YES -usageReasonAsked NO`) ;
 - `-HBLog form|undo` : dans le journal, ouvre le formulaire de boisson oubliée ou
   montre la plaque d'annulation ;
 - `-HBStatsAnchor recap|heatmap` : fait défiler les statistiques jusqu'à cette section ;
