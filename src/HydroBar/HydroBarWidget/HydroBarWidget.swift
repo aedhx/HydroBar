@@ -227,6 +227,14 @@ struct HydroBarWidgetEntryView: View {
             SmallWidgetView(entry: entry)
         case .systemMedium:
             MediumWidgetView(entry: entry)
+        #if os(iOS)
+        case .accessoryCircular:
+            AccessoryCircularView(snapshot: entry.snapshot)
+        case .accessoryRectangular:
+            AccessoryRectangularView(snapshot: entry.snapshot)
+        case .accessoryInline:
+            AccessoryInlineView(snapshot: entry.snapshot)
+        #endif
         default:
             SmallWidgetView(entry: entry)
         }
@@ -244,7 +252,11 @@ struct HydroBarWidget: Widget {
         }
         .configurationDisplayName("HydroBar")
         .description("Track your daily hydration.")
+        #if os(iOS)
+        .supportedFamilies([.systemSmall, .systemMedium, .accessoryCircular, .accessoryRectangular, .accessoryInline])
+        #else
         .supportedFamilies([.systemSmall, .systemMedium])
+        #endif
     }
 }
 
@@ -255,7 +267,7 @@ struct HydroBarWidgetBundle: WidgetBundle {
     var body: some Widget {
         HydroBarWidget()
         #if compiler(>=6.2)
-        if #available(macOS 26.0, *) {
+        if #available(macOS 26.0, iOS 18.0, *) {
             AddWaterControl()
         }
         #endif

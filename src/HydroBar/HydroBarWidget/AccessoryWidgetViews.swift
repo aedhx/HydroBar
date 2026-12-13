@@ -1,0 +1,61 @@
+//
+//  AccessoryWidgetViews.swift
+//  HydroBarWidget
+//
+//  Widgets de l'écran verrouillé de l'iPhone : circulaire (anneau),
+//  rectangulaire (quantité et objectif), en ligne.
+//
+
+#if os(iOS)
+import SwiftUI
+import WidgetKit
+
+struct AccessoryCircularView: View {
+    let snapshot: HydrationSnapshot
+
+    var body: some View {
+        Gauge(value: snapshot.progress) {
+            Image(systemName: "drop.fill")
+        } currentValueLabel: {
+            Text(verbatim: "\(Int((snapshot.rawProgress * 100).rounded()))%")
+        }
+        .gaugeStyle(.accessoryCircular)
+        .widgetAccentable()
+    }
+}
+
+struct AccessoryRectangularView: View {
+    let snapshot: HydrationSnapshot
+
+    var body: some View {
+        let unit = AppUnit(rawValue: snapshot.unit) ?? .cl
+        VStack(alignment: .leading, spacing: 2) {
+            Label {
+                Text(verbatim: unit.format(ml: snapshot.currentMl))
+            } icon: {
+                Image(systemName: "drop.fill")
+            }
+            .font(.headline)
+            .widgetAccentable()
+            Text(verbatim: "/ " + unit.format(ml: snapshot.targetMl))
+                .font(.caption)
+                .foregroundStyle(.secondary)
+            Gauge(value: snapshot.progress) { EmptyView() }
+                .gaugeStyle(.accessoryLinearCapacity)
+        }
+    }
+}
+
+struct AccessoryInlineView: View {
+    let snapshot: HydrationSnapshot
+
+    var body: some View {
+        let unit = AppUnit(rawValue: snapshot.unit) ?? .cl
+        Label {
+            Text(verbatim: unit.format(ml: snapshot.currentMl) + " / " + unit.format(ml: snapshot.targetMl))
+        } icon: {
+            Image(systemName: "drop.fill")
+        }
+    }
+}
+#endif
