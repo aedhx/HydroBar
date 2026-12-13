@@ -726,8 +726,8 @@ class HydrationManager: ObservableObject {
     /// série programmée est finie, et l'allure a pu changer depuis.
     var nextPlannedReminder: Date?
 
-    static let reminderIdentifierPrefix = "HYDRATION_REMINDER"
-    static let maxPlannedReminders = 6
+    static let reminderIdentifierPrefix = ReminderSchedule.identifierPrefix
+    static let maxPlannedReminders = ReminderSchedule.maxPlanned
 
     func reminderContext(now: Date) -> ReminderPlanner.Context {
         let calendar = Calendar.current
