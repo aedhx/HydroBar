@@ -234,7 +234,12 @@ private struct WidgetGlass: ViewModifier {
         if renderingMode == .accented {
             content
         } else {
-            content.glassPane(.dark, cornerRadius: 18)
+            // Vitre plate : un widget ne floute pas son fond et clippe les ombres,
+            // donc ni matériau ni ombre portée.
+            let shape = RoundedRectangle(cornerRadius: 18, style: .continuous)
+            content
+                .background(shape.fill(Brand.matDark))
+                .overlay(shape.strokeBorder(Color.white.opacity(0.12), lineWidth: 1))
         }
     }
 }
@@ -243,6 +248,8 @@ private struct WidgetGlass: ViewModifier {
 /// rend une seule fois.
 private struct WidgetRing: View {
     let snapshot: HydrationSnapshot
+    /// Affiche la quantité sous le pourcentage, dans l'anneau (petit widget).
+    var showsAmount = false
 
     var body: some View {
         let pct = Int((snapshot.rawProgress * 100).rounded())
@@ -251,6 +258,21 @@ private struct WidgetRing: View {
                                   wavePhase: 0, isGoalReached: snapshot.rawProgress >= 1, bubbles: false),
             percentText: "\(pct)%",
             accessibilityLabel: "\(pct)%, \(formatMl(snapshot.currentMl, unit: snapshot.unit)) / \(formatMl(snapshot.targetMl, unit: snapshot.unit))")
+        .overlay {
+            if showsAmount {
+                GeometryReader { proxy in
+                    Text(formatMl(snapshot.currentMl, unit: snapshot.unit))
+                        .font(BrandFonts.text(12, weight: .medium, relativeTo: .caption))
+                        .monospacedDigit()
+                        .foregroundStyle(Brand.labelOnDark2)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.6)
+                        .frame(width: proxy.size.width * 0.5)
+                        .position(x: proxy.size.width / 2,
+                                  y: proxy.size.height / 2 + min(proxy.size.width, proxy.size.height) * 0.17)
+                }
+            }
+        }
         .widgetAccentable()
     }
 }
@@ -272,58 +294,91 @@ private struct WidgetPresetButton: View {
                 .minimumScaleFactor(0.6)
                 .frame(maxWidth: .infinity, minHeight: height)
                 .background(Brand.waterTint, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                .widgetAccentable()
         }
         .buttonStyle(.plain)
     }
 }
 
 extension SmallWidgetView {
+    /// Mesures pour un widget de 158 pt : marges par défaut 16, vitre 6, soit
+    /// 114 pt utiles ; la touche en prend 32 et l'espacement 6, l'anneau ~76 pt.
     fileprivate var iosBody: some View {
         let snapshot = entry.snapshot
-        return VStack(spacing: 5) {
-            WidgetRing(snapshot: snapshot)
+        return VStack(spacing: 6) {
+            WidgetRing(snapshot: snapshot, showsAmount: true)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
-            Text("\(formatMl(snapshot.currentMl, unit: snapshot.unit)) / \(formatMl(snapshot.targetMl, unit: snapshot.unit))")
-                .font(BrandFonts.text(12, weight: .medium, relativeTo: .caption))
-                .monospacedDigit()
-                .foregroundStyle(Brand.labelOnDark2)
-                .lineLimit(1)
-                .minimumScaleFactor(0.7)
-            HStack(spacing: 4) {
-                ForEach(snapshot.widgetPresetsMl, id: \.self) { ml in
-                    WidgetPresetButton(ml: ml, unit: snapshot.unit, fontSize: 10, height: 22)
-                }
+            // Une seule touche : la première. Medium et Centre de contrôle donnent le reste.
+            if let ml = snapshot.widgetPresetsMl.first {
+                WidgetPresetButton(ml: ml, unit: snapshot.unit, fontSize: 12, height: 32)
             }
         }
-        .padding(8)
+        .padding(6)
         .modifier(WidgetGlass())
         .containerBackground(for: .widget) { WallpaperView() }
     }
 }
 
 extension MediumWidgetView {
+    /// Couleur d'un jour : l'eau selon le pourcentage, le vert seulement à l'objectif.
+    fileprivate func dayColor(_ day: HistoryEntrySnapshot) -> Color {
+        guard day.amountMl > 0 else { return Color.white.opacity(0.07) }
+        if day.amountMl >= day.targetMl { return Brand.goal }
+        let ratio = min(day.amountMl / max(day.targetMl, 1), 1)
+        return Brand.waterLight.opacity(0.25 + 0.6 * ratio)
+    }
+
+    fileprivate func dayLabel(_ day: HistoryEntrySnapshot) -> String {
+        let pct = Int((day.amountMl / max(day.targetMl, 1) * 100).rounded())
+        return "\(day.date.formatted(.dateTime.weekday(.wide))), \(pct)%"
+    }
+
+    /// Les 7 derniers jours : initiale au-dessus, pastille de couleur dessous.
+    fileprivate var weekStrip: some View {
+        HStack(spacing: 4) {
+            ForEach(paddedHistory, id: \.date) { day in
+                VStack(spacing: 2) {
+                    Text(dayInitial(day.date))
+                        .font(BrandFonts.text(9, weight: .semibold, relativeTo: .caption2))
+                        .foregroundStyle(Brand.labelOnDark2)
+                        .lineLimit(1)
+                    RoundedRectangle(cornerRadius: 7, style: .continuous)
+                        .fill(dayColor(day))
+                        .frame(height: 18)
+                        .widgetAccentable()
+                }
+                .frame(maxWidth: .infinity)
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(dayLabel(day))
+            }
+        }
+    }
+
     fileprivate var iosBody: some View {
         let snapshot = entry.snapshot
         return HStack(spacing: 14) {
             WidgetRing(snapshot: snapshot)
                 .aspectRatio(1, contentMode: .fit)
-            VStack(alignment: .leading, spacing: 4) {
-                Spacer(minLength: 0)
-                Text(formatMl(snapshot.currentMl, unit: snapshot.unit))
-                    .font(BrandFonts.display(28, weight: .bold, relativeTo: .title))
-                    .monospacedDigit()
-                    .foregroundStyle(Brand.labelOnDark)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.5)
-                Text("/ \(formatMl(snapshot.targetMl, unit: snapshot.unit))")
-                    .font(BrandFonts.text(12, weight: .medium, relativeTo: .caption))
-                    .monospacedDigit()
-                    .foregroundStyle(Brand.labelOnDark2)
-                    .lineLimit(1)
-                Spacer(minLength: 0)
+            VStack(alignment: .leading, spacing: 5) {
+                HStack(alignment: .firstTextBaseline, spacing: 4) {
+                    Text(formatMl(snapshot.currentMl, unit: snapshot.unit))
+                        .font(BrandFonts.display(28, weight: .bold, relativeTo: .title))
+                        .monospacedDigit()
+                        .foregroundStyle(Brand.labelOnDark)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.5)
+                        .widgetAccentable()
+                    Text("/ \(formatMl(snapshot.targetMl, unit: snapshot.unit))")
+                        .font(BrandFonts.text(12, weight: .medium, relativeTo: .caption))
+                        .monospacedDigit()
+                        .foregroundStyle(Brand.labelOnDark2)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.7)
+                }
+                weekStrip
                 HStack(spacing: 6) {
                     ForEach(snapshot.widgetPresetsMl, id: \.self) { ml in
-                        WidgetPresetButton(ml: ml, unit: snapshot.unit, fontSize: 12, height: 30)
+                        WidgetPresetButton(ml: ml, unit: snapshot.unit, fontSize: 12, height: 28)
                     }
                 }
             }
@@ -366,11 +421,6 @@ struct HydroBarWidgetEntryView: View {
 
 struct HydroBarWidget: Widget {
     let kind = "HydroBarWidget"
-    #if os(iOS)
-
-    /// Les polices de la marque doivent être enregistrées avant le premier rendu.
-    init() { BrandFonts.register() }
-    #endif
 
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: kind, provider: HydroBarTimelineProvider()) { entry in
@@ -391,6 +441,7 @@ struct HydroBarWidget: Widget {
 @main
 struct HydroBarWidgetBundle: WidgetBundle {
     #if os(iOS)
+    /// Les polices de la marque doivent être enregistrées avant le premier rendu.
     init() { BrandFonts.register() }
 
     #endif
@@ -428,9 +479,14 @@ struct HydroBarWidgetBundle: WidgetBundle {
 }
 #if os(iOS)
 
-private let previewBelow = HydrationSnapshot(currentMl: 1200, targetMl: 2000, unit: "cl", lastUpdated: .now, weekHistory: [])
-private let previewGoal = HydrationSnapshot(currentMl: 2400, targetMl: 2000, unit: "cl", lastUpdated: .now, weekHistory: [])
-private let previewEmpty = HydrationSnapshot(currentMl: 0, targetMl: 2000, unit: "cl", lastUpdated: .now, weekHistory: [])
+private let previewWeek: [HistoryEntrySnapshot] = (1...6).compactMap { back in
+    Calendar.current.date(byAdding: .day, value: -back, to: .now).map {
+        HistoryEntrySnapshot(date: $0, amountMl: [2100, 1500, 0, 800, 2000, 1200][back - 1], targetMl: 2000)
+    }
+}
+private let previewBelow = HydrationSnapshot(currentMl: 1200, targetMl: 2000, unit: "cl", lastUpdated: .now, weekHistory: previewWeek)
+private let previewGoal = HydrationSnapshot(currentMl: 2400, targetMl: 2000, unit: "cl", lastUpdated: .now, weekHistory: previewWeek)
+private let previewEmpty = HydrationSnapshot(currentMl: 0, targetMl: 2000, unit: "cl", lastUpdated: .now, weekHistory: previewWeek)
 
 #Preview("iPhone petit", as: .systemSmall) {
     HydroBarWidget()
