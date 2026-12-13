@@ -77,6 +77,9 @@ struct MonthlyRecapView: View {
             VStack(alignment: .leading, spacing: Theme.Spacing.title) {
                 card
                     .frame(maxWidth: .infinity)
+                    #if os(iOS)
+                    .shadow(color: .black.opacity(0.14), radius: 25, y: 24)
+                    #endif
 
                 HStack(spacing: Theme.Spacing.title) {
                     #if os(macOS)
@@ -150,7 +153,12 @@ struct MonthlyRecapCard: View {
 
             VStack(alignment: .leading, spacing: 0) {
                 Text(verbatim: format(summary.averageMl))
+                    #if os(iOS)
+                    .font(BrandFonts.display(26, weight: .bold, relativeTo: .title))
+                    .monospacedDigit()
+                    #else
                     .font(Theme.Font.kpiValue)
+                    #endif
                 Text("a day on average", comment: "Monthly recap: under the average amount")
                     .font(Theme.Font.caption)
                     .opacity(0.85)
@@ -176,10 +184,18 @@ struct MonthlyRecapCard: View {
         }
         .foregroundColor(.white)
         .padding(16)
+        #if os(iOS)
+        .background(
+            LinearGradient(colors: [Brand.recapDeep, Brand.recapBright],
+                           startPoint: .topLeading, endPoint: .bottomTrailing)
+        )
+        .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
+        #else
         .background(
             LinearGradient(colors: [Theme.water, Theme.waterLight],
                            startPoint: .topLeading, endPoint: .bottomTrailing)
         )
         .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.card))
+        #endif
     }
 }

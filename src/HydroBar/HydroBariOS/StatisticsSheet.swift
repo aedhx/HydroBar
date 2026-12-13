@@ -23,11 +23,18 @@ struct StatisticsSheet: View {
             .navigationTitle(Text("Statistics", comment: "Title for statistics view"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
+                ToolbarItem(placement: .principal) {
+                    Text("Statistics", comment: "Title for statistics view")
+                        .font(BrandFonts.display(18, relativeTo: .headline))
+                        .accessibilityAddTraits(.isHeader)
+                }
                 ToolbarItem(placement: .confirmationAction) {
                     Button(String(localized: "Done", comment: "Onboarding navigation")) { dismiss() }
                 }
             }
         }
         .presentationDetents([.large])
+        .presentationBackground { WallpaperView() }
+        .preferredColorScheme(.dark)
     }
 }

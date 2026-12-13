@@ -8,9 +8,31 @@
 
 import SwiftUI
 
+/// Le thème réel du système. L'app force `.dark` à la racine (accueil en
+/// vitre sombre) et ce choix se propage aux feuilles, y compris aux Réglages,
+/// qui doivent suivre le système. L'écran n'est pas touché par ce forçage :
+/// on lit son style, et la feuille le réapplique explicitement.
+@MainActor
+private final class SystemScheme: ObservableObject {
+    @Published private(set) var scheme: ColorScheme = SystemScheme.current()
+
+    private static func current() -> ColorScheme {
+        let screen = UIApplication.shared.connectedScenes
+            .compactMap { ($0 as? UIWindowScene)?.screen }.first
+        return screen?.traitCollection.userInterfaceStyle == .dark ? .dark : .light
+    }
+
+    func refresh() {
+        let value = Self.current()
+        if value != scheme { scheme = value }
+    }
+}
+
 struct SettingsSheet: View {
     @ObservedObject var manager: HydrationManager
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.scenePhase) private var scenePhase
+    @StateObject private var system = SystemScheme()
 
     var body: some View {
         NavigationStack {
@@ -41,10 +63,24 @@ struct SettingsSheet: View {
             .navigationTitle(Text("Settings", comment: "Title for settings view"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
+                ToolbarItem(placement: .principal) {
+                    Text("Settings", comment: "Title for settings view")
+                        .font(BrandFonts.display(18, relativeTo: .headline))
+                        .accessibilityAddTraits(.isHeader)
+                }
                 ToolbarItem(placement: .confirmationAction) {
                     Button(String(localized: "Done", comment: "Onboarding navigation")) { dismiss() }
                 }
             }
+        }
+        .tint(Brand.action)
+        // Réapplique le thème du système (voir `SystemScheme`).
+        .preferredColorScheme(system.scheme)
+        .environment(\.colorScheme, system.scheme)
+        .onAppear { system.refresh() }
+        .onChange(of: scenePhase) { _, _ in system.refresh() }
+        .onReceive(NotificationCenter.default.publisher(for: UIApplication.didBecomeActiveNotification)) { _ in
+            system.refresh()
         }
     }
 }

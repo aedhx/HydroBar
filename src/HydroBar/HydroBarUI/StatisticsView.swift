@@ -97,9 +97,16 @@ struct StatisticsView: View {
 
             // Section Ce mois-ci : bilan partageable
             if hasMonthlyRecap {
+                #if os(iOS)
                 StatsSection(Text("This Month", comment: "Title for the monthly recap section")) {
                     MonthlyRecapView(manager: manager)
                 }
+                .plain()
+                #else
+                StatsSection(Text("This Month", comment: "Title for the monthly recap section")) {
+                    MonthlyRecapView(manager: manager)
+                }
+                #endif
             }
 
             // Section Année : moyenne quotidienne de chaque mois
@@ -122,6 +129,9 @@ struct StatisticsView: View {
             .frame(maxWidth: .infinity)
             .padding(.vertical, 10)
             .padding(.horizontal, Theme.Spacing.tile)
+            #if os(iOS)
+            .statCardBackground()
+            #else
             .background(
                 RoundedRectangle(cornerRadius: Theme.Radius.card)
                     .fill(
@@ -144,6 +154,7 @@ struct StatisticsView: View {
                         lineWidth: 1.5
                     )
             )
+            #endif
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }

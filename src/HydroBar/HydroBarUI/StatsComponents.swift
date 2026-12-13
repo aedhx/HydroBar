@@ -33,7 +33,12 @@ struct KPICardView: View {
             // Valeur en grand et gras au centre
             HStack(alignment: .firstTextBaseline, spacing: 4) {
                 Text(value)
+                    #if os(iOS)
+                    .font(BrandFonts.display(26, weight: .bold, relativeTo: .title))
+                    .monospacedDigit()
+                    #else
                     .font(Theme.Font.kpiValue)
+                    #endif
                     .foregroundColor(.primary)
                 
                 Text(unit)
@@ -43,6 +48,9 @@ struct KPICardView: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(16)
+        #if os(iOS)
+        .statCardBackground()
+        #else
         .background(.ultraThinMaterial)
         .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.card))
         .overlay(
@@ -50,9 +58,18 @@ struct KPICardView: View {
             RoundedRectangle(cornerRadius: Theme.Radius.card)
                 .strokeBorder(Color.white.opacity(0.1), lineWidth: 1)
         )
+        #endif
     }
 }
 
+#if os(iOS)
+extension View {
+    /// Vitre sombre du site pour une carte ou une tuile de statistiques.
+    func statCardBackground() -> some View {
+        glassPane(.dark, cornerRadius: 22)
+    }
+}
+#endif
 // MARK: - StatsSection
 
 /// Une section des statistiques : son titre, puis son contenu. Le même écart
@@ -61,6 +78,17 @@ struct KPICardView: View {
 struct StatsSection<Content: View>: View {
     private let title: Text
     private let content: Content
+    #if os(iOS)
+    /// Sur iPhone, le contenu repose sur une vitre ; la carte du récap, déjà
+    /// pleine, s'en passe.
+    private var glassed = true
+
+    func plain() -> StatsSection {
+        var copy = self
+        copy.glassed = false
+        return copy
+    }
+    #endif
 
     init(_ title: Text, @ViewBuilder content: () -> Content) {
         self.title = title
@@ -70,11 +98,26 @@ struct StatsSection<Content: View>: View {
     var body: some View {
         VStack(alignment: .leading, spacing: Theme.Spacing.title) {
             title
+                #if os(iOS)
+                .font(BrandFonts.display(18, weight: .bold, relativeTo: .headline))
+                #else
                 .font(Theme.Font.bodyEmphasis)
+                #endif
                 .foregroundColor(.primary)
                 .accessibilityAddTraits(.isHeader)
 
+            #if os(iOS)
+            if glassed {
+                content
+                    .padding(14)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .statCardBackground()
+            } else {
+                content
+            }
+            #else
             content
+            #endif
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
