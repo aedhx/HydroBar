@@ -129,14 +129,14 @@ struct TodayView: View {
                             .padding(.horizontal, 12)
                             .padding(.vertical, 7)
                             .background(Capsule().fill(Brand.glassControl))
-                            .overlay(Capsule().strokeBorder(Color.white.opacity(0.14), lineWidth: 1))
+                            .overlay(Capsule().strokeBorder(Brand.keyRim, lineWidth: 1))
                     }
                     if manager.bottleModeEnabled {
                         BottleView(manager: manager)
                             .padding(14)
                             .frame(maxWidth: .infinity, alignment: .leading)
                             .background(RoundedRectangle(cornerRadius: 18, style: .continuous)
-                                .fill(Color.white.opacity(0.06)))
+                                .fill(Brand.inset))
                     }
                     TodayLogPreview(manager: manager) { showsLog = true }
                     PresetSuggestionBanner(manager: manager)
@@ -246,7 +246,7 @@ struct TodayView: View {
         .padding(.top, 14)
         .padding(.bottom, 16)
         .overlay(alignment: .top) {
-            Rectangle().fill(Color.white.opacity(0.12)).frame(height: 1)
+            Rectangle().fill(Brand.hairline).frame(height: 1)
         }
     }
 
@@ -368,6 +368,6 @@ private struct TodayLogPreview: View {
     }
 
     private var hairline: some View {
-        Rectangle().fill(Color.white.opacity(0.12)).frame(height: 1)
+        Rectangle().fill(Brand.hairline).frame(height: 1)
     }
 }

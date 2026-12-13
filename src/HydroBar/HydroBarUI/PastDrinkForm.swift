@@ -52,6 +52,7 @@ struct PastDrinkForm: View {
                     .multilineTextAlignment(.trailing)
                     .padding(.horizontal, 12)
                     .frame(width: amountFieldWidth, height: 44)
+                    // Puits du champ, à 10 % : seul de son espèce, pas de jeton.
                     .background(RoundedRectangle(cornerRadius: 10, style: .continuous)
                         .fill(Color.white.opacity(0.10)))
                     // Le pavé décimal n'a pas de touche Entrée : pas d'onSubmit,
@@ -76,7 +77,7 @@ struct PastDrinkForm: View {
             HStack(spacing: 10) {
                 Spacer()
                 Button { onDone() } label: {
-                    pill(String(localized: "Cancel", comment: "Cancel button"), fill: Color.white.opacity(0.12))
+                    pill(String(localized: "Cancel", comment: "Cancel button"), fill: Brand.pillFill)
                 }
                 .buttonStyle(PressableStyle())
                 Button(action: add) {

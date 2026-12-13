@@ -18,8 +18,9 @@ private struct GlassPaneModifier: ViewModifier {
         let shape = RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
         content
             .overlay {
-                // Liseré : filet intérieur de 1 pt et reflet de 1 pt en haut.
-                shape.strokeBorder(Color.white.opacity(0.12), lineWidth: 1)
+                // Liseré : filet intérieur de 1 pt et reflet de 1 pt en haut
+                // (26 % au bord, propre à ce dégradé).
+                shape.strokeBorder(Brand.rim, lineWidth: 1)
                 shape.strokeBorder(LinearGradient(colors: [Color.white.opacity(0.26), .clear],
                                                   startPoint: .top, endPoint: .center), lineWidth: 1)
             }
@@ -69,7 +70,7 @@ struct GlassIconButton: View {
                 .foregroundStyle(Brand.labelOnDark)
                 .frame(width: 44, height: 44)
                 .background(Circle().fill(Brand.glassControl))
-                .overlay(Circle().strokeBorder(Color.white.opacity(0.22), lineWidth: 1))
+                .overlay(Circle().strokeBorder(Brand.glassControlRim, lineWidth: 1))
                 .contentShape(Circle())
         }
         .buttonStyle(PressableStyle())

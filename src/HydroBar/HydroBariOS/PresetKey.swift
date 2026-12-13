@@ -50,7 +50,7 @@ struct PresetKey: View {
                 .padding(.horizontal, 6)
                 .frame(maxWidth: .infinity, minHeight: 52)
                 .background(shape.fill(flash ? Brand.action : Brand.waterTint))
-                .overlay(shape.strokeBorder(Color.white.opacity(0.14), lineWidth: 1))
+                .overlay(shape.strokeBorder(Brand.keyRim, lineWidth: 1))
                 .contentShape(shape)
         }
         .buttonStyle(PressableStyle())

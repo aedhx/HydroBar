@@ -239,7 +239,7 @@ private struct WidgetGlass: ViewModifier {
             let shape = RoundedRectangle(cornerRadius: 18, style: .continuous)
             content
                 .background(shape.fill(Brand.matDark))
-                .overlay(shape.strokeBorder(Color.white.opacity(0.12), lineWidth: 1))
+                .overlay(shape.strokeBorder(Brand.rim, lineWidth: 1))
         }
     }
 }
@@ -322,7 +322,7 @@ extension SmallWidgetView {
 extension MediumWidgetView {
     /// Couleur d'un jour : l'eau selon le pourcentage, le vert seulement à l'objectif.
     fileprivate func dayColor(_ day: HistoryEntrySnapshot) -> Color {
-        guard day.amountMl > 0 else { return Color.white.opacity(0.07) }
+        guard day.amountMl > 0 else { return Brand.emptyCell }
         if day.amountMl >= day.targetMl { return Brand.goal }
         let ratio = min(day.amountMl / max(day.targetMl, 1), 1)
         return Brand.waterLight.opacity(0.25 + 0.6 * ratio)

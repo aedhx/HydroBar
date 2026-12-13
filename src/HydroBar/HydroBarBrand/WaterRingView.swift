@@ -110,7 +110,10 @@ struct WaterRingView: View, Animatable {
                     .blur(radius: diameter * 0.015)
                     .clipShape(Circle())
             }
-            // Un reflet de verre sur le bord haut du trou.
+            // Un reflet de verre sur le bord haut du trou. Les voiles blancs
+            // de l'anneau (reflet, trait d'allure, liserés de l'eau, bulles)
+            // restent en clair : ce sont des réglages du dessin, pas des
+            // jetons de la vitre.
             .overlay {
                 Circle().strokeBorder(
                     LinearGradient(colors: [Color.white.opacity(0.22), Color.white.opacity(0.04)],
@@ -132,14 +135,11 @@ struct WaterRingView: View, Animatable {
             .opacity(laps.first > 0.001 ? 1 : 0)
         // Second tour, plus foncé (spec § 5), qui recouvre le premier depuis
         // le haut ; son ombre détache le bout qui avance, comme les anneaux
-        // d'Activité. Teinte pleine : le vert du tour du site (#1f9e45), ou
-        // l'eau à 60 % de luminosité (#064f99).
+        // d'Activité. Teinte pleine : `goalLap2` ou `waterLap2`.
         if laps.second > 0 {
             Circle()
                 .trim(from: 0, to: laps.second)
-                .stroke(state.isGoalReached ? Color(red: 31 / 255, green: 158 / 255, blue: 69 / 255)
-                                            : Color(red: 6 / 255, green: 79 / 255, blue: 153 / 255),
-                        style: style)
+                .stroke(state.isGoalReached ? Brand.goalLap2 : Brand.waterLap2, style: style)
                 .shadow(color: .black.opacity(0.35), radius: thickness * 0.18)
                 .rotationEffect(.degrees(-90))
                 .frame(width: radius * 2, height: radius * 2)

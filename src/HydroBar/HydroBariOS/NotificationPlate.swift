@@ -2,60 +2,133 @@
 //  NotificationPlate.swift
 //  HydroBariOS
 //
-//  La plaque de notification du site (§ 4.3) : vitre `plate`, rayon 18,
-//  icône de l'app, titre, message et un bouton d'action en pastille.
+//  La plaque de notification du site (§ 4.3) : vitre `plate`, icône de
+//  l'app, titre, message, et au besoin l'heure à droite du titre et un
+//  bouton d'action en pastille. Deux tailles : le bandeau « Annuler » du
+//  journal et l'aperçu des rappels de l'accueil.
 //
 
 import SwiftUI
 
 struct NotificationPlate: View {
-    let title: String
-    let message: String
-    let actionTitle: String
-    let action: () -> Void
-    @ScaledMetric(relativeTo: .body) private var iconSize: CGFloat = 18
+    enum Size {
+        /// Bandeau compact posé au-dessus du journal, avec son ombre.
+        case banner
+        /// Aperçu de l'accueil, à la taille d'une vraie notification.
+        case preview
+    }
 
-    init(title: String, message: String, actionTitle: String, action: @escaping () -> Void) {
+    let title: String
+    let time: String?
+    let message: String
+    let size: Size
+    let actionTitle: String?
+    let action: () -> Void
+    /// Bandeau : le glyphe suit Dynamic Type dans un carré fixe de 38 pt.
+    @ScaledMetric(relativeTo: .body) private var bannerGlyphSize: CGFloat = 18
+    /// Aperçu : c'est le carré de l'icône qui suit Dynamic Type.
+    @ScaledMetric(relativeTo: .body) private var previewIconSize: CGFloat = 48
+
+    init(title: String, time: String? = nil, message: String, size: Size = .banner,
+         actionTitle: String? = nil, action: @escaping () -> Void = {}) {
         self.title = title
+        self.time = time
         self.message = message
+        self.size = size
         self.actionTitle = actionTitle
         self.action = action
     }
 
     var body: some View {
-        HStack(spacing: 12) {
-            // `Image("AppIcon")` n'est pas accessible : une goutte blanche
-            // dans un carré arrondi `action` en tient lieu.
-            Image(systemName: "drop.fill")
-                .font(.system(size: iconSize, weight: .semibold))
-                .foregroundStyle(.white)
+        switch size {
+        case .banner:
+            content
+                .padding(12)
+                .glassPane(.plate, cornerRadius: 18)
+                .shadow(color: .black.opacity(0.26), radius: 20, y: 18)
+        case .preview:
+            content
+                .padding(18)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background { Color.clear.glassPane(.plate, cornerRadius: 22) }
+        }
+    }
+
+    private var content: some View {
+        HStack(alignment: size == .preview ? .top : .center, spacing: 12) {
+            icon
+            VStack(alignment: .leading, spacing: size == .preview ? 3 : 1) {
+                titleRow
+                Text(verbatim: message)
+                    .font(size == .preview ? BrandFonts.text(17, relativeTo: .body)
+                                           : BrandFonts.text(15, relativeTo: .subheadline))
+                    .foregroundStyle(Brand.labelOnDark2)
+                    .lineLimit(size == .preview ? nil : 2)
+                    .fixedSize(horizontal: false, vertical: size == .preview)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            if let actionTitle {
+                actionButton(actionTitle)
+            }
+        }
+    }
+
+    /// `Image("AppIcon")` n'est pas accessible : une goutte blanche dans un
+    /// carré arrondi `action` en tient lieu.
+    @ViewBuilder
+    private var icon: some View {
+        let glyph = Image(systemName: "drop.fill").foregroundStyle(.white)
+        switch size {
+        case .banner:
+            glyph
+                .font(.system(size: bannerGlyphSize, weight: .semibold))
                 .frame(width: 38, height: 38)
                 .background(RoundedRectangle(cornerRadius: 9, style: .continuous).fill(Brand.action))
                 .accessibilityHidden(true)
-            VStack(alignment: .leading, spacing: 1) {
-                Text(verbatim: title)
-                    .font(BrandFonts.text(15, weight: .bold, relativeTo: .subheadline))
-                    .foregroundStyle(Brand.labelOnDark)
-                Text(verbatim: message)
-                    .font(BrandFonts.text(15, relativeTo: .subheadline))
-                    .foregroundStyle(Brand.labelOnDark2)
-                    .lineLimit(2)
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            Button(action: action) {
-                Text(verbatim: actionTitle)
-                    .font(BrandFonts.text(15, weight: .semibold, relativeTo: .subheadline))
-                    .foregroundStyle(Brand.labelOnDark)
-                    .padding(.horizontal, 14)
-                    .frame(minHeight: 44)
-                    .background(RoundedRectangle(cornerRadius: 8, style: .continuous)
-                        .fill(Color.white.opacity(0.12)))
-                    .contentShape(Rectangle())
-            }
-            .buttonStyle(PressableStyle())
+        case .preview:
+            let tile = RoundedRectangle(cornerRadius: previewIconSize * 0.24, style: .continuous)
+            glyph
+                .font(.title3.weight(.semibold))
+                .frame(width: previewIconSize, height: previewIconSize)
+                .background(tile.fill(Brand.action))
+                // Liseré de l'icône, à 18 % : propre à la tuile, pas de jeton.
+                .overlay(tile.strokeBorder(Color.white.opacity(0.18), lineWidth: 1))
+                .accessibilityHidden(true)
         }
-        .padding(12)
-        .glassPane(.plate, cornerRadius: 18)
-        .shadow(color: .black.opacity(0.26), radius: 20, y: 18)
+    }
+
+    @ViewBuilder
+    private var titleRow: some View {
+        let titleText = Text(verbatim: title)
+            .font(size == .preview ? BrandFonts.text(17, weight: .bold, relativeTo: .headline)
+                                   : BrandFonts.text(15, weight: .bold, relativeTo: .subheadline))
+            .foregroundStyle(Brand.labelOnDark)
+        if let time {
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                titleText
+                    .lineLimit(1)
+                Spacer(minLength: 0)
+                Text(verbatim: time)
+                    .font(BrandFonts.text(13, weight: .medium, relativeTo: .footnote))
+                    .foregroundStyle(Brand.labelOnDark2)
+                    .monospacedDigit()
+            }
+        } else {
+            titleText
+        }
+    }
+
+    private func actionButton(_ actionTitle: String) -> some View {
+        Button(action: action) {
+            Text(verbatim: actionTitle)
+                .font(BrandFonts.text(15, weight: .semibold, relativeTo: .subheadline))
+                .foregroundStyle(Brand.labelOnDark)
+                .padding(.horizontal, 14)
+                .frame(minHeight: 44)
+                .background(RoundedRectangle(cornerRadius: 8, style: .continuous)
+                    .fill(Brand.pillFill))
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(PressableStyle())
     }
 }

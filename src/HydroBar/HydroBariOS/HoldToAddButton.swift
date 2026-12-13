@@ -50,6 +50,8 @@ struct HoldToAddButton: View {
                 shape.fill(isHolding ? Brand.actionPressed : Brand.action)
                     .overlay(alignment: .bottom) {
                         GeometryReader { proxy in
+                            // L'eau qui monte pendant l'appui : un voile, pas
+                            // un liseré, d'où la valeur écrite en clair.
                             Rectangle()
                                 .fill(Color.white.opacity(0.14))
                                 .overlay(alignment: .top) {
@@ -60,7 +62,7 @@ struct HoldToAddButton: View {
                         }
                     }
             }
-            .overlay(shape.strokeBorder(Color.white.opacity(0.14), lineWidth: 1))
+            .overlay(shape.strokeBorder(Brand.keyRim, lineWidth: 1))
             .clipShape(shape)
             .contentShape(Rectangle())
             .gesture(

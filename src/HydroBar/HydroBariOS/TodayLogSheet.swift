@@ -114,7 +114,7 @@ struct TodayLogSheet: View {
                     .padding(.horizontal, 18)
                     .frame(minHeight: 44)
                     .background(Capsule().fill(Brand.glassControl))
-                    .overlay(Capsule().strokeBorder(Color.white.opacity(0.22), lineWidth: 1))
+                    .overlay(Capsule().strokeBorder(Brand.glassControlRim, lineWidth: 1))
                     .contentShape(Capsule())
             }
             .buttonStyle(PressableStyle())
@@ -142,7 +142,7 @@ struct TodayLogSheet: View {
                     .foregroundStyle(Brand.labelOnDark)
                     .frame(maxWidth: .infinity, minHeight: 44)
                     .background(Capsule().fill(Brand.glassControl))
-                    .overlay(Capsule().strokeBorder(Color.white.opacity(0.22), lineWidth: 1))
+                    .overlay(Capsule().strokeBorder(Brand.glassControlRim, lineWidth: 1))
                     .contentShape(Capsule())
             }
             .buttonStyle(PressableStyle())
@@ -173,7 +173,7 @@ private extension View {
     /// Ligne de liste transparente, filet blanc à 12 %.
     func rowStyle(separator: Bool = true) -> some View {
         listRowBackground(Color.clear)
-            .listRowSeparatorTint(Color.white.opacity(0.12))
+            .listRowSeparatorTint(Brand.hairline)
             .listRowSeparator(separator ? .visible : .hidden)
             .listRowInsets(EdgeInsets(top: 8, leading: 18, bottom: 8, trailing: 18))
     }
