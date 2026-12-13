@@ -172,7 +172,7 @@ components:
 
 **Creative North Star: "The Ring on the Desktop"**
 
-HydroBar's web surfaces are the Mac itself, magnified. A macOS wallpaper, green at the top left and deep blue at the bottom right with soft waves, is the ground of every page. Each section is a window of frosted glass set on that desktop with a visible gap around it, the way the app's popover sits over whatever is behind it. The hero is the app itself: HydroBar's popover hangs from the ring in the site's menu bar and works (presets, Hold to Add, today's log, undo). Behind it, the menu bar ring is blown up to page scale; when the popover closes, the ring comes forward with the day's percentage.
+HydroBar's web surfaces are the Mac itself, magnified. A macOS wallpaper, green at the top left and deep blue at the bottom right with soft waves, is the ground of every page. Each section is a window of frosted glass set on that desktop with a visible gap around it, the way the app's popover sits over whatever is behind it. The hero is the app itself: HydroBar's popover hangs from the ring in the site's menu bar and works (presets, Hold to Add, today's log, undo). Behind it, the menu bar ring is blown up to page scale; when the popover closes, the ring comes forward with the day's percentage. Beside the popover stands the iPhone app's Today screen, slightly tilted, its water staying level as the pointer tips the phone, with a "Coming soon to iPhone" tag that leads to the iPhone section; on phones it takes the popover's place until the day story starts. The two keep separate states, since sync between them does not exist yet.
 
 The palette and the material are the app's, not an interpretation of it: macOS systemBlue to systemCyan for water, systemGreen to systemMint for a reached goal, a 30% gray for the unfilled track, and translucent dark or light material with a bright rim. Bricolage Grotesque gives the headlines a warm, slightly irregular voice; Instrument Sans does the explaining. Interface pieces such as notifications, preset buttons, the menu bar and the monthly recap card are recreated faithfully from the app's SwiftUI views and strings, so the page proves the product by showing it.
 
@@ -269,15 +269,20 @@ A **desk** (`.desk`) is the opposite cut: an opening in a pane that shows the sh
 - **Card** (`0 24px 50px rgba(0,0,0,.14)`): the opaque recap card.
 - **Pressed segment** (`0 2px 6px rgba(0,0,0,.14)`): the selected segment.
 - **Glass hairline** (`inset 0 0 0 1px rgba(255,255,255,.14)` to `.22`): keys, chips and the glass button on dark material.
+- **Groove** (SVG `#f-groove`): every ring track is carved in: a soft inner shadow along its top edge and a white lip at 20% along its bottom.
+- **Lift** (SVG `#f-lift`): every arc, and the green goal disc, sits on its track: a blurred shadow tinted from its own color below it, a 50% white edge on its top side and a faint dark edge underneath. The filters are in bounding-box units, so the 24px ecosystem rings and the full-screen halo keep the same light.
+- **Small objects** (`#f-dot`, `#f-tick`): reminder dots, the pace tick and the closing checkmark get a short dark drop. Goal badges use the lit green ball (`#g-ball`) with a green-tinted drop; statistics bars get a top sheen and a 1px light edge.
 
 ### Named Rules
 **The Desktop Rule.** Every section is a glass window over the wallpaper, with the wallpaper visible around it. No section is an opaque, full-bleed slab.
 
 **The Rim Rule.** Glass is never drawn without its rim: top highlight, inner hairline, soft drop.
 
+**The Light Rule.** Light comes from above, everywhere. Tracks are grooves, arcs are lifted, and a shadow takes the color of what casts it. The menu bar icon stays flat: it is a template image, as on the Mac.
+
 ## Shapes
 
-Continuous, Mac-like rounding, stepped down as elements nest: windows 30px (24px on phones), the recap card 22px, plates 18px (the preset tray 16px), buttons, wells and keys 14px, segments 10px, small keys 9px, chips and focus rings 8px. Rings use round caps on their arcs; the pace tick is a 160-unit rounded bar. The bottle is a rounded silhouette (44-unit body corners, 10-unit cap) clipped around its water. Borders are inner hairlines (inset box-shadows), never outer strokes, except the 1px rules between list rows.
+Continuous, Mac-like rounding, stepped down as elements nest: windows 30px (24px on phones), the recap card 22px, plates 18px (the preset tray 16px), buttons, wells and keys 14px, segments 10px, small keys 9px, chips and focus rings 8px. Rings use round caps on their arcs; the pace tick is a 160-unit rounded bar. The bottle is a glass object drawn in one silhouette (shoulders into a neck, 36-unit body corners, a ridged screw cap) clipped around its water: a lighter band for the glass thickness, vertical highlights, a bright meniscus line, slow bubbles, ticks at the quarter marks its keys log, and a soft pool of light beneath it. Borders are inner hairlines (inset box-shadows), never outer strokes, except the 1px rules between list rows.
 
 ## Components
 
