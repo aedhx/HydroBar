@@ -25,7 +25,7 @@ Une question dont la réponse ne change rien serait une friction gratuite. Ce n'
 | `forget` | J'oublie de boire | poids × 30 ml | recommandés | inchangée | Vous vouliez ne plus oublier de boire. |
 | `habit` | Je veux prendre l'habitude | poids × 30 ml | recommandés | inchangée | Vous vouliez en faire une habitude. |
 | `active` | Je fais du sport ou il fait chaud | poids × 30 ml **+ 500 ml** | inchangé | inchangée | Vous vouliez bien boire les jours de sport ou de chaleur. |
-| `medical` | Je suis un avis médical | **aucune** : la suggestion d'après le poids est remplacée par « Utilisez l'objectif donné par votre médecin. » | inchangé | inchangée | Vous suivez l'objectif de votre médecin. |
+| `medical` | Je suis les conseils de mon médecin | **aucune** : la suggestion d'après le poids est remplacée par « Utilisez l'objectif donné par votre médecin. » | inchangé | inchangée | Vous suivez l'objectif de votre médecin. |
 | `track` | Je veux juste voir ce que je bois | poids × 30 ml | rien de recommandé | **masquée** (`showStreak = false`) | aucune |
 
 Règles :
