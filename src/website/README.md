@@ -88,8 +88,9 @@ Pour les mises à jour suivantes, seule l'étape 1 est à refaire.
 - **Lien de l'app iPhone** : en bas du fichier, `const IPHONE_URL = ''`. Tant qu'il est vide,
   la section iPhone affiche le badge « Coming soon to iPhone », sans lien. Le jour de la
   sortie, colle le lien de la fiche (achat universel : a priori celle du Mac) : le badge
-  devient « Download on the App Store ». Pense alors à revoir la section (`#iphone`), la
-  ligne « Coming soon to iPhone » du héros, la question iPhone de la FAQ et la description.
+  devient « Download on the App Store ». Pense alors à revoir la section (`#iphone`),
+  l'étiquette « Coming soon to iPhone » de l'iPhone du héros, le titre, la question iPhone de la
+  FAQ et la description.
   La démo iPhone a son propre état, à part de celui du Mac : la synchro n'existe pas encore,
   la page ne doit pas la laisser croire. Quand elle sortira, la colonne « Next » de
   « Where HydroBar lives » sera à mettre à jour.

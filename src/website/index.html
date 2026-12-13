@@ -3,13 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>HydroBar · Drink enough water, right from your menu bar</title>
+<title>HydroBar · Drink enough water, from your menu bar to your pocket</title>
 <meta name="description" content="HydroBar is a hydration tracker for the Mac menu bar. One click logs a glass, a ring shows where your day stands, and reminders come only when they make sense. Free and open source as a direct download, €1.99 on the Mac App Store. Coming soon to iPhone.">
 <link rel="canonical" href="https://hydrobar.adx.cool/">
 <meta name="theme-color" content="#3a6fc4">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://hydrobar.adx.cool/">
-<meta property="og:title" content="HydroBar · Drink enough water, right from your menu bar">
+<meta property="og:title" content="HydroBar · Drink enough water, from your menu bar to your pocket">
 <meta property="og:description" content="A Mac menu bar app: one click logs a glass, reminders that respect your day, and nothing leaves your Mac. Free direct download, €1.99 on the Mac App Store.">
 <meta property="og:image" content="https://hydrobar.adx.cool/assets/og.jpg">
 <meta name="twitter:card" content="summary_large_image">
@@ -233,7 +233,7 @@
 
   .hero-copy, .event-text { position: absolute; left: max(24px, calc((100vw - 1240px) / 2)); width: min(520px, 36vw); }
   .hero-copy { top: 50%; transform: translateY(-46%); transition: opacity .5s, transform .7s var(--ease-out); }
-  .hero-copy h1 { font-size: clamp(44px, 5.6vw, 88px); letter-spacing: -.035em; }
+  .hero-copy h1 { font-size: clamp(42px, min(5.4vw, 8.2vh), 88px); letter-spacing: -.035em; }
   .hero-copy p { margin-top: 26px; font-size: clamp(18px, 1.5vw, 21px); color: var(--label-on-dark-2); max-width: 30em; }
   .hero-copy .ctas { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 16px; margin-top: 40px; }
   .hero-copy .link-arrow { flex-basis: 100%; margin-top: 10px; }
@@ -242,6 +242,28 @@
   /* L'entrée : le titre, le texte, les boutons, puis le popover qui s'ouvre. */
   .js .hero-copy > * { animation: rise .9s var(--ease-out) both; animation-delay: calc(var(--i, 0) * 90ms + 80ms); }
   @keyframes rise { from { opacity: 0; transform: translateY(22px); } }
+
+  /* L'iPhone du héros : à côté du popover, un peu penché, avec sa propre eau.
+     layout() le place dans l'espace laissé entre le texte et le popover ; trop
+     étroit, il reste caché. Sur mobile, il passe devant le popover jusqu'au début
+     de la journée. */
+  .hero-phone { position: absolute; left: var(--hp-left, 0); top: var(--hp-top, 0); z-index: 2; display: grid; justify-items: center; gap: 16px; text-decoration: none; color: #fff; border-radius: 24px; transition: opacity .45s, transform .7s var(--ease-out), visibility 0s; }
+  .hero-phone[hidden] { display: none; }
+  .hp-device { display: block; zoom: var(--hp-z, .6); transition: transform .5s var(--ease-out); }
+  .hp-device .phone { box-shadow: 0 0 0 1.5px #3b3e48, inset 0 0 0 1.5px #24272e, 0 50px 90px rgba(0, 10, 40, .5), 0 14px 30px rgba(0, 10, 40, .3); }
+  .hp-device .phone button { cursor: inherit; pointer-events: none; }
+  .hero-phone:hover .hp-device { transform: translateY(-6px); }
+  .hp-tag { display: inline-flex; align-items: center; gap: 8px; padding: 8px 14px; border-radius: 99px; font: 600 14px/1.2 var(--text); white-space: nowrap; background: rgba(48, 50, 60, .66); backdrop-filter: var(--glass); -webkit-backdrop-filter: var(--glass); box-shadow: 0 10px 26px rgba(0, 0, 0, .22), inset 0 1px 0 rgba(255, 255, 255, .2), inset 0 0 0 1px rgba(255, 255, 255, .12); }
+  .hp-tag svg { width: 15px; height: 15px; transition: transform .3s var(--ease-out); }
+  .hero-phone:hover .hp-tag svg { transform: translateY(3px); }
+  .js .hero-phone { animation: phone-in 1s var(--ease-out) .75s both; }
+  @keyframes phone-in { from { opacity: 0; transform: translateY(40px); } }
+  .story.past-hero .hero-phone, .stage.scene-closed .hero-phone { opacity: 0; transform: translateY(40px); visibility: hidden; pointer-events: none; transition: opacity .3s, transform .5s var(--ease-out), visibility 0s .5s; }
+  @media (max-width: 760px) {
+    .hp-tag { font-size: 13px; padding: 6px 12px; }
+    /* L'iPhone mène sur mobile : le popover attend le début de la journée. */
+    .js .story.phone-lead:not(.past-hero) .pop-anchor { opacity: 0; visibility: hidden; pointer-events: none; animation: none; }
+  }
 
   /* Sans JS : la journée se lit comme une liste. Avec JS : un seul moment à la fois. */
   .events { list-style: none; margin: 0; padding: 48px 24px 96px; }
@@ -723,15 +745,21 @@
     </div>
 
     <div class="hero-copy">
-      <h1 style="--i:0">Drink enough water, right from your menu bar.</h1>
-      <p style="--i:1">One click logs a glass, the ring fills, and the light tick shows where your day should be by now. This one works: go on, log a glass.</p>
+      <h1 style="--i:0">Drink enough water, from your menu bar to your pocket.</h1>
+      <p style="--i:1">On your Mac, one click logs a glass, the ring fills, and the light tick shows where your day should be by now. This one works: go on, log a glass.</p>
       <div class="ctas" style="--i:2">
         <a class="btn btn-light js-primary" href="#download">Download free</a>
         <a class="mas js-appstore" href="https://apps.apple.com/app/id6822246305"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12.152 6.896c-.948 0-2.415-1.078-3.96-1.04-2.04.027-3.91 1.183-4.961 3.014-2.117 3.675-.546 9.103 1.519 12.09 1.013 1.454 2.208 3.09 3.792 3.039 1.52-.065 2.09-.987 3.935-.987 1.831 0 2.35.987 3.96.948 1.637-.026 2.676-1.48 3.676-2.948 1.156-1.688 1.636-3.325 1.662-3.415-.039-.013-3.182-1.221-3.22-4.857-.026-3.04 2.48-4.494 2.597-4.559-1.429-2.09-3.623-2.324-4.39-2.376-2-.156-3.675 1.09-4.61 1.09zM15.53 3.83c.843-1.012 1.4-2.427 1.245-3.83-1.207.052-2.662.805-3.532 1.818-.78.896-1.454 2.338-1.273 3.714 1.338.104 2.715-.688 3.559-1.701"/></svg><span><span class="js-mas-line">Download on the</span><b>Mac App Store</b></span></a>
         <a class="link-arrow" href="#day">See how a day fills it <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 4v12M4.5 10.5 10 16l5.5-5.5"/></svg></a>
       </div>
-      <p class="meta" style="--i:3">Free direct download · €1.99 on the Mac App Store · macOS 15.1 or later · 9 languages · <a href="#iphone">Coming soon to iPhone</a></p>
+      <p class="meta" style="--i:3">Free direct download · €1.99 on the Mac App Store · macOS 15.1 or later · 9 languages</p>
     </div>
+
+    <!-- L'iPhone, à côté du popover : rempli au chargement par une copie de celui de la section iPhone. -->
+    <a class="hero-phone js-hero-phone" href="#iphone" hidden>
+      <span class="hp-device js-hp-device" aria-hidden="true"></span>
+      <span class="hp-tag">Coming soon to iPhone<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 4v12M4.5 10.5 10 16l5.5-5.5"/></svg></span>
+    </a>
 
     <div class="event-panel" id="day">
       <ol class="events" aria-label="A day with HydroBar">
@@ -1455,6 +1483,27 @@
     const HERO = .075; // part du défilement de l'histoire que garde le héros
     const POP_W = 320, POP_H = 478; // le popover à l'échelle 1, journal replié
 
+    // L'iPhone du héros : une copie inerte de celui de la section iPhone (sans
+    // ids en double ni boutons atteignables au clavier), avec sa propre eau.
+    const heroPhone = $('.js-hero-phone');
+    const PH_W = 300, PH_H = 640, TAG = 52; // le téléphone à l'échelle 1 ; l'étiquette et son écart
+    const phoneCopy = $('#iphone .js-phone').cloneNode(true);
+    phoneCopy.querySelectorAll('defs').forEach((d) => d.remove());
+    phoneCopy.removeAttribute('role');
+    phoneCopy.removeAttribute('aria-label');
+    phoneCopy.querySelectorAll('button').forEach((b) => { b.tabIndex = -1; });
+    $('.js-hp-device', heroPhone).append(phoneCopy);
+    phoneWater(phoneCopy, { area: stage, rest: -5, range: 4 });
+    function placePhone(z, left, top) {
+      const on = z > 0;
+      heroPhone.hidden = !on;
+      story.classList.toggle('phone-lead', on && innerWidth <= 760);
+      if (!on) return;
+      heroPhone.style.setProperty('--hp-z', z.toFixed(3));
+      heroPhone.style.setProperty('--hp-left', `${left.toFixed(1)}px`);
+      heroPhone.style.setProperty('--hp-top', `${top.toFixed(1)}px`);
+    }
+
     // Place le popover sous l'icône de la barre de menus, à l'échelle de la fenêtre,
     // et centre le grand anneau derrière lui.
     let popOpenLive = true;
@@ -1468,12 +1517,26 @@
         zoom = clamp(room / natural, .5, 1);
         left = (s.width - POP_W * zoom) / 2;
         top = s.height - natural * zoom - 12;
+        // Sur mobile, l'iPhone occupe la place du popover jusqu'au début de la journée.
+        const z = clamp((room - TAG) / PH_H, 0, .75);
+        if (z >= .3) placePhone(z, (s.width - PH_W * z) / 2, s.height - PH_H * z - TAG - 8);
+        else placePhone(0);
       } else {
         zoom = clamp((s.height - 40) / 640, .9, 1.9);
         const cx = icon.left + icon.width / 2 - s.left, w = POP_W * zoom;
         const copyEnd = heroCopy.offsetLeft + heroCopy.offsetWidth + 36;
         left = clamp(cx - w / 2, Math.min(copyEnd, s.width - w - 14), s.width - w - 14);
         top = -7;
+        // L'iPhone se loge entre le texte et le popover : celui-ci glisse vers la
+        // droite autant que sa flèche, toujours sous l'icône, le permet. Penché, le
+        // téléphone gagne un peu de largeur, d'où les 60 px.
+        const pushed = Math.max(left, clamp(s.width - w - 14, cx - (POP_W - 22) * zoom, cx - 22 * zoom));
+        const gap = pushed - copyEnd;
+        const z = Math.min((gap - 24) / (PH_W + 60), (s.height - TAG - 60) / PH_H, .72);
+        if (z >= .5) {
+          left = pushed;
+          placePhone(z, copyEnd + (gap - PH_W * z) / 2 - 12, s.height - PH_H * z - TAG - 26);
+        } else placePhone(0);
         stage.style.setProperty('--arrow', `${clamp((cx - left) / zoom, 22, POP_W - 22)}px`);
       }
       stage.style.setProperty('--pz', zoom.toFixed(3));
@@ -1761,6 +1824,79 @@
     $$('.js-year').forEach((node) => { node.innerHTML = html; });
   })();
 
+  // ---------- L'eau d'un iPhone : elle reste à niveau quand il penche ----------
+  // Le téléphone penche avec le pointeur au-dessus de sa zone ; la surface se
+  // remet à l'horizontale du monde avec un ballant qui dépasse un peu, puis se
+  // pose. Le défilement la fait tanguer. Sert à l'iPhone du héros et à celui de
+  // la section iPhone. Avec Reduce Motion, rien ne bouge.
+  function phoneWater(phone, { area, rest = 0, range = 8 }) {
+    const group = $('.js-ph-water', phone), front = $('.js-ph-front', phone), back = $('.js-ph-back', phone);
+    const level = Number(phone.dataset.level || .64);
+    const w = { level, target: level, amp: 0, phase: 0, tilt: rest, aim: rest, angle: -rest, vel: 0, raf: 0, last: 0, seen: false };
+    const REST = 1.2; // la ride qui reste quand l'eau est au repos
+    function surface(base, amp, phase) {
+      let d = '';
+      for (let x = -30; x <= 230; x += 10) {
+        const y = base + amp * Math.sin(x * .07 + phase) + amp * .4 * Math.sin(x * .15 - phase * 1.3);
+        d += `${x === -30 ? 'M' : 'L'}${x} ${y.toFixed(2)}`;
+      }
+      return `${d} V280 H-30z`;
+    }
+    function draw() {
+      const base = 169 - 138 * w.level, amp = Math.max(w.amp, REST);
+      front.setAttribute('d', surface(base, amp, w.phase));
+      back.setAttribute('d', surface(base - 2, amp * 1.3, w.phase * .8 + 2.1));
+      group.setAttribute('transform', `rotate(${w.angle.toFixed(2)} 100 100)`);
+      phone.style.setProperty('--tilt', `${w.tilt.toFixed(2)}deg`);
+    }
+    function step(now) {
+      const dt = Math.min(now - (w.last || now - 16), 50), s = dt / 1000;
+      w.last = now;
+      w.tilt += (w.aim - w.tilt) * (1 - Math.exp(-dt / 160));
+      // Un ressort peu amorti ramène la surface à l'horizontale du monde.
+      const acc = 60 * (-w.tilt - w.angle) - 7 * w.vel;
+      w.vel += acc * s;
+      w.angle += w.vel * s;
+      w.amp = Math.max(w.amp * Math.exp(-dt / 900), Math.min(Math.abs(w.vel) * .22, 8));
+      w.phase += dt * (.003 + w.amp * .0008);
+      w.level += (w.target - w.level) * (1 - Math.exp(-dt / 280));
+      draw();
+      const moving = Math.abs(w.aim - w.tilt) > .02 || Math.abs(w.vel) > .05 || Math.abs(w.tilt + w.angle) > .05
+        || w.amp > .15 || Math.abs(w.target - w.level) > .001;
+      if (moving && w.seen) w.raf = requestAnimationFrame(step);
+      else { w.raf = 0; w.last = 0; }
+    }
+    function wake() {
+      if (calm.matches) { w.level = w.target; w.tilt = w.aim = rest; w.angle = -rest; w.vel = w.amp = 0; draw(); return; }
+      if (!w.raf && w.seen) w.raf = requestAnimationFrame(step);
+    }
+
+    if ('IntersectionObserver' in window) {
+      new IntersectionObserver(([e]) => { w.seen = e.isIntersecting; if (w.seen) wake(); }, { rootMargin: '10% 0px' }).observe(phone);
+    } else w.seen = true;
+    area.addEventListener('pointermove', (e) => {
+      if (e.pointerType !== 'mouse' || calm.matches) return;
+      const r = phone.getBoundingClientRect();
+      w.aim = rest + clamp((e.clientX - (r.left + r.width / 2)) / (innerWidth / 2) * range, -range, range);
+      wake();
+    });
+    area.addEventListener('pointerleave', () => { w.aim = rest; wake(); });
+    let lastY = scrollY, lastT = performance.now();
+    addEventListener('scroll', () => {
+      const now = performance.now(), v = (scrollY - lastY) / Math.max(now - lastT, 8);
+      lastY = scrollY; lastT = now;
+      if (!w.seen || calm.matches) return;
+      w.vel += clamp(-v * 40, -60, 60);
+      wake();
+    }, { passive: true });
+    draw();
+
+    return {
+      // Le niveau rejoint sa cible ; une prise fait des vagues.
+      fill(frac, splash) { w.target = frac; if (splash) w.amp = Math.max(w.amp, 6); wake(); },
+    };
+  }
+
   // ---------- iPhone : l'écran Aujourd'hui, et son eau qui reste à niveau ----------
   // Un état à part, celui du téléphone : la synchro Mac ↔ iPhone n'existe pas
   // encore, la démonstration ne la laisse donc pas croire.
@@ -1773,14 +1909,14 @@
       $('.js-iphone-name', store).textContent = 'App Store';
     }
 
-    const phone = $('.js-phone'), section = $('#iphone');
+    const phone = $('#iphone .js-phone'), section = $('#iphone');
     const GOAL = 2000, START = 480, END = 1320, NOW = 920, ARC = 540.35;
     const STREAK = 11; // jours réguliers avant aujourd'hui
     const DAY = [[520, 250], [606, 330], [790, 250], [860, 200], [906, 250]];
     const el = {
-      pane: $('.js-ph-pane'), arc: $('.js-ph-arc'), pct: $('.js-ph-pct'), amounts: $('.js-ph-amounts'), pace: $('.js-ph-pace'),
-      chip: $('.js-ph-chip'), streak: $('.js-ph-streak'), rows: $('.js-ph-rows'), log: $('.js-ph-log'),
-      water: $('.js-ph-water'), front: $('.js-ph-front'), back: $('.js-ph-back'), live: $('#live'),
+      pane: $('.js-ph-pane', phone), arc: $('.js-ph-arc', phone), pct: $('.js-ph-pct', phone), amounts: $('.js-ph-amounts', phone), pace: $('.js-ph-pace', phone),
+      chip: $('.js-ph-chip', phone), streak: $('.js-ph-streak', phone), rows: $('.js-ph-rows', phone), log: $('.js-ph-log', phone),
+      live: $('#live'),
     };
     const fmt = (ml) => hydro.fmt(ml);
     const fmtTime = (m) => `${((Math.floor(m / 60) + 11) % 12) + 1}:${String(m % 60).padStart(2, '0')} ${m < 720 ? 'AM' : 'PM'}`;
@@ -1801,47 +1937,8 @@
       pctRaf = requestAnimationFrame(step);
     }
 
-    // ----- L'eau : le niveau suit le total, la surface reste horizontale quand
-    // le téléphone penche, avec un ballant qui dépasse un peu puis se pose.
-    const w = { level: 0, target: 0, amp: 0, phase: 0, tilt: 0, aim: 0, angle: 0, vel: 0, raf: 0, last: 0, seen: false };
-    const REST = 1.2; // la ride qui reste quand l'eau est au repos
-    function surface(base, amp, phase) {
-      let d = '';
-      for (let x = -30; x <= 230; x += 10) {
-        const y = base + amp * Math.sin(x * .07 + phase) + amp * .4 * Math.sin(x * .15 - phase * 1.3);
-        d += `${x === -30 ? 'M' : 'L'}${x} ${y.toFixed(2)}`;
-      }
-      return `${d} V280 H-30z`;
-    }
-    function drawWater() {
-      const base = 169 - 138 * w.level, amp = Math.max(w.amp, REST);
-      el.front.setAttribute('d', surface(base, amp, w.phase));
-      el.back.setAttribute('d', surface(base - 2, amp * 1.3, w.phase * .8 + 2.1));
-      el.water.setAttribute('transform', `rotate(${w.angle.toFixed(2)} 100 100)`);
-      phone.style.setProperty('--tilt', `${w.tilt.toFixed(2)}deg`);
-    }
-    function step(now) {
-      const dt = Math.min(now - (w.last || now - 16), 50), s = dt / 1000;
-      w.last = now;
-      w.tilt += (w.aim - w.tilt) * (1 - Math.exp(-dt / 160));
-      // Un ressort peu amorti ramène la surface à l'horizontale du monde.
-      const acc = 60 * (-w.tilt - w.angle) - 7 * w.vel;
-      w.vel += acc * s;
-      w.angle += w.vel * s;
-      w.amp = Math.max(w.amp * Math.exp(-dt / 900), Math.min(Math.abs(w.vel) * .22, 8));
-      w.phase += dt * (.003 + w.amp * .0008);
-      w.level += (w.target - w.level) * (1 - Math.exp(-dt / 280));
-      drawWater();
-      const moving = Math.abs(w.aim - w.tilt) > .02 || Math.abs(w.vel) > .05 || Math.abs(w.tilt + w.angle) > .05
-        || w.amp > .15 || Math.abs(w.target - w.level) > .001;
-      if (moving && w.seen) w.raf = requestAnimationFrame(step);
-      else { w.raf = 0; w.last = 0; }
-    }
-    function wake() {
-      if (calm.matches) { w.level = w.target; w.tilt = w.aim = w.angle = w.vel = w.amp = 0; drawWater(); return; }
-      if (!w.raf && w.seen) w.raf = requestAnimationFrame(step);
-    }
-
+    // ----- L'eau, partagée avec l'iPhone du héros.
+    const water = phoneWater(phone, { area: section });
     // ----- L'écran
     function paint(added) {
       const total = entries.reduce((sum, e) => sum + e.ml, 0);
@@ -1867,9 +1964,7 @@
         ? latest.map((e, n) => `<li${n === 0 && added ? ' class="new"' : ''}><span>${fmtTime(e.t)}</span><b>+${fmt(e.ml)}</b></li>`).join('')
         : '<li class="empty">Nothing logged yet today.</li>';
       el.log.textContent = `Today's log (${entries.length})`;
-      w.target = Math.min(frac, 1);
-      if (added) w.amp = Math.max(w.amp, 6);
-      wake();
+      water.fill(Math.min(frac, 1), added);
     }
     function add(ml) {
       entries.push({ t: NOW, ml });
@@ -1877,10 +1972,10 @@
       el.live.textContent = `iPhone: ${fmt(ml)} logged, ${Math.round(entries.reduce((s, e) => s + e.ml, 0) / GOAL * 100)}% of the goal.`;
     }
 
-    $$('.js-ph-preset').forEach((b) => b.addEventListener('click', () => { replay(b, 'hit'); add(Number(b.dataset.ml)); }));
+    $$('.js-ph-preset', phone).forEach((b) => b.addEventListener('click', () => { replay(b, 'hit'); add(Number(b.dataset.ml)); }));
 
     // Hold to Add : 200 ml par seconde tant qu'on tient, comme dans l'app.
-    const hold = $('.js-ph-hold'), lbl = $('.js-ph-hold-lbl');
+    const hold = $('.js-ph-hold', phone), lbl = $('.js-ph-hold-lbl', phone);
     let t0 = 0, raf = 0, amount = 0;
     const tickHold = (now) => {
       amount = Math.round(((now - t0) / 1000) * 200 / 10) * 10;
@@ -1911,27 +2006,6 @@
 
     $('.js-ph-reset').addEventListener('click', () => { entries = []; paint(true); el.live.textContent = 'iPhone: the day starts over at zero.'; });
 
-    // Le pointeur penche le téléphone, le défilement fait tanguer l'eau.
-    if ('IntersectionObserver' in window) {
-      new IntersectionObserver(([e]) => { w.seen = e.isIntersecting; if (w.seen) wake(); }, { rootMargin: '10% 0px' }).observe(phone);
-    } else w.seen = true;
-    section.addEventListener('pointermove', (e) => {
-      if (e.pointerType !== 'mouse' || calm.matches) return;
-      const r = phone.getBoundingClientRect();
-      w.aim = clamp((e.clientX - (r.left + r.width / 2)) / (innerWidth / 2) * 8, -8, 8);
-      wake();
-    });
-    section.addEventListener('pointerleave', () => { w.aim = 0; wake(); });
-    let lastY = scrollY, lastT = performance.now();
-    addEventListener('scroll', () => {
-      const now = performance.now(), v = (scrollY - lastY) / Math.max(now - lastT, 8);
-      lastY = scrollY; lastT = now;
-      if (!w.seen || calm.matches) return;
-      w.vel += clamp(-v * 40, -60, 60);
-      wake();
-    }, { passive: true });
-
-    w.level = w.target = DAY.reduce((s, [, ml]) => s + ml, 0) / GOAL;
     paint(false);
   })();
 
