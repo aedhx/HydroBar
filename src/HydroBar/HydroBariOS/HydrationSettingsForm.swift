@@ -1,0 +1,102 @@
+//
+//  HydrationSettingsForm.swift
+//  HydroBariOS
+//
+//  Objectif, objectifs par jour de semaine, unité, presets, mode gourde.
+//
+
+import SwiftUI
+
+struct HydrationSettingsForm: View {
+    @ObservedObject var manager: HydrationManager
+
+    var body: some View {
+        Form {
+            Section {
+                AmountRow(manager: manager, title: Text("Your daily goal", comment: "Onboarding step title"),
+                          valueMl: manager.defaultTargetMl, rangeMl: HydrationLimits.goal) {
+                    manager.targetMl = $0
+                }
+                Picker(selection: Binding(get: { manager.selectedUnit }, set: { manager.selectedUnit = $0 })) {
+                    ForEach(AppUnit.allCases, id: \.self) { unit in
+                        Text(verbatim: unit.pickerLabel).tag(unit)
+                    }
+                } label: {
+                    Text("Unit", comment: "Settings row: unit used to display amounts")
+                }
+            }
+
+            Section {
+                ForEach(orderedWeekdays, id: \.self) { weekday in
+                    AmountRow(manager: manager,
+                              title: Text(verbatim: Calendar.current.weekdaySymbols[weekday - 1].capitalized),
+                              valueMl: manager.weekdayGoals.overrides[weekday],
+                              rangeMl: HydrationLimits.goal,
+                              placeholderMl: manager.defaultTargetMl,
+                              onClear: { setWeekdayGoal(nil, on: weekday) }) {
+                        setWeekdayGoal($0, on: weekday)
+                    }
+                }
+            } header: {
+                Text("Goal by day of the week", comment: "Settings section title for per-weekday goals")
+            } footer: {
+                Text("Higher on sports days, lower on weekends. Days without their own goal use the daily goal.",
+                     comment: "Explanation of per-weekday goals")
+            }
+
+            Section {
+                ForEach(manager.presetsMl.indices, id: \.self) { index in
+                    AmountRow(manager: manager,
+                              title: Text(String(format: String(localized: "Preset %lld", comment: "Preset label with index"), index + 1)),
+                              valueMl: manager.presetsMl[index], rangeMl: HydrationLimits.single) {
+                        updatePreset(at: index, ml: $0)
+                    }
+                }
+            } header: {
+                Text("Your usual glasses", comment: "Onboarding step title")
+            } footer: {
+                Text("One click on a preset logs it. Set them to the glasses and bottles you actually use.",
+                     comment: "Onboarding step subtitle")
+            }
+
+            Section {
+                Toggle(isOn: Binding(get: { manager.bottleModeEnabled }, set: { manager.bottleModeEnabled = $0 })) {
+                    Text("Bottle mode", comment: "Toggle: bottle mode")
+                    Text("Drink from a bottle? Log how much of it you've had — a quarter, half, three quarters — and HydroBar records the difference.",
+                         comment: "Explanation of bottle mode")
+                }
+                if manager.bottleModeEnabled {
+                    AmountRow(manager: manager, title: Text("Bottle size", comment: "Bottle mode: capacity label"),
+                              valueMl: manager.bottleCapacityMl, rangeMl: Bottle.capacityRange) {
+                        manager.bottleCapacityMl = $0
+                    }
+                }
+            }
+        }
+        .modifier(KeyboardDoneToolbar())
+        .navigationTitle(Text("Hydration", comment: "Settings tab"))
+    }
+
+    /// Jours dans l'ordre de la locale (lundi d'abord en France).
+    private var orderedWeekdays: [Int] {
+        let first = Calendar.current.firstWeekday
+        return (0..<7).map { (first - 1 + $0) % 7 + 1 }
+    }
+
+    private func updatePreset(at index: Int, ml: Double) {
+        var presets = manager.presetsMl
+        guard presets.indices.contains(index) else { return }
+        presets[index] = ml
+        manager.presetsMl = presets
+    }
+
+    private func setWeekdayGoal(_ goal: Double?, on weekday: Int) {
+        var goals = manager.weekdayGoals
+        goals.overrides[weekday] = goal
+        manager.weekdayGoals = goals
+    }
+}
+
+#Preview {
+    NavigationStack { HydrationSettingsForm(manager: .shared) }
+}
