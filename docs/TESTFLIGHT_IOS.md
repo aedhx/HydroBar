@@ -71,6 +71,33 @@ Le simulateur ne couvre pas tout ; à contrôler sur l'appareil :
 - **Accueil au premier lancement** (désinstaller l'app avant de tester), dans la
   langue de l'iPhone.
 - **Export et restauration** des données.
+- **Eau** : elle penche dans le bon sens quand on incline le téléphone, se calme au
+  repos et ne bouge plus avec Réduire les animations.
+- **Retours haptiques** : les tics de « Maintenir » pendant le remplissage.
+- **Preset** : la goutte tombe quand on appuie sur une touche.
+- **Objectif atteint** : la fête ne se joue qu'une fois par jour.
+- **Accueil** : toucher une touche de preset la sélectionne ; le bouton « OK » du
+  clavier ferme la saisie ; l'animation de fin se joue.
+- **Suppression au balayage** dans le journal du jour : la plaque d'annulation affiche
+  « Boisson supprimée · quantité », VoiceOver l'annonce, et « Annuler » rétablit la prise.
+- **Boisson oubliée** : les boutons du formulaire ne laissent pas passer le toucher à
+  la liste en dessous.
+- **Réglages** : la feuille suit un changement de thème du système en direct.
+- **Widgets** : rendu en petit, moyen et en mode teinté de l'écran d'accueil ; le
+  pourcentage et la quantité du petit widget ne doivent pas paraître serrés.
+- **Dynamic Type** au maximum sur Aujourd'hui.
+
+## Arguments de lancement de débogage
+
+Pour les captures de QA au simulateur, le build Debug (`#if DEBUG`, absent de Release)
+accepte ces arguments de `xcrun simctl launch` :
+
+- `-HBScreen today|log|stats|settings|onboarding` : ouvre directement un écran ;
+- `-HBTilt <radians>` : fixe l'inclinaison de l'eau, sans gyroscope ;
+- `-HBOnboardingStep N` : ouvre l'accueil à l'étape N ;
+- `-HBLog form|undo` : dans le journal, ouvre le formulaire de boisson oubliée ou
+  montre la plaque d'annulation ;
+- `-HBStatsAnchor recap|heatmap` : fait défiler les statistiques jusqu'à cette section.
 
 ## Hors phase 1
 

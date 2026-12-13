@@ -321,6 +321,18 @@ A black, 14px-rounded badge with the Apple mark, a small line and "Mac App Store
 ### Recap card
 The app's monthly recap card: the Recap Blue gradient at 135°, 22px corners, 30px padding, a 64px Numeral total and white text at 88% for secondary lines.
 
+## iPhone app
+
+The iPhone app carries the site's world over to a native screen instead of imitating the page. Nothing here changes the Mac app.
+
+- **Wallpaper.** The site's wallpaper is redrawn natively (a Canvas gradient at 160°, colour blobs and soft ribbons), fixed behind every screen. The launch screen is the wallpaper's base navy, so the app never flashes white before the first frame.
+- **Glass.** Panes are dark glass over the wallpaper, with the same rim as the site's dark material. The app is dark everywhere except the Settings sheet, which follows the system theme.
+- **Water ring.** The ring is the site's ring with a live water surface: it fills to the day's progress and leans with the phone's gyroscope (CoreMotion), then settles to rest. At rest, and under Reduce Motion, the water stays flat.
+- **Type and colour.** Bricolage Grotesque for titles and numerals, Instrument Sans for text, always scaled with Dynamic Type and tabular for changing numbers. Same palette as the site: Water Blue, Action Blue under white text, green only for a reached goal.
+- **Micro-interactions.** The interface eases with cubic-bezier(.16, 1, .3, 1); springs are kept for the water, the checkmark and pressed keys. Presets drop a droplet, "Hold" ticks haptically as it fills, and the goal celebration plays once a day.
+- **Reduce Motion.** Every transition becomes instant and the water stays flat. Haptics stay.
+- **Where the tokens live.** `src/HydroBar/HydroBarBrand/` holds the fonts, palette, wallpaper, glass and water ring. It is compiled only into the iPhone app and its widget, never the Mac. Pure logic (ring fill, water physics, daily celebration) lives in `HydroBarCore/` and is tested on the Mac.
+
 ## Do's and Don'ts
 
 ### Do:

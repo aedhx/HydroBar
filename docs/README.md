@@ -19,8 +19,15 @@
    l'App Group avec le Team ID (R3-3).
 3. **Périmètre** : Mac et iPhone. **Phase 1 de l'app iPhone livrée en local** (app,
    widgets, rappels, accueil, 9 langues) ; reste l'envoi en TestFlight, voir
-   [`TESTFLIGHT_IOS.md`](TESTFLIGHT_IOS.md). Les phases suivantes ajoutent Apple Santé
-   et la synchronisation iCloud — voir `superpowers/specs/2026-12-13-hydrobar-ios-design.md` et les
+   [`TESTFLIGHT_IOS.md`](TESTFLIGHT_IOS.md). **Sous-projet 1 (l'app iPhone dans le monde
+   du site : fond d'écran, vitre, anneau d'eau au gyroscope, micro-interactions) livré en
+   local** sur la branche `aedhx/ios-site-identity`. Sous-projets à venir, dans l'ordre :
+   1. données (synchronisation CKSyncEngine, types de boissons) ; 2. tableau de bord ;
+   3. Santé, objectif adaptatif (activité, météo), programmes, défis calmes, série avec
+   gels ; 4. Apple Watch, Live Activity / Dynamic Island, bouton Action ; 5. mascotte.
+   Reporté en 1.1 : rappels par lieu, guide NFC, corrélations. L'app reste gratuite pour
+   l'instant ; la synchronisation sort gratuite en v1, derrière un interrupteur
+   d'entitlement. Rive est reporté, les visuels sont natifs. Voir `superpowers/specs/2026-12-13-hydrobar-ios-design.md` et les
    plans dans `superpowers/plans/`.
 4. **La roadmap** : F1, F3 et F18 sont livrées. Les meilleurs rapports valeur /
    effort encore ouverts sont F19 (snooze, ~3 h) et F20 (raccourcis globaux, ~4 h) ;
