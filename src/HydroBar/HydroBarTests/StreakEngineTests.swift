@@ -184,4 +184,23 @@ struct StreakEngineTests {
         // Sans l'archive, quatre jours manqués usent la grâce puis rompent.
         #expect(status(entries, leave: nil).current < 4)
     }
+
+    /// Série de jours du plus ancien au plus récent : `true` = régulier, `false` = rien.
+    func statusForPattern(_ pattern: [Bool]) -> StreakStatus {
+        let count = pattern.count
+        let entries = pattern.enumerated().compactMap { index, regular in
+            regular ? entry(count - index, 1200) : nil
+        }
+        return status(entries)
+    }
+
+    @Test func graceIsRegainedSevenRegularDaysAfterARupture() {
+        let rupture = Array(repeating: true, count: 6) + [false, false, false]
+        // 7 jours réguliers après la rupture (dont le premier), puis un jour manqué : grâce.
+        let regained = rupture + [true] + [false, false] + Array(repeating: true, count: 6) + [false]
+        #expect(statusForPattern(regained).recentDays[5].mark == .grace)
+        // Avec seulement 6 jours réguliers, la réserve est encore vide : rupture.
+        let tooEarly = rupture + [true] + [false, false] + Array(repeating: true, count: 5) + [false]
+        #expect(statusForPattern(tooEarly).recentDays[5].mark == .missed)
+    }
 }

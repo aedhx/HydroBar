@@ -113,6 +113,7 @@ enum StreakEngine {
                 } else {
                     // Rupture, ou rien à protéger : nouveau départ, réserve pleine.
                     current = 0
+                    sinceGrant = 0
                     bank = maxGrace
                     mark = .missed
                 }
