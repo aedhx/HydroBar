@@ -53,7 +53,11 @@ struct HourlyPatternView: View {
             } icon: {
                 Image(systemName: "hourglass")
             }
+            #if os(iOS)
+            .font(StatsFont.callout)
+            #else
             .font(Theme.Font.callout)
+            #endif
             .foregroundColor(.secondary)
         }
     }
@@ -79,7 +83,11 @@ struct HourlyPatternView: View {
             AxisMarks(values: [0, 6, 12, 18]) { value in
                 AxisValueLabel {
                     if let hour = value.as(Int.self) {
+                        #if os(iOS)
+                        Text(hourLabel(hour)).font(StatsFont.footnote)
+                        #else
                         Text(hourLabel(hour)).font(Theme.Font.footnote)
+                        #endif
                     }
                 }
             }
@@ -110,11 +118,19 @@ struct HourlyPatternView: View {
             if let hour = hoveredHour {
                 VStack(alignment: .trailing, spacing: 2) {
                     Text(verbatim: manager.displayValue(for: averages[hour]))
+                        #if os(iOS)
+                        .font(StatsFont.calloutEmphasis)
+                        #else
                         .font(Theme.Font.calloutEmphasis)
+                        #endif
                     Text(String(format: String(localized: "on average around %@",
                                                comment: "Hourly pattern tooltip; %@ is a time of day"),
                                 hourLabel(hour)))
+                        #if os(iOS)
+                        .font(StatsFont.footnote)
+                        #else
                         .font(Theme.Font.footnote)
+                        #endif
                         .foregroundColor(.secondary)
                 }
                 .statsTooltip()

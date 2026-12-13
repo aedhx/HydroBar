@@ -73,10 +73,9 @@ struct SettingsSheet: View {
                 }
             }
         }
-        .tint(Brand.action)
+        .tint(system.scheme == .dark ? Brand.waterLight : Brand.action)
         // Réapplique le thème du système (voir `SystemScheme`).
         .preferredColorScheme(system.scheme)
-        .environment(\.colorScheme, system.scheme)
         .onAppear { system.refresh() }
         .onChange(of: scenePhase) { _, _ in system.refresh() }
         .onReceive(NotificationCenter.default.publisher(for: UIApplication.didBecomeActiveNotification)) { _ in

@@ -20,11 +20,19 @@ struct KPICardView: View {
             // Icône et Titre en haut
             HStack(spacing: 6) {
                 Image(systemName: icon)
+                    #if os(iOS)
+                    .font(StatsFont.caption)
+                    #else
                     .font(Theme.Font.caption)
+                    #endif
                     .foregroundColor(.secondary)
                 
                 Text(title)
+                    #if os(iOS)
+                    .font(StatsFont.captionMedium)
+                    #else
                     .font(Theme.Font.captionMedium)
+                    #endif
                     .foregroundColor(.secondary)
             }
             
@@ -42,7 +50,11 @@ struct KPICardView: View {
                     .foregroundColor(.primary)
                 
                 Text(unit)
+                    #if os(iOS)
+                    .font(StatsFont.controlMedium)
+                    #else
                     .font(Theme.Font.controlMedium)
+                    #endif
                     .foregroundColor(.secondary)
             }
         }
@@ -63,6 +75,18 @@ struct KPICardView: View {
 }
 
 #if os(iOS)
+/// Textes des statistiques sur iPhone : Instrument Sans, Dynamic Type.
+enum StatsFont {
+    static let caption = BrandFonts.text(13, relativeTo: .caption)
+    static let captionMedium = BrandFonts.text(13, weight: .medium, relativeTo: .caption)
+    static let controlMedium = BrandFonts.text(15, weight: .medium, relativeTo: .body)
+    static let callout = BrandFonts.text(14, relativeTo: .callout)
+    static let calloutMedium = BrandFonts.text(14, weight: .medium, relativeTo: .callout)
+    static let calloutEmphasis = BrandFonts.text(14, weight: .semibold, relativeTo: .callout)
+    static let footnote = BrandFonts.text(12, relativeTo: .footnote)
+    static let footnoteEmphasis = BrandFonts.text(12, weight: .semibold, relativeTo: .footnote)
+}
+
 extension View {
     /// Vitre sombre du site pour une carte ou une tuile de statistiques.
     func statCardBackground() -> some View {
@@ -139,7 +163,11 @@ struct StatsEmptyState: View {
                 .accessibilityHidden(true)
 
             message
+                #if os(iOS)
+                .font(StatsFont.callout)
+                #else
                 .font(Theme.Font.callout)
+                #endif
                 .foregroundColor(.secondary)
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
@@ -297,7 +325,11 @@ struct WeeklyChartView: View {
                     if let date = value.as(Date.self) {
                         let isToday = Calendar.current.isDateInToday(date)
                         Text(shortDayName(for: date))
+                            #if os(iOS)
+                            .font(isToday ? StatsFont.footnoteEmphasis : StatsFont.footnote)
+                            #else
                             .font(isToday ? Theme.Font.footnoteEmphasis : Theme.Font.footnote)
+                            #endif
                             .foregroundStyle(isToday ? Color.primary : Color.secondary)
                     }
                 }
@@ -313,7 +345,11 @@ struct WeeklyChartView: View {
                 AxisValueLabel {
                     if let doubleValue = value.as(Double.self) {
                         Text("\(Int(doubleValue * 100))%")
+                            #if os(iOS)
+                            .font(StatsFont.footnote)
+                            #else
                             .font(Theme.Font.footnote)
+                            #endif
                     }
                 }
             }
@@ -345,10 +381,18 @@ struct WeeklyChartView: View {
             if let selected = selectedDay {
                 VStack(alignment: .trailing, spacing: 2) {
                     Text(manager.displayValue(for: selected.amountMl))
+                        #if os(iOS)
+                        .font(StatsFont.calloutEmphasis)
+                        #else
                         .font(Theme.Font.calloutEmphasis)
+                        #endif
                         .foregroundColor(.primary)
                     Text(dayLabel(for: selected.date))
+                        #if os(iOS)
+                        .font(StatsFont.footnote)
+                        #else
                         .font(Theme.Font.footnote)
+                        #endif
                         .foregroundColor(.secondary)
                 }
                 .statsTooltip()
@@ -422,7 +466,11 @@ struct MonthlyHeatmapView: View {
                 HStack(spacing: Theme.Spacing.cell) {
                     ForEach(0..<Self.columns, id: \.self) { column in
                         Text(verbatim: weekdayLabel(forColumn: column, in: weeks))
+                            #if os(iOS)
+                            .font(StatsFont.footnote)
+                            #else
                             .font(Theme.Font.footnote)
+                            #endif
                             .foregroundColor(.secondary)
                             .frame(maxWidth: .infinity)
                     }
@@ -445,7 +493,11 @@ struct MonthlyHeatmapView: View {
             // Légende, calée sur le bord droit de la grille.
             HStack(spacing: Theme.Spacing.title) {
                 Text("Less", comment: "Legend label for less activity")
+                    #if os(iOS)
+                    .font(StatsFont.footnote)
+                    #else
                     .font(Theme.Font.footnote)
+                    #endif
                     .foregroundColor(.secondary)
 
                 // Échantillons tirés de colorForPercentage, comme les cellules :
@@ -461,7 +513,11 @@ struct MonthlyHeatmapView: View {
                 }
 
                 Text("More", comment: "Legend label for more activity")
+                    #if os(iOS)
+                    .font(StatsFont.footnote)
+                    #else
                     .font(Theme.Font.footnote)
+                    #endif
                     .foregroundColor(.secondary)
             }
             .frame(maxWidth: .infinity, alignment: .trailing)
@@ -519,6 +575,15 @@ struct MonthlyHeatmapView: View {
     }
     
     private func colorForPercentage(_ percentage: Double, colorScheme: ColorScheme) -> Color {
+        #if os(iOS)
+        // Sur la vitre, les cases vides sont un voile clair, jamais un noir
+        // opaque ; la rampe de vert reste nettement au-dessus d'elles.
+        if percentage == 0 { return Color.white.opacity(0.07) }
+        if percentage < 0.5 { return Brand.goal.opacity(0.45) }
+        if percentage < 1.0 { return Brand.goal.opacity(0.75) }
+        if percentage < 1.5 { return Brand.goal }
+        return Brand.goalLight
+        #else
         if percentage == 0 {
             // Mode clair : gris clair visible, mode sombre : gris très sombre
             return colorScheme == .dark 
@@ -537,6 +602,7 @@ struct MonthlyHeatmapView: View {
             // 150%+ : vert vif avec glow
             return Theme.goal
         }
+    #endif
     }
 }
 

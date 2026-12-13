@@ -122,7 +122,11 @@ struct StatisticsView: View {
 
                 if streak > 3 {
                     Text("You're unstoppable!", comment: "Motivational message for long streaks")
+                        #if os(iOS)
+                        .font(StatsFont.captionMedium)
+                        #else
                         .font(Theme.Font.captionMedium)
+                        #endif
                         .foregroundColor(Theme.goal)
                 }
             }

@@ -46,7 +46,11 @@ struct YearChartView: View {
                     AxisValueLabel(centered: true) {
                         if let date = value.as(Date.self) {
                             Text(date.formatted(.dateTime.month(.narrow)))
+                                #if os(iOS)
+                                .font(StatsFont.footnote)
+                                #else
                                 .font(Theme.Font.footnote)
+                                #endif
                         }
                     }
                 }
@@ -112,6 +116,9 @@ struct MonthlyRecapView: View {
                     #endif
                 }
                 .controlSize(.small)
+                #if os(iOS)
+                .tint(Brand.labelOnDark)
+                #endif
             }
         }
     }
@@ -144,10 +151,18 @@ struct MonthlyRecapCard: View {
         VStack(alignment: .leading, spacing: 10) {
             HStack {
                 Label("HydroBar", systemImage: "drop.fill")
+                    #if os(iOS)
+                    .font(StatsFont.calloutEmphasis)
+                    #else
                     .font(Theme.Font.calloutEmphasis)
+                    #endif
                 Spacer()
                 Text(summary.month.formatted(.dateTime.month(.wide).year()))
+                    #if os(iOS)
+                    .font(StatsFont.calloutMedium)
+                    #else
                     .font(Theme.Font.calloutMedium)
+                    #endif
             }
             .opacity(0.9)
 
@@ -160,7 +175,11 @@ struct MonthlyRecapCard: View {
                     .font(Theme.Font.kpiValue)
                     #endif
                 Text("a day on average", comment: "Monthly recap: under the average amount")
+                    #if os(iOS)
+                    .font(StatsFont.caption)
+                    #else
                     .font(Theme.Font.caption)
+                    #endif
                     .opacity(0.85)
             }
 
@@ -180,7 +199,11 @@ struct MonthlyRecapCard: View {
                                 streak))
                 }
             }
+            #if os(iOS)
+            .font(StatsFont.callout)
+            #else
             .font(Theme.Font.callout)
+            #endif
         }
         .foregroundColor(.white)
         .padding(16)
