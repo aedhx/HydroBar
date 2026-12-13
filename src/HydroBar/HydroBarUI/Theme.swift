@@ -12,7 +12,11 @@
 //
 
 import SwiftUI
+#if canImport(AppKit)
 import AppKit
+#elseif canImport(UIKit)
+import UIKit
+#endif
 
 enum Theme {
 
@@ -33,11 +37,13 @@ enum Theme {
     /// Fond des boutons de preset.
     static let presetFill = water.opacity(0.1)
 
+    #if os(macOS)
     /// Équivalents AppKit, pour les vues dessinées à la main.
     enum NS {
         static let water = NSColor.systemBlue
         static let goal = NSColor.systemGreen
     }
+    #endif
 
     // MARK: - Typographie
     //
@@ -117,23 +123,38 @@ enum Theme {
     enum Glass {
         /// Voile posé sur le matériau : la carte se détache du fond de la
         /// fenêtre, plus claire que lui dans les deux apparences.
-        static let veil = dynamic(light: NSColor(white: 1, alpha: 0.5), dark: NSColor(white: 1, alpha: 0.07))
+        static let veil = dynamic(light: .white(0.5), dark: .white(0.07))
         /// Reflet du bord supérieur.
-        static let rimHighlight = dynamic(light: NSColor(white: 1, alpha: 0.9), dark: NSColor(white: 1, alpha: 0.26))
+        static let rimHighlight = dynamic(light: .white(0.9), dark: .white(0.26))
         /// Filet intérieur, tout autour.
-        static let rimHairline = dynamic(light: NSColor(white: 1, alpha: 0.55), dark: NSColor(white: 1, alpha: 0.12))
+        static let rimHairline = dynamic(light: .white(0.55), dark: .white(0.12))
         static let rimWidth: CGFloat = 1
-        static let shadow = dynamic(light: NSColor(white: 0, alpha: 0.10), dark: NSColor(white: 0, alpha: 0.22))
+        static let shadow = dynamic(light: .black(0.10), dark: .black(0.22))
         static let shadowRadius: CGFloat = 10
         static let shadowOffset: CGFloat = 4
         /// Filet entre deux lignes d'une carte.
-        static let separator = dynamic(light: NSColor(red: 60 / 255, green: 60 / 255, blue: 67 / 255, alpha: 0.16),
-                                       dark: NSColor(white: 1, alpha: 0.12))
+        static let separator = dynamic(light: RGBA(red: 60 / 255, green: 60 / 255, blue: 67 / 255, alpha: 0.16),
+                                       dark: .white(0.12))
 
-        private static func dynamic(light: NSColor, dark: NSColor) -> Color {
+        /// Composantes d'une couleur, sans dépendre d'AppKit ni d'UIKit.
+        struct RGBA {
+            var red: CGFloat, green: CGFloat, blue: CGFloat, alpha: CGFloat
+            static func white(_ alpha: CGFloat) -> RGBA { RGBA(red: 1, green: 1, blue: 1, alpha: alpha) }
+            static func black(_ alpha: CGFloat) -> RGBA { RGBA(red: 0, green: 0, blue: 0, alpha: alpha) }
+        }
+
+        private static func dynamic(light: RGBA, dark: RGBA) -> Color {
+            #if canImport(AppKit)
             Color(nsColor: NSColor(name: nil) { appearance in
-                appearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua ? dark : light
+                let rgba = appearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua ? dark : light
+                return NSColor(srgbRed: rgba.red, green: rgba.green, blue: rgba.blue, alpha: rgba.alpha)
             })
+            #else
+            Color(uiColor: UIColor { traits in
+                let rgba = traits.userInterfaceStyle == .dark ? dark : light
+                return UIColor(red: rgba.red, green: rgba.green, blue: rgba.blue, alpha: rgba.alpha)
+            })
+            #endif
         }
     }
 

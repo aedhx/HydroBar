@@ -11,6 +11,7 @@
 included:
   - HydroBar
   - HydroBarCore
+  - HydroBarUI
   - HydroBarWidget
   - HydroBarTests
 
