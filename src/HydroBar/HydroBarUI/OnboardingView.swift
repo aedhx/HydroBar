@@ -35,14 +35,22 @@ struct OnboardingView: View {
     var body: some View {
         #if os(macOS)
         VStack(alignment: .leading, spacing: 20) {
-            Group {
-                switch step {
-                case 0: reasonStep
-                case 1: goalStep
-                case 2: presetsStep
-                default: remindersStep
+            // Les textes d'une étape (traductions longues, note « sport ou
+            // chaleur ») peuvent dépasser la place laissée au-dessus du pied :
+            // l'étape défile alors, le pied et la fenêtre restent fixes.
+            ScrollView(.vertical) {
+                Group {
+                    switch step {
+                    case 0: reasonStep
+                    case 1: goalStep
+                    case 2: presetsStep
+                    default: remindersStep
+                    }
                 }
+                .frame(maxWidth: .infinity, alignment: .topLeading)
             }
+            .scrollIndicators(.automatic)
+            .scrollBounceBehavior(.basedOnSize)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
 
             footer
