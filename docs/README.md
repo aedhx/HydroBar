@@ -3,7 +3,7 @@
 | Document | Contenu |
 |---|---|
 | [**BACKLOG.md**](BACKLOG.md) | **La suite** : ce qui vient après la 2.0.1, par version, avec l'ordre conseillé et ce qu'on ne fera pas. À lire en premier. |
-| [**AUDIT_TECHNIQUE.md**](AUDIT_TECHNIQUE.md) | Revue de code complète : 32 points classés P0 → P4, une **revue n°2** (octobre 2026) de 13 points, et la **revue n°3** — la passe de corrections, avec les 14 défauts qu'elle a trouvés. Chaque point porte son statut et le commit qui le corrige ; les points corrigés sont conservés, pas effacés. |
+| [**AUDIT_TECHNIQUE.md**](AUDIT_TECHNIQUE.md) | Revue de code complète : 32 points classés P0 → P4, une **revue n°2** (octobre 2026) de 13 points, et la **revue n°3** — la passe de corrections, avec les 14 défauts qu'elle a trouvés en octobre, plus R3-15 trouvé en phase 0 (ouvert). Chaque point porte son statut et le commit qui le corrige ; les points corrigés sont conservés, pas effacés. |
 | [**ROADMAP_FONCTIONNALITES.md**](ROADMAP_FONCTIONNALITES.md) | 21 propositions classées valeur / effort, séquencées v1.3 → v1.6, avec **ce qui est intégrable aujourd'hui** et ce qui bloque le reste. Inclut ce qu'il vaut mieux **ne pas** faire. |
 | [**superpowers/specs/2026-12-13-hydrobar-ios-design.md**](superpowers/specs/2026-12-13-hydrobar-ios-design.md) | Spécification de l'app iPhone : décisions produit, architecture (dossiers partagés `HydroBarCore` / `HydroBarUI`), écrans, synchronisation iCloud, Apple Santé, HydroBar+. Les plans de mise en œuvre sont dans `superpowers/plans/`. |
 | [**specs/DEEP_LINKS.md**](specs/DEEP_LINKS.md) | Spécification du schéma d'URL `hydrobar://` — **implémentée** : grammaire, sécurité, `x-callback-url`, codes d'erreur, code Swift et tests. |
@@ -11,8 +11,8 @@
 ## Par où commencer
 
 1. **La revue n°3** de l'audit donne l'état actuel : tous les constats sont
-   corrigés, sauf l'injection de dépendances de `HydrationManager` (seconde
-   moitié de P3-1) et les étapes liées au compte Apple.
+   corrigés (P3-1 compris, phase 0 de décembre 2026), sauf R3-15 (« Hold to Add »
+   ne déclenche pas la célébration, ouvert) et les étapes liées au compte Apple.
 2. **Étapes manuelles restantes** : capability Communication Notifications dans
    Xcode (P0-3), certificat Developer ID et notarisation (P3-6), vérification de
    l'App Group avec le Team ID (R3-3).

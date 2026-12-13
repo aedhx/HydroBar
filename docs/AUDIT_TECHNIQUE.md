@@ -28,10 +28,11 @@ Rien n'est irrécupérable — le code est lisible, bien découpé en fichiers, 
 correctifs P0 représentent environ une journée de travail.
 
 > **Suivi (revue n°3).** Tous les constats sont corrigés, à deux exceptions près :
-> la partie de P3-1 qui demande d'injecter les dépendances du manager, et les
-> étapes manuelles liées au compte Apple (capability Communication Notifications,
-> certificat Developer ID). La passe de corrections a trouvé 14 défauts
-> supplémentaires, dont deux pertes de données — voir
+> R3-15 (« Hold to Add » ne déclenche pas la célébration, trouvé en phase 0 et
+> ouvert) et les étapes manuelles liées au compte Apple (capability
+> Communication Notifications, certificat Developer ID). P3-1 est désormais
+> entièrement corrigé (phase 0, décembre 2026). La passe de corrections d'octobre
+> a trouvé 14 défauts supplémentaires, dont deux pertes de données — voir
 > [Revue n°3](#revue-n3--passe-de-corrections). Historique : P0-1, P0-2, P0-3
 > (hors une étape manuelle), P0-6, P2-5, P3-2, P3-3, P3-6 (outillage), P3-7 et
 > P3-8 avaient été corrigés en premier. P0-4 et P0-5 se sont révélés
@@ -974,15 +975,15 @@ racine du dépôt.
 ## Plan d'action suggéré
 
 > **Statut (revue n°3).** Les six lots sont livrés. Reste, hors code : les étapes
-> liées au compte Apple (voir « Ce qui reste ouvert », revue n°3). Côté code, le
-> prochain chantier est l'injection de dépendances de `HydrationManager`, à mener
-> avec F5.
+> liées au compte Apple (voir « Ce qui reste ouvert », revue n°3). Côté code,
+> l'injection de dépendances de `HydrationManager` est faite (phase 0, décembre
+> 2026) ; reste R3-15.
 
 | Lot | Contenu | État |
 |---|---|---|
 | **1. Colmatage** | P0-2, P0-5, P0-6, P3-3, P3-8, code mort P4 | ✅ |
 | **2. Deep links** | P0-1 — voir [`specs/DEEP_LINKS.md`](specs/DEEP_LINKS.md) | ✅ |
-| **3. Filet de sécurité** | P3-1 (en partie), P3-2, P3-4 | ✅ sauf l'injection de dépendances |
+| **3. Filet de sécurité** | P3-1 (en partie), P3-2, P3-4 | ✅ (injection de dépendances faite en phase 0) |
 | **4. Refactor du cœur** | P1-1 → P1-4 | ✅ |
 | **5. Perf et finitions** | P2-1 → P2-5, P1-7, P3-5 | ✅ |
 | **6. Widget et distribution** | P0-3, P3-6, P3-7, R3-3, notes P4 du widget | ✅ code ; certificat et capability à faire |

@@ -210,7 +210,7 @@ exactes à vérifier).
 
 | Phase | Dates | Contenu | Livrable |
 |---|---|---|---|
-| 0. Fondations | 14 → 16 déc. | `HydroBarKit`, découpage de `HydrationManager`, tests verts, Mac identique à 2.0.2, docs mises à jour | Mac sur le nouveau socle |
+| 0. Fondations | 14 → 16 déc. | `HydroBarCore` / `HydroBarUI` (dossiers partagés), découpage de `HydrationManager`, tests verts, Mac identique à 2.0.2, docs mises à jour | Mac sur le nouveau socle |
 | 1. App iPhone locale | 17 → 22 déc. | Aujourd'hui, stats, réglages, onboarding, rappels, widgets, Centre de contrôle, 9 langues | TestFlight interne avant la fermeture |
 | 2. Synchro + HydroBar+ | 28 déc. → 5 janv. | Fusion + pierres tombales, `CKSyncEngine`, réglages iCloud, « Rappels sur cet appareil », StoreKit 2, acheteurs d'origine | **Mac 2.1 soumis ~5 janv.** (encore payant) |
 | 3. Santé + programmes | 6 → 9 janv. | Écriture Santé dédupliquée, observation des entraînements, 3 programmes, flou des stats > 30 j | TestFlight externe |
