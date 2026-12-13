@@ -96,4 +96,43 @@ struct StreakPauseTests {
         store.save([pause])
         #expect(StreakPauseStore(defaults: defaults).load() == [pause])
     }
+
+    // MARK: - Congés archivés
+
+    @Test func archivingKeepsElapsedPartOnly() {
+        let id = UUID()
+        let result = StreakPauses.archivingLeave(start: key(3), end: key(-4), existing: [],
+                                                 today: now, calendar: utc, id: id)
+        #expect(result == [StreakPause(id: id, startDay: key(3), endDay: key(1), reason: .rest)])
+    }
+
+    @Test func archivingFullyPastLeaveWhole() {
+        let id = UUID()
+        let result = StreakPauses.archivingLeave(start: key(10), end: key(6), existing: [],
+                                                 today: now, calendar: utc, id: id)
+        #expect(result == [StreakPause(id: id, startDay: key(10), endDay: key(6), reason: .rest)])
+    }
+
+    @Test func archivingFutureOnlyLeaveChangesNothing() {
+        #expect(StreakPauses.archivingLeave(start: key(0), end: key(-3), existing: [],
+                                            today: now, calendar: utc).isEmpty)
+        #expect(StreakPauses.archivingLeave(start: key(-2), end: key(-5), existing: [],
+                                            today: now, calendar: utc).isEmpty)
+    }
+
+    @Test func archivingIsIdempotent() {
+        let once = StreakPauses.archivingLeave(start: key(3), end: key(-4), existing: [],
+                                               today: now, calendar: utc)
+        let twice = StreakPauses.archivingLeave(start: key(3), end: key(-4), existing: once,
+                                                today: now, calendar: utc)
+        #expect(once.count == 1)
+        #expect(twice == once)
+    }
+
+    @Test func archivingInvalidRangeChangesNothing() {
+        #expect(StreakPauses.archivingLeave(start: key(2), end: key(5), existing: [],
+                                            today: now, calendar: utc).isEmpty)
+        #expect(StreakPauses.archivingLeave(start: "pas-une-date", end: key(1), existing: [],
+                                            today: now, calendar: utc).isEmpty)
+    }
 }

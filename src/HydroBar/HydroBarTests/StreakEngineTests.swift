@@ -172,4 +172,16 @@ struct StreakEngineTests {
         #expect(result.current == 1095)
         #expect(elapsed < .milliseconds(50))
     }
+
+    @Test func archivedLeaveKeepsStreakIntactAfterLeaveIsCleared() {
+        // Série régulière autour de congés passés : une fois le plan vidé
+        // (leave: nil), la pause archivée protège les mêmes jours.
+        let entries = [entry(8, 1200), entry(7, 1200), entry(6, 1200), entry(1, 1200)]
+        let archived = [pause(5, 2)]
+        let result = status(entries, pauses: archived, leave: nil)
+        #expect(result.current == 4)
+        #expect(result.graceBank == 2)
+        // Sans l'archive, quatre jours manqués usent la grâce puis rompent.
+        #expect(status(entries, leave: nil).current < 4)
+    }
 }

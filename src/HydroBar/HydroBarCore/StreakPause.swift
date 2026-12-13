@@ -84,6 +84,31 @@ enum StreakPauses {
         }
     }
 
+    /// Archive la part écoulée de congés qui vont disparaître du plan : une
+    /// pause « repos » couvre `start ... min(end, hier)`. Sans cela, terminer
+    /// ou remplacer les congés rendrait leurs jours passés manqués. Renvoie
+    /// `existing` tel quel si rien n'est écoulé, si la plage est invalide ou
+    /// si ces jours sont déjà couverts (idempotent).
+    static func archivingLeave(start: String, end: String, existing: [StreakPause],
+                               today: Date, calendar: Calendar, id: UUID = UUID()) -> [StreakPause] {
+        guard start <= end,
+              let yesterday = calendar.date(byAdding: .day, value: -1, to: calendar.startOfDay(for: today))
+        else { return existing }
+        let lastKey = min(end, IntakeLog.dayKey(for: yesterday, calendar: calendar))
+        guard start <= lastKey,
+              var day = date(fromDayKey: start, calendar: calendar) else { return existing }
+        var covered = true
+        while true {
+            let key = IntakeLog.dayKey(for: day, calendar: calendar)
+            if key > lastKey { break }
+            if !existing.contains(where: { $0.covers(key) }) { covered = false; break }
+            guard let next = calendar.date(byAdding: .day, value: 1, to: day) else { break }
+            day = next
+        }
+        guard !covered else { return existing }
+        return existing + [StreakPause(id: id, startDay: start, endDay: lastKey, reason: .rest)]
+    }
+
     /// Date (début de journée) d'une clé `yyyy-MM-dd`, `nil` si illisible.
     static func date(fromDayKey key: String, calendar: Calendar) -> Date? {
         let parts = key.split(separator: "-").compactMap { Int($0) }
