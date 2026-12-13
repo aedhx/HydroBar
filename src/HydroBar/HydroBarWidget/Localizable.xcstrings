@@ -2,10 +2,10 @@
   "sourceLanguage" : "en",
   "strings" : {
     "%lld%%" : {
-
+      "shouldTranslate" : false
     },
     "+%@" : {
-
+      "shouldTranslate" : false
     },
     "Add Water" : {
       "localizations" : {

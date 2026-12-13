@@ -1,0 +1,72 @@
+# Envoyer HydroBar pour iPhone en TestFlight interne
+
+Ce guide liste les étapes manuelles de la phase 1 : elles demandent ton compte Apple
+et un vrai iPhone, et ne peuvent pas se faire depuis la CI. Le code, lui, est prêt :
+la CI compile l'app iPhone (schéma `HydroBariOS`) à chaque push, et les tests de la
+logique partagée tournent sur Mac.
+
+L'app iPhone partage l'identifiant du Mac, `com.adxcool.HydroBar` : c'est un **achat
+universel**, une seule fiche App Store Connect pour les deux plateformes.
+
+| Élément | Valeur |
+|---|---|
+| App | `com.adxcool.HydroBar` (iOS 18.0 minimum, iPhone seul, portrait) |
+| Widget | `com.adxcool.HydroBar.HydroBarWidget` |
+| App Group | `group.com.adxcool.HydroBar` |
+| Version | 1.0 (build 1) |
+
+---
+
+## 1. Ajouter la plateforme iOS à la fiche
+
+App Store Connect › l'app HydroBar › ajouter la plateforme **iOS** à la fiche
+existante (achat universel, même bundle `com.adxcool.HydroBar`).
+
+## 2. Vérifier les identifiants et l'App Group
+
+developer.apple.com › Identifiers : vérifier que `com.adxcool.HydroBar` et
+`com.adxcool.HydroBar.HydroBarWidget` ont la capacité **App Groups** avec
+`group.com.adxcool.HydroBar` (Xcode le fait en signature automatique).
+
+## 3. Remplacer l'icône provisoire
+
+Remplacer `src/HydroBar/HydroBariOS/Assets.xcassets/AppIcon.appiconset/AppIcon-1024.png`
+par l'icône iPhone définitive : 1024 × 1024, sans transparence.
+
+## 4. Archiver et envoyer
+
+Dans Xcode : schéma **HydroBariOS**, destination « Any iOS Device », Product ›
+Archive, puis Distribute App › App Store Connect › Upload.
+
+## 5. TestFlight
+
+App Store Connect › TestFlight : ajouter le build au groupe interne ; répondre au
+questionnaire de conformité (pas de chiffrement non exempté).
+
+## 6. Fermeture d'App Store Connect pendant les fêtes
+
+App Store Connect ferme pendant les fêtes (≈ 23–27 décembre) : envoyer le build avant.
+
+## 7. Vérifications sur un vrai iPhone
+
+Le simulateur ne couvre pas tout ; à contrôler sur l'appareil :
+
+- **Notifications** : activer les rappels, puis vérifier qu'une bannière de rappel
+  apparaît réellement ; tester leurs actions, dont « Autre quantité ».
+- **Widgets d'accueil** : petit, moyen et grand s'affichent et se mettent à jour.
+- **Widgets d'écran verrouillé** : circulaire, rectangulaire et en ligne s'affichent
+  sans le message de remplacement « adopt containerBackground ».
+- **Centre de contrôle** : la commande ajoute le premier preset.
+- **Prise ajoutée depuis un widget ou le Centre de contrôle**, puis app rouverte : la
+  prise apparaît au retour au premier plan (ou au prochain rafraîchissement en
+  arrière-plan, pas instantanément).
+- **Accueil au premier lancement** (désinstaller l'app avant de tester), dans la
+  langue de l'iPhone.
+- **Export et restauration** des données.
+
+## Hors phase 1
+
+Reportés : liens `hydrobar://` sur iPhone, choix de la langue dans l'app (iOS le fait
+dans Réglages › HydroBar), raccourcis clavier, pause pendant les appels, Dynamic Type
+des vues partagées, tests unitaires sur simulateur iOS. La liste complète est dans la
+section 2 de la [spécification](superpowers/specs/2026-12-13-hydrobar-ios-design.md).

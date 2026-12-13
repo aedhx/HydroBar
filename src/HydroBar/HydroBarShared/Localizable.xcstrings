@@ -5,7 +5,7 @@
 
     },
     "%@" : {
-
+      "shouldTranslate" : false
     },
     "%@ / %@" : {
       "localizations" : {
@@ -5304,7 +5304,56 @@
       }
     },
     "Hour" : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stunde"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hora"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Heure"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ora"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "時"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Uur"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hora"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "小时"
+          }
+        }
+      }
     },
     "Hydration" : {
       "comment" : "Settings tab",
@@ -5528,7 +5577,57 @@
       "shouldTranslate" : false
     },
     "HydroBar can remind you to drink when you haven't logged anything for a while. iOS will ask for your permission." : {
-      "comment" : "Onboarding step subtitle (iPhone; the Mac says macOS)"
+      "comment" : "Onboarding step subtitle (iPhone; the Mac says macOS)",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "HydroBar kann dich ans Trinken erinnern, wenn du eine Weile nichts eingetragen hast. iOS fragt dich vorher um Erlaubnis."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "HydroBar puede recordarte que bebas cuando llevas un rato sin registrar nada. iOS te pedirá permiso."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "HydroBar peut vous rappeler de boire quand vous n'avez rien enregistré depuis un moment. iOS vous demandera votre autorisation."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "HydroBar può ricordarti di bere quando non registri nulla da un po'. iOS ti chiederà il permesso."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "しばらく何も記録していないときに、HydroBar が水分補給をリマインドできます。iOS が許可を求めます。"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "HydroBar kan je eraan herinneren te drinken als je een tijdje niets hebt geregistreerd. iOS vraagt om je toestemming."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O HydroBar pode lembrar você de beber quando você ficar um tempo sem registrar nada. O iOS vai pedir sua permissão."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "如果你有一段时间没有记录，HydroBar 可以提醒你喝水。iOS 会请求你的许可。"
+          }
+        }
+      }
     },
     "HydroBar can remind you to drink when you haven't logged anything for a while. macOS will ask for your permission." : {
       "comment" : "Onboarding step subtitle",
@@ -5689,7 +5788,57 @@
       }
     },
     "HydroBar shows your progress toward it all day, on your iPhone and in its widgets." : {
-      "comment" : "Onboarding step subtitle (iPhone; the Mac says menu bar)"
+      "comment" : "Onboarding step subtitle (iPhone; the Mac says menu bar)",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "HydroBar zeigt dir den ganzen Tag deinen Fortschritt, auf deinem iPhone und in den Widgets."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "HydroBar te muestra tu progreso todo el día, en tu iPhone y en sus widgets."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "HydroBar affiche votre progression toute la journée, sur votre iPhone et dans ses widgets."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "HydroBar mostra i tuoi progressi tutto il giorno, sul tuo iPhone e nei suoi widget."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "HydroBar が iPhone とウィジェットで一日中進捗を表示します。"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "HydroBar toont je voortgang de hele dag, op je iPhone en in de widgets."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O HydroBar mostra seu progresso o dia todo, no iPhone e nos widgets."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "HydroBar 会全天在 iPhone 和小组件中显示你的进度。"
+          }
+        }
+      }
     },
     "HydroBar shows your progress toward it all day, right in the menu bar." : {
       "comment" : "Onboarding step subtitle",
@@ -6716,7 +6865,56 @@
       }
     },
     "Make today a ${dayType}" : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Heute als ${dayType} festlegen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Marcar hoy como ${dayType}"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Définir aujourd'hui comme ${dayType}"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Imposta oggi come ${dayType}"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "今日を${dayType}にする"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stel vandaag in als ${dayType}"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Definir hoje como ${dayType}"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "将今天设为${dayType}"
+          }
+        }
+      }
     },
     "Makes today a work day or a day off in HydroBar. Days off use their own hours, reminders and goal." : {
       "localizations" : {
@@ -6886,7 +7084,56 @@
       "shouldTranslate" : false
     },
     "Month" : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Monat"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mes"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mois"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mese"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "月"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Maand"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mês"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "月份"
+          }
+        }
+      }
     },
     "More" : {
       "extractionState" : "manual",
@@ -7537,7 +7784,57 @@
       }
     },
     "Notifications are turned off for HydroBar in Settings." : {
-      "comment" : "iPhone: shown when the user enables reminders but notifications are denied (the iOS Settings app, not macOS System Settings)"
+      "comment" : "iPhone: shown when the user enables reminders but notifications are denied (the iOS Settings app, not macOS System Settings)",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mitteilungen für HydroBar sind in den Einstellungen deaktiviert."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Las notificaciones de HydroBar están desactivadas en Ajustes."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les notifications de HydroBar sont désactivées dans Réglages."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le notifiche di HydroBar sono disattivate in Impostazioni."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "設定で HydroBar の通知がオフになっています。"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Meldingen voor HydroBar staan uit in Instellingen."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "As notificações do HydroBar estão desativadas nos Ajustes."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“设置”中已关闭 HydroBar 的通知。"
+          }
+        }
+      }
     },
     "Notifications are turned off for HydroBar in System Settings." : {
       "comment" : "Shown when the user enables reminders but notifications are denied",
@@ -7864,7 +8161,57 @@
       }
     },
     "One tap on a preset logs it. Set them to the glasses and bottles you actually use." : {
-      "comment" : "Onboarding step subtitle (iPhone; the Mac says click)"
+      "comment" : "Onboarding step subtitle (iPhone; the Mac says click)",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ein Tipp auf eine Voreinstellung trägt sie ein. Stelle sie auf die Gläser und Flaschen ein, die du wirklich benutzt."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un toque en un preajuste lo registra. Ajústalos a los vasos y botellas que realmente usas."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un appui sur un preset l'enregistre. Réglez-les sur les verres et bouteilles que vous utilisez vraiment."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un tocco su un preset lo registra. Impostali sui bicchieri e le bottiglie che usi davvero."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "プリセットをタップすると記録されます。普段使うグラスやボトルに合わせて設定しましょう。"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eén tik op een voorinstelling registreert die. Stel ze in op de glazen en flessen die je echt gebruikt."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Um toque em uma predefinição a registra. Ajuste-as aos copos e garrafas que você realmente usa."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "轻点预设即可记录。请将它们设为你实际使用的杯子和瓶子。"
+          }
+        }
+      }
     },
     "Only for today. Tomorrow follows your week again." : {
       "comment" : "Explanation of today's day type override",
@@ -13770,6 +14117,60 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "随着你的记录，这一年会逐渐填满。"
+          }
+        }
+      }
+    },
+    "Days" : {
+      "comment" : "Settings section: days off and time off",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tage"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Días"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jours"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Giorni"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "日"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dagen"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dias"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "日期"
           }
         }
       }

@@ -6,6 +6,7 @@
 | [**AUDIT_TECHNIQUE.md**](AUDIT_TECHNIQUE.md) | Revue de code complète : 32 points classés P0 → P4, une **revue n°2** (octobre 2026) de 13 points, et la **revue n°3** — la passe de corrections, avec les 14 défauts qu'elle a trouvés en octobre, plus R3-15 trouvé en phase 0 et corrigé depuis. Chaque point porte son statut et le commit qui le corrige ; les points corrigés sont conservés, pas effacés. |
 | [**ROADMAP_FONCTIONNALITES.md**](ROADMAP_FONCTIONNALITES.md) | 21 propositions classées valeur / effort, séquencées v1.3 → v1.6, avec **ce qui est intégrable aujourd'hui** et ce qui bloque le reste. Inclut ce qu'il vaut mieux **ne pas** faire. |
 | [**superpowers/specs/2026-12-13-hydrobar-ios-design.md**](superpowers/specs/2026-12-13-hydrobar-ios-design.md) | Spécification de l'app iPhone : décisions produit, architecture (dossiers partagés `HydroBarCore` / `HydroBarUI`), écrans, synchronisation iCloud, Apple Santé, HydroBar+. Les plans de mise en œuvre sont dans `superpowers/plans/`. |
+| [**TESTFLIGHT_IOS.md**](TESTFLIGHT_IOS.md) | Étapes manuelles pour envoyer l'app iPhone en TestFlight interne (App Store Connect, App Group, icône, archive) et vérifications à faire sur un vrai iPhone. |
 | [**specs/DEEP_LINKS.md**](specs/DEEP_LINKS.md) | Spécification du schéma d'URL `hydrobar://` — **implémentée** : grammaire, sécurité, `x-callback-url`, codes d'erreur, code Swift et tests. |
 
 ## Par où commencer
@@ -16,8 +17,10 @@
 2. **Étapes manuelles restantes** : capability Communication Notifications dans
    Xcode (P0-3), certificat Developer ID et notarisation (P3-6), vérification de
    l'App Group avec le Team ID (R3-3).
-3. **Périmètre** : Mac et, en cours, iPhone (avec Apple Santé et la synchronisation
-   iCloud) — voir `superpowers/specs/2026-12-13-hydrobar-ios-design.md` et les
+3. **Périmètre** : Mac et iPhone. **Phase 1 de l'app iPhone livrée en local** (app,
+   widgets, rappels, accueil, 9 langues) ; reste l'envoi en TestFlight, voir
+   [`TESTFLIGHT_IOS.md`](TESTFLIGHT_IOS.md). Les phases suivantes ajoutent Apple Santé
+   et la synchronisation iCloud — voir `superpowers/specs/2026-12-13-hydrobar-ios-design.md` et les
    plans dans `superpowers/plans/`.
 4. **La roadmap** : F1, F3 et F18 sont livrées. Les meilleurs rapports valeur /
    effort encore ouverts sont F19 (snooze, ~3 h) et F20 (raccourcis globaux, ~4 h) ;

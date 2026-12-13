@@ -50,14 +50,22 @@ src/HydroBar/
 ├── HydroBarCore/      dossier synchronisé partagé — Foundation, Combine, UserNotifications, os
 ├── HydroBarUI/        dossier synchronisé partagé — SwiftUI
 ├── HydroBarServices/  dossier synchronisé partagé — CloudKit (synchro), StoreKit (droits)
+├── HydroBarShared/    dossier synchronisé partagé — HydrationManager (SwiftUI, WidgetKit), Localizable.xcstrings (phase 1)
 ├── HydroBarIntents/   dossier synchronisé partagé — App Intents
 ├── HydroBar/          app Mac (coquille Mac)
-├── HydroBarWidget/    widget Mac
-├── HydroBariOS/       app iPhone (phase 1)
-└── HydroBariOSWidget/ widgets iOS + commande Centre de contrôle (phase 1)
+├── HydroBarWidget/    widget Mac, compilé aussi par le widget iOS (familles d'écran verrouillé sous `#if os(iOS)`)
+└── HydroBariOS/       app iPhone (phase 1)
 ```
 
 > **Révisé le 13 décembre (plan de phase 0)** : des dossiers synchronisés partagés entre cibles plutôt qu'un package Swift. Un package aurait imposé `public` sur des centaines de déclarations et cassé l'extraction automatique des chaînes vers `Localizable.xcstrings` ; les tests gardent `@testable import HydroBar`. La pureté de Core est vérifiée en CI par `src/scripts/check-core-imports.sh` (imports autorisés : Foundation, Combine, UserNotifications, os) et par `src/scripts/check-core-standalone.sh` (Core compile seul, pour macOS et pour iOS). Les vues partagées rejoignent `HydroBarUI` en phase 1 ; seul `Theme` y est dès la phase 0. **Core reste pur** : le code partagé qui dépend d'un framework (CloudKit, StoreKit, App Intents) vit dans des dossiers synchronisés frères, compilés par les cibles des deux plateformes ; Core ne garde que les modèles purs et les protocoles qu'ils implémentent (la synchro est « derrière un protocole simulable »).
+
+> **Écarts de la phase 1** (révisé le 13 décembre 2026) :
+>
+> 1. **`HydroBarShared/`**, que cette section ne listait pas : `HydrationManager` dépend de SwiftUI (`@AppStorage`) et de WidgetKit, il ne peut pas aller dans Core. Le partager tel quel (avec quelques `#if os(macOS)`) est la seule voie tenable en cinq jours ; le découper davantage reste possible plus tard.
+> 2. **Pas de dossier `HydroBariOSWidget/`** : le widget iOS compile le dossier `HydroBarWidget/` du Mac (mêmes vues, même intent, même `Info.plist`), avec les familles d'écran verrouillé derrière `#if os(iOS)`. Seul son fichier de droits est propre (`src/HydroBar/HydroBariOSWidgetExtension.entitlements`).
+> 3. **Reportés hors phase 1** : liens `hydrobar://` sur iPhone, choix de la langue dans l'app (iOS le fait dans Réglages › HydroBar), raccourcis clavier, pause pendant les appels, filtre « mode Concentration » par `INFocusStatusCenter` (le filtre App Intents, lui, est partagé). Le widget rectangulaire affiche quantité et objectif, sans l'allure (absente de l'instantané du widget).
+> 4. **Reportés en phase 4 (finitions)** : Dynamic Type pour les vues partagées (leurs polices fixes viennent de `Theme.Font`) et tests unitaires exécutés sur simulateur iOS (la CI compile l'app iPhone ; les tests de la logique partagée tournent sur Mac).
+> 5. **Prises ajoutées depuis un widget ou le Centre de contrôle** : comme sur Mac, l'intent écrit un delta en attente ; sur iPhone il est appliqué au prochain retour au premier plan ou au prochain rafraîchissement en arrière-plan, pas instantanément.
 
 **HydroBarCore** reçoit les fichiers déjà indépendants d'AppKit : `IntakeLog`,
 `IntakeLogStore`, `DayPlan`, `ReminderPlanner`, `ReminderContent`,
