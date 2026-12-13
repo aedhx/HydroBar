@@ -87,6 +87,11 @@ struct StreakSheet: View {
                         .accessibilityHidden(true)
                 }
                 .frame(maxWidth: .infinity)
+                // Un seul élément par jour : « lundi, jour régulier ».
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(Text(verbatim: String(
+                    localized: "\(day.date.formatted(.dateTime.weekday(.wide))), \(StreakDayDot(mark: day.mark).label)",
+                    comment: "VoiceOver label of a day in the streak week: weekday, then its state")))
             }
         }
         .padding(.vertical, 14)
@@ -200,7 +205,7 @@ struct StreakDayDot: View {
         .accessibilityLabel(Text(verbatim: label))
     }
 
-    private var label: String {
+    var label: String {
         switch mark {
         case .regular: return String(localized: "Regular day", comment: "VoiceOver day mark")
         case .grace: return String(localized: "Grace day", comment: "VoiceOver day mark")
