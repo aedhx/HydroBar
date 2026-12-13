@@ -6,9 +6,10 @@
 //  menu avec un objectif de 2 000 ml et des presets arbitraires, sans
 //  explication, et demandait d'emblée l'autorisation des notifications.
 //
-//  Trois écrans : objectif (avec la suggestion de F21), presets, rappels. C'est
-//  au troisième, et seulement si l'utilisateur active les rappels, que
-//  l'autorisation des notifications est demandée.
+//  Quatre écrans : la raison (« Qu'est-ce qui vous amène ? »), l'objectif
+//  (avec la suggestion de F21, ajustée par la raison), les presets, les
+//  rappels. C'est au quatrième, et seulement si l'utilisateur active les
+//  rappels, que l'autorisation des notifications est demandée.
 //
 
 import SwiftUI
@@ -25,16 +26,20 @@ struct OnboardingView: View {
     @State private var step = 0
     @State private var weightText = ""
     @State private var remindersDenied = false
+    /// La raison choisie à l'étape 1 ; `nil` tant que rien n'est choisi.
+    /// Elle n'est enregistrée qu'à « Terminé » (`finishOnboarding`).
+    @State private var reason: UsageReason?
 
-    private let stepCount = 3
+    private let stepCount = 4
 
     var body: some View {
         #if os(macOS)
         VStack(alignment: .leading, spacing: 20) {
             Group {
                 switch step {
-                case 0: goalStep
-                case 1: presetsStep
+                case 0: reasonStep
+                case 1: goalStep
+                case 2: presetsStep
                 default: remindersStep
                 }
             }
@@ -49,7 +54,26 @@ struct OnboardingView: View {
         #endif
     }
 
-    // MARK: Étape 1 — objectif
+    // MARK: Étape 1 — raison
+
+    #if os(macOS)
+    /// Une liste de choix : le groupe radio annonce la raison choisie à VoiceOver.
+    private var reasonStep: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            header(title: UsageReasonText.question, subtitle: UsageReasonText.onboardingSubtitle)
+
+            Picker(UsageReasonText.question, selection: $reason) {
+                ForEach(UsageReason.allCases, id: \.self) { item in
+                    Text(verbatim: item.label).tag(UsageReason?.some(item))
+                }
+            }
+            .pickerStyle(.radioGroup)
+            .labelsHidden()
+        }
+    }
+    #endif
+
+    // MARK: Étape 2 — objectif
 
     #if os(macOS)
     private var goalStep: some View {
@@ -79,7 +103,20 @@ struct OnboardingView: View {
 
             Divider()
 
-            // Suggestion (F21)
+            if reason == .medical {
+                // Avis médical : aucun calcul, l'objectif vient du médecin.
+                Label(UsageReasonText.doctorNote, systemImage: "stethoscope")
+                    .font(Theme.Font.calloutMedium)
+                    .fixedSize(horizontal: false, vertical: true)
+            } else {
+                weightSuggestion
+            }
+        }
+    }
+
+    /// Suggestion d'après le poids (F21), ajustée par la raison.
+    private var weightSuggestion: some View {
+        VStack(alignment: .leading, spacing: 14) {
             Text("Not sure? Get a suggestion from your weight.",
                  comment: "Onboarding: goal suggestion prompt")
                 .font(Theme.Font.calloutMedium)
@@ -95,6 +132,12 @@ struct OnboardingView: View {
                         manager.targetMl = suggestion
                     }
                 }
+            }
+            // Sport ou chaleur : la suggestion compte 500 ml de plus, et le dit.
+            if reason == .active {
+                Text(verbatim: UsageReasonText.activeExtraNote)
+                    .font(Theme.Font.caption)
+                    .fixedSize(horizontal: false, vertical: true)
             }
             Text("About 30 ml per kilogram. A starting point, not medical advice: activity, heat and diet change your needs. Your weight is not saved.",
                  comment: "Onboarding: goal suggestion disclaimer")
@@ -118,10 +161,13 @@ struct OnboardingView: View {
     private var suggestedGoal: Double? {
         guard let value = NumberInput.parse(weightText) else { return nil }
         let kilograms = GoalSuggestion.prefersPounds() ? GoalSuggestion.kilograms(fromPounds: value) : value
-        return GoalSuggestion.goalMl(forWeightKg: kilograms)
+        // La raison ajuste la suggestion : + 500 ml pour le sport ou la
+        // chaleur, aucune pour un avis médical. Sans raison, la règle de F21.
+        guard let reason else { return GoalSuggestion.goalMl(forWeightKg: kilograms) }
+        return reason.goalSuggestion(forWeightKg: kilograms)
     }
 
-    // MARK: Étape 2 — presets
+    // MARK: Étape 3 — presets
 
     #if os(macOS)
     private var presetsStep: some View {
@@ -168,7 +214,7 @@ struct OnboardingView: View {
         #endif
     }
 
-    // MARK: Étape 3 — rappels
+    // MARK: Étape 4 — rappels
 
     private var remindersSubtitle: String {
         #if os(macOS)
@@ -196,15 +242,23 @@ struct OnboardingView: View {
             header(title: String(localized: "Reminders", comment: "Onboarding step title"),
                    subtitle: remindersSubtitle)
 
-            Toggle(String(localized: "Enable reminders", comment: "Toggle label to enable reminders"),
-                   isOn: Binding(
-                    get: { manager.notificationsEnabled },
-                    set: { newValue in
-                        manager.setRemindersEnabled(newValue) { granted in
-                            remindersDenied = newValue && !granted
-                        }
-                    }))
-                .toggleStyle(.switch)
+            HStack(spacing: 8) {
+                Toggle(String(localized: "Enable reminders", comment: "Toggle label to enable reminders"),
+                       isOn: Binding(
+                        get: { manager.notificationsEnabled },
+                        set: { newValue in
+                            manager.setRemindersEnabled(newValue) { granted in
+                                remindersDenied = newValue && !granted
+                            }
+                        }))
+                    .toggleStyle(.switch)
+                // Une mention seulement : rien n'est activé à la place de la personne.
+                if reason?.suggestsReminders == true {
+                    Text(verbatim: UsageReasonText.recommended)
+                        .font(Theme.Font.caption)
+                        .foregroundColor(.secondary)
+                }
+            }
 
             if remindersDenied {
                 Button(remindersDeniedLabel) {
@@ -245,10 +299,10 @@ struct OnboardingView: View {
                 Button(String(localized: "Back", comment: "Onboarding navigation")) { step -= 1 }
             }
             if step < stepCount - 1 {
-                Button(String(localized: "Next", comment: "Onboarding navigation")) { step += 1 }
+                Button(Self.nextTitle(step: step, reason: reason)) { step += 1 }
                     .keyboardShortcut(.defaultAction)
             } else {
-                Button(String(localized: "Done", comment: "Onboarding navigation")) { onFinish() }
+                Button(String(localized: "Done", comment: "Onboarding navigation")) { finishOnboarding() }
                     .keyboardShortcut(.defaultAction)
             }
         }
@@ -256,6 +310,21 @@ struct OnboardingView: View {
     #endif
 
     // MARK: Utilitaires
+
+    /// « Skip » à l'étape 1 tant que rien n'est choisi, « Next » sinon. Les
+    /// deux avancent ; « Skip » n'enregistre aucune raison.
+    static func nextTitle(step: Int, reason: UsageReason?) -> String {
+        step == 0 && reason == nil
+            ? UsageReasonText.skip
+            : String(localized: "Next", comment: "Onboarding navigation")
+    }
+
+    /// « Done » : la raison est enregistrée et `track` masque la série,
+    /// puis l'hôte ferme l'accueil (et écrit hasCompletedOnboarding).
+    private func finishOnboarding() {
+        manager.completeOnboarding(with: reason)
+        onFinish()
+    }
 
     #if os(macOS)
     private func header(title: String, subtitle: String) -> some View {
@@ -298,6 +367,7 @@ extension OnboardingView {
                             step: $step,
                             weightText: $weightText,
                             remindersDenied: $remindersDenied,
+                            reason: $reason,
                             stepCount: stepCount,
                             goalSubtitle: goalSubtitle,
                             presetsSubtitle: presetsSubtitle,
@@ -307,16 +377,21 @@ extension OnboardingView {
                             displayRange: displayRange,
                             formatForInput: formatForInput,
                             updatePreset: { updatePreset(at: $0, displayValue: $1) },
-                            onFinish: onFinish)
+                            onFinish: finishOnboarding)
             .onAppear(perform: applyDebugStep)
     }
 
-    /// Debug : `-HBOnboardingStep 1|2|3` ouvre l'accueil à une étape donnée,
-    /// pour les captures au simulateur.
+    /// Debug : `-HBOnboardingStep 1…4` ouvre l'accueil à une étape donnée, et
+    /// `-HBUsageReason forget|habit|active|medical|track` y présélectionne une
+    /// raison, pour les captures au simulateur.
     private func applyDebugStep() {
         #if DEBUG
         let requested = UserDefaults.standard.integer(forKey: "HBOnboardingStep")
         if (1...stepCount).contains(requested) { step = requested - 1 }
+        if let raw = UserDefaults.standard.string(forKey: "HBUsageReason"),
+           let preset = UsageReason(rawValue: raw) {
+            reason = preset
+        }
         #endif
     }
 }
