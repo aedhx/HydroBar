@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>HydroBar · Drink enough water, right from your menu bar</title>
-<meta name="description" content="HydroBar is a hydration tracker for the Mac menu bar. One click logs a glass, a ring shows where your day stands, and reminders come only when they make sense. Free and open source as a direct download, €1.99 on the Mac App Store.">
+<meta name="description" content="HydroBar is a hydration tracker for the Mac menu bar. One click logs a glass, a ring shows where your day stands, and reminders come only when they make sense. Free and open source as a direct download, €1.99 on the Mac App Store. Coming soon to iPhone.">
 <link rel="canonical" href="https://hydrobar.adx.cool/">
 <meta name="theme-color" content="#3a6fc4">
 <meta property="og:type" content="website">
@@ -537,6 +537,85 @@
   .widget button:active { transform: scale(.95); }
   @media (max-width: 560px) { .mac-desk { min-height: 560px; } .menu { right: 12px; top: 12px; } .widget { left: 12px; bottom: 12px; } }
 
+  /* ---------- iPhone : bientôt, et la carte de l'écosystème ---------- */
+  .iphone-band { color: #fff; padding-block: clamp(96px, 12vw, 160px); }
+  .iphone-band .lede { color: var(--label-on-dark-2); }
+  .iphone-grid { display: grid; grid-template-columns: 1fr auto; gap: clamp(48px, 7vw, 112px); align-items: center; }
+  @media (max-width: 900px) { .iphone-grid { grid-template-columns: 1fr; } }
+  .iphone-band .ctas { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 36px; }
+  .phone-ways li { border-top-color: rgba(255, 255, 255, .16); }
+  .phone-ways span { color: var(--label-on-dark-2); }
+  .iphone-band .try { color: var(--water-light); }
+
+  /* L'écran Aujourd'hui de l'app iPhone, recréé d'après ses vues SwiftUI. Le
+     téléphone penche avec le pointeur ; l'eau, elle, reste à niveau. */
+  .phone-stage { display: grid; justify-items: center; gap: 22px; }
+  .phone { width: 300px; height: 640px; padding: 10px; border-radius: 54px; background: #0c0d11; box-shadow: 0 0 0 1.5px #3b3e48, inset 0 0 0 1.5px #24272e, 0 44px 90px rgba(0, 10, 40, .42), 0 12px 28px rgba(0, 10, 40, .28); transform: rotate(var(--tilt, 0deg)); will-change: transform; }
+  @media (max-width: 360px) { .phone { zoom: .9; } }
+  .phone-screen { position: relative; height: 100%; display: flex; flex-direction: column; padding: 0 10px 12px; border-radius: 44px; overflow: hidden; color: #fff; background: linear-gradient(rgba(8, 28, 64, .3), rgba(8, 28, 64, 0) 30%), url(assets/wallpaper.jpg) 18% 0 / auto 100% no-repeat, linear-gradient(170deg, #6aa98f, #3f86a6 35%, #3060c0 75%, #22389e); }
+  .island { position: absolute; top: 11px; left: 50%; width: 96px; height: 28px; margin-left: -48px; border-radius: 15px; background: #000; }
+  .ph-status { display: flex; justify-content: space-between; align-items: center; height: 50px; padding: 2px 16px 0 24px; font: 650 15px var(--mac); }
+  .ph-sys { display: flex; gap: 5px; align-items: center; }
+  .ph-sys svg { height: 11px; width: auto; }
+  .ph-head { display: grid; grid-template-columns: 36px 1fr 36px; align-items: center; gap: 6px; padding: 2px 2px 12px; text-align: center; }
+  .ph-head b { display: block; font: 760 21px/1.1 var(--display); letter-spacing: -.01em; }
+  .ph-head small { display: block; margin-top: 2px; font: 500 12px/1.3 var(--text); color: rgba(255, 255, 255, .86); }
+  .ph-head, .ph-status { text-shadow: 0 1px 6px rgba(0, 20, 50, .3); }
+  .ph-btn { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: rgba(255, 255, 255, .14); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .24); }
+  .ph-btn svg { width: 15px; height: 15px; }
+  .ph-pane { flex: 1; min-height: 0; display: flex; flex-direction: column; padding: 14px 14px 12px; border-radius: 30px; background: rgba(24, 26, 33, .62); backdrop-filter: blur(24px) saturate(160%); -webkit-backdrop-filter: blur(24px) saturate(160%); box-shadow: var(--rim-dark), 0 10px 30px rgba(0, 0, 0, .18); transition: background-color .6s; }
+  .ph-pane.goal { background: rgba(14, 40, 30, .66); }
+  .ph-ring { position: relative; width: 168px; aspect-ratio: 1; margin: 0 auto; }
+  .ph-ring svg { display: block; width: 100%; height: 100%; overflow: visible; }
+  .ph-ring .js-ph-arc { transition: stroke-dashoffset .9s var(--spring); }
+  .ph-ring .js-ph-tick { transform-origin: 100px 100px; }
+  .ph-pct { position: absolute; inset: 0; display: grid; place-items: center; font: 760 44px/1 var(--display); letter-spacing: -.03em; text-shadow: 0 2px 10px rgba(0, 30, 80, .35); pointer-events: none; }
+  .ph-ring .ph-check { position: absolute; right: 0; top: 0; width: 30px; height: 30px; opacity: 0; transform: scale(.4); transition: opacity .25s, transform .5s var(--spring); }
+  .ph-pane.goal .ph-check { opacity: 1; transform: none; }
+  .ph-caption { display: flex; justify-content: center; gap: 8px; margin-top: 10px; font: 500 13px/1.3 var(--text); color: rgba(255, 255, 255, .8); }
+  .ph-pace::before { content: "·"; margin-right: 8px; opacity: .6; }
+  .ph-pace:empty { display: none; }
+  .ph-pace.behind { color: #ff9f0a; }
+  .ph-chip { display: flex; align-items: center; gap: 6px; width: max-content; margin: 10px auto 0; padding: 5px 11px; border-radius: 99px; font: 500 12.5px var(--text); background: rgba(255, 255, 255, .14); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .14); }
+  .ph-chip .drop { width: 12px; height: 12px; fill: none; stroke: var(--label-on-dark-2); stroke-width: 2.2; transition: fill .3s, stroke .3s; }
+  .ph-chip.regular .drop { fill: var(--water-light); stroke: var(--water-light); }
+  .ph-chip.bump { animation: chip .5s var(--spring); }
+  @keyframes chip { 40% { transform: scale(1.08); } }
+  .ph-rows { list-style: none; margin: 10px 0 0; padding: 0; font: 500 13px var(--text); }
+  .ph-rows li { display: flex; justify-content: space-between; padding: 7px 2px; border-bottom: 1px solid rgba(255, 255, 255, .12); color: rgba(255, 255, 255, .76); }
+  .ph-rows li b { font-weight: 650; color: #fff; }
+  .ph-rows li.new { animation: rowin .5s var(--ease-out); }
+  @keyframes rowin { from { opacity: 0; transform: translateY(-6px); } }
+  .ph-rows .empty { justify-content: center; border: 0; padding: 14px 0; }
+  .ph-log { display: flex; justify-content: space-between; align-items: center; padding: 8px 2px 0; font: 650 13px var(--text); }
+  .ph-log svg { width: 11px; height: 11px; }
+  .ph-keys { margin: auto -14px -12px; padding: 10px 12px 12px; border-top: 1px solid rgba(255, 255, 255, .1); }
+  .ph-presets { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .phone button { border: 0; cursor: pointer; color: #fff; -webkit-tap-highlight-color: transparent; }
+  .ph-presets button { height: 42px; border-radius: 14px; font: 700 15px var(--display); background: rgba(10, 132, 255, .25); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .14); transition: background-color .2s, transform .25s var(--ease-out); }
+  .ph-presets button:hover { background: rgba(10, 132, 255, .4); }
+  .ph-presets button:active { transform: scale(.94); transition-duration: .06s; }
+  .ph-presets button.hit { animation: hit .5s var(--ease-out); }
+  .ph-hold { position: relative; display: grid; place-items: center; width: 100%; height: 44px; margin-top: 8px; border-radius: 14px; overflow: hidden; font: 700 15px var(--display); background: var(--action); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .16); user-select: none; -webkit-user-select: none; touch-action: none; transition: transform .25s var(--ease-out); }
+  .ph-hold:active { transform: scale(.98); }
+  .ph-hold .fill { position: absolute; inset: 0; background: linear-gradient(180deg, #8fe1ff, #4bbcff); transform: scaleY(var(--held, 0)); transform-origin: bottom; transition: transform .25s var(--ease-out); }
+  .ph-hold.holding .fill { transition: none; }
+  .ph-hold .lbl { position: relative; font-variant-numeric: tabular-nums; }
+  .phone :focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+
+  /* Où vit HydroBar : trois colonnes, l'anneau dit où en est chacune. */
+  .eco { margin-top: clamp(56px, 7vw, 96px); padding-top: clamp(40px, 5vw, 64px); border-top: 1px solid rgba(255, 255, 255, .16); }
+  .eco h3 { font-size: clamp(28px, 3vw, 40px); letter-spacing: -.02em; }
+  .eco-cols { display: grid; grid-template-columns: repeat(3, 1fr); gap: clamp(28px, 4vw, 64px); margin-top: 36px; }
+  @media (max-width: 860px) { .eco-cols { grid-template-columns: 1fr; } }
+  .eco-head { display: grid; grid-template-columns: 26px 1fr; gap: 0 12px; align-items: center; }
+  .eco-head svg { width: 26px; height: 26px; grid-row: span 2; }
+  .eco-head b { font: 680 21px/1.2 var(--display); }
+  .eco-head span { font-size: 15px; color: var(--label-on-dark-2); }
+  .eco ul { list-style: none; margin: 20px 0 0; padding: 0; color: var(--label-on-dark-2); }
+  .eco li { padding: 11px 0; border-top: 1px solid rgba(255, 255, 255, .12); }
+  .eco code { font: 500 .92em ui-monospace, "SF Mono", Menlo, monospace; color: #fff; }
+
   /* Confidentialité : bande marine */
   .privacy { color: #fff; padding-block: clamp(96px, 12vw, 168px); }
   .privacy-grid { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(40px, 7vw, 112px); }
@@ -608,6 +687,7 @@
       <li><a href="#days-off">Days off</a></li>
       <li><a href="#progress">Progress</a></li>
       <li><a href="#everywhere">Everywhere</a></li>
+      <li><a href="#iphone">iPhone</a></li>
       <li><a href="#privacy">Privacy</a></li>
       <li><a href="#faq">FAQ</a></li>
     </ul>
@@ -649,7 +729,7 @@
         <a class="mas js-appstore" href="https://apps.apple.com/app/id6822246305"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12.152 6.896c-.948 0-2.415-1.078-3.96-1.04-2.04.027-3.91 1.183-4.961 3.014-2.117 3.675-.546 9.103 1.519 12.09 1.013 1.454 2.208 3.09 3.792 3.039 1.52-.065 2.09-.987 3.935-.987 1.831 0 2.35.987 3.96.948 1.637-.026 2.676-1.48 3.676-2.948 1.156-1.688 1.636-3.325 1.662-3.415-.039-.013-3.182-1.221-3.22-4.857-.026-3.04 2.48-4.494 2.597-4.559-1.429-2.09-3.623-2.324-4.39-2.376-2-.156-3.675 1.09-4.61 1.09zM15.53 3.83c.843-1.012 1.4-2.427 1.245-3.83-1.207.052-2.662.805-3.532 1.818-.78.896-1.454 2.338-1.273 3.714 1.338.104 2.715-.688 3.559-1.701"/></svg><span><span class="js-mas-line">Download on the</span><b>Mac App Store</b></span></a>
         <a class="link-arrow" href="#day">See how a day fills it <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 4v12M4.5 10.5 10 16l5.5-5.5"/></svg></a>
       </div>
-      <p class="meta" style="--i:3">Free direct download · €1.99 on the Mac App Store · macOS 15.1 or later · 9 languages</p>
+      <p class="meta" style="--i:3">Free direct download · €1.99 on the Mac App Store · macOS 15.1 or later · 9 languages · <a href="#iphone">Coming soon to iPhone</a></p>
     </div>
 
     <div class="event-panel" id="day">
@@ -904,6 +984,122 @@
   </div>
 </section>
 
+<!-- iPhone : l'app arrive, et la carte de tout l'écosystème -->
+<section class="pane iphone-band" id="iphone" data-ground="blue">
+  <div class="glass" aria-hidden="true"></div>
+  <div class="wrap">
+    <div class="iphone-grid">
+      <div>
+        <h2 data-reveal>HydroBar is coming to iPhone.</h2>
+        <p class="lede" data-reveal style="--i:1">The same ring and the same well-timed reminders, for the hours you spend away from your desk. It lives in this page's world: glass over the desktop's colors, and water that stays level when you tilt your phone.</p>
+        <div class="ctas" data-reveal style="--i:2">
+          <a class="mas js-iphone-store" aria-disabled="true"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12.152 6.896c-.948 0-2.415-1.078-3.96-1.04-2.04.027-3.91 1.183-4.961 3.014-2.117 3.675-.546 9.103 1.519 12.09 1.013 1.454 2.208 3.09 3.792 3.039 1.52-.065 2.09-.987 3.935-.987 1.831 0 2.35.987 3.96.948 1.637-.026 2.676-1.48 3.676-2.948 1.156-1.688 1.636-3.325 1.662-3.415-.039-.013-3.182-1.221-3.22-4.857-.026-3.04 2.48-4.494 2.597-4.559-1.429-2.09-3.623-2.324-4.39-2.376-2-.156-3.675 1.09-4.61 1.09zM15.53 3.83c.843-1.012 1.4-2.427 1.245-3.83-1.207.052-2.662.805-3.532 1.818-.78.896-1.454 2.338-1.273 3.714 1.338.104 2.715-.688 3.559-1.701"/></svg><span><span class="js-iphone-line">Coming soon to</span><b class="js-iphone-name">iPhone</b></span></a>
+        </div>
+        <ul class="ways phone-ways">
+          <li data-reveal style="--i:3"><b>Water you can tilt</b><span>The ring holds real water. Tip your iPhone and it sloshes, then settles. With Reduce Motion on, it stays still.</span></li>
+          <li data-reveal style="--i:4"><b>Without opening it</b><span>Home Screen and Lock Screen widgets, an Add Water button in Control Center, Siri and Shortcuts.</span></li>
+          <li data-reveal style="--i:5"><b>Reminders that know your day</b><span>Planned from your last glass, with your presets as buttons. Days off keep their own hours.</span></li>
+          <li data-reveal style="--i:6"><b>A calm streak</b><span>A day counts once you reach half your goal. Grace days and pauses cover sick days and travel. Nothing to win, nothing to lose.</span></li>
+        </ul>
+      </div>
+
+      <div class="phone-stage" data-reveal style="--i:1">
+        <div class="phone js-phone" role="group" aria-label="HydroBar for iPhone, the Today screen, a working demo">
+          <div class="phone-screen">
+            <span class="island" aria-hidden="true"></span>
+            <div class="ph-status" aria-hidden="true">
+              <span class="num">9:41</span>
+              <span class="ph-sys">
+                <svg viewBox="0 0 18 12" fill="currentColor"><rect x="0" y="8" width="3" height="4" rx="1"/><rect x="5" y="5.5" width="3" height="6.5" rx="1"/><rect x="10" y="3" width="3" height="9" rx="1"/><rect x="15" y="0" width="3" height="12" rx="1"/></svg>
+                <svg viewBox="0 0 16 12" fill="currentColor"><path d="M8 2.6c2.2 0 4.2.9 5.7 2.3l1.2-1.3A9.9 9.9 0 0 0 8 .8 9.9 9.9 0 0 0 1.1 3.6l1.2 1.3A8.1 8.1 0 0 1 8 2.6zm0 3.6c1.2 0 2.4.5 3.2 1.3l1.3-1.3A6.4 6.4 0 0 0 8 4.4c-1.8 0-3.4.7-4.5 1.8l1.3 1.3C5.6 6.7 6.8 6.2 8 6.2zM8 12l2-2.1a2.8 2.8 0 0 0-4 0z"/></svg>
+                <svg viewBox="0 0 27 12" fill="none"><rect x=".5" y=".5" width="22" height="11" rx="3.4" stroke="currentColor" stroke-opacity=".4"/><rect x="2" y="2" width="16" height="8" rx="2" fill="currentColor"/><path d="M24.5 4v4c.8-.3 1.3-1.1 1.3-2s-.5-1.7-1.3-2z" fill="currentColor" fill-opacity=".45"/></svg>
+              </span>
+            </div>
+            <div class="ph-head">
+              <span class="ph-btn" aria-hidden="true"><svg viewBox="0 0 16 16" fill="currentColor"><rect x="1" y="8" width="3.5" height="7" rx="1"/><rect x="6.25" y="4" width="3.5" height="11" rx="1"/><rect x="11.5" y="1" width="3.5" height="14" rx="1"/></svg></span>
+              <div><b>Today</b><small>Tuesday, October 13</small></div>
+              <span class="ph-btn" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M19.4 13a7.6 7.6 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.4 7.4 0 0 0-1.7-1L15 3h-4l-.4 2.9a7.4 7.4 0 0 0-1.7 1l-2.5-1-2 3.5L6.5 11a7.6 7.6 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1c.5.4 1.1.7 1.7 1L11 21h4l.4-2.9c.6-.3 1.2-.6 1.7-1l2.5 1 2-3.5zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z"/></svg></span>
+            </div>
+            <div class="ph-pane js-ph-pane">
+              <div class="ph-ring">
+                <svg viewBox="0 0 200 200" aria-hidden="true">
+                  <defs>
+                    <linearGradient id="g-ph-arc" x1="1" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5ac8fa"/><stop offset="1" stop-color="#1a8cff"/></linearGradient>
+                    <linearGradient id="g-ph-water" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5ac8fa"/><stop offset=".55" stop-color="#1a7fe8"/><stop offset="1" stop-color="#0a56b8"/></linearGradient>
+                    <radialGradient id="g-ph-well" cx=".5" cy=".35" r=".7"><stop offset="0" stop-color="#26303d"/><stop offset="1" stop-color="#161c25"/></radialGradient>
+                    <clipPath id="ph-clip"><circle cx="100" cy="100" r="69"/></clipPath>
+                  </defs>
+                  <circle cx="100" cy="100" r="86" fill="none" stroke="rgba(142,142,147,.3)" stroke-width="16"/>
+                  <circle class="js-ph-arc" cx="100" cy="100" r="86" fill="none" stroke="url(#g-ph-arc)" stroke-width="16" stroke-linecap="round" transform="rotate(-90 100 100)" stroke-dasharray="540.35" stroke-dashoffset="194.5"/>
+                  <g class="js-ph-tick" style="transform: rotate(188.6deg)"><rect x="98.5" y="4" width="3" height="20" rx="1.5" fill="rgba(245,245,247,.85)"/></g>
+                  <circle cx="100" cy="100" r="70" fill="url(#g-ph-well)" stroke="rgba(255,255,255,.08)"/>
+                  <g clip-path="url(#ph-clip)">
+                    <g class="js-ph-water">
+                      <path class="js-ph-back" d="M0 92 H200 V240 H0z" fill="rgba(120,200,255,.32)"/>
+                      <path class="js-ph-front" d="M0 94 H200 V240 H0z" fill="url(#g-ph-water)"/>
+                    </g>
+                  </g>
+                  <circle cx="100" cy="100" r="69" fill="none" stroke="rgba(255,255,255,.1)"/>
+                </svg>
+                <div class="ph-pct num js-ph-pct">64%</div>
+                <svg class="ph-check" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="22" fill="#30d158"/><path d="M14 24.5 21 31l13-14" fill="none" stroke="#fff" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              </div>
+              <p class="ph-caption num"><span class="js-ph-amounts">1.28 L / 2 L</span><span class="ph-pace js-ph-pace">On track</span></p>
+              <p class="ph-chip js-ph-chip"><svg class="drop" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5s-7 7.6-7 12.3A7 7 0 0 0 19 14.8C19 10.1 12 2.5 12 2.5z"/></svg><span class="num js-ph-streak">12 regular days</span></p>
+              <ul class="ph-rows num js-ph-rows" aria-label="Latest drinks"><li><span>3:06 PM</span><b>+250 ml</b></li><li><span>2:20 PM</span><b>+200 ml</b></li></ul>
+              <p class="ph-log"><span class="js-ph-log">Today's log (5)</span><svg viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M3.5 1.5 7 5l-3.5 3.5"/></svg></p>
+              <div class="ph-keys">
+                <div class="ph-presets">
+                  <button class="js-ph-preset" type="button" data-ml="250" aria-label="Log 250 ml on the iPhone">250 ml</button>
+                  <button class="js-ph-preset" type="button" data-ml="330" aria-label="Log 330 ml on the iPhone">330 ml</button>
+                  <button class="js-ph-preset" type="button" data-ml="500" aria-label="Log 500 ml on the iPhone">500 ml</button>
+                </div>
+                <button class="ph-hold js-ph-hold" type="button" aria-label="Hold to add water on the iPhone, 200 ml per second"><span class="fill"></span><span class="lbl js-ph-hold-lbl">Hold to Add</span></button>
+              </div>
+            </div>
+          </div>
+        </div>
+        <button class="try js-ph-reset" type="button">Start this iPhone's day over</button>
+      </div>
+    </div>
+
+    <div class="eco">
+      <h3 data-reveal>Where HydroBar lives</h3>
+      <div class="eco-cols">
+        <div data-reveal style="--i:1">
+          <p class="eco-head"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="url(#g-goal)" stroke-width="4"/></svg><b>Your Mac</b><span>Available now</span></p>
+          <ul>
+            <li>The menu bar app and its popover</li>
+            <li>A desktop widget</li>
+            <li>A Control Center button, on macOS 26</li>
+            <li>Shortcuts, Siri and Spotlight</li>
+            <li>A Focus filter</li>
+            <li>Raycast, and <code>hydrobar://</code> links</li>
+          </ul>
+        </div>
+        <div data-reveal style="--i:2">
+          <p class="eco-head"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="rgba(255,255,255,.22)" stroke-width="4"/><path d="M12 3a9 9 0 0 1 0 18" fill="none" stroke="url(#g-water)" stroke-width="4" stroke-linecap="round"/></svg><b>Your iPhone</b><span>Coming soon</span></p>
+          <ul>
+            <li>The app, with water you can tilt</li>
+            <li>Home Screen and Lock Screen widgets</li>
+            <li>A Control Center button</li>
+            <li>Siri and Shortcuts</li>
+            <li>A calm streak, with grace days</li>
+          </ul>
+        </div>
+        <div data-reveal style="--i:3">
+          <p class="eco-head"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="rgba(255,255,255,.22)" stroke-width="4"/></svg><b>Next</b><span>After the iPhone app</span></p>
+          <ul>
+            <li>iCloud sync between your Mac and your iPhone</li>
+            <li>Apple Watch</li>
+            <li>Apple Health</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
 <!-- Confidentialité -->
 <section class="pane deep privacy" id="privacy" data-ground="navy">
   <div class="glass" aria-hidden="true"></div>
@@ -931,7 +1127,7 @@
       <details><summary>Which Macs does it run on?</summary><p>Any Mac with macOS 15.1 Sequoia or later, Apple silicon or Intel. The Control Center button needs macOS 26.</p></details>
       <details><summary>How much water should I drink?</summary><p>It depends on you, your activity and the weather. HydroBar can suggest a starting point of about 30 ml per kilogram, and you can set a different goal for each day of the week. HydroBar isn't a medical device: ask a doctor about your own needs.</p></details>
       <details><summary>Will the reminders bother me all day?</summary><p>No. They stay within your active hours, stop once you reach your goal, wait during calls and while your screen is asleep, and you can pause them for an hour, until this evening or until tomorrow.</p></details>
-      <details><summary>Is there an iPhone version? Does it sync with Apple Health?</summary><p>Not for now. HydroBar is built for the Mac menu bar, and Apple Health isn't available to Mac apps.</p></details>
+      <details><summary>Is there an iPhone version? Does it sync with Apple Health?</summary><p>The iPhone app is coming soon: the same ring, reminders and days off, with Home Screen and Lock Screen widgets, a Control Center button and Siri. Like on the Mac, there's no account. iCloud sync between your Mac and your iPhone, Apple Watch and Apple Health come after it. Apple Health isn't available to Mac apps, so it will go through the iPhone.</p></details>
       <details><summary>Can I count coffee or tea?</summary><p>HydroBar counts amounts, not drink types: log whatever you count as water. Drink types are on the roadmap.</p></details>
       <details><summary>What happens to my data if I change Mac?</summary><p>Back up to JSON from Settings › Data, then restore it on the new Mac. Restoring only adds what's missing, so doing it twice changes nothing.</p></details>
       <details><summary>Which languages does it speak?</summary><p>English, French, German, Spanish, Italian, Japanese, Dutch, Portuguese and Simplified Chinese, following your Mac's language or the one you pick.</p></details>
@@ -982,6 +1178,10 @@
   // annonce son arrivée et ne mène nulle part.
   const APP_STORE_URL = 'https://apps.apple.com/app/id6822246305';
   const DMG_URL = 'https://github.com/aedhx/HydroBar/releases/latest';
+  // Lien de l'app iPhone sur l'App Store, le jour de sa sortie (achat universel :
+  // a priori la même fiche que le Mac). Vide : le badge dit « Coming soon to
+  // iPhone » et ne mène nulle part.
+  const IPHONE_URL = '';
 
   const $ = (s, root = document) => root.querySelector(s);
   const $$ = (s, root = document) => [...root.querySelectorAll(s)];
@@ -1558,6 +1758,179 @@
       `<div class="bar${v >= 1 ? ' met' : ''}" style="--v:${(v / max * 1.08).toFixed(3)}; --n:${n}"><b>${months[n]} · ${hydro.fmt(Math.round(v * 200) * 10)}</b><span>${months[n][0]}</span></div>`).join('')
       + '<div class="goal-line"></div>';
     $$('.js-year').forEach((node) => { node.innerHTML = html; });
+  })();
+
+  // ---------- iPhone : l'écran Aujourd'hui, et son eau qui reste à niveau ----------
+  // Un état à part, celui du téléphone : la synchro Mac ↔ iPhone n'existe pas
+  // encore, la démonstration ne la laisse donc pas croire.
+  (() => {
+    const store = $('.js-iphone-store');
+    if (IPHONE_URL) {
+      store.href = IPHONE_URL;
+      store.removeAttribute('aria-disabled');
+      $('.js-iphone-line', store).textContent = 'Download on the';
+      $('.js-iphone-name', store).textContent = 'App Store';
+    }
+
+    const phone = $('.js-phone'), section = $('#iphone');
+    const GOAL = 2000, START = 480, END = 1320, NOW = 920, ARC = 540.35;
+    const STREAK = 11; // jours réguliers avant aujourd'hui
+    const DAY = [[520, 250], [606, 330], [790, 250], [860, 200], [906, 250]];
+    const el = {
+      pane: $('.js-ph-pane'), arc: $('.js-ph-arc'), pct: $('.js-ph-pct'), amounts: $('.js-ph-amounts'), pace: $('.js-ph-pace'),
+      chip: $('.js-ph-chip'), streak: $('.js-ph-streak'), rows: $('.js-ph-rows'), log: $('.js-ph-log'),
+      water: $('.js-ph-water'), front: $('.js-ph-front'), back: $('.js-ph-back'), live: $('#live'),
+    };
+    const fmt = (ml) => hydro.fmt(ml);
+    const fmtTime = (m) => `${((Math.floor(m / 60) + 11) % 12) + 1}:${String(m % 60).padStart(2, '0')} ${m < 720 ? 'AM' : 'PM'}`;
+    let entries = DAY.map(([t, ml]) => ({ t, ml }));
+    let pctShown = 64, pctRaf = 0, wasRegular = true;
+
+    function rollPct(to) {
+      cancelAnimationFrame(pctRaf);
+      if (calm.matches) { pctShown = to; el.pct.textContent = `${to}%`; return; }
+      const from = pctShown, t0 = performance.now();
+      const step = (now) => {
+        const k = Math.min((now - t0) / 500, 1);
+        pctShown = from + (to - from) * (1 - Math.pow(1 - k, 3));
+        el.pct.textContent = `${Math.round(pctShown)}%`;
+        if (k < 1) pctRaf = requestAnimationFrame(step);
+      };
+      pctRaf = requestAnimationFrame(step);
+    }
+
+    // ----- L'eau : le niveau suit le total, la surface reste horizontale quand
+    // le téléphone penche, avec un ballant qui dépasse un peu puis se pose.
+    const w = { level: 0, target: 0, amp: 0, phase: 0, tilt: 0, aim: 0, angle: 0, vel: 0, raf: 0, last: 0, seen: false };
+    const REST = 1.2; // la ride qui reste quand l'eau est au repos
+    function surface(base, amp, phase) {
+      let d = '';
+      for (let x = -30; x <= 230; x += 10) {
+        const y = base + amp * Math.sin(x * .07 + phase) + amp * .4 * Math.sin(x * .15 - phase * 1.3);
+        d += `${x === -30 ? 'M' : 'L'}${x} ${y.toFixed(2)}`;
+      }
+      return `${d} V280 H-30z`;
+    }
+    function drawWater() {
+      const base = 169 - 138 * w.level, amp = Math.max(w.amp, REST);
+      el.front.setAttribute('d', surface(base, amp, w.phase));
+      el.back.setAttribute('d', surface(base - 2, amp * 1.3, w.phase * .8 + 2.1));
+      el.water.setAttribute('transform', `rotate(${w.angle.toFixed(2)} 100 100)`);
+      phone.style.setProperty('--tilt', `${w.tilt.toFixed(2)}deg`);
+    }
+    function step(now) {
+      const dt = Math.min(now - (w.last || now - 16), 50), s = dt / 1000;
+      w.last = now;
+      w.tilt += (w.aim - w.tilt) * (1 - Math.exp(-dt / 160));
+      // Un ressort peu amorti ramène la surface à l'horizontale du monde.
+      const acc = 60 * (-w.tilt - w.angle) - 7 * w.vel;
+      w.vel += acc * s;
+      w.angle += w.vel * s;
+      w.amp = Math.max(w.amp * Math.exp(-dt / 900), Math.min(Math.abs(w.vel) * .22, 8));
+      w.phase += dt * (.003 + w.amp * .0008);
+      w.level += (w.target - w.level) * (1 - Math.exp(-dt / 280));
+      drawWater();
+      const moving = Math.abs(w.aim - w.tilt) > .02 || Math.abs(w.vel) > .05 || Math.abs(w.tilt + w.angle) > .05
+        || w.amp > .15 || Math.abs(w.target - w.level) > .001;
+      if (moving && w.seen) w.raf = requestAnimationFrame(step);
+      else { w.raf = 0; w.last = 0; }
+    }
+    function wake() {
+      if (calm.matches) { w.level = w.target; w.tilt = w.aim = w.angle = w.vel = w.amp = 0; drawWater(); return; }
+      if (!w.raf && w.seen) w.raf = requestAnimationFrame(step);
+    }
+
+    // ----- L'écran
+    function paint(added) {
+      const total = entries.reduce((sum, e) => sum + e.ml, 0);
+      const frac = total / GOAL, done = total >= GOAL;
+      const expected = clamp((NOW - START) / (END - START), 0, 1) * GOAL;
+      const behind = !done && total < expected - 50;
+      el.arc.setAttribute('stroke-dashoffset', (ARC * (1 - clamp(frac, 0, 1))).toFixed(2));
+      el.arc.style.opacity = total > 0 ? 1 : 0;
+      el.arc.setAttribute('stroke', done ? 'url(#g-goal)' : 'url(#g-ph-arc)');
+      el.pane.classList.toggle('goal', done);
+      rollPct(Math.round(frac * 100));
+      el.amounts.textContent = `${fmt(total)} / ${fmt(GOAL)}`;
+      el.pace.textContent = done ? '' : behind ? `${fmt(Math.round((expected - total) / 10) * 10)} behind` : 'On track';
+      el.pace.classList.toggle('behind', behind);
+      // Le jour compte dans la série dès la moitié de l'objectif.
+      const regular = total >= GOAL / 2;
+      el.chip.classList.toggle('regular', regular);
+      el.streak.textContent = `${STREAK + (regular ? 1 : 0)} regular days`;
+      if (regular !== wasRegular && added) replay(el.chip, 'bump');
+      wasRegular = regular;
+      const latest = entries.slice(-2).reverse();
+      el.rows.innerHTML = latest.length
+        ? latest.map((e, n) => `<li${n === 0 && added ? ' class="new"' : ''}><span>${fmtTime(e.t)}</span><b>+${fmt(e.ml)}</b></li>`).join('')
+        : '<li class="empty">Nothing logged yet today.</li>';
+      el.log.textContent = `Today's log (${entries.length})`;
+      w.target = Math.min(frac, 1);
+      if (added) w.amp = Math.max(w.amp, 6);
+      wake();
+    }
+    function add(ml) {
+      entries.push({ t: NOW, ml });
+      paint(true);
+      el.live.textContent = `iPhone: ${fmt(ml)} logged, ${Math.round(entries.reduce((s, e) => s + e.ml, 0) / GOAL * 100)}% of the goal.`;
+    }
+
+    $$('.js-ph-preset').forEach((b) => b.addEventListener('click', () => { replay(b, 'hit'); add(Number(b.dataset.ml)); }));
+
+    // Hold to Add : 200 ml par seconde tant qu'on tient, comme dans l'app.
+    const hold = $('.js-ph-hold'), lbl = $('.js-ph-hold-lbl');
+    let t0 = 0, raf = 0, amount = 0;
+    const tickHold = (now) => {
+      amount = Math.round(((now - t0) / 1000) * 200 / 10) * 10;
+      hold.style.setProperty('--held', Math.min(amount / 600, 1).toFixed(3));
+      lbl.textContent = amount ? `+${fmt(amount)}` : 'Hold to Add';
+      raf = requestAnimationFrame(tickHold);
+    };
+    const release = (commit) => {
+      if (!t0) return;
+      cancelAnimationFrame(raf);
+      t0 = 0;
+      hold.classList.remove('holding');
+      hold.style.setProperty('--held', 0);
+      lbl.textContent = 'Hold to Add';
+      if (commit && amount > 0) add(amount);
+      amount = 0;
+    };
+    hold.addEventListener('pointerdown', (e) => {
+      if (e.button) return;
+      hold.setPointerCapture(e.pointerId);
+      t0 = performance.now(); amount = 0;
+      hold.classList.add('holding');
+      raf = requestAnimationFrame(tickHold);
+    });
+    hold.addEventListener('pointerup', () => release(true));
+    hold.addEventListener('pointercancel', () => release(false));
+    hold.addEventListener('click', (e) => { if (e.detail === 0) add(200); });
+
+    $('.js-ph-reset').addEventListener('click', () => { entries = []; paint(true); el.live.textContent = 'iPhone: the day starts over at zero.'; });
+
+    // Le pointeur penche le téléphone, le défilement fait tanguer l'eau.
+    if ('IntersectionObserver' in window) {
+      new IntersectionObserver(([e]) => { w.seen = e.isIntersecting; if (w.seen) wake(); }, { rootMargin: '10% 0px' }).observe(phone);
+    } else w.seen = true;
+    section.addEventListener('pointermove', (e) => {
+      if (e.pointerType !== 'mouse' || calm.matches) return;
+      const r = phone.getBoundingClientRect();
+      w.aim = clamp((e.clientX - (r.left + r.width / 2)) / (innerWidth / 2) * 8, -8, 8);
+      wake();
+    });
+    section.addEventListener('pointerleave', () => { w.aim = 0; wake(); });
+    let lastY = scrollY, lastT = performance.now();
+    addEventListener('scroll', () => {
+      const now = performance.now(), v = (scrollY - lastY) / Math.max(now - lastT, 8);
+      lastY = scrollY; lastT = now;
+      if (!w.seen || calm.matches) return;
+      w.vel += clamp(-v * 40, -60, 60);
+      wake();
+    }, { passive: true });
+
+    w.level = w.target = DAY.reduce((s, [, ml]) => s + ml, 0) / GOAL;
+    paint(false);
   })();
 
   // ---------- Copier le lien profond ----------

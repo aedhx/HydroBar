@@ -85,6 +85,14 @@ Pour les mises à jour suivantes, seule l'étape 1 est à refaire.
   fiche : le badge devient « Download on the Mac App Store ». Les boutons « free » continuent
   de mener au DMG de GitHub, gratuit ; le Store, lui, est à 1,99 €. Idéalement, remplace alors le badge par l'illustration officielle d'Apple
   (developer.apple.com › App Store › Marketing Resources).
+- **Lien de l'app iPhone** : en bas du fichier, `const IPHONE_URL = ''`. Tant qu'il est vide,
+  la section iPhone affiche le badge « Coming soon to iPhone », sans lien. Le jour de la
+  sortie, colle le lien de la fiche (achat universel : a priori celle du Mac) : le badge
+  devient « Download on the App Store ». Pense alors à revoir la section (`#iphone`), la
+  ligne « Coming soon to iPhone » du héros, la question iPhone de la FAQ et la description.
+  La démo iPhone a son propre état, à part de celui du Mac : la synchro n'existe pas encore,
+  la page ne doit pas la laisser croire. Quand elle sortira, la colonne « Next » de
+  « Where HydroBar lives » sera à mettre à jour.
 - **Version** : « Version 2.0.2 » dans la section Download, et dans le menu de l'icône (section Everywhere).
 
 ## Choix de design
