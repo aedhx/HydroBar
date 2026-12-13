@@ -38,6 +38,9 @@ struct OnboardingView: View {
     @Namespace private var unitSelection
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @ScaledMetric(relativeTo: .body) private var weightFieldWidth: CGFloat = 96
+    /// Hauteur visible du défilement : chaque étape la remplit au moins, pour
+    /// poser son bloc au milieu de la vitre.
+    @State private var stepViewportHeight: CGFloat = 0
     #endif
 
     var body: some View {
@@ -331,12 +334,13 @@ extension OnboardingView {
                     .transition(stepTransition)
                 }
                 .padding(.horizontal, 22)
-                .padding(.top, 18)
-                .padding(.bottom, 20)
+                .padding(.top, Self.stepInsets.top)
+                .padding(.bottom, Self.stepInsets.bottom)
                 .frame(maxWidth: .infinity, alignment: .topLeading)
             }
             .scrollIndicators(.hidden)
             .scrollBounceBehavior(.basedOnSize)
+            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { stepViewportHeight = $0 }
             // Sur le défilement et non sur tout l'écran : posée plus haut,
             // la barre du clavier décalait la vitre d'une trentaine de points.
             .modifier(KeyboardDoneToolbar())
@@ -357,6 +361,8 @@ extension OnboardingView {
         .sensoryFeedback(.success, trigger: isFinishing) { _, finishing in finishing }
         .onAppear(perform: applyDebugStep)
     }
+
+    private static let stepInsets = (top: CGFloat(18), bottom: CGFloat(20))
 
     private var stepTransition: AnyTransition {
         reduceMotion ? .identity
@@ -395,9 +401,8 @@ extension OnboardingView {
     // MARK: Étape 1 — objectif
 
     private var iosGoalStep: some View {
-        VStack(alignment: .leading, spacing: 22) {
-            iosHeader(title: String(localized: "Your daily goal", comment: "Onboarding step title"),
-                      subtitle: goalSubtitle)
+        stepLayout(title: String(localized: "Your daily goal", comment: "Onboarding step title"),
+                   subtitle: goalSubtitle) {
             unitPicker
             goalField
             suggestionCard
@@ -535,13 +540,12 @@ extension OnboardingView {
     // MARK: Étape 2 — presets
 
     private var iosPresetsStep: some View {
-        VStack(alignment: .leading, spacing: 22) {
-            iosHeader(title: String(localized: "Your usual glasses", comment: "Onboarding step title"),
-                      subtitle: presetsSubtitle)
-
+        stepLayout(title: String(localized: "Your usual glasses", comment: "Onboarding step title"),
+                   subtitle: presetsSubtitle) {
+            // Le plateau des presets du site : une plaque qui porte les touches.
             HStack(alignment: .top, spacing: 10) {
                 ForEach(Array(manager.presetsMl.enumerated()), id: \.offset) { index, preset in
-                    VStack(spacing: 8) {
+                    VStack(spacing: 10) {
                         presetKey(index: index, preset: preset)
                         Text(String(format: String(localized: "Preset %lld", comment: "Preset label with index"), index + 1))
                             .font(BrandFonts.text(13, weight: .medium, relativeTo: .footnote))
@@ -551,6 +555,8 @@ extension OnboardingView {
                     }
                 }
             }
+            .padding(14)
+            .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(Color.white.opacity(0.06)))
 
             // Les touches sont trop étroites pour les bornes : elles
             // s'affichent une fois, en dessous.
@@ -580,14 +586,14 @@ extension OnboardingView {
                     }),
                 onCommit: { updatePreset(at: index, displayValue: $0) }
             )
-            .font(BrandFonts.display(26, weight: .bold, relativeTo: .title))
+            .font(BrandFonts.display(30, weight: .bold, relativeTo: .title))
             .monospacedDigit()
             Text(verbatim: manager.selectedUnit.symbol)
-                .font(BrandFonts.text(13, weight: .semibold, relativeTo: .footnote))
+                .font(BrandFonts.text(14, weight: .semibold, relativeTo: .footnote))
                 .foregroundStyle(Brand.labelOnDark2)
         }
         .padding(.horizontal, 6)
-        .padding(.vertical, 12)
+        .padding(.vertical, 16)
         .frame(maxWidth: .infinity)
         .background(shape.fill(Brand.waterTint))
         .overlay(shape.strokeBorder(Color.white.opacity(0.14), lineWidth: 1))
@@ -596,10 +602,8 @@ extension OnboardingView {
     // MARK: Étape 3 — rappels
 
     private var iosRemindersStep: some View {
-        VStack(alignment: .leading, spacing: 22) {
-            iosHeader(title: String(localized: "Reminders", comment: "Onboarding step title"),
-                      subtitle: remindersSubtitle)
-
+        stepLayout(title: String(localized: "Reminders", comment: "Onboarding step title"),
+                   subtitle: remindersSubtitle) {
             reminderPreview
 
             Toggle(isOn: Binding(
@@ -703,6 +707,24 @@ extension OnboardingView {
     }
 
     // MARK: Utilitaires iPhone
+
+    /// Mise en page commune aux trois étapes : le titre en haut, au même
+    /// endroit d'une étape à l'autre, et le bloc interactif au milieu de la
+    /// place qui reste. Quand le contenu dépasse (Dynamic Type, clavier), les
+    /// marges tombent à leur minimum et l'étape défile.
+    private func stepLayout<Content: View>(title: String, subtitle: String,
+                                           @ViewBuilder content: () -> Content) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            iosHeader(title: title, subtitle: subtitle)
+            Spacer(minLength: 24)
+            VStack(alignment: .leading, spacing: 22) {
+                content()
+            }
+            Spacer(minLength: 24)
+        }
+        .frame(minHeight: max(stepViewportHeight - Self.stepInsets.top - Self.stepInsets.bottom, 0),
+               alignment: .topLeading)
+    }
 
     private func iosHeader(title: String, subtitle: String) -> some View {
         VStack(alignment: .leading, spacing: 8) {
