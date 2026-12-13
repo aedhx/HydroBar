@@ -9,7 +9,9 @@ import CoreMotion
 import Foundation
 
 /// L'inclinaison du téléphone vue par l'eau de l'anneau : l'angle de la
-/// gravité dans le plan de l'écran, borné. Tourne à 60 Hz seulement quand
+/// gravité dans le plan de l'écran, borné, puis filtré par `TiltFilter`
+/// (lissage et seuil de réveil d'environ 1°) : téléphone tenu en main, le
+/// tremblement ne relance pas l'animation. Tourne à 30 Hz seulement quand
 /// on le démarre (écran Aujourd'hui visible et découvert, app active),
 /// jamais en mode économie d'énergie : il s'arrête quand ce mode s'allume
 /// et reprend quand il s'éteint.
@@ -25,9 +27,9 @@ import Foundation
 final class MotionTilt: ObservableObject {
     @Published private(set) var target: Double = 0
     private let motion = CMMotionManager()
-    /// En deçà, une nouvelle mesure ne change pas la cible : le bruit du
-    /// capteur, téléphone posé, ne réveille pas l'animation de l'eau.
-    private let deadBand = 0.004
+    /// Lissage et seuil de réveil : le bruit du capteur et le tremblement de
+    /// la main ne changent pas la cible.
+    private var filter = TiltFilter()
     /// L'hôte a demandé le gyroscope (start sans stop). Le mode économie
     /// d'énergie peut le couper puis le relancer entre-temps.
     private var isWanted = false
@@ -70,17 +72,19 @@ final class MotionTilt: ObservableObject {
         #endif
         guard motion.isDeviceMotionAvailable, !motion.isDeviceMotionActive,
               !ProcessInfo.processInfo.isLowPowerModeEnabled else { return }
-        motion.deviceMotionUpdateInterval = 1.0 / 60
+        // 30 Hz suffisent : le ressort de SloshPhysics lisse entre deux mesures.
+        motion.deviceMotionUpdateInterval = 1.0 / 30
         motion.startDeviceMotionUpdates(to: .main) { [weak self] data, _ in
             guard let self, let gravity = data?.gravity else { return }
             // À plat, la cible est 0 (voir SloshPhysics.tiltTarget).
             let angle = SloshPhysics.tiltTarget(gravityX: gravity.x, gravityY: gravity.y)
-            if abs(angle - self.target) > self.deadBand { self.target = angle }
+            if let next = self.filter.feed(angle) { self.target = next }
         }
     }
 
     private func halt() {
         motion.stopDeviceMotionUpdates()
+        filter.reset()
         if target != 0 { target = 0 }
     }
 }

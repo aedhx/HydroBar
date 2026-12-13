@@ -17,10 +17,6 @@ private struct GlassPaneModifier: ViewModifier {
     func body(content: Content) -> some View {
         let shape = RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
         content
-            .background {
-                shape.fill(.ultraThinMaterial)
-                    .overlay(shape.fill(tint))
-            }
             .overlay {
                 // Liseré : filet intérieur de 1 pt et reflet de 1 pt en haut.
                 shape.strokeBorder(Color.white.opacity(0.12), lineWidth: 1)
@@ -28,8 +24,14 @@ private struct GlassPaneModifier: ViewModifier {
                                                   startPoint: .top, endPoint: .center), lineWidth: 1)
             }
             .clipShape(shape)
-            // L'ombre vient après le découpage, sinon elle serait coupée.
-            .shadow(color: .black.opacity(0.22), radius: 30, y: 24)
+            // La vitre et son ombre en fond, hors du découpage : l'ombre ne
+            // porte que sur la forme, pas sur le contenu qui change à chaque
+            // image (l'eau de l'anneau), et n'est plus recalculée avec lui.
+            .background {
+                shape.fill(.ultraThinMaterial)
+                    .shadow(color: .black.opacity(0.22), radius: 30, y: 24)
+                    .overlay(shape.fill(tint))
+            }
     }
 
     private var tint: Color {

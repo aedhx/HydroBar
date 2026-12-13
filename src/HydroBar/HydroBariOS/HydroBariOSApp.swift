@@ -38,7 +38,7 @@ struct RootView: View {
 
     var body: some View {
         // Vitre sombre partout (spec § 2), quel que soit le réglage du système.
-        TodayView(manager: manager, initialSheet: Self.debugInitialSheet)
+        TodayView(manager: manager, initialSheet: Self.debugInitialSheet, isCovered: showsOnboarding)
             .preferredColorScheme(.dark)
             .fullScreenCover(isPresented: $showsOnboarding) {
                 OnboardingView(manager: manager) {

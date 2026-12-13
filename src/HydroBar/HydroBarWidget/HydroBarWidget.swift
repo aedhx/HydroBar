@@ -286,7 +286,7 @@ private struct WidgetPresetButton: View {
 
     var body: some View {
         Button(intent: AddWaterIntent(amountMl: ml)) {
-            Text("+\(formatMl(ml, unit: unit))")
+            Text(verbatim: "+\(formatMl(ml, unit: unit))")
                 .font(BrandFonts.text(fontSize, weight: .semibold, relativeTo: .caption2))
                 .monospacedDigit()
                 .foregroundStyle(Brand.labelOnDark)
@@ -368,7 +368,7 @@ extension MediumWidgetView {
                         .lineLimit(1)
                         .minimumScaleFactor(0.5)
                         .widgetAccentable()
-                    Text("/ \(formatMl(snapshot.targetMl, unit: snapshot.unit))")
+                    Text(verbatim: "/ \(formatMl(snapshot.targetMl, unit: snapshot.unit))")
                         .font(BrandFonts.text(12, weight: .medium, relativeTo: .caption))
                         .monospacedDigit()
                         .foregroundStyle(Brand.labelOnDark2)

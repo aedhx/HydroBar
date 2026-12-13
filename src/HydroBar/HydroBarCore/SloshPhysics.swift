@@ -24,8 +24,11 @@ enum SloshPhysics {
     /// Au-delà, une image est traitée comme 1/30 s : après une pause, l'eau
     /// reprend où elle était au lieu de sauter.
     static let maxStep = 1.0 / 30
-    private static let restAngle = 0.000_5
-    private static let restVelocity = 0.005
+    /// Seuils de repos : bien en deçà du seuil de réveil de `TiltFilter`
+    /// (0,018 rad), et invisibles (0,06° et 0,6°/s). Après un réveil, le
+    /// ressort s'y pose en une demi-seconde environ, puis l'animation s'arrête.
+    static let restAngle = 0.001
+    static let restVelocity = 0.01
 
     static func step(_ state: SloshState, target: Double, dt: Double) -> SloshState {
         let goal = clamp(target.isFinite ? target : 0)
@@ -63,5 +66,38 @@ enum SloshPhysics {
 
     private static func clamp(_ angle: Double) -> Double {
         min(max(angle, -maxAngle), maxAngle)
+    }
+}
+
+/// Filtre la cible d'inclinaison venue du gyroscope avant de la donner au
+/// ressort. Le tremblement d'une main dépasse 0,2° : sans filtre, chaque
+/// mesure réveillait l'animation de l'eau, téléphone tenu immobile.
+/// Un lissage exponentiel (`smoothing`) gomme le tremblement, puis la cible
+/// publiée ne change qu'au-delà de `wakeThreshold` (environ 1°).
+struct TiltFilter: Equatable {
+    /// Écart minimal entre la mesure lissée et la cible publiée pour la
+    /// changer, en radians.
+    static let wakeThreshold = 0.018
+    /// Poids de la nouvelle mesure dans le lissage exponentiel.
+    static let smoothing = 0.15
+
+    private(set) var published = 0.0
+    private var smoothed: Double?
+
+    /// Reçoit une mesure et renvoie la nouvelle cible à publier, ou nil si
+    /// elle ne change pas. La première mesure amorce le lissage.
+    mutating func feed(_ measured: Double) -> Double? {
+        let value = measured.isFinite ? measured : 0
+        let next = smoothed.map { $0 + Self.smoothing * (value - $0) } ?? value
+        smoothed = next
+        guard abs(next - published) > Self.wakeThreshold else { return nil }
+        published = next
+        return next
+    }
+
+    /// Gyroscope coupé : l'eau revient à plat et le lissage repart de zéro.
+    mutating func reset() {
+        published = 0
+        smoothed = nil
     }
 }

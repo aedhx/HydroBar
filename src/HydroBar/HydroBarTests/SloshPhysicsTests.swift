@@ -92,3 +92,60 @@ private func run(from state: SloshState = .rest, target: Double, seconds: Double
     #expect(SloshPhysics.tiltTarget(gravityX: .nan, gravityY: -1) == 0)
     #expect(SloshPhysics.tiltTarget(gravityX: .infinity, gravityY: -1) == 0)
 }
+
+// MARK: - Filtre du gyroscope
+
+/// Envoie `seconds` secondes de mesures à 30 Hz (la cadence du gyroscope) et
+/// compte les cibles publiées.
+private func feed(_ filter: inout TiltFilter, seconds: Double, measure: (Double) -> Double) -> Int {
+    var published = 0
+    for index in 0..<Int(seconds * 30) where filter.feed(measure(Double(index) / 30)) != nil {
+        published += 1
+    }
+    return published
+}
+
+@Test func aSteadyHandDoesNotWakeTheWater() {
+    var filter = TiltFilter()
+    _ = feed(&filter, seconds: 1) { _ in 0.2 }
+    // Tremblement d'une main : environ 0,5° crête, entre 4 et 9 Hz.
+    let wakes = feed(&filter, seconds: 10) { time in
+        0.2 + 0.006 * sin(2 * .pi * 9 * time) + 0.004 * sin(2 * .pi * 4.3 * time)
+    }
+    #expect(wakes == 0)
+}
+
+@Test func aRealTiltStillReachesTheWater() {
+    var filter = TiltFilter()
+    #expect(feed(&filter, seconds: 1) { _ in 0 } == 0)
+    #expect(feed(&filter, seconds: 1) { _ in 0.3 } > 0)
+    #expect(abs(filter.published - 0.3) <= TiltFilter.wakeThreshold)
+}
+
+@Test func theWaterComesToRestSoonAfterAWake() {
+    // Les seuils de repos du ressort sont bien plus fins que le seuil de
+    // réveil : une petite correction se pose en moins d'une seconde.
+    #expect(SloshPhysics.restAngle * 10 <= TiltFilter.wakeThreshold)
+    var state = SloshState(angle: 0.2, velocity: 0)
+    let target = 0.2 + TiltFilter.wakeThreshold * 1.1
+    var frames = 0
+    while !SloshPhysics.isAtRest(state, target: target) && frames < 600 {
+        state = SloshPhysics.step(state, target: target, dt: 1.0 / 60)
+        frames += 1
+    }
+    #expect(frames < 60)
+}
+
+@Test func resettingTheFilterLaysTheWaterFlat() {
+    var filter = TiltFilter()
+    _ = filter.feed(0.3)
+    filter.reset()
+    #expect(filter.published == 0)
+    #expect(filter.feed(0.01) == nil)
+}
+
+@Test func nonFiniteMeasuresAreTreatedAsFlat() {
+    var filter = TiltFilter()
+    #expect(filter.feed(.nan) == nil)
+    #expect(filter.published == 0)
+}

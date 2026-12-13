@@ -576,13 +576,14 @@ struct MonthlyHeatmapView: View {
     
     private func colorForPercentage(_ percentage: Double, colorScheme: ColorScheme) -> Color {
         #if os(iOS)
-        // Sur la vitre, les cases vides sont un voile clair, jamais un noir
-        // opaque ; la rampe de vert reste nettement au-dessus d'elles.
-        if percentage == 0 { return Color.white.opacity(0.07) }
-        if percentage < 0.5 { return Brand.goal.opacity(0.45) }
-        if percentage < 1.0 { return Brand.goal.opacity(0.75) }
-        if percentage < 1.5 { return Brand.goal }
-        return Brand.goalLight
+        // Comme la bande des 7 jours du widget : case vide en voile clair,
+        // jour entamé en eau d'autant plus franche qu'il approche de
+        // l'objectif, vert seulement à l'objectif atteint (goalLight à 150 %).
+        // La légende tire ses échantillons d'ici et suit la même rampe.
+        if percentage <= 0 { return Color.white.opacity(0.07) }
+        if percentage >= 1.5 { return Brand.goalLight }
+        if percentage >= 1.0 { return Brand.goal }
+        return Brand.waterLight.opacity(0.25 + 0.6 * percentage)
         #else
         if percentage == 0 {
             // Mode clair : gris clair visible, mode sombre : gris très sombre

@@ -54,7 +54,10 @@ struct PastDrinkForm: View {
                     .frame(width: amountFieldWidth, height: 44)
                     .background(RoundedRectangle(cornerRadius: 10, style: .continuous)
                         .fill(Color.white.opacity(0.10)))
-                    .onSubmit(add)
+                    // Le pavé décimal n'a pas de touche Entrée : pas d'onSubmit,
+                    // le bouton OK du clavier vient de KeyboardDoneToolbar
+                    // (posé sur la liste du journal).
+                    .accessibilityLabel(Text("Amount", comment: "Past drink form: amount"))
                 Text(verbatim: manager.selectedUnit.symbol)
                     .font(BrandFonts.text(16, relativeTo: .subheadline))
                     .foregroundStyle(Brand.labelOnDark2)
@@ -147,7 +150,6 @@ struct PastDrinkForm: View {
                                                fractionDigits: manager.selectedUnit.inputFractionDigits)
         }
     }
-
     #endif
 
     private func add() {

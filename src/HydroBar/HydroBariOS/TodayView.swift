@@ -19,6 +19,9 @@ struct TodayView: View {
 
     @ObservedObject var manager: HydrationManager
     let initialSheet: InitialSheet
+    /// Vrai quand l'accueil (fullScreenCover de RootView) couvre l'écran :
+    /// gyroscope coupé et fête retenue, comme sous une feuille.
+    let isCovered: Bool
     @State private var showsStatistics = false
     @State private var showsSettings = false
     @State private var showsLog = false
@@ -27,18 +30,29 @@ struct TodayView: View {
     @State private var isHolding = false
     @State private var drops: [DropEffect.Drop] = []
     /// Centre de l'anneau dans l'espace "today", là où tombent les gouttes.
-    @State private var ringCenter: CGPoint = .zero
+    /// Gardé dans une boîte non observée : il change à chaque image de
+    /// défilement, et ne se lit qu'au départ d'une goutte ou d'une gerbe.
+    @State private var ringCenter = PointBox()
+    /// La fête affichée : elle rattrape `celebrator.burstID` quand plus rien
+    /// ne couvre l'écran, pour ne pas jouer cachée derrière une feuille.
+    @State private var shownBurstID = 0
     @StateObject private var celebrator = GoalCelebrator()
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    init(manager: HydrationManager, initialSheet: InitialSheet = .none) {
+    init(manager: HydrationManager, initialSheet: InitialSheet = .none, isCovered: Bool = false) {
         self.manager = manager
         self.initialSheet = initialSheet
+        self.isCovered = isCovered
     }
 
     private var isGoalReached: Bool {
         manager.targetMl > 0 && manager.currentMl >= manager.targetMl
+    }
+
+    /// Une feuille ou l'accueil cache l'écran Aujourd'hui.
+    private var isHidden: Bool {
+        isCovered || showsStatistics || showsSettings || showsLog
     }
 
     var body: some View {
@@ -52,14 +66,17 @@ struct TodayView: View {
         .overlay { DropEffect(drops: drops) }
         .overlay {
             // La gerbe part du centre de l'anneau.
-            CelebrationBurst(trigger: celebrator.burstID)
+            CelebrationBurst(trigger: shownBurstID)
                 .frame(width: 900, height: 900)
-                .position(ringCenter)
+                .position(ringCenter.value)
         }
-        .sensoryFeedback(.success, trigger: celebrator.burstID)
+        .sensoryFeedback(.success, trigger: shownBurstID)
         .onChange(of: manager.currentMl) { old, new in
             celebrator.totalChanged(from: old, to: new, goalMl: manager.targetMl, now: .now)
         }
+        .onChange(of: celebrator.burstID) { playPendingBurst(after: 0) }
+        // Après une feuille, on attend la fin de sa descente.
+        .onChange(of: isHidden) { playPendingBurst(after: 0.35) }
         .coordinateSpace(.named("today"))
         .sheet(isPresented: $showsStatistics) { StatisticsSheet(manager: manager) }
         .sheet(isPresented: $showsSettings) { SettingsSheet(manager: manager) }
@@ -143,7 +160,7 @@ struct TodayView: View {
         LiveWaterRing(manager: manager,
                       isGoalReached: isGoalReached,
                       bubbles: isHolding,
-                      isActive: !(showsStatistics || showsSettings || showsLog))
+                      isActive: !isHidden)
             .aspectRatio(1, contentMode: .fit)
             // 75 % de la largeur ; un peu moins aux tailles d'accessibilité,
             // pour laisser la légende et le journal remonter.
@@ -153,7 +170,7 @@ struct TodayView: View {
             .onGeometryChange(for: CGPoint.self) { proxy in
                 let frame = proxy.frame(in: .named("today"))
                 return CGPoint(x: frame.midX, y: frame.midY)
-            } action: { ringCenter = $0 }
+            } action: { ringCenter.value = $0 }
             .overlay(alignment: .topTrailing) {
                 if isGoalReached { goalBadge }
             }
@@ -237,11 +254,26 @@ struct TodayView: View {
 
     /// Une goutte de la touche vers l'anneau, retirée une fois tombée.
     private func launchDrop(from origin: CGPoint) {
-        guard ringCenter != .zero else { return }
-        let drop = DropEffect.Drop(id: UUID(), from: origin, to: ringCenter)
+        guard ringCenter.value != .zero else { return }
+        let drop = DropEffect.Drop(id: UUID(), from: origin, to: ringCenter.value)
         drops.append(drop)
         DispatchQueue.main.asyncAfter(deadline: .now() + DropEffect.lifetime) {
             drops.removeAll { $0.id == drop.id }
+        }
+    }
+
+    /// Joue une fois la fête en attente, l'écran découvert. Le jour est déjà
+    /// marqué par GoalCelebrator : seul l'affichage (et l'haptique) est
+    /// différé, et plusieurs fêtes retenues n'en font qu'une.
+    private func playPendingBurst(after delay: TimeInterval) {
+        guard !isHidden, shownBurstID != celebrator.burstID else { return }
+        guard delay > 0 else {
+            shownBurstID = celebrator.burstID
+            return
+        }
+        DispatchQueue.main.asyncAfter(deadline: .now() + delay) {
+            guard !isHidden else { return }
+            shownBurstID = celebrator.burstID
         }
     }
 
@@ -255,6 +287,11 @@ struct TodayView: View {
         case .settings: showsSettings = true
         }
     }
+}
+
+/// Boîte de référence : la modifier n'invalide pas la vue qui la garde.
+private final class PointBox {
+    var value: CGPoint = .zero
 }
 
 /// Une prise du journal : heure (ou « Plus tôt » pour un total repris de la

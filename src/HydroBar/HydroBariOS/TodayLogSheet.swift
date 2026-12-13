@@ -8,6 +8,7 @@
 //
 
 import SwiftUI
+import UIKit
 
 struct TodayLogSheet: View {
     @ObservedObject var manager: HydrationManager
@@ -60,6 +61,9 @@ struct TodayLogSheet: View {
             }
             .listStyle(.plain)
             .scrollContentBackground(.hidden)
+            // Le champ de quantité du formulaire ouvre le pavé décimal, sans
+            // touche Entrée : OK au-dessus du clavier pour le refermer.
+            .modifier(KeyboardDoneToolbar())
             .glassPane(.deep, cornerRadius: 26)
         }
         .padding(.horizontal, 16)
@@ -79,6 +83,11 @@ struct TodayLogSheet: View {
             }
         }
         .animation(reduceMotion ? nil : Brand.uiCurve(0.45), value: showsUndo)
+        // `undo()` annule la dernière action : dès qu'une prise est ajoutée
+        // (ou que le formulaire s'ouvre pour en ajouter une), « Annuler »
+        // retirerait cette prise au lieu de rendre celle supprimée.
+        .onChange(of: addsPastDrink) { if addsPastDrink { withdrawUndo() } }
+        .onChange(of: manager.log.events.count) { old, new in if new > old { withdrawUndo() } }
         .presentationBackground { WallpaperView() }
         .preferredColorScheme(.dark)
     }
@@ -140,15 +149,23 @@ struct TodayLogSheet: View {
         }
     }
 
-    /// La plaque reste cinq secondes ; une nouvelle suppression la relance.
+    /// La plaque reste cinq secondes (dix avec VoiceOver, le temps
+    /// d'atteindre le bouton) ; une nouvelle suppression la relance.
     private func offerUndo() {
         showsUndo = true
         AccessibilityNotification.Announcement(undoMessage).post()
         undoToken += 1
         let token = undoToken
-        DispatchQueue.main.asyncAfter(deadline: .now() + 5) {
+        let delay: TimeInterval = UIAccessibility.isVoiceOverRunning ? 10 : 5
+        DispatchQueue.main.asyncAfter(deadline: .now() + delay) {
             if token == undoToken { showsUndo = false }
         }
+    }
+
+    /// Retire la plaque et périme son minuteur.
+    private func withdrawUndo() {
+        undoToken += 1
+        showsUndo = false
     }
 }
 
