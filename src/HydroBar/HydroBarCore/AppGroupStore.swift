@@ -1,6 +1,6 @@
 // AppGroupStore.swift
-// Target Membership: HydroBar (main app) AND HydroBarWidget (widget extension)
-// Foundation only — no AppKit, no SwiftUI, no HydrationManager
+// Code partagé : compilé par l'app Mac (via le dossier HydroBarCore) et par le widget
+// (référence explicite dans le pbxproj). Foundation seulement.
 
 import Foundation
 

@@ -128,12 +128,6 @@ struct PresetSurface: ViewModifier {
     }
 }
 
-enum ViewType {
-    case main
-    case statistics
-    case settings
-}
-
 struct MainView: View {
     @ObservedObject private var manager = HydrationManager.shared
     @ObservedObject private var navigation = AppNavigation.shared

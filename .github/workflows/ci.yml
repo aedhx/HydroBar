@@ -32,6 +32,9 @@ jobs:
       - name: Core has no UI imports
         run: src/scripts/check-core-imports.sh
 
+      - name: Core compiles standalone (macOS + iOS)
+        run: src/scripts/check-core-standalone.sh
+
       # SwiftLint : les erreurs bloquent, les avertissements sont résumés
       # (cf. src/HydroBar/.swiftlint.yml). Lancé avant la compilation : c'est l'échec le
       # moins coûteux à détecter.
