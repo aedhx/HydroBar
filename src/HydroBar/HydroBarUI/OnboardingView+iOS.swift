@@ -250,7 +250,7 @@ extension PhoneOnboardingView {
             HStack(spacing: 10) {
                 TextField("", text: $weightText,
                           prompt: Text(verbatim: GoalSuggestion.prefersPounds() ? "154" : "70")
-                              .foregroundStyle(Brand.labelOnDark2.opacity(0.6)))
+                              .foregroundStyle(Brand.labelOnDark2.opacity(0.75)))
                     .keyboardType(.decimalPad)
                     .font(BrandFonts.text(17, weight: .semibold, relativeTo: .body))
                     .monospacedDigit()

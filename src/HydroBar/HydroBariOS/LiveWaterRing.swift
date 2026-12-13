@@ -86,16 +86,24 @@ struct LiveWaterRing: View {
             updateTilt()
         }
         .onChange(of: progress) { _, newValue in
-            percentBounds = min(shownProgress, newValue)...max(shownProgress, newValue)
+            percentBounds = Self.bounds(from: shownProgress, to: newValue)
             withAnimation(reduceMotion ? nil : Brand.springy) { shownProgress = newValue }
         }
         // Après une pause, la première image repart d'un pas nul.
         .onChange(of: isPaused) { if isPaused { lastTick = nil } }
     }
 
+    /// Borne le pourcentage du seul côté de l'arrivée : il ne dépasse pas la
+    /// cible dans le sens du trajet. L'autre côté reste ouvert : si une
+    /// nouvelle cible arrive pendant le ressort, la valeur affichée (que cette
+    /// vue ne connaît pas) n'est pas ramenée d'un coup à l'ancienne cible.
+    private static func bounds(from start: Double, to target: Double) -> ClosedRange<Double> {
+        target >= start ? -.infinity...target : target...Double.infinity
+    }
+
     private func open() {
         guard !hasOpened else { return }
-        percentBounds = min(shownProgress, progress)...max(shownProgress, progress)
+        percentBounds = Self.bounds(from: shownProgress, to: progress)
         withAnimation(reduceMotion ? nil : Brand.uiCurve(1.0)) {
             hasOpened = true
             shownProgress = progress

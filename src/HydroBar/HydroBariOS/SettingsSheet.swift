@@ -62,9 +62,12 @@ private struct SystemStyleObserver: UIViewRepresentable {
                 [weak self] (_: UIWindowScene, _: UITraitCollection) in
                 self?.onChange()
             }
-            timer = Timer.scheduledTimer(withTimeInterval: 0.5, repeats: true) { [weak self] _ in
+            // Mode `.common` : le sondage continue pendant le défilement du Form.
+            let poll = Timer(timeInterval: 0.5, repeats: true) { [weak self] _ in
                 MainActor.assumeIsolated { self?.onChange() }
             }
+            RunLoop.main.add(poll, forMode: .common)
+            timer = poll
         }
 
         deinit { timer?.invalidate() }
