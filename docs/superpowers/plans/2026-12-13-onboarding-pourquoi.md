@@ -56,7 +56,7 @@
 2. **« Publié ».** `usageReason` et `usageReasonAsked` sont des propriétés calculées, lues dans le store. Leurs écritures envoient `objectWillChange` avant de changer, sur le modèle de `safetyNote` et `dismissSafetyNote`. Il n'y a donc pas de propriété stockée à ajouter dans `HydrationManager.swift`.
 3. **« Accueil terminé » pour la carte.** Sur iPhone, `RootView` n'écrit jamais `hasCompletedOnboarding` quand `OnboardingGate` juge l'accueil inutile, par exemple parce que l'app a déjà des prises, un objectif ou des presets. Avec le seul drapeau, ces personnes déjà installées ne verraient jamais la carte. On passe donc à `UsageReasonCard.isNeeded` la valeur `onboardingCompleted = !OnboardingGate.isNeeded(…)`, exposée comme `manager.onboardingIsSettled`. `RootView` s'en sert aussi, ce qui garantit que la carte et l'accueil ne se contredisent jamais.
 4. **Sous-titre de l'étape 1.** La spec le donne en français seulement (§ 5). Sa source anglaise est « Your answer sets up the next steps. You can change it in Settings. »
-5. **Avertissement sous la suggestion.** Le texte « About 30 ml per kilogram… » reste tel quel, même pour `active` : la spec n'ajoute aucune chaîne (§ 6). Il cite déjà l'activité et la chaleur.
+5. **Avertissement sous la suggestion.** Le texte « About 30 ml per kilogram… » reste tel quel. Pour `active`, une précision s'ajoute juste au-dessus, sur iPhone (`suggestionCard`) et sur Mac (`weightSuggestion`) : « Includes 500 ml more for exercise or heat. » (« Inclut 500 ml de plus pour le sport ou la chaleur. »). C'est un ajout à la spec § 6, demandé après sa rédaction. Elle s'affiche dès que la raison est `active`, qu'un poids soit saisi ou non.
 6. **Pas de désélection.** Une raison choisie ne se « décoche » pas, comme dans un groupe radio. On peut toujours en choisir une autre, revenir à « Non précisé » dans les Réglages, et « Suivant » reste actif.
 7. **Style de la carte.** Elle reprend le contenant de `PresetSuggestionBanner` : `padding(10)`, fond `Theme.presetFill`, rayon `Theme.Radius.control`, icône `sparkles` en `Theme.water`. Les polices sont celles du site (`BrandFonts`, `relativeTo:`) et non les `Theme.Font` fixes de la bannière : la carte n'existe que sur iPhone, où le Dynamic Type est de règle. Elle se place juste au-dessus de la bannière.
 8. **Rappel du médaillon.** La phrase passe juste sous le titre, avant le sous-titre. `MilestoneShareCard` ne change pas.
@@ -81,7 +81,7 @@
 | `HydroBariOS/StreakSheet.swift` | phrase de rappel sous l'explication |
 | `HydroBariOS/MilestoneOverlay.swift` | phrase de rappel sous le titre |
 | `HydroBariOS/HydrationSettingsForm.swift`, `HydroBar/HydrationSettingsPage.swift` | sélecteur |
-| `HydroBarShared/Localizable.xcstrings` | 16 clés nouvelles |
+| `HydroBarShared/Localizable.xcstrings` | 17 clés nouvelles |
 | `docs/TESTFLIGHT_IOS.md`, `docs/ROADMAP_FONCTIONNALITES.md` | recette et feuille de route |
 
 ## Commandes de référence
@@ -499,7 +499,7 @@ git -C /Users/antoinedx/orca/workspaces/HydroBar/hydrobar-gamification commit -m
     - `func completeOnboarding(with reason: UsageReason?)`
     - `var onboardingIsSettled: Bool { get }`
   - `extension UsageReason { var label: String { get }; var recall: String? { get } }`
-  - `enum UsageReasonText { static var question: String; static var onboardingSubtitle: String; static var skip: String; static var recommended: String; static var doctorNote: String; static var settingsLabel: String; static var notSpecified: String; static var later: String }`
+  - `enum UsageReasonText { static var question: String; static var onboardingSubtitle: String; static var skip: String; static var recommended: String; static var doctorNote: String; static var activeExtraNote: String; static var settingsLabel: String; static var notSpecified: String; static var later: String }`
   - `struct UsageReasonPicker: View { @ObservedObject var manager: HydrationManager }`
 
 - [ ] **Step 1: Le manager**
@@ -660,6 +660,12 @@ enum UsageReasonText {
                comment: "Onboarding: replaces the weight-based goal suggestion when the usage reason is medical advice")
     }
 
+    /// Sous la suggestion de l'étape Objectif, pour `active` seulement.
+    static var activeExtraNote: String {
+        String(localized: "Includes 500 ml more for exercise or heat.",
+               comment: "Onboarding: shown under the goal suggestion when the usage reason is sport or heat")
+    }
+
     static var settingsLabel: String {
         String(localized: "Why HydroBar", comment: "Settings picker: the usage reason")
     }
@@ -758,10 +764,10 @@ git -C /Users/antoinedx/orca/workspaces/HydroBar/hydrobar-gamification commit -m
 
 **Files:**
 - Modify: `src/HydroBar/HydroBarUI/OnboardingView.swift` (en-tête, état, `stepCount`, `body` Mac, étape objectif Mac, étape rappels Mac, pied de page Mac, `suggestedGoal`, `iosBody`, `applyDebugStep`)
-- Modify: `src/HydroBar/HydroBarUI/OnboardingView+iOS.swift` (propriétés, `init`, `body`, anneau, étape 1, étape objectif, étape rappels, pied de page, commentaire de `stepLayout`)
+- Modify: `src/HydroBar/HydroBarUI/OnboardingView+iOS.swift` (propriétés, `init`, `body`, anneau, étape 1, étape objectif, précision `active` dans `suggestionCard`, étape rappels, pied de page, commentaire de `stepLayout`)
 
 **Interfaces:**
-- Consumes: Task 1 (`UsageReason`, `goalSuggestion(forWeightKg:)`, `suggestsReminders`) et Task 2 (`UsageReasonText`, `UsageReason.label`, `HydrationManager.completeOnboarding(with:)`).
+- Consumes: Task 1 (`UsageReason`, `goalSuggestion(forWeightKg:)`, `suggestsReminders`) et Task 2 (`UsageReasonText`, dont `activeExtraNote`, `UsageReason.label`, `HydrationManager.completeOnboarding(with:)`).
 - Produces:
   - `OnboardingView.nextTitle(step: Int, reason: UsageReason?) -> String` (statique) ;
   - `PhoneOnboardingView.init(…)` reçoit `reason: Binding<UsageReason?>` juste après `remindersDenied:`.
@@ -861,6 +867,12 @@ Puis ajouter, juste après la fermeture de `goalStep` et avant son `#endif` :
                         manager.targetMl = suggestion
                     }
                 }
+            }
+            // Sport ou chaleur : la suggestion compte 500 ml de plus, et le dit.
+            if reason == .active {
+                Text(verbatim: UsageReasonText.activeExtraNote)
+                    .font(Theme.Font.caption)
+                    .fixedSize(horizontal: false, vertical: true)
             }
             Text("About 30 ml per kilogram. A starting point, not medical advice: activity, heat and diet change your needs. Your weight is not saved.",
                  comment: "Onboarding: goal suggestion disclaimer")
@@ -1082,6 +1094,18 @@ et ajouter `_reason = reason` juste après `_remindersDenied = remindersDenied`.
     }
 ```
 
+Dans `suggestionCard`, entre la fermeture du `HStack(spacing: 10) { … }` (champ du poids, unité, `useSuggestionKey`) et le `Text("About 30 ml per kilogram…")`, ajouter la précision suivante. L'avertissement des 30 ml/kg reste tel quel.
+
+```swift
+            // Sport ou chaleur : la suggestion compte 500 ml de plus, et le dit.
+            if reason == .active {
+                Text(verbatim: UsageReasonText.activeExtraNote)
+                    .font(BrandFonts.text(14, weight: .medium, relativeTo: .footnote))
+                    .foregroundStyle(Brand.waterLight)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+```
+
 7. Étape rappels : dans `iosRemindersStep`, remplacer le libellé du `Toggle` :
 
 ```swift
@@ -1134,7 +1158,8 @@ Run: SIM, puis dans une seule commande Bash :
 ```bash
 DEV=0F6CB3BD-C3FA-448E-8335-DA52F0F680CE
 for args in "why-empty -HBOnboardingStep 1" "why-habit -HBOnboardingStep 1 -HBUsageReason habit" \
-            "why-medical -HBOnboardingStep 2 -HBUsageReason medical" "why-reminders -HBOnboardingStep 4 -HBUsageReason forget"; do
+            "why-medical -HBOnboardingStep 2 -HBUsageReason medical" "why-active -HBOnboardingStep 2 -HBUsageReason active" \
+            "why-reminders -HBOnboardingStep 4 -HBUsageReason forget"; do
   eval "set -- $args"; name=$1; shift   # eval : le shell de l'outil Bash peut être zsh, qui ne découpe pas $args
   xcrun simctl terminate $DEV com.adxcool.HydroBar 2>/dev/null
   xcrun simctl launch $DEV com.adxcool.HydroBar -HBScreen onboarding "$@" >/dev/null
@@ -1143,10 +1168,11 @@ for args in "why-empty -HBOnboardingStep 1" "why-habit -HBOnboardingStep 1 -HBUs
 done
 ```
 
-Lire les 4 captures. Expected :
+Lire les 5 captures. Expected :
 - `why-empty` : « Step 1 of 4 », l'anneau au quart, 5 boutons pleine largeur sans coche, « Skip » à la place de « Next », pas de « Back » ;
 - `why-habit` : « I want to build a habit » coché, en `waterTint` avec liseré, et « Next » ;
 - `why-medical` : la note « Use the goal your doctor gave you. » à la place de la carte du poids ;
+- `why-active` : la carte du poids, avec « Includes 500 ml more for exercise or heat. » juste au-dessus de l'avertissement des 30 ml/kg, qui ne change pas ;
 - `why-reminders` : « Recommended for you » sous « Enable reminders », et l'interrupteur éteint.
 
 - [ ] **Step 5: Commit**
@@ -1421,7 +1447,7 @@ git -C /Users/antoinedx/orca/workspaces/HydroBar/hydrobar-gamification commit -m
 ### Task 5: Traductions, documentation, captures françaises
 
 **Files:**
-- Modify: `src/HydroBar/HydroBarShared/Localizable.xcstrings` (16 clés ajoutées, aucune modifiée)
+- Modify: `src/HydroBar/HydroBarShared/Localizable.xcstrings` (17 clés ajoutées, aucune modifiée)
 - Modify: `docs/TESTFLIGHT_IOS.md` (§ 7 et arguments de débogage)
 - Modify: `docs/ROADMAP_FONCTIONNALITES.md` (ligne sous la tranche 1 de gamification)
 
@@ -1476,6 +1502,12 @@ NEW = [
     ("Recommended for you", "Onboarding: shown next to the reminders toggle when the usage reason suggests reminders",
      ["Für dich empfohlen", "Recomendado para ti", "Recommandé pour vous", "Consigliato per te",
       "おすすめ", "Aanbevolen voor jou", "Recomendado para você", "为你推荐"]),
+    ("Includes 500 ml more for exercise or heat.",
+     "Onboarding: shown under the goal suggestion when the usage reason is sport or heat",
+     ["Enthält 500 ml mehr für Sport oder Hitze.", "Incluye 500 ml más para el deporte o el calor.",
+      "Inclut 500 ml de plus pour le sport ou la chaleur.", "Include 500 ml in più per lo sport o il caldo.",
+      "運動や暑さの分として500 ml多く含みます。", "Inclusief 500 ml extra voor sport of warmte.",
+      "Inclui 500 ml a mais para exercício ou calor.", "已额外包含 500 ml，用于运动或炎热天气。"]),
     ("Use the goal your doctor gave you.",
      "Onboarding: replaces the weight-based goal suggestion when the usage reason is medical advice",
      ["Nutze das Ziel, das dir dein Arzt gegeben hat.", "Usa el objetivo que te dio tu médico.",
@@ -1538,13 +1570,13 @@ print("ajoutées :", len(NEW))
 EOF
 ```
 
-Expected : `ajoutées : 16`. Puis :
+Expected : `ajoutées : 17`. Puis :
 
 ```bash
 git -C /Users/antoinedx/orca/workspaces/HydroBar/hydrobar-gamification diff --numstat src/HydroBar/HydroBarShared/Localizable.xcstrings
 ```
 
-Expected : `864	0` (16 entrées × 54 lignes, 0 suppression). Si le nombre d'ajouts diffère, le lire avant de continuer : le diff ne doit contenir aucune suppression.
+Expected : `918	0` (17 entrées × 54 lignes, 0 suppression). Si le nombre d'ajouts diffère, le lire avant de continuer : le diff ne doit contenir aucune suppression.
 
 Relancer ensuite le contrôle des langues manquantes :
 
@@ -1608,6 +1640,7 @@ Dans `docs/ROADMAP_FONCTIONNALITES.md`, juste sous la ligne `  - *Gamification, 
 shot fr-why-empty     -HBScreen onboarding -HBOnboardingStep 1
 shot fr-why-habit     -HBScreen onboarding -HBOnboardingStep 1 -HBUsageReason habit
 shot fr-why-medical   -HBScreen onboarding -HBOnboardingStep 2 -HBUsageReason medical
+shot fr-why-active    -HBScreen onboarding -HBOnboardingStep 2 -HBUsageReason active
 shot fr-why-reminders -HBScreen onboarding -HBOnboardingStep 4 -HBUsageReason forget
 shot fr-why-card      -HBTodayAnchor reason -hasCompletedOnboarding YES -usageReason "" -usageReasonAsked NO
 shot fr-why-streak    -HBScreen streak -usageReason habit
@@ -1618,6 +1651,7 @@ shot fr-why-milestone -HBMilestone days30 -usageReason habit -showStreak YES
    - `fr-why-empty` : « Étape 1 sur 4 », « Qu'est-ce qui vous amène ? », le sous-titre « Votre réponse prépare les étapes suivantes. Vous pourrez la changer dans Réglages. », 5 raisons sans coche, et « Passer » ;
    - `fr-why-habit` : « Je veux prendre l'habitude » coché, et « Suivant » ;
    - `fr-why-medical` : « Utilisez l'objectif donné par votre médecin. », sans champ de poids ;
+   - `fr-why-active` : « Inclut 500 ml de plus pour le sport ou la chaleur. » au-dessus de l'avertissement des 30 ml/kg ;
    - `fr-why-reminders` : « Recommandé pour vous » ;
    - `fr-why-card` : la carte avec les 5 raisons et « Plus tard » ;
    - `fr-why-streak` : « Vous vouliez en faire une habitude. » sous l'explication ;
@@ -1655,7 +1689,7 @@ Expected : aucune sortie.
 | § 3 règles : mention seule, + 500 ml en suggestion arrondie et bornée, pas de calcul pour `medical`, `track` à « Terminé », « Passer », Réglages sans effet | 1 (`completeOnboarding`, `goalMl(extraMl:)`), 2 (`setUsageReason`), 3 |
 | § 4 `UsageReason`, `goalSuggestion`, `UsageReasonStore` (deux clés), `UsageReasonCard.isNeeded`, textes hors de Core | 1, 2 |
 | § 5 étape 1 : sous-titre, boutons pleine largeur, `.isSelected`, « Passer » / « Suivant », `stepLayout`, anneau en 4 quarts, Mac 440 × 400 avec 4 points, `-HBOnboardingStep 1…4` | 3 |
-| § 5 étapes suivantes : objectif selon la raison, note du médecin, « Recommandé pour vous », fin | 3 |
+| § 5 étapes suivantes : objectif selon la raison, note du médecin, précision des + 500 ml pour `active` (ajout demandé après la spec), « Recommandé pour vous », fin | 2 (texte), 3, 5 (traductions) |
 | § 5 carte d'Aujourd'hui : place et style, 5 boutons, « Plus tard », sans effet sur les réglages | 4 |
 | § 5 rappel : feuille Série, médaillon (pas l'image partagée), sélecteur Réglages iPhone et Mac avec « Non précisé » | 2, 4 |
 | § 6 textes en anglais, 8 langues, vouvoiement, ajouts seulement | 2, 3, 5 |
