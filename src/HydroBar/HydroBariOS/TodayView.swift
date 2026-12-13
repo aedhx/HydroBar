@@ -28,7 +28,9 @@ struct TodayView: View {
     @State private var drops: [DropEffect.Drop] = []
     /// Centre de l'anneau dans l'espace "today", là où tombent les gouttes.
     @State private var ringCenter: CGPoint = .zero
+    @StateObject private var celebrator = GoalCelebrator()
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     init(manager: HydrationManager, initialSheet: InitialSheet = .none) {
         self.manager = manager
@@ -48,6 +50,16 @@ struct TodayView: View {
         .padding(.bottom, 4)
         .background { WallpaperView().ignoresSafeArea() }
         .overlay { DropEffect(drops: drops) }
+        .overlay {
+            // La gerbe part du centre de l'anneau.
+            CelebrationBurst(trigger: celebrator.burstID)
+                .frame(width: 900, height: 900)
+                .position(ringCenter)
+        }
+        .sensoryFeedback(.success, trigger: celebrator.burstID)
+        .onChange(of: manager.currentMl) { old, new in
+            celebrator.totalChanged(from: old, to: new, goalMl: manager.targetMl, now: .now)
+        }
         .coordinateSpace(.named("today"))
         .sheet(isPresented: $showsStatistics) { StatisticsSheet(manager: manager) }
         .sheet(isPresented: $showsSettings) { SettingsSheet(manager: manager) }
@@ -122,7 +134,8 @@ struct TodayView: View {
             controls
         }
         .frame(maxHeight: .infinity)
-        .glassPane(.dark)
+        .glassPane(isGoalReached ? .goal : .dark)
+        .animation(reduceMotion ? nil : Brand.uiCurve(0.6), value: isGoalReached)
         .environment(\.colorScheme, .dark)
     }
 
@@ -141,6 +154,21 @@ struct TodayView: View {
                 let frame = proxy.frame(in: .named("today"))
                 return CGPoint(x: frame.midX, y: frame.midY)
             } action: { ringCenter = $0 }
+            .overlay(alignment: .topTrailing) {
+                if isGoalReached { goalBadge }
+            }
+            .animation(reduceMotion ? nil : Brand.springy, value: isGoalReached)
+    }
+
+    /// La pastille ✓ posée en haut à droite de l'anneau à l'objectif atteint.
+    private var goalBadge: some View {
+        Image(systemName: "checkmark")
+            .font(.system(size: 15, weight: .bold))
+            .foregroundStyle(.white)
+            .frame(width: 30, height: 30)
+            .background(Circle().fill(Brand.goal))
+            .accessibilityHidden(true)
+            .transition(.scale.combined(with: .opacity))
     }
 
     /// Quantité sur objectif et allure, avec les clés et formats de la
