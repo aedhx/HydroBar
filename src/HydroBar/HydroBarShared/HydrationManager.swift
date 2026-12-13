@@ -414,7 +414,7 @@ class HydrationManager: ObservableObject {
     func catchUp() {
         rollOverIfNewDay()
         resumeRemindersIfSnoozeEnded()
-        applyPendingWidgetDelta()
+        applyPendingWidgetDrinks()
         if notificationsEnabled { scheduleNotifications() }
         checkReminderStatus()
     }
@@ -585,7 +585,7 @@ class HydrationManager: ObservableObject {
         #endif
 
         // Apply any water added via widget buttons while the app was closed
-        applyPendingWidgetDelta()
+        applyPendingWidgetDrinks()
         // Observe future widget taps while the app is running in background
         setupAppGroupObserver()
     }
@@ -667,7 +667,7 @@ class HydrationManager: ObservableObject {
             self?.replanRemindersIfNeeded()
             self?.sendWeeklySummaryIfDue()
             // Filet de sécurité si une notification Darwin du widget s'est perdue.
-            self?.applyPendingWidgetDelta()
+            self?.applyPendingWidgetDrinks()
             self?.checkReminderStatus()
         }
         timer.tolerance = 10
@@ -1142,7 +1142,7 @@ class HydrationManager: ObservableObject {
             nil,
             { _, _, _, _, _ in
                 DispatchQueue.main.async {
-                    HydrationManager.shared.applyPendingWidgetDelta()
+                    HydrationManager.shared.applyPendingWidgetDrinks()
                 }
             },
             AppGroupStore.widgetDidAddWaterNotification as CFString,
@@ -1151,11 +1151,46 @@ class HydrationManager: ObservableObject {
         )
     }
 
-    /// Consumes ml queued by widget `AddWaterIntent` and applies it to HydrationManager.
-    func applyPendingWidgetDelta() {
-        let delta = AppGroupStore.consumePendingDelta()
-        guard delta > 0 else { return }
-        addWater(amount: delta)
+    /// Applique les prises notées par `AddWaterIntent` (widget, Centre de
+    /// contrôle), chacune à l'heure de son tap : sur iPhone, l'app ne les lit
+    /// qu'au retour au premier plan ou au rafraîchissement de fond suivant.
+    /// Une prise du jour compte comme un ajout (pastille, rappels affichés,
+    /// célébration) ; une prise d'un jour passé, comme une prise oubliée, sans
+    /// notification d'objectif pour ce jour-là.
+    /// - Returns: `true` si au moins une prise a été appliquée ; les rappels
+    ///   sont alors déjà reprogrammés.
+    @discardableResult
+    func applyPendingWidgetDrinks() -> Bool {
+        let drinks = AppGroupStore.consumePendingDrinks()
+        guard !drinks.isEmpty else { return false }
+        // Une prise d'hier lue ce matin : la journée bascule d'abord.
+        rollOverIfNewDay()
+        let previousTotal = journal.todayTotal
+        let goal = targetMl
+        let now = Date()
+        let previousLastDrink = getLastWaterAddedDate()
+        var latestTap: Date?
+        var addedTodayMl = 0.0
+        for drink in drinks {
+            guard let event = journal.addPending(drink, goalMl: goal) else { continue }
+            if journal.calendar.isDate(event.date, inSameDayAs: now) { addedTodayMl += event.amountMl }
+            latestTap = max(latestTap ?? event.date, event.date)
+        }
+        guard let latestTap else { return false }
+        publishJournal()
+        // Les rappels partent de la dernière prise : l'heure du tap, pas celle de la lecture.
+        if previousLastDrink.map({ latestTap > $0 }) ?? true {
+            lastWaterAddedDateString = DateFormat.iso8601.string(from: latestTap)
+        }
+        if addedTodayMl > 0 {
+            showReminderBadge = false
+            clearDeliveredReminders()
+        }
+        scheduleNotifications()
+        celebrateIfGoalJustReached(previousTotal: previousTotal)
+        syncToAppGroup()
+        if addedTodayMl > 0 { intakeAdded.send(addedTodayMl) }
+        return true
     }
 
     // MARK: - Persistance différée

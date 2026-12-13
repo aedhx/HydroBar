@@ -178,7 +178,6 @@ struct AppGroupStore {
     // MARK: - Keys
     private enum Key {
         static let snapshot = "widget_snapshot_v1"
-        static let pendingDelta = "widget_pending_delta_ml"
     }
 
     // MARK: - Notification widget → app
@@ -207,19 +206,17 @@ struct AppGroupStore {
         defaults.set(encoded, forKey: Key.snapshot)
     }
 
-    // MARK: - Pending Delta (widget → main app sync)
+    // MARK: - Prises en attente (widget → app)
 
-    /// Accumulates ml added via widget buttons. Main app consumes and clears on next activation.
-    static func addPendingDelta(_ ml: Double) {
-        let current = defaults.double(forKey: Key.pendingDelta)
-        defaults.set(current + ml, forKey: Key.pendingDelta)
+    /// Note une prise ajoutée depuis le widget ou le Centre de contrôle, avec
+    /// l'heure du tap. L'app l'appliquera à cette heure-là, même plus tard.
+    static func addPendingDrink(_ ml: Double, at date: Date = Date()) {
+        PendingDrinkQueue(defaults: defaults).enqueue(PendingDrink(date: date, amountMl: ml))
     }
 
-    /// Returns accumulated pending ml and clears the value atomically.
-    static func consumePendingDelta() -> Double {
-        let delta = defaults.double(forKey: Key.pendingDelta)
-        if delta != 0 { defaults.removeObject(forKey: Key.pendingDelta) }
-        return delta
+    /// Prises en attente, dans l'ordre des taps, retirées du conteneur.
+    static func consumePendingDrinks(now: Date = Date()) -> [PendingDrink] {
+        PendingDrinkQueue(defaults: defaults).consume(now: now)
     }
 
     // MARK: - Read (called by widget TimelineProvider)
@@ -232,5 +229,68 @@ struct AppGroupStore {
             return .placeholder
         }
         return snapshot
+    }
+}
+
+// MARK: - Prises en attente
+
+/// Prise ajoutée depuis un widget ou le Centre de contrôle, que l'app n'a pas
+/// encore appliquée. Sur iPhone, l'app ne la lit qu'au retour au premier plan
+/// ou au rafraîchissement de fond suivant, parfois des heures après : la prise
+/// garde donc l'heure du tap, sans quoi un verre bu à 23 h 30 et lu à 8 h
+/// tomberait sur le mauvais jour.
+struct PendingDrink: Equatable {
+    let date: Date
+    let amountMl: Double
+
+    /// Valeur stockée : `[date en secondes depuis 2001, ml]`. Un tableau de
+    /// nombres reste lisible par n'importe quelle version, sans encodeur.
+    var storedValue: [Double] { [date.timeIntervalSinceReferenceDate, amountMl] }
+
+    init(date: Date, amountMl: Double) {
+        self.date = date
+        self.amountMl = amountMl
+    }
+
+    /// `nil` pour une valeur illisible ou une quantité invalide.
+    init?(storedValue: Any?) {
+        guard let values = storedValue as? [Double], values.count == 2,
+              values[0].isFinite, values[1].isFinite, values[1] > 0
+        else { return nil }
+        self.init(date: Date(timeIntervalSinceReferenceDate: values[0]), amountMl: values[1])
+    }
+}
+
+/// File des prises en attente, une clé par tap (`préfixe + UUID`). L'ancien
+/// delta unique se lisait, s'additionnait et se réécrivait depuis deux
+/// processus (widget et app) : un tap tombé entre la lecture et l'écriture de
+/// l'autre était perdu. Ici, le widget n'écrit que des clés neuves et l'app
+/// ne retire que celles qu'elle a lues.
+struct PendingDrinkQueue {
+    static let keyPrefix = "widget_pending_drink."
+    /// Total sans date écrit par les widgets d'avant l'horodatage.
+    static let legacyDeltaKey = "widget_pending_delta_ml"
+
+    let defaults: UserDefaults
+
+    func enqueue(_ drink: PendingDrink) {
+        defaults.set(drink.storedValue, forKey: Self.keyPrefix + UUID().uuidString)
+    }
+
+    /// Retire et renvoie les prises en attente, de la plus ancienne à la plus
+    /// récente. Une entrée illisible est retirée aussi, pour ne pas revenir à
+    /// chaque lecture. L'ancien delta, s'il existe, devient une prise à `now`.
+    func consume(now: Date = Date()) -> [PendingDrink] {
+        var drinks: [PendingDrink] = []
+        for (key, value) in defaults.dictionaryRepresentation() where key.hasPrefix(Self.keyPrefix) {
+            defaults.removeObject(forKey: key)
+            if let drink = PendingDrink(storedValue: value) { drinks.append(drink) }
+        }
+        if defaults.object(forKey: Self.legacyDeltaKey) != nil {
+            let legacy = defaults.double(forKey: Self.legacyDeltaKey)
+            defaults.removeObject(forKey: Self.legacyDeltaKey)
+            if legacy > 0, legacy.isFinite { drinks.append(PendingDrink(date: now, amountMl: legacy)) }
+        }
+        return drinks.sorted { $0.date < $1.date }
     }
 }

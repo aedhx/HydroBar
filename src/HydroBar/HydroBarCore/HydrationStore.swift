@@ -115,6 +115,27 @@ final class HydrationStore {
         return event
     }
 
+    /// Applique une prise ajoutée depuis un widget, à l'heure du tap (jamais
+    /// dans le futur, si l'horloge a reculé entre-temps). Une prise du jour
+    /// note l'objectif du jour, comme `add` ; une prise d'un jour passé garde
+    /// l'objectif de ce jour-là, comme `addPast`.
+    @discardableResult
+    func addPending(_ drink: PendingDrink, goalMl: Double) -> IntakeEvent? {
+        rollOverIfNewDay()
+        let current = now()
+        guard drink.amountMl > 0, drink.amountMl.isFinite else { return nil }
+        let date = min(drink.date, current)
+        let event = IntakeEvent(date: date, amountMl: drink.amountMl)
+        log.add(event)
+        if calendar.isDate(date, inSameDayAs: current) || log.goal(on: date, calendar: calendar) == nil {
+            log.setGoal(goalMl, on: date, calendar: calendar)
+        }
+        pushUndo(.added(event.id))
+        save()
+        changes.send(.added(event))
+        return event
+    }
+
     @discardableResult
     func remove(id: UUID) -> IntakeEvent? {
         rollOverIfNewDay()

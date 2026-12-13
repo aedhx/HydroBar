@@ -28,7 +28,9 @@ struct AddWaterIntent: AppIntent {
             presetsMl: current.presetsMl
         )
         AppGroupStore.write(updated)
-        AppGroupStore.addPendingDelta(amountMl)
+        // L'heure du tap voyage avec la prise : l'app peut ne l'appliquer que
+        // des heures plus tard (iPhone suspendu).
+        AppGroupStore.addPendingDrink(amountMl, at: now)
         AppGroupStore.postWidgetDidAddWater()
         return .result()
     }
