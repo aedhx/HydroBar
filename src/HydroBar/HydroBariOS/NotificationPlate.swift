@@ -13,6 +13,7 @@ struct NotificationPlate: View {
     let message: String
     let actionTitle: String
     let action: () -> Void
+    @ScaledMetric(relativeTo: .body) private var iconSize: CGFloat = 18
 
     init(title: String, message: String, actionTitle: String, action: @escaping () -> Void) {
         self.title = title
@@ -26,7 +27,7 @@ struct NotificationPlate: View {
             // `Image("AppIcon")` n'est pas accessible : une goutte blanche
             // dans un carré arrondi `action` en tient lieu.
             Image(systemName: "drop.fill")
-                .font(.system(size: 18, weight: .semibold))
+                .font(.system(size: iconSize, weight: .semibold))
                 .foregroundStyle(.white)
                 .frame(width: 38, height: 38)
                 .background(RoundedRectangle(cornerRadius: 9, style: .continuous).fill(Brand.action))

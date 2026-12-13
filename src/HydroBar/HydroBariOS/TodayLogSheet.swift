@@ -16,6 +16,7 @@ struct TodayLogSheet: View {
     @State private var showsUndo = false
     @State private var undoToken = 0
     @State private var addsPastDrink = false
+    @State private var removedAmountMl: Double?
 
     init(manager: HydrationManager) {
         self.manager = manager
@@ -44,6 +45,7 @@ struct TodayLogSheet: View {
                         .rowStyle()
                         .swipeActions {
                             Button(role: .destructive) {
+                                removedAmountMl = event.amountMl
                                 manager.removeEvent(id: event.id)
                                 offerUndo()
                             } label: {
@@ -66,8 +68,7 @@ struct TodayLogSheet: View {
         .overlay(alignment: .bottom) {
             if showsUndo {
                 NotificationPlate(title: "HydroBar",
-                                  message: String(localized: "Undo Last Drink",
-                                                  comment: "Menu command that undoes the last drink"),
+                                  message: undoMessage,
                                   actionTitle: String(localized: "Undo", comment: "Undo menu item")) {
                     _ = manager.undo()
                     showsUndo = false
@@ -80,6 +81,14 @@ struct TodayLogSheet: View {
         .animation(reduceMotion ? nil : Brand.uiCurve(0.45), value: showsUndo)
         .presentationBackground { WallpaperView() }
         .preferredColorScheme(.dark)
+    }
+
+    /// « Drink deleted · 20 cl » : la quantité reprend la mise en forme du journal.
+    private var undoMessage: String {
+        let base = String(localized: "Drink deleted",
+                          comment: "Undo plate message after deleting a drink in today's log")
+        guard let ml = removedAmountMl else { return base }
+        return base + " · " + manager.displayValue(for: ml)
     }
 
     private var header: some View {
@@ -134,6 +143,7 @@ struct TodayLogSheet: View {
     /// La plaque reste cinq secondes ; une nouvelle suppression la relance.
     private func offerUndo() {
         showsUndo = true
+        AccessibilityNotification.Announcement(undoMessage).post()
         undoToken += 1
         let token = undoToken
         DispatchQueue.main.asyncAfter(deadline: .now() + 5) {

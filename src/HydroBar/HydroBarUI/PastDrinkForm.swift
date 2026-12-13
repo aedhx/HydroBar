@@ -25,6 +25,82 @@ struct PastDrinkForm: View {
         Date().addingTimeInterval(-365 * 86_400)...Date()
     }
 
+    #if os(iOS)
+    @ScaledMetric(relativeTo: .body) private var amountFieldWidth: CGFloat = 84
+
+    /// iPhone : l'habillage du site (verre sombre, Instrument Sans, pastilles
+    /// de 44 pt). Les champs, les liaisons et `add()` sont ceux du Mac.
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            DatePicker(selection: $date, in: allowedDates) {
+                Text("When", comment: "Past drink form: date and time")
+                    .font(BrandFonts.text(16, weight: .medium, relativeTo: .subheadline))
+                    .foregroundStyle(Brand.labelOnDark2)
+            }
+            .datePickerStyle(.compact)
+
+            HStack(spacing: 10) {
+                Text("Amount", comment: "Past drink form: amount")
+                    .font(BrandFonts.text(16, weight: .medium, relativeTo: .subheadline))
+                    .foregroundStyle(Brand.labelOnDark2)
+                TextField("", text: $amountText)
+                    .textFieldStyle(.plain)
+                    .keyboardType(.decimalPad)
+                    .font(BrandFonts.text(16, weight: .semibold, relativeTo: .subheadline))
+                    .monospacedDigit()
+                    .foregroundStyle(Brand.labelOnDark)
+                    .multilineTextAlignment(.trailing)
+                    .padding(.horizontal, 12)
+                    .frame(width: amountFieldWidth, height: 44)
+                    .background(RoundedRectangle(cornerRadius: 10, style: .continuous)
+                        .fill(Color.white.opacity(0.10)))
+                    .onSubmit(add)
+                Text(verbatim: manager.selectedUnit.symbol)
+                    .font(BrandFonts.text(16, relativeTo: .subheadline))
+                    .foregroundStyle(Brand.labelOnDark2)
+                Spacer()
+            }
+
+            if isInvalid {
+                Text(String(format: String(localized: "Between %@ and %@",
+                                           comment: "Validation hint for a numeric field; %@ are the bounds"),
+                            manager.displayValue(for: HydrationLimits.single.lowerBound),
+                            manager.displayValue(for: HydrationLimits.single.upperBound)))
+                    .font(BrandFonts.text(13, relativeTo: .footnote))
+                    .foregroundStyle(Color.orange)
+            }
+
+            HStack(spacing: 10) {
+                Spacer()
+                Button { onDone() } label: {
+                    pill(String(localized: "Cancel", comment: "Cancel button"), fill: Color.white.opacity(0.12))
+                }
+                .buttonStyle(PressableStyle())
+                Button(action: add) {
+                    pill(String(localized: "Add", comment: "Past drink form: confirm"), fill: Brand.action)
+                }
+                .buttonStyle(PressableStyle())
+                .keyboardShortcut(.defaultAction)
+            }
+        }
+        .padding(4)
+        .onAppear {
+            let preset = manager.presetsMl.first ?? 250
+            amountText = NumberInput.fieldText(manager.selectedUnit.fromMl(preset),
+                                               fractionDigits: manager.selectedUnit.inputFractionDigits)
+        }
+    }
+
+    private func pill(_ title: String, fill: Color) -> some View {
+        Text(verbatim: title)
+            .font(BrandFonts.text(16, weight: .bold, relativeTo: .subheadline))
+            .foregroundStyle(Color.white)
+            .padding(.horizontal, 20)
+            .frame(minHeight: 44)
+            .background(Capsule().fill(fill))
+            .contentShape(Capsule())
+    }
+    #else
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             DatePicker(String(localized: "When", comment: "Past drink form: date and time"),
@@ -71,6 +147,8 @@ struct PastDrinkForm: View {
                                                fractionDigits: manager.selectedUnit.inputFractionDigits)
         }
     }
+
+    #endif
 
     private func add() {
         guard let value = NumberInput.parse(amountText) else {

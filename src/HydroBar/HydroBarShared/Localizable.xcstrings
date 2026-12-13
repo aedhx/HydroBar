@@ -4131,6 +4131,10 @@
         }
       }
     },
+    "Drink deleted" : {
+      "comment" : "Undo plate message after deleting a drink in today's log",
+      "extractionState" : "manual"
+    },
     "Drink from a bottle? Log how much of it you've had — a quarter, half, three quarters — and HydroBar records the difference." : {
       "comment" : "Explanation of bottle mode",
       "localizations" : {
