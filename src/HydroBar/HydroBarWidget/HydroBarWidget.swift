@@ -91,6 +91,9 @@ struct SmallWidgetView: View {
     private var pct: Int { Int(entry.snapshot.rawProgress * 100) }
     private var unit: String { entry.snapshot.unit }
 
+    #if os(iOS)
+    var body: some View { iosBody }
+    #else
     var body: some View {
         VStack(spacing: 8) {
             // Ring — smaller lineWidth so the percentage fits without the subtitle
@@ -124,6 +127,7 @@ struct SmallWidgetView: View {
         .padding(10)
         .containerBackground(.fill.tertiary, for: .widget)
     }
+    #endif
 }
 
 // MARK: - Medium Widget
@@ -151,6 +155,9 @@ struct MediumWidgetView: View {
         date.formatted(.dateTime.weekday(.narrow)).uppercased()
     }
 
+    #if os(iOS)
+    var body: some View { iosBody }
+    #else
     var body: some View {
         HStack(spacing: 16) {
             // Mini ring
@@ -213,7 +220,121 @@ struct MediumWidgetView: View {
         .padding(.vertical, 10)
         .containerBackground(.fill.tertiary, for: .widget)
     }
+    #endif
 }
+#if os(iOS)
+// MARK: - iPhone : widgets aux couleurs du site
+
+/// Vitre sombre du site, sauf en rendu teinté (iOS 18) : le système retire alors
+/// le fond d'écran, et une vitre translucide y serait illisible.
+private struct WidgetGlass: ViewModifier {
+    @Environment(\.widgetRenderingMode) private var renderingMode
+
+    func body(content: Content) -> some View {
+        if renderingMode == .accented {
+            content
+        } else {
+            content.glassPane(.dark, cornerRadius: 18)
+        }
+    }
+}
+
+/// Anneau d'eau fixe : ni gyroscope, ni minuterie, ni animation. Le widget le
+/// rend une seule fois.
+private struct WidgetRing: View {
+    let snapshot: HydrationSnapshot
+
+    var body: some View {
+        let pct = Int((snapshot.rawProgress * 100).rounded())
+        WaterRingView(
+            state: WaterRingState(progress: snapshot.rawProgress, paceFraction: nil, tiltRadians: 0,
+                                  wavePhase: 0, isGoalReached: snapshot.rawProgress >= 1, bubbles: false),
+            percentText: "\(pct)%",
+            accessibilityLabel: "\(pct)%, \(formatMl(snapshot.currentMl, unit: snapshot.unit)) / \(formatMl(snapshot.targetMl, unit: snapshot.unit))")
+        .widgetAccentable()
+    }
+}
+
+/// Touche de preset interactive : l'intention reste `AddWaterIntent`.
+private struct WidgetPresetButton: View {
+    let ml: Double
+    let unit: String
+    let fontSize: CGFloat
+    let height: CGFloat
+
+    var body: some View {
+        Button(intent: AddWaterIntent(amountMl: ml)) {
+            Text("+\(formatMl(ml, unit: unit))")
+                .font(BrandFonts.text(fontSize, weight: .semibold, relativeTo: .caption2))
+                .monospacedDigit()
+                .foregroundStyle(Brand.labelOnDark)
+                .lineLimit(1)
+                .minimumScaleFactor(0.6)
+                .frame(maxWidth: .infinity, minHeight: height)
+                .background(Brand.waterTint, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+        }
+        .buttonStyle(.plain)
+    }
+}
+
+extension SmallWidgetView {
+    fileprivate var iosBody: some View {
+        let snapshot = entry.snapshot
+        return VStack(spacing: 5) {
+            WidgetRing(snapshot: snapshot)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+            Text("\(formatMl(snapshot.currentMl, unit: snapshot.unit)) / \(formatMl(snapshot.targetMl, unit: snapshot.unit))")
+                .font(BrandFonts.text(12, weight: .medium, relativeTo: .caption))
+                .monospacedDigit()
+                .foregroundStyle(Brand.labelOnDark2)
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+            HStack(spacing: 4) {
+                ForEach(snapshot.widgetPresetsMl, id: \.self) { ml in
+                    WidgetPresetButton(ml: ml, unit: snapshot.unit, fontSize: 10, height: 22)
+                }
+            }
+        }
+        .padding(8)
+        .modifier(WidgetGlass())
+        .containerBackground(for: .widget) { WallpaperView() }
+    }
+}
+
+extension MediumWidgetView {
+    fileprivate var iosBody: some View {
+        let snapshot = entry.snapshot
+        return HStack(spacing: 14) {
+            WidgetRing(snapshot: snapshot)
+                .aspectRatio(1, contentMode: .fit)
+            VStack(alignment: .leading, spacing: 4) {
+                Spacer(minLength: 0)
+                Text(formatMl(snapshot.currentMl, unit: snapshot.unit))
+                    .font(BrandFonts.display(28, weight: .bold, relativeTo: .title))
+                    .monospacedDigit()
+                    .foregroundStyle(Brand.labelOnDark)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.5)
+                Text("/ \(formatMl(snapshot.targetMl, unit: snapshot.unit))")
+                    .font(BrandFonts.text(12, weight: .medium, relativeTo: .caption))
+                    .monospacedDigit()
+                    .foregroundStyle(Brand.labelOnDark2)
+                    .lineLimit(1)
+                Spacer(minLength: 0)
+                HStack(spacing: 6) {
+                    ForEach(snapshot.widgetPresetsMl, id: \.self) { ml in
+                        WidgetPresetButton(ml: ml, unit: snapshot.unit, fontSize: 12, height: 30)
+                    }
+                }
+            }
+        }
+        .padding(10)
+        .modifier(WidgetGlass())
+        .containerBackground(for: .widget) { WallpaperView() }
+    }
+}
+
+#endif
 
 // MARK: - Entry View (router)
 
@@ -245,6 +366,11 @@ struct HydroBarWidgetEntryView: View {
 
 struct HydroBarWidget: Widget {
     let kind = "HydroBarWidget"
+    #if os(iOS)
+
+    /// Les polices de la marque doivent être enregistrées avant le premier rendu.
+    init() { BrandFonts.register() }
+    #endif
 
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: kind, provider: HydroBarTimelineProvider()) { entry in
@@ -264,6 +390,10 @@ struct HydroBarWidget: Widget {
 
 @main
 struct HydroBarWidgetBundle: WidgetBundle {
+    #if os(iOS)
+    init() { BrandFonts.register() }
+
+    #endif
     var body: some Widget {
         HydroBarWidget()
         #if compiler(>=6.2)
@@ -296,3 +426,25 @@ struct HydroBarWidgetBundle: WidgetBundle {
 } timeline: {
     HydrationEntry(date: .now, snapshot: .placeholder)
 }
+#if os(iOS)
+
+private let previewBelow = HydrationSnapshot(currentMl: 1200, targetMl: 2000, unit: "cl", lastUpdated: .now, weekHistory: [])
+private let previewGoal = HydrationSnapshot(currentMl: 2400, targetMl: 2000, unit: "cl", lastUpdated: .now, weekHistory: [])
+private let previewEmpty = HydrationSnapshot(currentMl: 0, targetMl: 2000, unit: "cl", lastUpdated: .now, weekHistory: [])
+
+#Preview("iPhone petit", as: .systemSmall) {
+    HydroBarWidget()
+} timeline: {
+    HydrationEntry(date: .now, snapshot: previewBelow)
+    HydrationEntry(date: .now, snapshot: previewGoal)
+    HydrationEntry(date: .now, snapshot: previewEmpty)
+}
+
+#Preview("iPhone moyen", as: .systemMedium) {
+    HydroBarWidget()
+} timeline: {
+    HydrationEntry(date: .now, snapshot: previewBelow)
+    HydrationEntry(date: .now, snapshot: previewGoal)
+    HydrationEntry(date: .now, snapshot: previewEmpty)
+}
+#endif
