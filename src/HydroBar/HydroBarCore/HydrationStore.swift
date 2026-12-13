@@ -14,7 +14,8 @@ import Combine
 
 final class HydrationStore {
 
-    /// Chaque modification réussie du journal, dans l'ordre où elle a lieu.
+    /// Chaque modification du journal, dans l'ordre où elle a lieu. L'événement
+    /// part même si l'écriture disque a échoué : le journal en mémoire, lui, a bien changé.
     enum Change: Equatable {
         case added(IntakeEvent)
         case removed([IntakeEvent])
@@ -47,7 +48,8 @@ final class HydrationStore {
     private var currentDay: Date
 
     init(log: IntakeLog = IntakeLog(), persistence: IntakeLogStore? = nil,
-         calendar: Calendar = .current, now: @escaping () -> Date = Date.init) {
+         // autoupdatingCurrent : l'app peut rester ouverte pendant un changement de fuseau horaire.
+         calendar: Calendar = .autoupdatingCurrent, now: @escaping () -> Date = Date.init) {
         self.log = log
         self.persistence = persistence
         self.calendar = calendar
