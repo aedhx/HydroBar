@@ -339,6 +339,7 @@ class HydrationManager: ObservableObject {
         let calendar = Calendar.current
         historyEntries = log.dailyEntries(calendar: calendar, defaultGoal: targetMl)
         currentMl = log.total(on: Date(), calendar: calendar) + (holdSessionTotal ?? 0)
+        refreshStreak()
     }
 
     /// Recopie le journal du store dans la propriété publiée, ce qui
@@ -358,6 +359,17 @@ class HydrationManager: ObservableObject {
     /// Une entrée par jour, avec l'objectif de ce jour-là. Dérivé du journal,
     /// jamais écrit directement.
     @Published private(set) var historyEntries: [HistoryEntry] = []
+
+    /// La série calme, dérivée du journal (cf. HydrationManager+Streak.swift).
+    @Published var streakStatus: StreakStatus = .empty
+
+    /// Jalons à célébrer sur cet appareil.
+    let milestones = MilestoneTracker()
+
+    /// Masquer la série ne supprime rien : le calcul continue en silence.
+    @AppStorage("showStreak") var showStreak: Bool = true {
+        willSet { objectWillChange.send() }
+    }
     @Published var showReminderBadge: Bool = false
     
     // MARK: - Session « Hold to Add »
@@ -844,7 +856,7 @@ class HydrationManager: ObservableObject {
         content.title = String(localized: "Your week", comment: "Weekly summary notification title")
         var body = String(localized: "Goal reached \(summary.goalDays) days out of 7, \(displayValue(for: summary.averageMl)) a day on average.",
                               comment: "Weekly summary; first number is a day count, then an amount")
-        if currentStreak > 1 {
+        if showStreak && currentStreak > 1 {
             body += " " + String(localized: "Current streak: \(currentStreak) days.",
                                        comment: "Weekly summary streak; the number is the streak length")
         }
@@ -873,7 +885,7 @@ class HydrationManager: ObservableObject {
 
         let content = UNMutableNotificationContent()
         content.title = String(localized: "Goal reached!", comment: "Goal celebration notification title")
-        let streak = currentStreak
+        let streak = showStreak ? currentStreak : 0
         content.body = streak > 1
             ? String(localized: "\(streak) days in a row. Well done!",
                           comment: "Goal celebration body; the number is the streak length")
@@ -915,7 +927,7 @@ class HydrationManager: ObservableObject {
     /// hier »). Annulable. Une journée passée n'était jusqu'ici plus modifiable.
     func addPastDrink(amount: Double, at date: Date) {
         rollOverIfNewDay()
-        guard journal.addPast(amountMl: amount, at: date, goalMl: targetMl) != nil else { return }
+        guard journal.addPast(amountMl: amount, at: date, goalMl: plannedGoal(on: date)) != nil else { return }
         publishJournal()
         if let last = getLastWaterAddedDate(), date > last {
             lastWaterAddedDateString = DateFormat.iso8601.string(from: date)
@@ -1033,9 +1045,9 @@ class HydrationManager: ObservableObject {
         HydrationStats.monthlySummaries(history: historyEntries, today: todayForStats)
     }
 
-    /// Jours consécutifs où l'objectif est atteint (cf. `HydrationStats.streak`).
+    /// Jours réguliers d'affilée : la série calme (cf. `StreakEngine`).
     var currentStreak: Int {
-        HydrationStats.streak(history: historyEntries, today: todayForStats)
+        streakStatus.current
     }
 
     // MARK: - Allure
@@ -1208,7 +1220,7 @@ class HydrationManager: ObservableObject {
 
     /// Conservé sous ce nom : c'est l'appel des points de mutation (objectif,
     /// unité, bascule de jour, ajout, annulation, reset).
-    private func syncToAppGroup() {
+    func syncToAppGroup() {
         schedulePersist()
     }
 
@@ -1234,7 +1246,8 @@ class HydrationManager: ObservableObject {
             unit: selectedUnit.rawValue,
             lastUpdated: Date(),
             weekHistory: getLast7DaysSnapshotsForWidget(),
-            presetsMl: presetsMl
+            presetsMl: presetsMl,
+            streak: streakSnapshot
         ))
         WidgetCenter.shared.reloadTimelines(ofKind: "HydroBarWidget")
     }
