@@ -80,6 +80,11 @@
 /* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
+		7E1C00000000000000000001 /* HydroBarCore */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = HydroBarCore;
+			sourceTree = "<group>";
+		};
 		3CF515A62F511B2100AD603E /* HydroBarWidget */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			exceptions = (
@@ -164,6 +169,7 @@
 			children = (
 				3C345AB52F51B4550011D33B /* HydroBarWidgetExtension.entitlements */,
 				7E79EE3F2F1683FE00D2D070 /* HydroBar */,
+				7E1C00000000000000000001 /* HydroBarCore */,
 				7E79EE512F1683FF00D2D070 /* HydroBarTests */,
 				7E79EE5B2F1683FF00D2D070 /* HydroBarUITests */,
 				3CF515A62F511B2100AD603E /* HydroBarWidget */,
@@ -225,6 +231,7 @@
 			);
 			fileSystemSynchronizedGroups = (
 				7E79EE3F2F1683FE00D2D070 /* HydroBar */,
+				7E1C00000000000000000001 /* HydroBarCore */,
 			);
 			name = HydroBar;
 			packageProductDependencies = (

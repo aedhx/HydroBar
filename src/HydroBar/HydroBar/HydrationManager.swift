@@ -6,31 +6,6 @@ import WidgetKit
 import Combine
 import os
 
-// MARK: - Formatage de dates
-
-/// Formateur ISO 8601 partagé. `ISO8601DateFormatter()` est coûteux à instancier
-/// et il était recréé à chaque appel — y compris dans le chemin chaud d'`addWater`,
-/// donc 20 fois par seconde pendant « Hold to Add »
-/// (cf. docs/AUDIT_TECHNIQUE.md § P2-5).
-enum DateFormat {
-    static let iso8601 = ISO8601DateFormatter()
-}
-
-// MARK: - HistoryEntry
-struct HistoryEntry: Codable, Identifiable, Equatable {
-    let id: String
-    let date: Date
-    let amountMl: Double
-    let targetMl: Double
-    
-    init(date: Date, amountMl: Double, targetMl: Double) {
-        self.id = DateFormat.iso8601.string(from: date)
-        self.date = date
-        self.amountMl = amountMl
-        self.targetMl = targetMl
-    }
-}
-
 // MARK: - MenuBarIconStyle Enum
 enum MenuBarIconStyle: String, CaseIterable, Codable {
     // Valeurs brutes stockées dans les préférences : ne pas les traduire ni
