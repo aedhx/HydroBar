@@ -3,7 +3,7 @@
 //  HydroBarBrand
 //
 //  Le fond d'écran du site, dessiné en vectoriel : dégradé vert-bleu,
-//  deux taches de couleur et des vagues douces floutées.
+//  deux taches de couleur, des rubans colorés et une tache marine floutés.
 //
 
 import SwiftUI
@@ -42,36 +42,40 @@ struct WallpaperView: View {
             blob(Color(hex: 0x6aa98f).opacity(0.85), at: CGPoint(x: size.width * 0.1, y: size.height * 0.05))
             blob(Color(hex: 0x2a4fb0).opacity(0.8), at: CGPoint(x: size.width * 0.2, y: size.height * 0.85))
 
-            // Vagues : bandes ondulées blanches, floutées.
+            // Formes colorées du site, floutées : rubans teal et bleu clair,
+            // grande tache marine en bas à droite. Une seule couche floue.
             context.drawLayer { layer in
-                layer.addFilter(.blur(radius: 12))
-                let bands: [(y: CGFloat, thickness: CGFloat, opacity: Double, phase: CGFloat)] = [
-                    (0.30, 0.07, 0.06, 0), (0.55, 0.09, 0.07, 1.7), (0.80, 0.08, 0.06, 3.1)
-                ]
-                for band in bands {
-                    var wave = Path()
-                    let top = size.height * band.y
-                    let thick = size.height * band.thickness
-                    let slope = size.height * 0.06 // légère pente vers le bas à droite
-                    let step = size.width / 24
-                    wave.move(to: CGPoint(x: -20, y: top))
-                    var x: CGFloat = -20
-                    while x <= size.width + 20 {
-                        let t = x / size.width
-                        let y = top + slope * t + sin(t * .pi * 2.2 + band.phase) * thick * 0.7
-                        wave.addLine(to: CGPoint(x: x, y: y))
-                        x += step
+                layer.addFilter(.blur(radius: size.width * 0.04))
+                let w = size.width, h = size.height
+
+                /// Ruban : bord haut ondulé qui monte vers la droite, épaisseur `thick`.
+                func ribbon(_ y: CGFloat, rise: CGFloat, thick: CGFloat, phase: CGFloat, color: Color) {
+                    var path = Path()
+                    let steps = 16
+                    func edge(_ t: CGFloat, _ extra: CGFloat) -> CGPoint {
+                        CGPoint(x: -w * 0.2 + t * w * 1.4,
+                                y: h * (y - rise * t) + sin(t * .pi * 1.6 + phase) * h * 0.03 + extra)
                     }
-                    x = size.width + 20
-                    while x >= -20 {
-                        let t = x / size.width
-                        let y = top + slope * t + thick + sin(t * .pi * 2.2 + band.phase + 0.6) * thick * 0.7
-                        wave.addLine(to: CGPoint(x: x, y: y))
-                        x -= step
+                    path.move(to: edge(0, 0))
+                    for i in 1...steps { path.addLine(to: edge(CGFloat(i) / CGFloat(steps), 0)) }
+                    for i in stride(from: steps, through: 0, by: -1) {
+                        path.addLine(to: edge(CGFloat(i) / CGFloat(steps), h * thick))
                     }
-                    wave.closeSubpath()
-                    layer.fill(wave, with: .color(.white.opacity(band.opacity)))
+                    path.closeSubpath()
+                    layer.fill(path, with: .color(color))
                 }
+
+                ribbon(0.20, rise: 0.12, thick: 0.08, phase: 2.0, color: Color(hex: 0x3f86b4).opacity(0.70)) // crête teal-bleu en haut
+                ribbon(0.42, rise: 0.16, thick: 0.12, phase: 0.4, color: Color(hex: 0x2f6bd0).opacity(0.85)) // bleu franc
+                ribbon(0.50, rise: 0.08, thick: 0.06, phase: 1.5, color: Color(hex: 0x3f9aa6).opacity(0.75)) // teal à gauche
+                ribbon(0.62, rise: 0.14, thick: 0.08, phase: 0.2, color: Color(hex: 0x5a9cec).opacity(0.95)) // ruban bleu clair
+                ribbon(0.82, rise: 0.05, thick: 0.05, phase: 2.4, color: Color(hex: 0x3f9aa6).opacity(0.6))  // teal bas
+
+                // Tache marine, en bas à droite, étirée et inclinée.
+                var blobPath = Path(ellipseIn: CGRect(x: -w * 0.45, y: -h * 0.04, width: w * 0.95, height: h * 0.15))
+                blobPath = blobPath.applying(CGAffineTransform(rotationAngle: -0.22))
+                    .applying(CGAffineTransform(translationX: w * 0.85, y: h * 0.68))
+                layer.fill(blobPath, with: .color(Color(hex: 0x24379a).opacity(0.9)))
             }
         }
         .accessibilityHidden(true)
