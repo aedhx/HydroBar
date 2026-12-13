@@ -27,9 +27,9 @@ HydroBar fait ce qu'il promet et l'UI est soignée. Les problèmes se concentren
 Rien n'est irrécupérable — le code est lisible, bien découpé en fichiers, et les
 correctifs P0 représentent environ une journée de travail.
 
-> **Suivi (revue n°3).** Tous les constats sont corrigés, à deux exceptions près :
-> R3-15 (« Hold to Add » ne déclenche pas la célébration, trouvé en phase 0 et
-> ouvert) et les étapes manuelles liées au compte Apple (capability
+> **Suivi (revue n°3).** Tous les constats sont corrigés, y compris R3-15
+> (« Hold to Add » ne déclenchait pas la célébration, trouvé en phase 0 et corrigé
+> en décembre 2026), sauf les étapes manuelles liées au compte Apple (capability
 > Communication Notifications, certificat Developer ID). P3-1 est désormais
 > entièrement corrigé (phase 0, décembre 2026). La passe de corrections d'octobre
 > a trouvé 14 défauts supplémentaires, dont deux pertes de données — voir
@@ -98,7 +98,7 @@ Défaut déjà présent en 2.0.2, repéré à la relecture du découpage de
 
 | # | Défaut | Gravité | Statut |
 |---|---|---|---|
-| **R3-15** | « Hold to Add » ne déclenche jamais la célébration de l'objectif atteint. `endHoldSession()` remet `holdSessionTotal` à `nil` sans rafraîchir, puis appelle `addWater` : celui-ci lit `previousTotal = currentMl`, qui contient déjà la quantité maintenue. La condition `previousTotal < targetMl && currentMl >= targetMl` de `celebrateIfGoalJustReached` ne peut donc jamais être vraie pour un ajout par appui prolongé. | Moyenne | **ouvert** |
+| **R3-15** | « Hold to Add » ne déclenche jamais la célébration de l'objectif atteint. `endHoldSession()` remet `holdSessionTotal` à `nil` sans rafraîchir, puis appelle `addWater` : celui-ci lit `previousTotal = currentMl`, qui contient déjà la quantité maintenue. La condition `previousTotal < targetMl && currentMl >= targetMl` de `celebrateIfGoalJustReached` ne peut donc jamais être vraie pour un ajout par appui prolongé. | Moyenne | ✅ corrigé (`c2f35f6`) : la décision passe dans `GoalCelebration` (Core, testé) et repose sur les totaux du journal, jamais sur le total affiché. |
 
 ### Ce qui reste ouvert
 
@@ -116,8 +116,8 @@ Défaut déjà présent en 2.0.2, repéré à la relecture du découpage de
   > `ReminderSchedule`, testé lui aussi. Commits : `c2c79ad` et `2ae10bd`
   > (`HydrationStore`), `23ff99e` (délégation depuis `HydrationManager`),
   > `44c9a6c` (`ReminderSchedule`).
-- **R3-15 — « Hold to Add » ne déclenche jamais la célébration de l'objectif
-  atteint** (ouvert, voir le tableau ci-dessus).
+- ~~**R3-15 — « Hold to Add » ne déclenche jamais la célébration de l'objectif
+  atteint**~~ — *corrigé en décembre 2026 (`c2f35f6`), voir le tableau ci-dessus.*
 - **Actions côté compte Apple** : capability Communication Notifications (P0-3),
   certificat Developer ID et notarisation (P3-6), vérification de l'App Group
   avec le Team ID (R3-3).
@@ -977,7 +977,7 @@ racine du dépôt.
 > **Statut (revue n°3).** Les six lots sont livrés. Reste, hors code : les étapes
 > liées au compte Apple (voir « Ce qui reste ouvert », revue n°3). Côté code,
 > l'injection de dépendances de `HydrationManager` est faite (phase 0, décembre
-> 2026) ; reste R3-15.
+> 2026), et R3-15 est corrigé (`c2f35f6`).
 
 | Lot | Contenu | État |
 |---|---|---|
