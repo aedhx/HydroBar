@@ -371,7 +371,7 @@
   @keyframes pulse { 50% { fill: #fff; transform: scaleX(1.9); } }
   .p-ring .tick rect { transform-box: fill-box; transform-origin: center; }
   .p-center { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; }
-  .p-check { width: 24px; height: 24px; margin-bottom: 0; display: none; }
+  .p-check { width: 24px; height: 24px; margin-bottom: 0; display: none; filter: drop-shadow(0 2px 3px rgba(0, 40, 12, .4)); }
   .is-goal .p-check { display: block; animation: check-in .7s var(--spring) both; }
   @keyframes check-in { from { opacity: 0; transform: scale(.2) rotate(-30deg); } }
   .p-value { font: 700 32px/1 var(--rounded); letter-spacing: -.01em; font-variant-numeric: tabular-nums; }
@@ -439,9 +439,9 @@
   /* Cette semaine : sept barres, l'objectif en pointillés, l'axe à droite. */
   .p-week { display: grid; grid-template-columns: 1fr 30px; gap: 0 6px; }
   .p-week .plot { position: relative; height: 112px; display: flex; align-items: flex-end; gap: 8px; border-bottom: 1px solid var(--p-hair); }
-  .p-week .plot i { flex: 1; height: calc(var(--v) / 1.5 * 100%); min-height: 3px; border-radius: 3px 3px 0 0; background: var(--goal); transform-origin: bottom; transition: filter .2s; }
-  .p-week .plot i.under { background: var(--water); }
-  .p-week .plot i.none { background: rgba(255, 255, 255, .16); }
+  .p-week .plot i { flex: 1; height: calc(var(--v) / 1.5 * 100%); min-height: 3px; border-radius: 3px 3px 0 0; background-color: var(--goal); transform-origin: bottom; transition: filter .2s; }
+  .p-week .plot i.under { background-color: var(--water); }
+  .p-week .plot i.none { background-color: rgba(255, 255, 255, .16); }
   .p-week .plot i:hover { filter: brightness(1.2); }
   .p-week .plot::after { content: ""; position: absolute; left: 0; right: 0; bottom: calc(100% / 1.5); border-top: 1px dashed rgba(235, 235, 245, .5); }
   .p-week .axis { position: relative; height: 112px; font-size: 9px; color: var(--p-ink-2); font-variant-numeric: tabular-nums; }
@@ -451,7 +451,9 @@
   .p-week .days .now { color: var(--p-ink); font-weight: 700; }
   /* Quand vous buvez : la moyenne par heure. */
   .p-hours .plot { height: 84px; display: flex; align-items: flex-end; gap: 3px; border-bottom: 1px solid var(--p-hair); }
-  .p-hours .plot i { flex: 1; height: calc(var(--v) * 100%); border-radius: 2px 2px 0 0; background: #2f6bff; transform-origin: bottom; }
+  .p-hours .plot i { flex: 1; height: calc(var(--v) * 100%); border-radius: 2px 2px 0 0; background-color: #2f6bff; transform-origin: bottom; }
+  /* Barres éclairées par le haut : un reflet qui s'efface vers le bas, une arête claire */
+  .p-week .plot i, .p-hours .plot i { background-image: linear-gradient(rgba(255, 255, 255, .26), rgba(255, 255, 255, 0) 65%); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .35), 0 2px 6px rgba(0, 10, 40, .3); }
   .p-hours .ticks { position: relative; height: 14px; margin-top: 4px; font-size: 9px; color: var(--p-ink-2); font-variant-numeric: tabular-nums; }
   .p-hours .ticks span { position: absolute; top: 0; }
   /* Régularité : un calendrier de trente jours. */
@@ -634,7 +636,7 @@
   .ph-ring .js-ph-tick { transform-origin: 100px 100px; }
   .ph-pct { position: absolute; inset: 0; display: grid; place-items: center; font: 760 44px/1 var(--display); letter-spacing: -.03em; text-shadow: 0 2px 10px rgba(0, 30, 80, .35); pointer-events: none; }
   .ph-pct.wide { font-size: 35px; letter-spacing: -.035em; }
-  .ph-ring .ph-check { position: absolute; right: 0; top: 0; width: 30px; height: 30px; opacity: 0; transform: scale(.4); transition: opacity .25s, transform .5s var(--spring); }
+  .ph-ring .ph-check { position: absolute; right: 0; top: 0; width: 30px; height: 30px; filter: drop-shadow(0 2px 4px rgba(0, 40, 12, .45)); opacity: 0; transform: scale(.4); transition: opacity .25s, transform .5s var(--spring); }
   .ph-pane.goal .ph-check { opacity: 1; transform: none; }
   .ph-caption { display: flex; justify-content: center; gap: 8px; margin-top: 10px; font: 500 13px/1.3 var(--text); color: rgba(255, 255, 255, .8); }
   .ph-pace::before { content: "·"; margin-right: 8px; opacity: .6; }
@@ -742,6 +744,52 @@
   <defs>
     <linearGradient id="g-water" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0a84ff"/><stop offset="1" stop-color="#64d2ff"/></linearGradient>
     <linearGradient id="g-goal" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#30d158"/><stop offset="1" stop-color="#66d4cf"/></linearGradient>
+    <!-- Pastille verte de l'objectif : éclairée par le haut, comme un objet -->
+    <radialGradient id="g-ball" cx=".38" cy=".28" r=".85"><stop offset="0" stop-color="#7cf09a"/><stop offset=".45" stop-color="#34d65c"/><stop offset="1" stop-color="#1f9e45"/></radialGradient>
+    <!-- Lumière de la page : elle vient d'en haut. Les unités suivent la taille de chaque anneau,
+         du 24 px de l'écosystème au halo plein écran, pour que l'ombre garde la même échelle. -->
+    <!-- Un arc posé sur sa piste : ombre teintée de sa propre couleur dessous, arête claire dessus. -->
+    <filter id="f-lift" x="-25%" y="-25%" width="150%" height="160%" primitiveUnits="objectBoundingBox" color-interpolation-filters="sRGB">
+      <feComponentTransfer in="SourceAlpha" result="a"><feFuncA type="linear" slope="8"/></feComponentTransfer>
+      <feGaussianBlur in="SourceGraphic" stdDeviation=".014" result="blur"/>
+      <feOffset in="blur" dy=".022" result="drop"/>
+      <feColorMatrix in="drop" type="matrix" values=".3 0 0 0 0  0 .3 0 0 .01  0 0 .34 0 .06  0 0 0 .6 0" result="shadow"/>
+      <feOffset in="a" dy=".007" result="down"/>
+      <feComposite in="a" in2="down" operator="out" result="top"/>
+      <feGaussianBlur in="top" stdDeviation=".0025" result="topSoft"/>
+      <feFlood flood-color="#fff" flood-opacity=".5"/>
+      <feComposite in2="topSoft" operator="in" result="sheen"/>
+      <feOffset in="a" dy="-.006" result="up"/>
+      <feComposite in="a" in2="up" operator="out" result="bottom"/>
+      <feGaussianBlur in="bottom" stdDeviation=".003" result="bottomSoft"/>
+      <feFlood flood-color="#001030" flood-opacity=".28"/>
+      <feComposite in2="bottomSoft" operator="in" result="under"/>
+      <feComposite in="sheen" in2="SourceAlpha" operator="in" result="sheenIn"/>
+      <feComposite in="under" in2="SourceAlpha" operator="in" result="underIn"/>
+      <feMerge><feMergeNode in="shadow"/><feMergeNode in="SourceGraphic"/><feMergeNode in="underIn"/><feMergeNode in="sheenIn"/></feMerge>
+    </filter>
+    <!-- Une piste creusée : ombre intérieure en haut, lèvre claire en bas. -->
+    <filter id="f-groove" x="-10%" y="-10%" width="120%" height="120%" primitiveUnits="objectBoundingBox" color-interpolation-filters="sRGB">
+      <feComponentTransfer in="SourceAlpha" result="a"><feFuncA type="linear" slope="8"/></feComponentTransfer>
+      <feOffset in="a" dy=".012" result="d"/>
+      <feGaussianBlur in="d" stdDeviation=".009" result="db"/>
+      <feComposite in="a" in2="db" operator="out" result="topIn"/>
+      <feFlood flood-color="#000814" flood-opacity=".42"/>
+      <feComposite in2="topIn" operator="in" result="inner"/>
+      <feOffset in="a" dy="-.006" result="u"/>
+      <feGaussianBlur in="u" stdDeviation=".004" result="ub"/>
+      <feComposite in="a" in2="ub" operator="out" result="botIn"/>
+      <feFlood flood-color="#fff" flood-opacity=".2"/>
+      <feComposite in2="botIn" operator="in" result="lip"/>
+      <feMerge><feMergeNode in="SourceGraphic"/><feMergeNode in="inner"/><feMergeNode in="lip"/></feMerge>
+    </filter>
+    <!-- Petits objets posés sur un anneau : points de rappel, repère de rythme. -->
+    <filter id="f-dot" x="-10%" y="-10%" width="120%" height="125%" color-interpolation-filters="sRGB">
+      <feDropShadow dx="0" dy="2.5" stdDeviation="2.5" flood-color="#001030" flood-opacity=".4"/>
+    </filter>
+    <filter id="f-tick" x="-300%" y="-40%" width="700%" height="190%" color-interpolation-filters="sRGB">
+      <feDropShadow dx="0" dy="1.2" stdDeviation="1.2" flood-color="#000814" flood-opacity=".55"/>
+    </filter>
   </defs>
 </svg>
 
@@ -779,8 +827,8 @@
     <div class="stage-clip" aria-hidden="true">
       <div class="halo">
         <svg viewBox="0 0 1000 1000">
-          <circle cx="500" cy="500" r="440" fill="none" stroke="rgba(142,142,147,.3)" stroke-width="112"/>
-          <circle class="arc js-halo-arc" cx="500" cy="500" r="440" fill="none" stroke="url(#g-water)" stroke-width="112" stroke-linecap="round" transform="rotate(-90 500 500)" stroke-dasharray="2764.6" stroke-dashoffset="884.7"/>
+          <circle cx="500" cy="500" r="440" fill="none" stroke="rgba(142,142,147,.3)" stroke-width="112" filter="url(#f-groove)"/>
+          <circle class="arc js-halo-arc" filter="url(#f-lift)" cx="500" cy="500" r="440" fill="none" stroke="url(#g-water)" stroke-width="112" stroke-linecap="round" transform="rotate(-90 500 500)" stroke-dasharray="2764.6" stroke-dashoffset="884.7"/>
           <g class="js-halo-tick" style="transform-origin: 500px 500px; transform: rotate(188.6deg)"><rect x="491" y="-12" width="18" height="160" rx="9" fill="rgba(245,245,247,.62)"/></g>
         </svg>
         <div class="halo-center"><div class="halo-pct num js-halo-pct">68%</div><div class="halo-sub num js-halo-sub">1.36 L of 2 L · on track</div></div>
@@ -887,13 +935,13 @@
           <div class="p-body p-view js-view-today">
             <div class="p-ring js-ring">
               <svg class="r" viewBox="0 0 180 180" aria-hidden="true">
-                <circle cx="90" cy="90" r="84" fill="none" stroke="rgba(142,142,147,.3)" stroke-width="12"/>
-                <circle class="arc js-p-arc" cx="90" cy="90" r="84" fill="none" stroke="url(#g-water)" stroke-width="12" stroke-linecap="round" transform="rotate(-90 90 90)" stroke-dasharray="527.79" stroke-dashoffset="168.9"/>
-                <circle class="lap js-p-lap" cx="90" cy="90" r="84" fill="none" stroke="#1f9e45" stroke-width="12" stroke-linecap="round" transform="rotate(-90 90 90)" stroke-dasharray="527.79" stroke-dashoffset="527.79" opacity="0"/>
-                <g class="tick js-p-tick" style="transform: rotate(188.6deg)"><rect x="88.5" y="-4" width="3" height="20" rx="1.5" fill="rgba(245,245,247,.6)"/></g>
+                <circle cx="90" cy="90" r="84" fill="none" stroke="rgba(142,142,147,.3)" stroke-width="12" filter="url(#f-groove)"/>
+                <circle class="arc js-p-arc" filter="url(#f-lift)" cx="90" cy="90" r="84" fill="none" stroke="url(#g-water)" stroke-width="12" stroke-linecap="round" transform="rotate(-90 90 90)" stroke-dasharray="527.79" stroke-dashoffset="168.9"/>
+                <circle class="lap js-p-lap" filter="url(#f-lift)" cx="90" cy="90" r="84" fill="none" stroke="#1f9e45" stroke-width="12" stroke-linecap="round" transform="rotate(-90 90 90)" stroke-dasharray="527.79" stroke-dashoffset="527.79" opacity="0"/>
+                <g class="tick js-p-tick" style="transform: rotate(188.6deg)"><rect x="88.5" y="-4" width="3" height="20" rx="1.5" fill="rgba(245,245,247,.6)" filter="url(#f-tick)"/></g>
               </svg>
               <div class="p-center">
-                <svg class="p-check" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="22" fill="#30d158"/><path d="M14 24.5 21 31l13-14" fill="none" stroke="#fff" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                <svg class="p-check" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="22" fill="url(#g-ball)"/><path d="M14 24.5 21 31l13-14" fill="none" stroke="#fff" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
                 <div class="p-value js-p-pct">68%</div>
                 <div class="p-amounts js-p-amounts">1.36 L / 2 L</div>
                 <div class="p-pace js-p-pace">On track</div>
@@ -939,9 +987,9 @@
     </div>
     <div class="dial js-dial" role="img" aria-label="24-hour dial: active hours from 8 AM to 10 PM, reminders every 45 minutes" data-reveal style="--i:1">
       <svg viewBox="0 0 560 560" aria-hidden="true">
-        <circle cx="280" cy="280" r="192" fill="none" style="stroke: var(--fill)" stroke-width="52"/>
-        <circle class="active js-active" cx="280" cy="280" r="192" fill="none" stroke="url(#g-water)" stroke-width="52" transform="rotate(-90 280 280)"/>
-        <g class="js-dots"></g>
+        <circle cx="280" cy="280" r="192" fill="none" style="stroke: var(--fill)" stroke-width="52" filter="url(#f-groove)"/>
+        <circle class="active js-active" filter="url(#f-lift)" cx="280" cy="280" r="192" fill="none" stroke="url(#g-water)" stroke-width="52" transform="rotate(-90 280 280)"/>
+        <g class="js-dots" filter="url(#f-dot)"></g>
         <g font-family="Instrument Sans, system-ui" font-size="17" font-weight="600" fill="var(--ink-2)">
           <text x="280" y="40" text-anchor="middle">12 AM</text><text x="506" y="286">6 AM</text><text x="280" y="534" text-anchor="middle">12 PM</text><text x="54" y="286" text-anchor="end">6 PM</text>
         </g>
@@ -1089,7 +1137,7 @@
           <span class="item" aria-hidden="true"><span>Quit</span><span class="key">⌘Q</span></span>
         </div>
         <div class="widget" role="group" aria-label="HydroBar's desktop widget, a working demo">
-          <div class="wr"><svg width="100" height="100" aria-hidden="true"><circle cx="50" cy="50" r="43" fill="none" stroke="rgba(142,142,147,.3)" stroke-width="10"/><circle class="arc js-w-arc" cx="50" cy="50" r="43" fill="none" stroke="#0a84ff" stroke-width="10" stroke-linecap="round" stroke-dasharray="270.18" stroke-dashoffset="86.5" transform="rotate(-90 50 50)"/></svg><b class="js-w-pct">68%</b></div>
+          <div class="wr"><svg width="100" height="100" aria-hidden="true"><circle cx="50" cy="50" r="43" fill="none" stroke="rgba(142,142,147,.3)" stroke-width="10" filter="url(#f-groove)"/><circle class="arc js-w-arc" filter="url(#f-lift)" cx="50" cy="50" r="43" fill="none" stroke="#0a84ff" stroke-width="10" stroke-linecap="round" stroke-dasharray="270.18" stroke-dashoffset="86.5" transform="rotate(-90 50 50)"/></svg><b class="js-w-pct">68%</b></div>
           <button class="js-widget-add" type="button" data-ml="250" aria-label="Log 250 ml from the widget">+250 ml</button>
         </div>
       </div>
@@ -1142,9 +1190,9 @@
                     <radialGradient id="g-ph-well" cx=".5" cy=".35" r=".7"><stop offset="0" stop-color="#26303d"/><stop offset="1" stop-color="#161c25"/></radialGradient>
                     <clipPath id="ph-clip"><circle cx="100" cy="100" r="69"/></clipPath>
                   </defs>
-                  <circle cx="100" cy="100" r="86" fill="none" stroke="rgba(142,142,147,.3)" stroke-width="16"/>
-                  <circle class="js-ph-arc" cx="100" cy="100" r="86" fill="none" stroke="url(#g-ph-arc)" stroke-width="16" stroke-linecap="round" transform="rotate(-90 100 100)" stroke-dasharray="540.35" stroke-dashoffset="194.5"/>
-                  <g class="js-ph-tick" style="transform: rotate(188.6deg)"><rect x="98.5" y="4" width="3" height="20" rx="1.5" fill="rgba(245,245,247,.85)"/></g>
+                  <circle cx="100" cy="100" r="86" fill="none" stroke="rgba(142,142,147,.3)" stroke-width="16" filter="url(#f-groove)"/>
+                  <circle class="js-ph-arc" filter="url(#f-lift)" cx="100" cy="100" r="86" fill="none" stroke="url(#g-ph-arc)" stroke-width="16" stroke-linecap="round" transform="rotate(-90 100 100)" stroke-dasharray="540.35" stroke-dashoffset="194.5"/>
+                  <g class="js-ph-tick" style="transform: rotate(188.6deg)"><rect x="98.5" y="4" width="3" height="20" rx="1.5" fill="rgba(245,245,247,.85)" filter="url(#f-tick)"/></g>
                   <circle cx="100" cy="100" r="70" fill="url(#g-ph-well)" stroke="rgba(255,255,255,.08)"/>
                   <g clip-path="url(#ph-clip)">
                     <g class="js-ph-water">
@@ -1155,7 +1203,7 @@
                   <circle cx="100" cy="100" r="69" fill="none" stroke="rgba(255,255,255,.1)"/>
                 </svg>
                 <div class="ph-pct num js-ph-pct">64%</div>
-                <svg class="ph-check" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="22" fill="#30d158"/><path d="M14 24.5 21 31l13-14" fill="none" stroke="#fff" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                <svg class="ph-check" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="22" fill="url(#g-ball)"/><path d="M14 24.5 21 31l13-14" fill="none" stroke="#fff" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
               </div>
               <p class="ph-caption num"><span class="js-ph-amounts">1.28 L / 2 L</span><span class="ph-pace js-ph-pace">On track</span></p>
               <p class="ph-chip js-ph-chip"><svg class="drop" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5s-7 7.6-7 12.3A7 7 0 0 0 19 14.8C19 10.1 12 2.5 12 2.5z"/></svg><span class="num js-ph-streak">12 regular days</span></p>
@@ -1180,7 +1228,7 @@
       <h3 data-reveal>Where HydroBar lives</h3>
       <div class="eco-cols">
         <div data-reveal style="--i:1">
-          <p class="eco-head"><svg viewBox="0 0 24 24" aria-hidden="true"><circle class="draw" cx="12" cy="12" r="9" fill="none" stroke="url(#g-goal)" stroke-width="4" pathLength="1" transform="rotate(-90 12 12)"/></svg><b>Your Mac</b><span>Available now</span></p>
+          <p class="eco-head"><svg viewBox="0 0 24 24" aria-hidden="true"><circle class="draw" cx="12" cy="12" r="9" fill="none" stroke="url(#g-goal)" filter="url(#f-lift)" stroke-width="4" pathLength="1" transform="rotate(-90 12 12)"/></svg><b>Your Mac</b><span>Available now</span></p>
           <ul>
             <li>The menu bar app and its popover</li>
             <li>A desktop widget</li>
@@ -1191,7 +1239,7 @@
           </ul>
         </div>
         <div data-reveal style="--i:2">
-          <p class="eco-head"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="rgba(255,255,255,.22)" stroke-width="4"/><path class="draw" d="M12 3a9 9 0 0 1 0 18" fill="none" stroke="url(#g-water)" stroke-width="4" stroke-linecap="round" pathLength="1"/></svg><b>Your iPhone</b><span>Coming soon</span></p>
+          <p class="eco-head"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="rgba(255,255,255,.22)" stroke-width="4"/><path class="draw" filter="url(#f-lift)" d="M12 3a9 9 0 0 1 0 18" fill="none" stroke="url(#g-water)" stroke-width="4" stroke-linecap="round" pathLength="1"/></svg><b>Your iPhone</b><span>Coming soon</span></p>
           <ul>
             <li>The app, with water you can tilt</li>
             <li>Home Screen and Lock Screen widgets</li>
@@ -1263,10 +1311,10 @@
       <p class="meta" data-reveal style="--i:4">Version 2.0.2 · macOS 15.1 or later · <a href="https://github.com/aedhx/HydroBar/blob/main/docs/releases/RELEASE_NOTES_v2.0.md">What's new in 2.0</a></p>
     </div>
     <svg class="close-ring" viewBox="0 0 500 500" aria-hidden="true" data-reveal>
-      <circle cx="250" cy="250" r="200" fill="none" stroke="rgba(142,142,147,.3)" stroke-width="56"/>
-      <circle class="ring" cx="250" cy="250" r="200" fill="none" stroke="url(#g-goal)" stroke-width="56" stroke-linecap="round" transform="rotate(-90 250 250)"/>
-      <circle class="disc" cx="250" cy="250" r="78" fill="#30d158"/>
-      <path class="tickmark" d="M205 252 238 285 298 220" fill="none" stroke="#fff" stroke-width="20" stroke-linecap="round" stroke-linejoin="round"/>
+      <circle cx="250" cy="250" r="200" fill="none" stroke="rgba(142,142,147,.3)" stroke-width="56" filter="url(#f-groove)"/>
+      <circle class="ring" filter="url(#f-lift)" cx="250" cy="250" r="200" fill="none" stroke="url(#g-goal)" stroke-width="56" stroke-linecap="round" transform="rotate(-90 250 250)"/>
+      <circle class="disc" cx="250" cy="250" r="78" fill="url(#g-ball)" filter="url(#f-lift)"/>
+      <path class="tickmark" filter="url(#f-tick)" d="M205 252 238 285 298 220" fill="none" stroke="#fff" stroke-width="20" stroke-linecap="round" stroke-linejoin="round"/>
     </svg>
   </div>
 </section>

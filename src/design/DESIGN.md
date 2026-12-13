@@ -269,11 +269,16 @@ A **desk** (`.desk`) is the opposite cut: an opening in a pane that shows the sh
 - **Card** (`0 24px 50px rgba(0,0,0,.14)`): the opaque recap card.
 - **Pressed segment** (`0 2px 6px rgba(0,0,0,.14)`): the selected segment.
 - **Glass hairline** (`inset 0 0 0 1px rgba(255,255,255,.14)` to `.22`): keys, chips and the glass button on dark material.
+- **Groove** (SVG `#f-groove`): every ring track is carved in: a soft inner shadow along its top edge and a white lip at 20% along its bottom.
+- **Lift** (SVG `#f-lift`): every arc, and the green goal disc, sits on its track: a blurred shadow tinted from its own color below it, a 50% white edge on its top side and a faint dark edge underneath. The filters are in bounding-box units, so the 24px ecosystem rings and the full-screen halo keep the same light.
+- **Small objects** (`#f-dot`, `#f-tick`): reminder dots, the pace tick and the closing checkmark get a short dark drop. Goal badges use the lit green ball (`#g-ball`) with a green-tinted drop; statistics bars get a top sheen and a 1px light edge.
 
 ### Named Rules
 **The Desktop Rule.** Every section is a glass window over the wallpaper, with the wallpaper visible around it. No section is an opaque, full-bleed slab.
 
 **The Rim Rule.** Glass is never drawn without its rim: top highlight, inner hairline, soft drop.
+
+**The Light Rule.** Light comes from above, everywhere. Tracks are grooves, arcs are lifted, and a shadow takes the color of what casts it. The menu bar icon stays flat: it is a template image, as on the Mac.
 
 ## Shapes
 
