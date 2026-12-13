@@ -49,19 +49,23 @@ l'objectif atteint), un prix une fois, pas de compte, pas de mascotte.
 src/HydroBar/
 ├── HydroBarCore/      dossier synchronisé partagé — Foundation, Combine, UserNotifications, os
 ├── HydroBarUI/        dossier synchronisé partagé — SwiftUI
+├── HydroBarServices/  dossier synchronisé partagé — CloudKit (synchro), StoreKit (droits)
+├── HydroBarIntents/   dossier synchronisé partagé — App Intents
 ├── HydroBar/          app Mac (coquille Mac)
 ├── HydroBarWidget/    widget Mac
 ├── HydroBariOS/       app iPhone (phase 1)
 └── HydroBariOSWidget/ widgets iOS + commande Centre de contrôle (phase 1)
 ```
 
-> **Révisé le 13 décembre (plan de phase 0)** : des dossiers synchronisés partagés entre cibles plutôt qu'un package Swift. Un package aurait imposé `public` sur des centaines de déclarations et cassé l'extraction automatique des chaînes vers `Localizable.xcstrings` ; les tests gardent `@testable import HydroBar`. L'absence d'AppKit dans Core est vérifiée par `src/scripts/check-core-imports.sh` en CI, puis par la compilation iOS. Les vues partagées rejoignent `HydroBarUI` en phase 1 ; seul `Theme` y est dès la phase 0. `HydroBarSync` sera un sous-dossier de `HydroBarCore`.
+> **Révisé le 13 décembre (plan de phase 0)** : des dossiers synchronisés partagés entre cibles plutôt qu'un package Swift. Un package aurait imposé `public` sur des centaines de déclarations et cassé l'extraction automatique des chaînes vers `Localizable.xcstrings` ; les tests gardent `@testable import HydroBar`. La pureté de Core est vérifiée en CI par `src/scripts/check-core-imports.sh` (imports autorisés : Foundation, Combine, UserNotifications, os) et par `src/scripts/check-core-standalone.sh` (Core compile seul, pour macOS et pour iOS). Les vues partagées rejoignent `HydroBarUI` en phase 1 ; seul `Theme` y est dès la phase 0. **Core reste pur** : le code partagé qui dépend d'un framework (CloudKit, StoreKit, App Intents) vit dans des dossiers synchronisés frères, compilés par les cibles des deux plateformes ; Core ne garde que les modèles purs et les protocoles qu'ils implémentent (la synchro est « derrière un protocole simulable »).
 
 **HydroBarCore** reçoit les fichiers déjà indépendants d'AppKit : `IntakeLog`,
 `IntakeLogStore`, `DayPlan`, `ReminderPlanner`, `ReminderContent`,
 `ReminderSnooze`, `HydrationPace`, `HydrationStats`, `GoalPlanning`,
-`GoalSuggestion`, `Bottle`, `DeepLink` (parseur), `DataPortability`, les App
-Intents ; plus deux nouveautés : `Programmes` et `Entitlements` (droits HydroBar+).
+`GoalSuggestion`, `Bottle`, `DeepLink` (parseur), `DataPortability` ; plus la
+nouveauté `Programmes` (modèles purs). Les App Intents rejoignent `HydroBarIntents`,
+le moteur de synchro CloudKit `HydroBarServices/Sync`, et `Entitlements` (droits
+HydroBar+, StoreKit) `HydroBarServices/Entitlements`.
 
 **HydroBarUI** reçoit : `ProgressRingView`, `BottleView`, `TodayLogView`,
 `StatsComponents`, `HourlyPatternView`, `YearAndMonthViews`, `PastDrinkForm`,
@@ -73,14 +77,16 @@ par des couleurs SwiftUI adaptatives valables sur les deux plateformes.
 - `HydrationStore` (Core) — état du jour, ajout / retrait / restauration,
   persistance, objectifs du jour, émission des changements vers la synchro.
   Horloge et calendrier injectés : clôt la seconde moitié de **P3-1**.
-- `ReminderScheduler` (Core) — programmation via `UNUserNotificationCenter`
-  (identique sur les deux plateformes), à partir de `ReminderPlanner`.
+- `ReminderSchedule` (Core, pur, déjà extrait) — le choix des rappels, à partir de
+  `ReminderPlanner`. La programmation via `UNUserNotificationCenter`, les catégories
+  et les actions restent dans `HydrationManager+Notifications.swift` côté Mac ; elles
+  seront partagées en phase 1.
 - Coquille Mac — barre de menu, `GlobalHotkeyManager`, `CallDetector`,
   `FocusModeMonitor`, `LaunchAtLogin`, `GitHubUpdateChecker`, fenêtre de réglages.
 - Coquille iOS — cycle de vie, Santé, surveillance des entraînements, StoreKit.
 
-**Règles** : Core n'importe ni AppKit ni UIKit (vérifié par la compilation des deux
-apps) ; les tests existants migrent avec leurs fichiers et restent verts ;
+**Règles** : Core n'importe que Foundation, Combine, UserNotifications et os (vérifié par
+`check-core-imports.sh` et `check-core-standalone.sh`) ; les tests existants migrent avec leurs fichiers et restent verts ;
 **l'extraction précède toute nouveauté** : le Mac sur le nouveau socle doit se
 comporter exactement comme la 2.0.2 avant que CloudKit n'arrive.
 
@@ -165,6 +171,21 @@ Santé refusée → tout fonctionne sauf les programmes sportifs.
 **Tests** : la fusion se teste sans CloudKit (deux journaux, ajouts et
 suppressions croisés, appareil hors ligne, doublons). CloudKit derrière un
 protocole simulable.
+
+**À régler avant de brancher la synchro** (relevé de la revue finale de la phase 0) :
+
+- `HydrationStore.add` / `addPast` écrivent l'objectif du jour mais n'émettent que
+  `.added` : émettre aussi `.goalChanged` quand l'objectif change réellement.
+- `.merged(count:)` ne porte aucune donnée : il doit transporter les prises
+  ajoutées et les clés d'objectifs touchées.
+- L'annulation restaure les `UUID` d'origine, ce qui contredit « la suppression
+  gagne toujours » dès qu'une pierre tombale est envoyée. À trancher : lever la
+  pierre tombale avec une date plus récente, ou restaurer sous de nouveaux `UUID`
+  (ce qui touche l'identifiant de synchro HealthKit).
+- Passer `HydrationManager` et `HydrationStore` en `@MainActor` ensemble, au début
+  de la phase 2 ; le délégué de synchro rebondit sur le MainActor.
+- Stocker la clé de jour (`IntakeLog.dayKey`) plutôt qu'un instant pour
+  `currentDay`, à cause du changement de jour en cas de changement de fuseau.
 
 ## 5. Programmes (HydroBar+)
 

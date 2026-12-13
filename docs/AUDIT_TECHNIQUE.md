@@ -21,7 +21,7 @@ HydroBar fait ce qu'il promet et l'UI est soignée. Les problèmes se concentren
 3. **Peu de filet de sécurité** : une division non gardée pouvait faire crasher
    l'app depuis les réglages (**corrigée**, P0-2) et une écriture disque non
    atomique pouvait effacer un mois d'historique en silence (**corrigée**, P3-3). La CI
-   (P3-2) fait désormais tourner SwiftLint et 70 tests ; seuls la bascule de jour
+   (P3-2) fait désormais tourner SwiftLint et 190 tests (décompte du 13 décembre 2026) ; seuls la bascule de jour
    et la persistance restent sans test (P3-1).
 
 Rien n'est irrécupérable — le code est lisible, bien découpé en fichiers, et les
@@ -117,7 +117,7 @@ Défaut déjà présent en 2.0.2, repéré à la relecture du découpage de
   > (`HydrationStore`), `23ff99e` (délégation depuis `HydrationManager`),
   > `44c9a6c` (`ReminderSchedule`).
 - **R3-15 — « Hold to Add » ne déclenche jamais la célébration de l'objectif
-  atteint** (ouvert, voir ci-dessous).
+  atteint** (ouvert, voir le tableau ci-dessus).
 - **Actions côté compte Apple** : capability Communication Notifications (P0-3),
   certificat Developer ID et notarisation (P3-6), vérification de l'App Group
   avec le Team ID (R3-3).

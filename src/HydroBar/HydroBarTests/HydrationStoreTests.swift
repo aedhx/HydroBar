@@ -212,6 +212,7 @@ private func temporaryStore() -> IntakeLogStore {
     // Le dossier du journal est un fichier : la création du dossier échoue.
     let blocker = FileManager.default.temporaryDirectory
         .appendingPathComponent("HydrationStoreTests-blocker-\(UUID().uuidString)")
+    defer { try? FileManager.default.removeItem(at: blocker) }
     try Data("x".utf8).write(to: blocker)
     let (store, _) = makeStore(at: at(10), persistence: IntakeLogStore(directory: blocker))
     var failures = 0

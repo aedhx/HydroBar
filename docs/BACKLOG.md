@@ -94,7 +94,7 @@ viennent d'App Store Connect et des téléchargements GitHub.
 
 | ID | Sujet | Pourquoi | Effort |
 |---|---|---|---|
-| **B-50** | **Injection de dépendances de `HydrationManager`** | Dernier point ouvert de l'[audit](AUDIT_TECHNIQUE.md) (seconde moitié de P3-1) : le singleton rend la logique d'état difficile à tester | M |
+| **B-50** | **Injection de dépendances de `HydrationManager`** | Traité en phase 0 (seconde moitié de P3-1 de l'[audit](AUDIT_TECHNIQUE.md), `HydrationStore` à horloge injectée) ; reste le singleton `HydrationManager`, qui garde la coquille Mac difficile à tester | M |
 | **B-51** | **CI sur le SDK macOS 27** en plus du 26 | La build du Store 2.0.1 sort de Xcode 27, que la CI n'exerce pas | S |
 | **B-52** | **Avertissements SwiftLint** : 19, dont 6 lignes trop longues et 2 fichiers trop gros | Les garder sous contrôle avant qu'ils ne s'accumulent | S |
 | **B-53** | **Scripts** : `hdiutil attach`, `detach` et `convert` sont annoncés obsolètes sous macOS 27 | `package-dmg.sh` et le workflow Release les utilisent | S |
