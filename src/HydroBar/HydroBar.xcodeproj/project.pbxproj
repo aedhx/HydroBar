@@ -98,6 +98,16 @@
 			path = HydroBarUI;
 			sourceTree = "<group>";
 		};
+		7E1C00000000000000000003 /* HydroBarShared */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = HydroBarShared;
+			sourceTree = "<group>";
+		};
+		7E1C00000000000000000004 /* HydroBarIntents */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = HydroBarIntents;
+			sourceTree = "<group>";
+		};
 		7E79EE3F2F1683FE00D2D070 /* HydroBar */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			exceptions = (
@@ -176,6 +186,8 @@
 				7E79EE3F2F1683FE00D2D070 /* HydroBar */,
 				7E1C00000000000000000001 /* HydroBarCore */,
 				7E1C00000000000000000002 /* HydroBarUI */,
+				7E1C00000000000000000003 /* HydroBarShared */,
+				7E1C00000000000000000004 /* HydroBarIntents */,
 				7E79EE512F1683FF00D2D070 /* HydroBarTests */,
 				7E79EE5B2F1683FF00D2D070 /* HydroBarUITests */,
 				3CF515A62F511B2100AD603E /* HydroBarWidget */,
@@ -238,6 +250,8 @@
 			fileSystemSynchronizedGroups = (
 				7E1C00000000000000000001 /* HydroBarCore */,
 				7E1C00000000000000000002 /* HydroBarUI */,
+				7E1C00000000000000000003 /* HydroBarShared */,
+				7E1C00000000000000000004 /* HydroBarIntents */,
 				7E79EE3F2F1683FE00D2D070 /* HydroBar */,
 			);
 			name = HydroBar;

@@ -1,6 +1,10 @@
 import Foundation
 import SwiftUI
+#if os(macOS)
 import AppKit
+#else
+import UIKit
+#endif
 import UserNotifications
 import WidgetKit
 import Combine
@@ -158,7 +162,9 @@ class HydrationManager: ObservableObject {
             guard oldValue != focusModeAutoSync else { return }
             // Lu avant setAutoSync, qui remet focusIsActive à false à la désactivation.
             let focusWasSilencing = focusIsActive && !doNotDisturb
+            #if os(macOS)
             FocusModeMonitor.shared.setAutoSync(focusModeAutoSync)
+            #endif
             if focusWasSilencing { quietModeDidChange() }
         }
     }
@@ -239,12 +245,19 @@ class HydrationManager: ObservableObject {
         }
     }
 
-    /// Ouvre les réglages de notifications de HydroBar dans Réglages Système.
+    /// Ouvre les réglages de notifications de HydroBar dans Réglages Système
+    /// (Mac) ou dans Réglages (iPhone).
     func openNotificationSettings() {
+        #if os(macOS)
         let bundleID = Bundle.main.bundleIdentifier ?? ""
         if let url = URL(string: "x-apple.systempreferences:com.apple.Notifications-Settings.extension?id=\(bundleID)") {
             NSWorkspace.shared.open(url)
         }
+        #else
+        if let url = URL(string: UIApplication.openNotificationSettingsURLString) {
+            UIApplication.shared.open(url)
+        }
+        #endif
     }
 
     // MARK: - Pause des rappels (F19)
@@ -392,6 +405,19 @@ class HydrationManager: ObservableObject {
     /// empêchait l'App Nap de son côté (cf. AUDIT § P2-4).
     private var minuteTimer: Timer?
     @AppStorage("lastWaterAddedDate") private var lastWaterAddedDateString: String = ""
+
+    /// iPhone : l'app revient au premier plan, ou une tâche de fond la
+    /// réveille. Rattrape ce que le minuteur n'a pas pu faire pendant la
+    /// suspension : changement de jour, fin de pause, prises ajoutées depuis
+    /// un widget, rappels à reprogrammer. Le Mac, toujours actif, ne s'en
+    /// sert pas.
+    func catchUp() {
+        rollOverIfNewDay()
+        resumeRemindersIfSnoozeEnded()
+        applyPendingWidgetDelta()
+        if notificationsEnabled { scheduleNotifications() }
+        checkReminderStatus()
+    }
     
     // MARK: - Computed Properties
     /// Borné à la lecture aussi : un objectif de 0 stocké par une version
@@ -531,10 +557,12 @@ class HydrationManager: ObservableObject {
         if launchedOnANewDay { syncToAppGroup() }
         refreshDerivedState()
         refreshNotificationCategories()
+        #if os(macOS)
         CallDetector.shared.onChange = { [weak self] inCall in
             if inCall { self?.scheduleNotifications() } else { self?.callDidEnd() }
         }
         updateCallDetector()
+        #endif
         
         // Initialiser la date de dernière consommation si elle n'existe pas
         if getLastWaterAddedDate() == nil {
@@ -546,6 +574,7 @@ class HydrationManager: ObservableObject {
         }
         setupTimers()
 
+        #if os(macOS)
         // Démarrer la surveillance du Focus Mode
         FocusModeMonitor.shared.startMonitoring(manager: self)
 
@@ -553,6 +582,7 @@ class HydrationManager: ObservableObject {
         if focusModeAutoSync {
             FocusModeMonitor.shared.setAutoSync(true)
         }
+        #endif
 
         // Apply any water added via widget buttons while the app was closed
         applyPendingWidgetDelta()
@@ -650,6 +680,7 @@ class HydrationManager: ObservableObject {
         center.addObserver(forName: .NSCalendarDayChanged, object: nil, queue: .main) { [weak self] _ in
             self?.rollOverIfNewDay()
         }
+        #if os(macOS)
         // Après une veille, les minuteurs repartent en retard : on rattrape tout
         // de suite. Avant, une nuit de veille laissait l'anneau sur la veille
         // jusqu'au premier tick.
@@ -676,6 +707,7 @@ class HydrationManager: ObservableObject {
             self?.resumeRemindersIfSnoozeEnded()
             self?.checkReminderStatus()
         }
+        #endif
 
         checkReminderStatus()
     }
@@ -769,6 +801,7 @@ class HydrationManager: ObservableObject {
         didSet { updateCallDetector() }
     }
 
+    #if os(macOS)
     var isInCall: Bool { holdRemindersDuringCalls && CallDetector.shared.isInCall }
 
     /// La détection ne tourne que si elle sert.
@@ -779,6 +812,11 @@ class HydrationManager: ObservableObject {
             CallDetector.shared.stop()
         }
     }
+    #else
+    /// iOS ne permet pas de savoir si un appel est en cours : jamais.
+    var isInCall: Bool { false }
+    func updateCallDetector() {}
+    #endif
 
     // MARK: - Bilan de la semaine (F6)
 

@@ -51,23 +51,6 @@ enum AppLanguage: String, CaseIterable {
     }
 }
 
-enum NotificationInterval: String, CaseIterable {
-    case thirtyMinutes = "30 min"
-    case twoHours = "2 h"
-    case custom = "Perso"
-
-    var localizedString: String {
-        switch self {
-        case .thirtyMinutes:
-            return String(localized: "30 min", comment: "30 minutes notification interval")
-        case .twoHours:
-            return String(localized: "2 h", comment: "2 hours notification interval")
-        case .custom:
-            return String(localized: "Custom", comment: "Custom notification interval")
-        }
-    }
-}
-
 // MARK: - Onglets
 
 /// Onglets de la fenêtre de réglages. Sept onglets de texte ne tenaient plus
