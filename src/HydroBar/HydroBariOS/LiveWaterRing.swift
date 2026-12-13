@@ -30,6 +30,9 @@ struct LiveWaterRing: View {
     @State private var phase = 0.0
     @State private var lastTick: Date?
     @State private var shownProgress = 0.0
+    /// Du niveau de départ à la cible : borne le pourcentage affiché, que le
+    /// ressort ferait sinon dépasser (« 103 % »).
+    @State private var percentBounds: ClosedRange<Double> = 0...0
     /// Faux jusqu'à la première apparition : l'arc part de 0 et le repère
     /// d'allure glisse depuis le haut jusqu'à sa place.
     @State private var hasOpened = false
@@ -66,7 +69,8 @@ struct LiveWaterRing: View {
             // Sans texte imposé : le pourcentage se lit sur la progression
             // interpolée, il compte avec l'eau (ouverture, prises).
             WaterRingView(state: state,
-                          accessibilityLabel: manager.progressAccessibilitySummary)
+                          accessibilityLabel: manager.progressAccessibilitySummary,
+                          percentBounds: percentBounds)
                 // L'état avance après chaque image, jamais pendant le calcul de body.
                 .onChange(of: context.date) { _, date in advance(to: date) }
         }
@@ -82,6 +86,7 @@ struct LiveWaterRing: View {
             updateTilt()
         }
         .onChange(of: progress) { _, newValue in
+            percentBounds = min(shownProgress, newValue)...max(shownProgress, newValue)
             withAnimation(reduceMotion ? nil : Brand.springy) { shownProgress = newValue }
         }
         // Après une pause, la première image repart d'un pas nul.
@@ -90,6 +95,7 @@ struct LiveWaterRing: View {
 
     private func open() {
         guard !hasOpened else { return }
+        percentBounds = min(shownProgress, progress)...max(shownProgress, progress)
         withAnimation(reduceMotion ? nil : Brand.uiCurve(1.0)) {
             hasOpened = true
             shownProgress = progress

@@ -40,7 +40,7 @@ struct RootView: View {
     @State private var showsLaunchVeil = !Self.didPlayLaunchVeil && !UIAccessibility.isReduceMotionEnabled
     /// Une fois par lancement du processus, pas à chaque retour au premier
     /// plan ni à chaque nouvelle scène.
-    private static var didPlayLaunchVeil = false
+    @MainActor private static var didPlayLaunchVeil = false
 
     var body: some View {
         // Vitre sombre partout (spec § 2), quel que soit le réglage du système.

@@ -247,7 +247,7 @@ struct TodayView: View {
         if let deficit = manager.paceDeficitMl {
             Text(String(format: String(localized: "%@ behind",
                                        comment: "Pace caption when the user is behind schedule"),
-                        manager.displayValue(for: deficit)))
+                        manager.displayValue(for: manager.selectedUnit.roundedForPaceDeficit(ml: deficit))))
                 .foregroundStyle(Theme.warning)
         } else {
             Text("On track", comment: "Pace caption when the user is on schedule")

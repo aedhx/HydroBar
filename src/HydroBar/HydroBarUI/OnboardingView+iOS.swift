@@ -248,7 +248,9 @@ extension PhoneOnboardingView {
                 .font(BrandFonts.text(16, weight: .semibold, relativeTo: .callout))
                 .fixedSize(horizontal: false, vertical: true)
             HStack(spacing: 10) {
-                TextField("", text: $weightText)
+                TextField("", text: $weightText,
+                          prompt: Text(verbatim: GoalSuggestion.prefersPounds() ? "154" : "70")
+                              .foregroundStyle(Brand.labelOnDark2.opacity(0.6)))
                     .keyboardType(.decimalPad)
                     .font(BrandFonts.text(17, weight: .semibold, relativeTo: .body))
                     .monospacedDigit()
@@ -328,7 +330,7 @@ extension PhoneOnboardingView {
             if !rejectedPresets.isEmpty {
                 Text(ValidatedNumberField.boundsHint(range: displayRange(HydrationLimits.single), format: formatForInput))
                     .font(BrandFonts.text(14, weight: .medium, relativeTo: .footnote))
-                    .foregroundStyle(.orange)
+                    .foregroundStyle(Theme.warning)
             }
         }
     }

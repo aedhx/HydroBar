@@ -28,6 +28,49 @@ private final class SystemScheme: ObservableObject {
     }
 }
 
+/// Suit le style du système en direct pendant que la feuille est ouverte.
+/// La vue hérite du forçage sombre de la racine et la scène ne notifie pas
+/// toujours (vérifié au simulateur : aucun rappel de `registerForTraitChanges`
+/// quand le réglage change feuille ouverte). On garde l'observateur de trait
+/// de la scène, et un sondage de 0,5 s de l'écran, seul à refléter le système,
+/// couvre le reste. Le sondage vit et meurt avec la feuille.
+private struct SystemStyleObserver: UIViewRepresentable {
+    let onChange: @MainActor () -> Void
+
+    func makeUIView(context: Context) -> ObserverView {
+        let view = ObserverView()
+        view.isHidden = true
+        view.isUserInteractionEnabled = false
+        view.onChange = onChange
+        return view
+    }
+
+    func updateUIView(_ view: ObserverView, context: Context) { view.onChange = onChange }
+
+    final class ObserverView: UIView {
+        var onChange: @MainActor () -> Void = {}
+        private var registration: (any UITraitChangeRegistration)?
+        private var timer: Timer?
+
+        override func didMoveToWindow() {
+            super.didMoveToWindow()
+            timer?.invalidate()
+            timer = nil
+            registration = nil
+            guard let scene = window?.windowScene else { return }
+            registration = scene.registerForTraitChanges([UITraitUserInterfaceStyle.self]) {
+                [weak self] (_: UIWindowScene, _: UITraitCollection) in
+                self?.onChange()
+            }
+            timer = Timer.scheduledTimer(withTimeInterval: 0.5, repeats: true) { [weak self] _ in
+                MainActor.assumeIsolated { self?.onChange() }
+            }
+        }
+
+        deinit { timer?.invalidate() }
+    }
+}
+
 struct SettingsSheet: View {
     @ObservedObject var manager: HydrationManager
     @Environment(\.dismiss) private var dismiss
@@ -77,6 +120,7 @@ struct SettingsSheet: View {
         // Réapplique le thème du système (voir `SystemScheme`).
         .preferredColorScheme(system.scheme)
         .onAppear { system.refresh() }
+        .background { SystemStyleObserver { system.refresh() } }
         .onChange(of: scenePhase) { _, _ in system.refresh() }
         .onReceive(NotificationCenter.default.publisher(for: UIApplication.didBecomeActiveNotification)) { _ in
             system.refresh()

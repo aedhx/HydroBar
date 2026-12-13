@@ -88,7 +88,8 @@ struct NotificationPlate: View {
         case .preview:
             let tile = RoundedRectangle(cornerRadius: previewIconSize * 0.24, style: .continuous)
             glyph
-                .font(.title3.weight(.semibold))
+                // Le glyphe suit la tuile (qui suit Dynamic Type), sans plus.
+                .font(.system(size: previewIconSize * 0.42, weight: .semibold))
                 .frame(width: previewIconSize, height: previewIconSize)
                 .background(tile.fill(Brand.action))
                 // Liseré de l'icône, à 18 % : propre à la tuile, pas de jeton.

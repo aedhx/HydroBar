@@ -120,9 +120,12 @@ struct TiltFilter: Equatable {
         guard let previous, abs(next - previous) < Self.stillness,
               needsSettle || abs(next - published) > Self.settleTolerance else { return nil }
         needsSettle = false
-        guard next != published else { return nil }
-        published = next
-        return next
+        // Le lissage n'a pas fini sa course (il reste jusqu'à 5,7e-4 rad) :
+        // on publie la cible qu'il rejoint, prolongée d'après son dernier pas.
+        let target = next + (next - previous) * (1 - Self.smoothing) / Self.smoothing
+        guard target != published else { return nil }
+        published = target
+        return target
     }
 
     /// Gyroscope coupé : l'eau revient à plat et le lissage repart de zéro.

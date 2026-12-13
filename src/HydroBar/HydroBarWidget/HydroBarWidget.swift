@@ -262,14 +262,16 @@ private struct WidgetRing: View {
             if showsAmount {
                 GeometryReader { proxy in
                     Text(formatMl(snapshot.currentMl, unit: snapshot.unit))
-                        .font(BrandFonts.text(12, weight: .medium, relativeTo: .caption))
+                        .font(BrandFonts.text(11, weight: .medium, relativeTo: .caption))
                         .monospacedDigit()
                         .foregroundStyle(Brand.labelOnDark2)
                         .lineLimit(1)
                         .minimumScaleFactor(0.6)
                         .frame(width: proxy.size.width * 0.5)
+                        // Sous le pourcentage (corps 0,2 d, ligne ~ 0,25 d) sans le
+                        // toucher : voir le calcul dans le rapport de la Task 3.
                         .position(x: proxy.size.width / 2,
-                                  y: proxy.size.height / 2 + min(proxy.size.width, proxy.size.height) * 0.17)
+                                  y: proxy.size.height / 2 + min(proxy.size.width, proxy.size.height) * 0.23)
                 }
             }
         }
@@ -344,7 +346,7 @@ extension MediumWidgetView {
                         .lineLimit(1)
                     RoundedRectangle(cornerRadius: 7, style: .continuous)
                         .fill(dayColor(day))
-                        .frame(height: 18)
+                        .frame(height: 16)
                         .widgetAccentable()
                 }
                 .frame(maxWidth: .infinity)
@@ -359,10 +361,10 @@ extension MediumWidgetView {
         return HStack(spacing: 14) {
             WidgetRing(snapshot: snapshot)
                 .aspectRatio(1, contentMode: .fit)
-            VStack(alignment: .leading, spacing: 5) {
+            VStack(alignment: .leading, spacing: 4) {
                 HStack(alignment: .firstTextBaseline, spacing: 4) {
                     Text(formatMl(snapshot.currentMl, unit: snapshot.unit))
-                        .font(BrandFonts.display(28, weight: .bold, relativeTo: .title))
+                        .font(BrandFonts.display(26, weight: .bold, relativeTo: .title))
                         .monospacedDigit()
                         .foregroundStyle(Brand.labelOnDark)
                         .lineLimit(1)

@@ -81,3 +81,29 @@ private let french = Locale(identifier: "fr_FR")
     #expect(AppUnit.oz.format(ml: 14_000, locale: english).hasSuffix(" oz"))
     #expect(AppUnit.ml.format(ml: 14_000, locale: english) == "14,000 ml")
 }
+
+// MARK: - Retard arrondi (légende d'Aujourd'hui sur iPhone)
+
+@Test func paceDeficitRoundsToTheNaturalStepOfEachUnit() {
+    #expect(AppUnit.ml.roundedForPaceDeficit(ml: 599.4) == 600)   // 10 ml
+    #expect(AppUnit.cl.roundedForPaceDeficit(ml: 599.4) == 600)   // 1 cl
+    #expect(AppUnit.cl.roundedForPaceDeficit(ml: 604) == 600)
+    #expect(AppUnit.liter.roundedForPaceDeficit(ml: 640) == 600)  // 0,1 L
+    #expect(AppUnit.liter.roundedForPaceDeficit(ml: 660) == 700)
+    let oz = AppUnit.oz.roundedForPaceDeficit(ml: 600)            // 20,29 oz -> 20 oz
+    #expect(abs(AppUnit.oz.fromMl(oz) - 20) < 1e-9)
+    let ozUK = AppUnit.ozUK.roundedForPaceDeficit(ml: 600)        // 21,1 oz -> 21 oz
+    #expect(abs(AppUnit.ozUK.fromMl(ozUK) - 21) < 1e-9)
+}
+
+@Test func aSmallPaceDeficitNeverRoundsDownToZero() {
+    for unit in AppUnit.allCases {
+        #expect(unit.roundedForPaceDeficit(ml: 1) > 0, "\(unit)")
+    }
+}
+
+@Test func roundedPaceDeficitReadsWithoutFractions() {
+    #expect(AppUnit.cl.format(ml: AppUnit.cl.roundedForPaceDeficit(ml: 599), locale: french) == "60 cl")
+    #expect(AppUnit.liter.format(ml: AppUnit.liter.roundedForPaceDeficit(ml: 599), locale: french) == "0,6 L")
+    #expect(AppUnit.oz.format(ml: AppUnit.oz.roundedForPaceDeficit(ml: 599), locale: english) == "20 oz")
+}

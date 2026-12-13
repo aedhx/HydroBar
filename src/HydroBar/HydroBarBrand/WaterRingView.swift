@@ -33,6 +33,11 @@ struct WaterRingView: View, Animatable {
     /// sur la progression animée et défile avec l'eau.
     private let fixedPercentText: String?
     let accessibilityLabel: String
+    /// Bornes du pourcentage affiché : de la valeur de départ à la cible. Le
+    /// ressort de l'eau dépasse un instant sa cible (« 103 % » avant de
+    /// se poser à 100 %) ; le texte, lui, ne dépasse jamais l'arrivée dans
+    /// le sens du trajet. nil : aucun bornage.
+    var percentBounds: ClosedRange<Double>?
 
     init(state: WaterRingState, percentText: String, accessibilityLabel: String) {
         self.state = state
@@ -44,14 +49,17 @@ struct WaterRingView: View, Animatable {
     /// l'appelant anime la progression (ouverture, prise), il compte jusqu'à
     /// sa valeur en même temps que l'eau monte ; sans animation, il s'affiche
     /// directement.
-    init(state: WaterRingState, accessibilityLabel: String) {
+    init(state: WaterRingState, accessibilityLabel: String, percentBounds: ClosedRange<Double>? = nil) {
         self.state = state
+        self.percentBounds = percentBounds
         self.fixedPercentText = nil
         self.accessibilityLabel = accessibilityLabel
     }
 
     private var percentText: String {
-        fixedPercentText ?? "\(Int((state.progress * 100).rounded()))%"
+        if let fixedPercentText { return fixedPercentText }
+        let shown = percentBounds.map { min(max(state.progress, $0.lowerBound), $0.upperBound) } ?? state.progress
+        return "\(Int((shown * 100).rounded()))%"
     }
 
     /// Épaisseur de l'arc pour un anneau de ce diamètre.
