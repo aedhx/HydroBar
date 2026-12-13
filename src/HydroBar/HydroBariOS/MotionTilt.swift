@@ -60,13 +60,18 @@ final class MotionTilt: ObservableObject {
 
     private func powerStateDidChange() {
         guard isWanted else { return }
+        #if DEBUG
+        // La cible fixe de `-HBTilt` ne dépend pas du gyroscope : le mode
+        // économie d'énergie ne doit pas la remettre à plat.
+        if Self.debugTilt != nil { return }
+        #endif
         if ProcessInfo.processInfo.isLowPowerModeEnabled { halt() } else { resume() }
     }
 
     private func resume() {
         #if DEBUG
-        if UserDefaults.standard.object(forKey: "HBTilt") != nil {
-            target = min(max(UserDefaults.standard.double(forKey: "HBTilt"), -SloshPhysics.maxAngle), SloshPhysics.maxAngle)
+        if let tilt = Self.debugTilt {
+            target = tilt
             return
         }
         #endif
@@ -81,6 +86,14 @@ final class MotionTilt: ObservableObject {
             if let next = self.filter.feed(angle) { self.target = next }
         }
     }
+
+    #if DEBUG
+    /// `-HBTilt <radians>`, borné ; nil sans l'argument.
+    private static var debugTilt: Double? {
+        guard UserDefaults.standard.object(forKey: "HBTilt") != nil else { return nil }
+        return min(max(UserDefaults.standard.double(forKey: "HBTilt"), -SloshPhysics.maxAngle), SloshPhysics.maxAngle)
+    }
+    #endif
 
     private func halt() {
         motion.stopDeviceMotionUpdates()

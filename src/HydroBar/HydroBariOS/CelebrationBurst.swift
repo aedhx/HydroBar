@@ -41,11 +41,15 @@ struct CelebrationBurst: View {
         .accessibilityHidden(true)
         .onChange(of: trigger) { _, _ in
             guard !reduceMotion else { return }
-            let began = Date()
-            start = began
-            DispatchQueue.main.asyncAfter(deadline: .now() + Self.duration) {
-                if start == began { start = nil }
-            }
+            start = Date()
+        }
+        // Chaque fête a sa tâche ; une nouvelle fête annule la précédente.
+        // À la fin (ou à la disparition), la TimelineView est retirée : plus
+        // aucune image n'est calculée.
+        .task(id: start) {
+            guard let began = start else { return }
+            try? await Task.sleep(for: .seconds(Self.duration))
+            if start == began { start = nil }
         }
     }
 

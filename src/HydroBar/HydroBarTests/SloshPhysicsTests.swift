@@ -149,3 +149,43 @@ private func feed(_ filter: inout TiltFilter, seconds: Double, measure: (Double)
     #expect(filter.feed(.nan) == nil)
     #expect(filter.published == 0)
 }
+
+@Test func theWaterLiesExactlyFlatOnceThePhoneIsLaidDown() {
+    // Posé à plat après une inclinaison, la mesure vaut exactement 0. Le
+    // dernier réveil laissait la cible jusqu'à un seuil de réveil (environ
+    // 1°) au-dessus : une fois la mesure lissée stable, elle est publiée.
+    var filter = TiltFilter()
+    _ = feed(&filter, seconds: 2) { _ in 0.3 }
+    _ = feed(&filter, seconds: 3) { _ in 0 }
+    #expect(abs(filter.published) < SloshPhysics.restAngle)
+}
+
+@Test func aSmallDriftInsideTheDeadbandIsPublishedOnceStill() {
+    // Le téléphone glisse doucement de 0,2 à 0,212 rad, sous le seuil de
+    // réveil : la cible le rejoint quand la mesure se stabilise.
+    var filter = TiltFilter()
+    _ = feed(&filter, seconds: 2) { _ in 0.2 }
+    _ = feed(&filter, seconds: 3) { _ in 0.212 }
+    #expect(abs(filter.published - 0.212) < SloshPhysics.restAngle)
+}
+
+@Test func theSettledTargetIsPublishedOnlyOnce() {
+    // Une fois posée, la cible ne bouge plus : l'eau peut s'arrêter.
+    var filter = TiltFilter()
+    _ = feed(&filter, seconds: 2) { _ in 0.3 }
+    _ = feed(&filter, seconds: 3) { _ in 0 }
+    #expect(feed(&filter, seconds: 10) { _ in 0 } == 0)
+}
+
+@Test func aShakyHandSettlesOnTheTiltThenStaysQuiet() {
+    // Le téléphone penché en main : la cible rejoint l'inclinaison, puis le
+    // tremblement ne publie plus rien (l'eau s'arrête).
+    func shaky(_ time: Double) -> Double {
+        0.3 + 0.006 * sin(2 * .pi * 9 * time) + 0.004 * sin(2 * .pi * 4.3 * time)
+    }
+    var filter = TiltFilter()
+    _ = feed(&filter, seconds: 1) { _ in 0 }
+    _ = feed(&filter, seconds: 4, measure: shaky)
+    #expect(abs(filter.published - 0.3) < 0.003)
+    #expect(feed(&filter, seconds: 10, measure: shaky) == 0)
+}

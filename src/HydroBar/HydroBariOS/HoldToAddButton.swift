@@ -27,6 +27,7 @@ struct HoldToAddButton: View {
     /// que la prise qui l'a lancé, jamais une prise plus récente.
     @State private var sessionID = 0
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private var label: String {
         isHolding
@@ -64,6 +65,13 @@ struct HoldToAddButton: View {
             }
             .overlay(shape.strokeBorder(Brand.keyRim, lineWidth: 1))
             .clipShape(shape)
+            // L'appui enfonce la touche comme PressableStyle (0,97, courbe
+            // du site en 0,2 s). L'animation ne porte que sur l'échelle : le
+            // fond, le voile et le libellé changent comme avant, et le geste
+            // ne change pas.
+            .animation(reduceMotion ? nil : Brand.uiCurve(0.2)) {
+                $0.scaleEffect(isHolding ? 0.97 : 1)
+            }
             .contentShape(Rectangle())
             .gesture(
                 DragGesture(minimumDistance: 0)

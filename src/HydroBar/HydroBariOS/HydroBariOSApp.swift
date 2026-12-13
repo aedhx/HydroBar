@@ -35,30 +35,46 @@ struct RootView: View {
     @ObservedObject var manager: HydrationManager
     @Environment(\.scenePhase) private var scenePhase
     @State private var showsOnboarding = false
+    /// Le voile de lancement : visible au premier rendu, sauf s'il a déjà
+    /// joué dans ce processus ou avec « Réduire les animations ».
+    @State private var showsLaunchVeil = !Self.didPlayLaunchVeil && !UIAccessibility.isReduceMotionEnabled
+    /// Une fois par lancement du processus, pas à chaque retour au premier
+    /// plan ni à chaque nouvelle scène.
+    private static var didPlayLaunchVeil = false
 
     var body: some View {
         // Vitre sombre partout (spec § 2), quel que soit le réglage du système.
         TodayView(manager: manager, initialSheet: Self.debugInitialSheet, isCovered: showsOnboarding)
             .preferredColorScheme(.dark)
+            .modifier(LaunchVeil(isShown: showsLaunchVeil))
             .fullScreenCover(isPresented: $showsOnboarding) {
                 OnboardingView(manager: manager) {
                     UserDefaults.standard.set(true, forKey: OnboardingGate.completedKey)
                     showsOnboarding = false
                 }
                 .preferredColorScheme(.dark)
+                // L'accueil s'ouvre au-dessus du voile de l'écran : il porte
+                // le sien, qui s'efface en même temps.
+                .modifier(LaunchVeil(isShown: showsLaunchVeil))
             }
             .onAppear {
-                let defaults = UserDefaults.standard
-                if Self.debugScreen == "onboarding" {
-                    // Accueil forcé pour les captures, sans toucher à hasCompletedOnboarding.
-                    showsOnboarding = true
-                    return
-                }
-                showsOnboarding = OnboardingGate.isNeeded(
-                    completed: defaults.bool(forKey: OnboardingGate.completedKey),
+                let needsOnboarding = Self.debugScreen == "onboarding" || OnboardingGate.isNeeded(
+                    completed: UserDefaults.standard.bool(forKey: OnboardingGate.completedKey),
                     hasEvents: !manager.log.events.isEmpty,
-                    hasStoredGoal: defaults.object(forKey: "targetMl") != nil,
-                    hasStoredPresets: defaults.object(forKey: "presetsMl") != nil)
+                    hasStoredGoal: UserDefaults.standard.object(forKey: "targetMl") != nil,
+                    hasStoredPresets: UserDefaults.standard.object(forKey: "presetsMl") != nil)
+                // Accueil forcé (`-HBScreen onboarding`) pour les captures,
+                // sans toucher à hasCompletedOnboarding.
+                if needsOnboarding && showsLaunchVeil {
+                    // Sous le voile, l'accueil est déjà là quand il s'efface,
+                    // au lieu de monter par-dessus l'écran Aujourd'hui.
+                    var instant = Transaction()
+                    instant.disablesAnimations = true
+                    withTransaction(instant) { showsOnboarding = true }
+                } else {
+                    showsOnboarding = needsOnboarding
+                }
+                liftLaunchVeil()
             }
             .onChange(of: scenePhase) { _, phase in
                 switch phase {
@@ -70,6 +86,16 @@ struct RootView: View {
                 }
             }
     }
+    /// L'écran de lancement est le bleu marine `LaunchBackground` ; l'app
+    /// s'ouvre sur un fond d'écran dont le haut est sarcelle. Le voile, de la
+    /// même couleur, s'efface en 0,4 s sur la courbe du site : le passage de
+    /// l'un à l'autre devient continu.
+    private func liftLaunchVeil() {
+        Self.didPlayLaunchVeil = true
+        guard showsLaunchVeil else { return }
+        withAnimation(Brand.uiCurve(0.4)) { showsLaunchVeil = false }
+    }
+
     /// Debug : l'argument de lancement `-HBScreen today|log|stats|settings|onboarding`
     /// (domaine des arguments de UserDefaults) ouvre directement un écran,
     /// pour les captures au simulateur. Toujours nil en Release.
@@ -87,6 +113,26 @@ struct RootView: View {
         case "stats": .statistics
         case "settings": .settings
         default: .none
+        }
+    }
+}
+
+
+/// Le voile bleu marine du lancement, posé par-dessus l'écran. Il ne capte
+/// aucun toucher (même pendant son effacement), VoiceOver l'ignore, et il
+/// quitte la hiérarchie une fois effacé.
+private struct LaunchVeil: ViewModifier {
+    let isShown: Bool
+
+    func body(content: Content) -> some View {
+        content.overlay {
+            if isShown {
+                Color("LaunchBackground")
+                    .ignoresSafeArea()
+                    .allowsHitTesting(false)
+                    .accessibilityHidden(true)
+                    .transition(.opacity)
+            }
         }
     }
 }

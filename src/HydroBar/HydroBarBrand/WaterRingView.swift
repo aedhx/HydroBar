@@ -29,13 +29,38 @@ struct WaterRingState: Equatable {
 
 struct WaterRingView: View, Animatable {
     var state: WaterRingState
-    let percentText: String
+    /// Texte du centre imposé par l'appelant ; nil : le pourcentage se lit
+    /// sur la progression animée et défile avec l'eau.
+    private let fixedPercentText: String?
     let accessibilityLabel: String
 
     init(state: WaterRingState, percentText: String, accessibilityLabel: String) {
         self.state = state
-        self.percentText = percentText
+        self.fixedPercentText = percentText
         self.accessibilityLabel = accessibilityLabel
+    }
+
+    /// Le pourcentage suit `state.progress` image par image : quand
+    /// l'appelant anime la progression (ouverture, prise), il compte jusqu'à
+    /// sa valeur en même temps que l'eau monte ; sans animation, il s'affiche
+    /// directement.
+    init(state: WaterRingState, accessibilityLabel: String) {
+        self.state = state
+        self.fixedPercentText = nil
+        self.accessibilityLabel = accessibilityLabel
+    }
+
+    private var percentText: String {
+        fixedPercentText ?? "\(Int((state.progress * 100).rounded()))%"
+    }
+
+    /// Épaisseur de l'arc pour un anneau de ce diamètre.
+    static func thickness(forDiameter diameter: CGFloat) -> CGFloat { diameter * 0.08 }
+
+    /// Rayon de la ligne médiane de l'arc : le trait tient dans le cadre.
+    /// Sert aussi à poser la pastille ✓ sur l'arc.
+    static func arcRadius(forDiameter diameter: CGFloat) -> CGFloat {
+        (diameter - thickness(forDiameter: diameter)) / 2
     }
 
     /// La progression et le repère d'allure s'interpolent quand l'appelant
@@ -63,9 +88,8 @@ struct WaterRingView: View, Animatable {
     // MARK: - Anatomie
 
     private func ring(diameter: CGFloat) -> some View {
-        let thickness = diameter * 0.08
-        // Rayon de la ligne médiane de l'arc : le trait tient dans le cadre.
-        let arcRadius = (diameter - thickness) / 2
+        let thickness = Self.thickness(forDiameter: diameter)
+        let arcRadius = Self.arcRadius(forDiameter: diameter)
         // Le trou : un filet de vitre sombre sépare l'eau de l'anneau.
         let holeRadius = arcRadius - thickness * 0.9
         let laps = RingFill.arcFractions(progress: state.progress)
@@ -174,9 +198,13 @@ private struct WaterSurface: View {
             let level = RingFill.waterLevel(progress: state.progress)
             guard level > 0 else { return }
             // Hauteur de la surface, vers le bas depuis le centre. Décalée
-            // d'une amplitude : à 0 les crêtes affleurent le fond (vide), à 1
-            // les creux restent visibles au bord (plein, mais toujours de l'eau).
-            let surface = radius * (1 - 2 * level) + amplitude
+            // d'une amplitude : à 0 les crêtes affleurent le fond (vide).
+            // Dans les derniers 5 %, la surface monte encore de deux amplitudes
+            // et un peu plus : à 1, même les creux et le liseré passent
+            // au-dessus du bord, l'eau remplit tout le trou, sans croissant
+            // sombre en haut, quelle que soit l'inclinaison.
+            let brim = min(max((level - 0.95) / 0.05, 0), 1)
+            let surface = radius * (1 - 2 * level) + amplitude - CGFloat(brim) * amplitude * 2.4
 
             context.translateBy(x: size.width / 2, y: size.height / 2)
             context.rotate(by: .radians(state.tiltRadians))

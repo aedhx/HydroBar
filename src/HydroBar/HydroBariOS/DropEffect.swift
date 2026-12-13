@@ -12,7 +12,7 @@ import SwiftUI
 /// Chaque goutte vole de `from` (le centre de la touche) à `to` (le centre de
 /// l'anneau) en 0,5 s sur la courbe du site, avec une légère courbe, puis
 /// éclate en quatre gouttelettes qui s'écartent de 14 pt et s'effacent en
-/// 0,25 s. Les points sont dans l'espace de coordonnées `"today"`, celui de
+/// 0,25 s, sur la même courbe. Les points sont dans l'espace de coordonnées `"today"`, celui de
 /// cette couche.
 ///
 /// La liste appartient à l'appelant, qui retire chaque goutte une fois son
@@ -57,11 +57,13 @@ private struct FallingDrop: View {
     let drop: DropEffect.Drop
     @State private var flight = 0.0
     @State private var splash = 0.0
+    /// La goutte suit la taille du texte, comme les touches d'où elle part.
+    @ScaledMetric(relativeTo: .headline) private var dropSize = 18.0
 
     var body: some View {
         ZStack(alignment: .topLeading) {
             Image(systemName: "drop.fill")
-                .font(.system(size: 18))
+                .font(.system(size: dropSize))
                 .foregroundStyle(Brand.waterLight)
                 .shadow(color: Brand.water.opacity(0.6), radius: 4)
                 .scaleEffect(1 - 0.25 * flight)
@@ -79,12 +81,12 @@ private struct FallingDrop: View {
                     .opacity(splash > 0 ? 1 - splash : 0)
             }
         }
-        .onAppear {
-            withAnimation(Brand.uiCurve(DropEffect.flight)) {
-                flight = 1
-            } completion: {
-                withAnimation(.easeOut(duration: DropEffect.splash)) { splash = 1 }
-            }
+        .task {
+            withAnimation(Brand.uiCurve(DropEffect.flight)) { flight = 1 }
+            // La goutte retirée avant l'arrivée annule l'attente : pas
+            // d'éclaboussure pour une vue qui n'est plus là.
+            do { try await Task.sleep(for: .seconds(DropEffect.flight)) } catch { return }
+            withAnimation(Brand.uiCurve(DropEffect.splash)) { splash = 1 }
         }
     }
 }

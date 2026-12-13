@@ -106,6 +106,9 @@ struct TodayView: View {
             .multilineTextAlignment(.center)
             .lineLimit(1)
             .minimumScaleFactor(0.75)
+            // Plafonné : aux plus grandes tailles, l'en-tête mangerait la
+            // hauteur de l'anneau et du journal (qui, eux, défilent).
+            .dynamicTypeSize(...DynamicTypeSize.accessibility2)
             Spacer(minLength: 0)
             GlassIconButton(systemImage: "gearshape.fill",
                             label: String(localized: "Settings", comment: "Title for settings view")) {
@@ -120,33 +123,39 @@ struct TodayView: View {
 
     private var pane: some View {
         VStack(spacing: 0) {
-            ScrollView {
-                VStack(spacing: 18) {
-                    ring
-                    caption
-                    if manager.dayPlan.enabled {
-                        DayKindChip(manager: manager)
-                            .padding(.horizontal, 12)
-                            .padding(.vertical, 7)
-                            .background(Capsule().fill(Brand.glassControl))
-                            .overlay(Capsule().strokeBorder(Brand.keyRim, lineWidth: 1))
+            ScrollViewReader { reader in
+                ScrollView {
+                    VStack(spacing: 18) {
+                        ring
+                        caption
+                        if manager.dayPlan.enabled {
+                            DayKindChip(manager: manager)
+                                .padding(.horizontal, 12)
+                                .padding(.vertical, 7)
+                                .background(Capsule().fill(Brand.glassControl))
+                                .overlay(Capsule().strokeBorder(Brand.keyRim, lineWidth: 1))
+                        }
+                        if manager.bottleModeEnabled {
+                            BottleView(manager: manager)
+                                .padding(14)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                .background(RoundedRectangle(cornerRadius: 18, style: .continuous)
+                                    .fill(Brand.inset))
+                        }
+                        TodayLogPreview(manager: manager) { showsLog = true }
+                            .id(Self.logAnchor)
+                        PresetSuggestionBanner(manager: manager)
                     }
-                    if manager.bottleModeEnabled {
-                        BottleView(manager: manager)
-                            .padding(14)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .background(RoundedRectangle(cornerRadius: 18, style: .continuous)
-                                .fill(Brand.inset))
-                    }
-                    TodayLogPreview(manager: manager) { showsLog = true }
-                    PresetSuggestionBanner(manager: manager)
+                    .padding(.horizontal, 20)
+                    .padding(.top, 22)
+                    .padding(.bottom, 12)
                 }
-                .padding(.horizontal, 20)
-                .padding(.top, 22)
-                .padding(.bottom, 12)
+                .scrollIndicators(.hidden)
+                .scrollBounceBehavior(.basedOnSize)
+                #if DEBUG
+                .task { await debugScroll(reader) }
+                #endif
             }
-            .scrollIndicators(.hidden)
-            .scrollBounceBehavior(.basedOnSize)
 
             controls
         }
@@ -171,13 +180,27 @@ struct TodayView: View {
                 let frame = proxy.frame(in: .named("today"))
                 return CGPoint(x: frame.midX, y: frame.midY)
             } action: { ringCenter.value = $0 }
-            .overlay(alignment: .topTrailing) {
-                if isGoalReached { goalBadge }
+            .overlay {
+                GeometryReader { proxy in
+                    if isGoalReached {
+                        goalBadge.position(Self.badgeCenter(in: proxy.size))
+                    }
+                }
             }
             .animation(reduceMotion ? nil : Brand.springy, value: isGoalReached)
     }
 
-    /// La pastille ✓ posée en haut à droite de l'anneau à l'objectif atteint.
+    /// Le centre de la pastille ✓ : sur la ligne médiane de l'arc, à 45° du
+    /// haut vers la droite (vers 1 h 30), d'après la géométrie de
+    /// WaterRingView pour un anneau de ce cadre.
+    private static func badgeCenter(in size: CGSize) -> CGPoint {
+        let radius = WaterRingView.arcRadius(forDiameter: min(size.width, size.height))
+        let angle = Double.pi / 4
+        return CGPoint(x: size.width / 2 + radius * CGFloat(sin(angle)),
+                       y: size.height / 2 - radius * CGFloat(cos(angle)))
+    }
+
+    /// La pastille ✓ posée sur l'arc, en haut à droite, à l'objectif atteint.
     private var goalBadge: some View {
         Image(systemName: "checkmark")
             .font(.system(size: 15, weight: .bold))
@@ -215,6 +238,8 @@ struct TodayView: View {
     private var amountCaption: some View {
         Text("\(manager.displayValue(for: manager.currentMl)) / \(manager.displayValue(for: manager.targetMl))")
             .contentTransition(.numericText(value: manager.currentMl))
+            // La quantité défile vraiment ; coupé avec Réduire les animations.
+            .animation(reduceMotion ? nil : Brand.uiCurve(0.4), value: manager.currentMl)
     }
 
     @ViewBuilder
@@ -277,6 +302,19 @@ struct TodayView: View {
         }
     }
 
+    /// Identifiant de l'aperçu du journal dans le défilement de la vitre.
+    private static let logAnchor = "todayLog"
+
+    #if DEBUG
+    /// Debug : `-HBTodayAnchor log` fait défiler la vitre jusqu'à l'aperçu
+    /// du journal (captures de recette aux grandes tailles de texte).
+    private func debugScroll(_ reader: ScrollViewProxy) async {
+        guard UserDefaults.standard.string(forKey: "HBTodayAnchor") == "log" else { return }
+        try? await Task.sleep(for: .seconds(1.5))
+        reader.scrollTo(Self.logAnchor, anchor: .bottom)
+    }
+    #endif
+
     private func openInitialSheet() {
         guard !didOpenInitialSheet else { return }
         didOpenInitialSheet = true
@@ -327,9 +365,17 @@ private struct TodayLogPreview: View {
     @ObservedObject var manager: HydrationManager
     let onShowAll: () -> Void
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @ScaledMetric(relativeTo: .subheadline) private var chevronSize = 13.0
+
+    /// Une nouvelle prise glisse depuis le haut ; celle qui sort du top 3
+    /// s'en va par le bas, poussée.
+    private static let rowTransition = AnyTransition.asymmetric(
+        insertion: .move(edge: .top).combined(with: .opacity),
+        removal: .move(edge: .bottom).combined(with: .opacity))
 
     var body: some View {
         let events = manager.todayEvents
+        let shown = Array(events.prefix(3))
         VStack(spacing: 0) {
             if events.isEmpty {
                 Text("Nothing logged yet today.", comment: "Empty state of today's log")
@@ -339,10 +385,10 @@ private struct TodayLogPreview: View {
                     .padding(.vertical, 12)
                 hairline
             }
-            ForEach(events.prefix(3)) { event in
+            ForEach(shown) { event in
                 LogEventRow(manager: manager, event: event)
                     .padding(.vertical, 12)
-                    .transition(.move(edge: .top).combined(with: .opacity))
+                    .transition(Self.rowTransition)
                 hairline
             }
             Button(action: onShowAll) {
@@ -353,7 +399,7 @@ private struct TodayLogPreview: View {
                         .monospacedDigit()
                     Spacer()
                     Image(systemName: "chevron.right")
-                        .font(.system(size: 13, weight: .semibold))
+                        .font(.system(size: chevronSize, weight: .semibold))
                         .foregroundStyle(Brand.labelOnDark2)
                         .accessibilityHidden(true)
                 }
@@ -364,7 +410,9 @@ private struct TodayLogPreview: View {
             }
             .buttonStyle(PressableStyle())
         }
-        .animation(reduceMotion ? nil : Brand.uiCurve(0.45), value: events.map(\.id))
+        // Seules les trois lignes affichées comptent : la clé reste de trois
+        // identifiants, quelle que soit la longueur du journal.
+        .animation(reduceMotion ? nil : Brand.uiCurve(0.45), value: shown.map(\.id))
     }
 
     private var hairline: some View {

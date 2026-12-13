@@ -63,8 +63,9 @@ struct LiveWaterRing: View {
 
     var body: some View {
         TimelineView(.animation(paused: isPaused)) { context in
+            // Sans texte imposé : le pourcentage se lit sur la progression
+            // interpolée, il compte avec l'eau (ouverture, prises).
             WaterRingView(state: state,
-                          percentText: "\(Int((shownProgress * 100).rounded()))%",
                           accessibilityLabel: manager.progressAccessibilitySummary)
                 // L'état avance après chaque image, jamais pendant le calcul de body.
                 .onChange(of: context.date) { _, date in advance(to: date) }
@@ -100,10 +101,26 @@ struct LiveWaterRing: View {
         let dt = lastTick.map { min(max(date.timeIntervalSince($0), 0), SloshPhysics.maxStep) } ?? 0
         lastTick = date
         guard dt > 0 else { return }
-        let moving = !SloshPhysics.isAtRest(slosh, target: tilt.target)
         slosh = SloshPhysics.step(slosh, target: tilt.target, dt: dt)
-        phase += dt * (moving || showsBubbles ? 1.2 : 0.4)
+        phase += dt * waveRate
     }
+
+    /// Vitesse de l'ondulation, en rad/s (spec § 5) : 1,2 quand l'eau bouge
+    /// ou que des bulles montent, puis elle ralentit vers 0,4 à mesure que
+    /// l'eau se pose. La boucle ne tourne pas au repos (voir `isPaused`) :
+    /// ce rythme lent est donc celui de la fin du mouvement, et l'onde se
+    /// fige sans à-coup quand l'image s'arrête.
+    private var waveRate: Double {
+        if showsBubbles { return Self.activeWaveRate }
+        let agitation = min(abs(slosh.velocity) / Self.calmVelocity, 1)
+        return Self.idleWaveRate + (Self.activeWaveRate - Self.idleWaveRate) * agitation
+    }
+
+    private static let activeWaveRate = 1.2
+    private static let idleWaveRate = 0.4
+    /// Vitesse angulaire (rad/s) à partir de laquelle l'eau est pleinement
+    /// agitée ; une petite correction de quelques degrés reste en dessous.
+    private static let calmVelocity = 0.3
 
     /// Le gyroscope ne tourne que l'app active, l'écran découvert et sans
     /// « Réduire les animations ».

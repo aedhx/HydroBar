@@ -74,23 +74,53 @@ enum SloshPhysics {
 /// mesure réveillait l'animation de l'eau, téléphone tenu immobile.
 /// Un lissage exponentiel (`smoothing`) gomme le tremblement, puis la cible
 /// publiée ne change qu'au-delà de `wakeThreshold` (environ 1°).
+///
+/// Ce seuil laissait l'eau penchée : le dernier réveil publie une valeur
+/// encore en chemin, et la mesure lissée finit sa course dans la zone morte
+/// (téléphone posé à plat, cible restée à près de 1°). Quand la mesure lissée
+/// s'immobilise (`stillness`), le filtre publie donc sa valeur une fois,
+/// après un réveil ou si elle s'est écartée de plus de `settleTolerance`.
+/// Le tremblement d'une main reste sous ce dernier seuil : il ne réveille
+/// toujours rien.
 struct TiltFilter: Equatable {
     /// Écart minimal entre la mesure lissée et la cible publiée pour la
     /// changer, en radians.
     static let wakeThreshold = 0.018
     /// Poids de la nouvelle mesure dans le lissage exponentiel.
     static let smoothing = 0.15
+    /// Sous ce pas entre deux mesures lissées, la mesure est immobile. Le
+    /// lissage n'avance plus que de 15 % de l'écart : il reste alors moins
+    /// de 0,0007 rad (0,04°) à parcourir.
+    static let stillness = 0.000_1
+    /// Écart dans la zone morte qui mérite une dernière publication sans
+    /// réveil préalable (lente dérive). Au-dessus du tremblement lissé d'une
+    /// main (environ 0,0013 rad, soit 0,0027 d'un extrême à l'autre), bien
+    /// en dessous du seuil de réveil.
+    static let settleTolerance = 0.004
 
     private(set) var published = 0.0
     private var smoothed: Double?
+    /// Un réveil a publié une valeur en chemin : la position finale reste à
+    /// publier quand la mesure lissée s'immobilise.
+    private var needsSettle = false
 
     /// Reçoit une mesure et renvoie la nouvelle cible à publier, ou nil si
     /// elle ne change pas. La première mesure amorce le lissage.
     mutating func feed(_ measured: Double) -> Double? {
         let value = measured.isFinite ? measured : 0
-        let next = smoothed.map { $0 + Self.smoothing * (value - $0) } ?? value
+        let previous = smoothed
+        let next = previous.map { $0 + Self.smoothing * (value - $0) } ?? value
         smoothed = next
-        guard abs(next - published) > Self.wakeThreshold else { return nil }
+        if abs(next - published) > Self.wakeThreshold {
+            published = next
+            needsSettle = true
+            return next
+        }
+        // Immobile dans la zone morte : la valeur exacte, une seule fois.
+        guard let previous, abs(next - previous) < Self.stillness,
+              needsSettle || abs(next - published) > Self.settleTolerance else { return nil }
+        needsSettle = false
+        guard next != published else { return nil }
         published = next
         return next
     }
@@ -99,5 +129,6 @@ struct TiltFilter: Equatable {
     mutating func reset() {
         published = 0
         smoothed = nil
+        needsSettle = false
     }
 }
