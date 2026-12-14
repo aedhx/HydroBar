@@ -9,18 +9,13 @@
 //
 
 import SwiftUI
-import UIKit
 
 struct DayDetailSheet: View {
     @ObservedObject var manager: HydrationManager
     let day: Date
 
-    @Environment(\.dismiss) private var dismiss
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var showsUndo = false
-    @State private var undoToken = 0
+    @StateObject private var undo = DrinkDeletionUndo()
     @State private var addsPastDrink = false
-    @State private var removedAmountMl: Double?
 
     var body: some View {
         let detail = DayDetail.make(log: manager.log, day: day, calendar: .current,
@@ -43,7 +38,7 @@ struct DayDetailSheet: View {
                         .rowStyle()
                         .swipeActions {
                             if !manager.isLogReadOnly {
-                                Button(role: .destructive) { remove(entry.event) } label: {
+                                Button(role: .destructive) { undo.remove(entry.event, from: manager) } label: {
                                     Label(String(localized: "Remove entry",
                                                  comment: "VoiceOver label of the delete button in today's log"),
                                           systemImage: "trash")
@@ -54,7 +49,7 @@ struct DayDetailSheet: View {
                 // Jamais pour un jour à venir : aucune heure n'y serait permise.
                 if !manager.isLogReadOnly,
                    DayDetail.allowedDates(for: day, now: Date(), calendar: .current) != nil {
-                    pastDrinkSection
+                    PastDrinkSection(manager: manager, day: day, isAdding: $addsPastDrink)
                         .rowStyle(separator: false)
                 }
             }
@@ -67,24 +62,7 @@ struct DayDetailSheet: View {
         .padding(.horizontal, 16)
         .padding(.top, 20)
         .padding(.bottom, 12)
-        .overlay(alignment: .bottom) {
-            if showsUndo {
-                NotificationPlate(title: "HydroBar",
-                                  message: undoMessage,
-                                  actionTitle: String(localized: "Undo", comment: "Undo menu item")) {
-                    _ = manager.undo()
-                    showsUndo = false
-                }
-                .padding(.horizontal, 28)
-                .padding(.bottom, 28)
-                .transition(.move(edge: .bottom).combined(with: .opacity))
-            }
-        }
-        .animation(reduceMotion ? nil : Brand.uiCurve(0.45), value: showsUndo)
-        // `undo()` annule la dernière action : après un ajout, « Annuler »
-        // retirerait la prise ajoutée au lieu de rendre celle supprimée.
-        .onChange(of: addsPastDrink) { if addsPastDrink { withdrawUndo() } }
-        .onChange(of: manager.log.events.count) { old, new in if new > old { withdrawUndo() } }
+        .drinkUndoPlate(undo, manager: manager, isAddingPastDrink: addsPastDrink)
         .presentationDetents([.medium, .large])
         .presentationBackground { WallpaperView() }
         .preferredColorScheme(.dark)
@@ -99,7 +77,8 @@ struct DayDetailSheet: View {
             DayRing(progress: detail.progress, reachedGoal: detail.reachedGoal)
                 .frame(width: 44, height: 44)
             VStack(alignment: .leading, spacing: 2) {
-                Text(day, format: .dateTime.weekday(.wide).day().month(.wide))
+                // L'année seulement pour un jour d'une autre année.
+                Text(verbatim: DashboardText.dayTitle(day, now: Date(), calendar: .current))
                     .font(BrandFonts.display(20, relativeTo: .title3))
                     .foregroundStyle(Brand.labelOnDark)
                     .lineLimit(2)
@@ -112,78 +91,9 @@ struct DayDetailSheet: View {
                     .accessibilityLabel(Text(verbatim: DashboardText.dayValue(hydrated: hydrated, goal: goal)))
             }
             Spacer(minLength: 8)
-            Button { dismiss() } label: {
-                Text("Done", comment: "Onboarding navigation")
-                    .font(BrandFonts.text(16, weight: .semibold, relativeTo: .subheadline))
-                    .foregroundStyle(Brand.labelOnDark)
-                    .padding(.horizontal, 18)
-                    .frame(minHeight: 44)
-                    .background(Capsule().fill(Brand.glassControl))
-                    .overlay(Capsule().strokeBorder(Brand.glassControlRim, lineWidth: 1))
-                    .contentShape(Capsule())
-            }
-            .buttonStyle(PressableStyle())
+            SheetDoneButton()
         }
         .padding(.horizontal, 4)
-    }
-
-    // MARK: Prise oubliée
-
-    @ViewBuilder private var pastDrinkSection: some View {
-        if addsPastDrink {
-            // Boutons sans bordure : chacun ne répond qu'à son propre tap.
-            PastDrinkForm(manager: manager, day: day) { addsPastDrink = false }
-                .buttonStyle(.borderless)
-                .tint(Brand.waterLight)
-                .padding(4)
-                .glassPane(.dark, cornerRadius: 18)
-        } else {
-            Button { addsPastDrink = true } label: {
-                Label(String(localized: "Add an Earlier Drink…",
-                             comment: "Button to log a drink at a past date or time"),
-                      systemImage: "clock.arrow.circlepath")
-                    .font(BrandFonts.text(16, weight: .semibold, relativeTo: .subheadline))
-                    .foregroundStyle(Brand.labelOnDark)
-                    .frame(maxWidth: .infinity, minHeight: 44)
-                    .background(Capsule().fill(Brand.glassControl))
-                    .overlay(Capsule().strokeBorder(Brand.glassControlRim, lineWidth: 1))
-                    .contentShape(Capsule())
-            }
-            .buttonStyle(PressableStyle())
-        }
-    }
-
-    // MARK: Suppression et annulation (comme TodayLogSheet)
-
-    private func remove(_ event: IntakeEvent) {
-        removedAmountMl = event.amountMl
-        manager.removeEvent(id: event.id)
-        offerUndo()
-    }
-
-    /// « Boisson supprimée · 20 cl ».
-    private var undoMessage: String {
-        let base = String(localized: "Drink deleted",
-                          comment: "Undo plate message after deleting a drink in today's log")
-        guard let ml = removedAmountMl else { return base }
-        return base + " · " + manager.displayValue(for: ml)
-    }
-
-    /// Cinq secondes (dix avec VoiceOver) ; une nouvelle suppression relance.
-    private func offerUndo() {
-        showsUndo = true
-        AccessibilityNotification.Announcement(undoMessage).post()
-        undoToken += 1
-        let token = undoToken
-        let delay: TimeInterval = UIAccessibility.isVoiceOverRunning ? 10 : 5
-        DispatchQueue.main.asyncAfter(deadline: .now() + delay) {
-            if token == undoToken { showsUndo = false }
-        }
-    }
-
-    private func withdrawUndo() {
-        undoToken += 1
-        showsUndo = false
     }
 }
 

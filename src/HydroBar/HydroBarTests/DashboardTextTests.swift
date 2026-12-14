@@ -70,3 +70,22 @@ import Foundation
     // Pile à la limite : 47 + 6 + 47 = 100 tient.
     #expect(Flow.rows(widths: [47, 47], available: 100, spacing: 6) == [[0, 1]])
 }
+
+@Test func dashboardDayTitleShowsTheYearOnlyForAnotherYear() {
+    var calendar = Calendar(identifier: .gregorian)
+    calendar.timeZone = TimeZone(identifier: "UTC")!
+    let locale = Locale(identifier: "en_US")
+    func date(_ year: Int, _ month: Int, _ day: Int) -> Date {
+        calendar.date(from: DateComponents(year: year, month: month, day: day, hour: 12))!
+    }
+    let now = date(2026, 12, 14)
+    let thisYear = DashboardText.dayTitle(date(2026, 12, 11), now: now, calendar: calendar, locale: locale)
+    let lastYear = DashboardText.dayTitle(date(2025, 12, 11), now: now, calendar: calendar, locale: locale)
+    #expect(thisYear == "Friday, December 11")
+    #expect(lastYear == "Thursday, December 11, 2025")
+    // En tête de titre, la majuscule (comme `Text(_:format:)`).
+    #expect(DashboardText.dayTitle(date(2025, 12, 11), now: now, calendar: calendar,
+                                   locale: Locale(identifier: "fr_FR")) == "Jeudi 11 décembre 2025")
+    // Le 1er janvier compte dans l'année en cours.
+    #expect(!DashboardText.dayTitle(date(2026, 1, 1), now: now, calendar: calendar, locale: locale).contains("2026"))
+}

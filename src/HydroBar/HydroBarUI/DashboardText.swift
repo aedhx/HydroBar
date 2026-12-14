@@ -97,4 +97,17 @@ enum DashboardText {
                                      comment: "Dashboard bar or day value: amount counted, then the goal"),
                       hydrated, goal)
     }
+
+    /// Titre du détail d'un jour : « vendredi 11 décembre », avec l'année
+    /// seulement pour un jour d'une autre année que celle de `now`. En tête
+    /// de phrase, comme `Text(_:format:)` : « Vendredi » et non « vendredi ».
+    static func dayTitle(_ day: Date, now: Date, calendar: Calendar, locale: Locale = .current) -> String {
+        var style = Date.FormatStyle(locale: locale, calendar: calendar, timeZone: calendar.timeZone,
+                                     capitalizationContext: .beginningOfSentence)
+            .weekday(.wide).day().month(.wide)
+        if calendar.component(.year, from: day) != calendar.component(.year, from: now) {
+            style = style.year()
+        }
+        return day.formatted(style)
+    }
 }
