@@ -141,3 +141,55 @@ private let t0 = Date(timeIntervalSince1970: 1_790_000_000)
     #expect(!h.store.backupDone)
     #expect(!h.driver.isRunning)
 }
+
+@MainActor @Test func anEditToARecordSentBeforeTheFirstFetchIsQueuedWhileSignedOut() async {
+    let h = SyncHarness()
+    let event = IntakeEvent(date: t0, amountMl: 250)
+    h.host.syncLog.add(event)
+    // Première synchro : la récupération échoue, l'envoi part quand même et
+    // iCloud connaît désormais la prise. Puis le compte se déconnecte.
+    h.driver.fetchError = CKError(.networkFailure)
+    h.driver.onSend = { [h] in
+        guard let record = h.driver.recordProvider?(RecordCodec.recordID(for: .intake(event.id))) else { return }
+        h.driver.onEvent?(.sentRecords(saved: [record], failed: []))
+    }
+    await h.coordinator.start()
+    h.driver.onSend = nil
+    #expect(!h.store.firstSyncDone)
+    #expect(h.store.knownRecordNames.contains(event.id.uuidString))
+    h.driver.onEvent?(.accountSignedOut)
+    #expect(!h.driver.isRunning)
+
+    // Modifiée moteur arrêté : le filet des fiches inconnues ne la
+    // rattraperait pas, elle attend donc dans la file.
+    h.host.changes.send(.added(event))
+    let waiting = h.store.takePendingRecordNames()
+    #expect(waiting.contains(event.id.uuidString))
+    h.store.addPendingRecordNames(waiting)
+
+    await h.coordinator.start()
+    #expect(h.driver.pending.contains(RecordCodec.recordID(for: .intake(event.id))))
+}
+
+@MainActor @Test func aClosedGateKeepsThePendingAccountQuestionForLater() async {
+    let h = SyncHarness()
+    h.store.accountID = "_old"
+    h.store.pendingAccountID = "_new"
+    let closedGates = [SyncCoordinator.Gate(cloudKitAvailable: true, forcedOff: true),
+                       SyncCoordinator.Gate(cloudKitAvailable: false, forcedOff: false),
+                       SyncCoordinator.Gate(cloudKitAvailable: true, forcedOff: false, entitlementUnlocked: false)]
+    for gate in closedGates {
+        let gated = SyncCoordinator(host: h.host, driver: SyncFakeDriver(), store: h.store, gate: gate)
+        // Rien à demander tant que la synchro ne peut pas tourner (pas
+        // d'alerte au lancement d'un build de test ou avec `-HBSync off`).
+        #expect(!gated.pendingAccountQuestion)
+        #expect(gated.state == .disabled)
+        #expect(h.store.pendingAccountID == "_new")
+    }
+
+    // Barrière rouverte : la question revient.
+    let reopened = SyncCoordinator(host: h.host, driver: SyncFakeDriver(), store: h.store,
+                                   gate: SyncCoordinator.Gate(cloudKitAvailable: true, forcedOff: false))
+    #expect(reopened.pendingAccountQuestion)
+    #expect(reopened.state == .accountChanged)
+}

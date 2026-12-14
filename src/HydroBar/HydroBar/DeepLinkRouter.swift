@@ -93,7 +93,8 @@ final class DeepLinkRouter: ObservableObject {
 
     // MARK: Cycle de vie
 
-    /// Appelé en fin de `applicationDidFinishLaunching` : vide la file d'attente.
+    /// Appelé en fin de `applicationDidFinishLaunching`, synchro démarrée
+    /// (`LaunchStep.finishOrder`) : vide la file d'attente.
     func markReady() {
         isReady = true
         let queued = pendingURLs

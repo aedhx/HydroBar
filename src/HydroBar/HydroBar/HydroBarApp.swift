@@ -155,8 +155,14 @@ class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCenterDele
 
     /// Le presenter est branché avant la fin du lancement : l'app peut être démarrée
     /// *par* une URL, et AppKit délivre alors l'URL très tôt.
+    ///
+    /// Le coordinateur de synchro est créé ici, avant toute URL, action de
+    /// notification ou intention : il s'abonne aux changements du journal et
+    /// des réglages dès sa création, et rien de ce qui les modifie au
+    /// lancement ne lui échappe. Il démarre plus tard (`LaunchStep.sync`).
     func applicationWillFinishLaunching(_ notification: Notification) {
         DeepLinkRouter.shared.presenter = self
+        _ = AppSync.coordinator
     }
 
     /// Unique point d'entrée des `hydrobar://`. On ne pose volontairement PAS de
@@ -232,17 +238,10 @@ class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCenterDele
         // Charger les raccourcis sauvegardés
         loadSavedShortcuts()
         
-        // Créer le status item
-        setupStatusBar()
-
-        // La barre de menu existe : les deep links reçus pendant le lancement
-        // peuvent maintenant être traités.
-        DeepLinkRouter.shared.markReady()
-
-        // Synchro iCloud (AppDelegate+Sync.swift), avant l'accueil : elle
-        // peut apporter les réglages et le journal d'un autre appareil.
-        startSync()
-        showOnboardingAfterFirstFetch()
+        // Barre de menu, synchro iCloud (AppDelegate+Sync.swift), deep links
+        // reçus pendant le lancement, puis l'accueil : l'ordre est tenu et
+        // expliqué par `LaunchStep.finishOrder`.
+        LaunchStep.finishOrder.forEach(finishLaunching)
     }
     
     func setupStatusBar() {

@@ -78,7 +78,10 @@ final class SyncCoordinator: ObservableObject {
         self.now = now
         self.calendar = calendar
         isEnabled = store.isEnabled
-        let asksAboutAccount = store.pendingAccountID != nil
+        // Barrière fermée (build non signé, `-HBSync off`, synchro non
+        // débloquée) : la question attend, son compte reste noté, et revient
+        // au premier lancement où la synchro peut tourner.
+        let asksAboutAccount = gate.allowsSync && store.pendingAccountID != nil
         pendingAccountQuestion = asksAboutAccount
         if gate.allowsSync && store.isEnabled {
             state = asksAboutAccount ? .accountChanged
@@ -480,11 +483,14 @@ final class SyncCoordinator: ObservableObject {
         guard gate.allowsSync, isEnabled, !refs.isEmpty else { return }
         if driver.isRunning {
             driver.enqueueSaves(refs.map(RecordCodec.recordID(for:)))
-        } else if store.firstSyncDone {
+        } else if store.firstSyncDone || !store.knownRecordNames.isEmpty {
             store.addPendingRecordNames(refs.map(\.recordName))
         }
-        // Première synchro pas encore faite (pas de compte iCloud, par
-        // exemple) : rien à noter, elle enverra tout ce qu'iCloud ne connaît pas.
+        // Rien encore envoyé ni reçu (pas de compte iCloud, par exemple) :
+        // rien à noter, la première synchro enverra tout ce qu'iCloud ne
+        // connaît pas. Une fiche déjà envoyée, elle, attend dans la file
+        // même si la première récupération n'a pas abouti : le filet des
+        // fiches inconnues ne la rattraperait pas.
     }
 
     private func makeRecord(for id: CKRecord.ID) -> CKRecord? {
