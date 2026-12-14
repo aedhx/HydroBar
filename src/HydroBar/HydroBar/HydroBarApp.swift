@@ -183,6 +183,8 @@ class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCenterDele
 
     private let intakeToast = IntakeToastController()
     private var intakeSubscription: AnyCancellable?
+    /// La question du nouveau compte iCloud (AppDelegate+Sync.swift).
+    var syncObservers: Set<AnyCancellable> = []
 
     /// Une prise ajoutée popover fermé (raccourci, ⌥-clic, intent, widget,
     /// deep link) : l'icône clignote comme un élément de menu, et « +20 cl »
@@ -241,6 +243,9 @@ class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCenterDele
         DeepLinkRouter.shared.markReady()
 
         OnboardingWindowController.shared.showIfNeeded()
+
+        // Synchro iCloud (AppDelegate+Sync.swift).
+        startSync()
     }
     
     func setupStatusBar() {
@@ -463,6 +468,9 @@ class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCenterDele
                 width: 2,
                 height: buttonBounds.height
             )
+            // À l'ouverture : les prises de l'iPhone, au plus une fois toutes
+            // les 30 s. Le popover s'ouvre toujours sur le fil principal.
+            MainActor.assumeIsolated { _ = AppSync.coordinator.requestFetchIfStale() }
             popover.show(relativeTo: centerRect, of: sender, preferredEdge: .minY)
         }
     }
@@ -677,8 +685,13 @@ class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCenterDele
         withCompletionHandler completionHandler: @escaping () -> Void
     ) {
         let typedText = (response as? UNTextInputNotificationResponse)?.userText
-        HydrationManager.shared.handleNotificationAction(response.actionIdentifier, typedText: typedText)
-        completionHandler()
+        // Le système peut rappeler hors du fil principal ; une action écrit
+        // des réglages synchronisés (pause des rappels), surveillés sur le
+        // fil principal seulement (`SettingsSyncStore`).
+        DispatchQueue.main.async {
+            HydrationManager.shared.handleNotificationAction(response.actionIdentifier, typedText: typedText)
+            completionHandler()
+        }
     }
     
     // Afficher les notifications même quand l'app est au premier plan

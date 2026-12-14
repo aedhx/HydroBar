@@ -32,8 +32,8 @@ class HydrationManager: ObservableObject {
     static let shared = HydrationManager()
     
     // MARK: - AppStorage Properties
-    @AppStorage("targetMl") private var storedTargetMl: Double = 2000.0
-    @AppStorage("selectedUnit") private var storedSelectedUnitRaw: String = AppUnit.cl.rawValue
+    @AppStorage("targetMl") var storedTargetMl: Double = 2000.0
+    @AppStorage("selectedUnit") var storedSelectedUnitRaw: String = AppUnit.cl.rawValue
     /// Touches rapides typées, JSON de `[QuickPreset]`. Vide tant que l'ancienne
     /// clé `presetsMl` fait foi (`migrateLegacyPresetsIfNeeded`).
     @AppStorage(QuickPresetStorage.key) var quickPresetsRaw: String = ""
@@ -64,7 +64,7 @@ class HydrationManager: ObservableObject {
             }
         }
     }
-    @AppStorage("notificationInterval") private var storedNotificationInterval: String = NotificationInterval.thirtyMinutes.rawValue
+    @AppStorage("notificationInterval") var storedNotificationInterval: String = NotificationInterval.thirtyMinutes.rawValue
     @AppStorage("customNotificationMinutes") var customNotificationMinutes: Int = 60 {
         willSet { objectWillChange.send() }
     }
@@ -242,7 +242,7 @@ class HydrationManager: ObservableObject {
     // MARK: - Pause des rappels (F19)
 
     /// Fin de la pause, en secondes depuis 1970 ; 0 sans pause.
-    @AppStorage("remindersSnoozedUntil") private var snoozedUntilTimestamp: Double = 0
+    @AppStorage("remindersSnoozedUntil") var snoozedUntilTimestamp: Double = 0
 
     /// Fin de la pause en cours, ou `nil`.
     var remindersSnoozedUntil: Date? {
@@ -298,7 +298,7 @@ class HydrationManager: ObservableObject {
     let settingsSync = SettingsSyncStore()
 
     /// Fichier du journal, lu une fois au lancement (le store, lui, y écrit).
-    private let logFile: IntakeLogStore
+    let logFile: IntakeLogStore
 
     /// Total du jour, dérivé du journal (plus l'appui long en cours). Ce n'est
     /// plus une valeur stockée : l'ancien total en cache était archivé à la
@@ -385,7 +385,7 @@ class HydrationManager: ObservableObject {
     /// Un seul minuteur, au lieu de deux minuteurs de 60 s distincts — chacun
     /// empêchait l'App Nap de son côté (cf. AUDIT § P2-4).
     private var minuteTimer: Timer?
-    @AppStorage("lastWaterAddedDate") private var lastWaterAddedDateString: String = ""
+    @AppStorage("lastWaterAddedDate") var lastWaterAddedDateString: String = ""
 
     /// iPhone : l'app revient au premier plan, ou une tâche de fond la
     /// réveille. Rattrape ce que le minuteur n'a pas pu faire pendant la
@@ -426,7 +426,7 @@ class HydrationManager: ObservableObject {
 
     // MARK: - Objectif par jour de la semaine
 
-    @AppStorage("weekdayGoals") private var weekdayGoalsRaw: String = ""
+    @AppStorage("weekdayGoals") var weekdayGoalsRaw: String = ""
 
     var weekdayGoals: WeekdayGoals {
         get { WeekdayGoals.decode(weekdayGoalsRaw) }
@@ -543,6 +543,9 @@ class HydrationManager: ObservableObject {
         #if DEBUG
         applyDrinkDemoIfRequested()
         #endif
+        // Les réglages synchronisés sont observés à partir d'ici : les
+        // migrations, juste au-dessus, ne sont pas des modifications.
+        settingsSync.startObserving()
         // Lancé un autre jour que le précédent : le widget montre encore la
         // veille. L'ancienne bascule le rafraîchissait au lancement ; on garde
         // ce geste. La date persistée ne sert plus qu'à cela et à la migration
@@ -650,7 +653,7 @@ class HydrationManager: ObservableObject {
     ///
     /// - Returns: `true` si un changement de jour a eu lieu.
     @discardableResult
-    private func rollOverIfNewDay() -> Bool {
+    func rollOverIfNewDay() -> Bool {
         guard journal.rollOverIfNewDay() else { return false }
         updateLastResetDate()
         refreshDerivedState()
@@ -859,7 +862,7 @@ class HydrationManager: ObservableObject {
     /// si l'utilisateur annule puis repasse la barre.
     @AppStorage("lastGoalCelebrationDay") private var lastGoalCelebrationDay: String = ""
 
-    private func celebrateIfGoalJustReached(previousTotal: Double) {
+    func celebrateIfGoalJustReached(previousTotal: Double) {
         let calendar = Calendar.current
         let now = Date()
         let dayKey = IntakeLog.dayKey(for: now, calendar: calendar)
@@ -953,7 +956,7 @@ class HydrationManager: ObservableObject {
     }
     
     /// Récupère la date de dernière consommation d'eau
-    private func getLastWaterAddedDate() -> Date? {
+    func getLastWaterAddedDate() -> Date? {
         guard !lastWaterAddedDateString.isEmpty,
               let date = DateFormat.iso8601.date(from: lastWaterAddedDateString) else {
             return nil

@@ -14,6 +14,10 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
                      didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil) -> Bool {
         UNUserNotificationCenter.current().delegate = self
         _ = HydrationManager.shared
+        let sync = AppSync.coordinator
+        sync.activate()
+        // Les notifications silencieuses de CloudKit réveillent CKSyncEngine.
+        if sync.gate.allowsSync { application.registerForRemoteNotifications() }
         return true
     }
 

@@ -33,6 +33,7 @@ struct HydroBariOSApp: App {
 /// premier plan et écriture sur disque au départ en arrière-plan.
 struct RootView: View {
     @ObservedObject var manager: HydrationManager
+    @ObservedObject private var sync = AppSync.coordinator
     @Environment(\.scenePhase) private var scenePhase
     @State private var showsOnboarding = false
     /// Le voile de lancement : visible au premier rendu, sauf s'il a déjà
@@ -57,28 +58,41 @@ struct RootView: View {
                 // le sien, qui s'efface en même temps.
                 .modifier(LaunchVeil(isShown: showsLaunchVeil))
             }
-            .onAppear {
-                let needsOnboarding = Self.debugScreen == "onboarding" || OnboardingGate.isNeeded(
-                    completed: UserDefaults.standard.bool(forKey: OnboardingGate.completedKey),
-                    hasEvents: !manager.log.events.isEmpty,
-                    hasStoredGoal: UserDefaults.standard.object(forKey: "targetMl") != nil,
-                    hasStoredPresets: QuickPresetStorage.hasStored(in: .standard))
-                // Accueil forcé (`-HBScreen onboarding`) pour les captures,
-                // sans toucher à hasCompletedOnboarding.
-                if needsOnboarding && showsLaunchVeil {
-                    // Sous le voile, l'accueil est déjà là quand il s'efface,
-                    // au lieu de monter par-dessus l'écran Aujourd'hui.
-                    var instant = Transaction()
-                    instant.disablesAnimations = true
-                    withTransaction(instant) { showsOnboarding = true }
-                } else {
-                    showsOnboarding = needsOnboarding
+            .alert(Text("New iCloud account. Merge your data with this account?",
+                        comment: "Question when the device signs in to another iCloud account"),
+                   isPresented: Binding(get: { sync.pendingAccountQuestion }, set: { _ in })) {
+                Button(String(localized: "Merge", comment: "Button: merge local data with the new iCloud account")) {
+                    Task { await sync.resolveNewAccount(merge: true) }
                 }
-                liftLaunchVeil()
+                Button(String(localized: "Keep Separate", comment: "Button: do not merge with the new iCloud account"),
+                       role: .cancel) {
+                    Task { await sync.resolveNewAccount(merge: false) }
+                }
+            } message: {
+                Text("Keep Separate turns iCloud sync off on this device. Your data stays here.",
+                     comment: "Explanation of the new iCloud account question")
+            }
+            .onAppear {
+                let needsOnboarding = onboardingIsNeeded()
+                // Premier lancement avec une synchro qui démarre : elle peut
+                // apporter les réglages et le journal du Mac. On l'attend au
+                // plus 3 s sous le voile (spec § 7) ; si des données arrivent,
+                // l'accueil est sauté. Synchro coupée (build non signé,
+                // `-HBSync off`) : décision immédiate, comme avant.
+                guard needsOnboarding, Self.debugScreen != "onboarding", sync.isAwaitingFirstFetch else {
+                    return showOnboardingIfNeeded(needsOnboarding)
+                }
+                Task {
+                    await sync.waitForFirstFetch(timeout: .seconds(3))
+                    showOnboardingIfNeeded(onboardingIsNeeded())
+                }
             }
             .onChange(of: scenePhase) { _, phase in
                 switch phase {
-                case .active: manager.catchUp()
+                case .active:
+                    manager.catchUp()
+                    // Les prises de l'autre appareil, au plus une fois toutes les 30 s.
+                    sync.requestFetchIfStale()
                 case .background:
                     manager.flushPendingWrites()
                     BackgroundRefresh.schedule()
@@ -86,6 +100,31 @@ struct RootView: View {
                 }
             }
     }
+
+    /// Pose l'accueil (sous le voile, s'il est encore là) puis lève le voile.
+    private func showOnboardingIfNeeded(_ needsOnboarding: Bool) {
+        if needsOnboarding && showsLaunchVeil {
+            // Sous le voile, l'accueil est déjà là quand il s'efface,
+            // au lieu de monter par-dessus l'écran Aujourd'hui.
+            var instant = Transaction()
+            instant.disablesAnimations = true
+            withTransaction(instant) { showsOnboarding = true }
+        } else {
+            showsOnboarding = needsOnboarding
+        }
+        liftLaunchVeil()
+    }
+
+    /// Accueil forcé (`-HBScreen onboarding`) pour les captures, sans toucher
+    /// à hasCompletedOnboarding ; sinon, seulement pour une installation vierge.
+    private func onboardingIsNeeded() -> Bool {
+        Self.debugScreen == "onboarding" || OnboardingGate.isNeeded(
+            completed: UserDefaults.standard.bool(forKey: OnboardingGate.completedKey),
+            hasEvents: !manager.log.events.isEmpty,
+            hasStoredGoal: UserDefaults.standard.object(forKey: "targetMl") != nil,
+            hasStoredPresets: QuickPresetStorage.hasStored(in: .standard))
+    }
+
     /// L'écran de lancement est le bleu marine `LaunchBackground` ; l'app
     /// s'ouvre sur un fond d'écran dont le haut est sarcelle. Le voile, de la
     /// même couleur, s'efface en 0,4 s sur la courbe du site : le passage de

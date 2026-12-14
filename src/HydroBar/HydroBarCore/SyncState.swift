@@ -46,3 +46,28 @@ enum SyncState: Equatable {
 enum SyncEntitlement {
     static let isUnlocked = true
 }
+
+/// Sauvegarde JSON écrite avant la première synchro d'un appareil, et avant
+/// de passer à un autre compte iCloud : Application Support/HydroBar/Backups/
+/// avant-synchro-<date>.json. Jamais écrasée.
+enum SyncBackup {
+    static let folderName = "Backups"
+
+    static func fileName(at date: Date, timeZone: TimeZone = .current) -> String {
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.timeZone = timeZone
+        formatter.dateFormat = "yyyy-MM-dd-HHmmss"
+        return "avant-synchro-\(formatter.string(from: date)).json"
+    }
+
+    @discardableResult
+    static func write(_ data: Data, in directory: URL, at date: Date,
+                      fileManager: FileManager = .default) throws -> URL {
+        let folder = directory.appendingPathComponent(folderName, isDirectory: true)
+        try fileManager.createDirectory(at: folder, withIntermediateDirectories: true)
+        let url = folder.appendingPathComponent(fileName(at: date))
+        try data.write(to: url, options: .withoutOverwriting)
+        return url
+    }
+}

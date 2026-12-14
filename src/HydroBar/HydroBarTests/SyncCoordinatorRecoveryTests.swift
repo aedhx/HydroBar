@@ -230,3 +230,21 @@ private let t0 = syncTestEpoch
     await h.coordinator.syncNow()
     #expect(h.coordinator.state == .cloudDataDeleted)
 }
+
+/// Premier lancement de l'iPhone (spec § 7) : l'accueil n'attend que si une
+/// synchro démarre vraiment ; barrière fermée, la décision est immédiate.
+@MainActor @Test func onlyAStartingSyncIsWorthWaitingFor() async {
+    let closed = SyncHarness(gate: SyncCoordinator.Gate(cloudKitAvailable: false, forcedOff: false))
+    closed.coordinator.activate()
+    #expect(!closed.coordinator.isAwaitingFirstFetch)
+
+    let h = SyncHarness()
+    h.driver.holdsStatus = true
+    h.coordinator.activate()
+    #expect(h.coordinator.isAwaitingFirstFetch)
+    await settleSync { h.driver.heldStatus != nil }
+    h.driver.releaseStatus(.available)
+    await settleSync { h.driver.fetchCount > 0 }
+    await h.coordinator.waitForFirstFetch(timeout: .seconds(3))
+    #expect(!h.coordinator.isAwaitingFirstFetch)
+}

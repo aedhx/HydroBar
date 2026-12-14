@@ -537,12 +537,19 @@ final class SyncCoordinator: ObservableObject {
         }
     }
 
+    /// Une synchro démarre ou tourne et n'a pas encore tenté de récupération :
+    /// des données d'un autre appareil peuvent arriver. Faux dès que la
+    /// barrière est fermée (build non signé, `-HBSync off`) ou la synchro coupée.
+    var isAwaitingFirstFetch: Bool {
+        !fetchAttempted && (isStarting || driver.isRunning)
+    }
+
     /// Premier lancement de l'iPhone (spec § 7) : attend au plus `timeout` la
     /// première récupération. Rend la main tout de suite si rien ne tourne.
     func waitForFirstFetch(timeout: Duration) async {
         let clock = ContinuousClock()
         let deadline = clock.now.advanced(by: timeout)
-        while !fetchAttempted, isStarting || driver.isRunning, clock.now < deadline {
+        while isAwaitingFirstFetch, clock.now < deadline {
             try? await Task.sleep(for: .milliseconds(100))
         }
     }

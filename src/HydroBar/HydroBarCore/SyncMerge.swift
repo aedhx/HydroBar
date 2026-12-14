@@ -118,3 +118,20 @@ enum SyncMerge {
         outcome.settings.append(update)
     }
 }
+
+// MARK: - Effets d'une réception (spec § 5.4)
+
+extension SyncMerge.Outcome {
+    /// La plus récente des prises reçues : les rappels repartent d'elle, comme
+    /// d'une prise locale. Ni total repris de l'ancien format, ni date à venir
+    /// (horloge en avance sur l'autre appareil).
+    func latestIntakeDate(notAfter now: Date) -> Date? {
+        addedEvents.filter { !$0.isAggregate && $0.date <= now }.map(\.date).max()
+    }
+
+    /// Une prise reçue tombe le jour de `now` : le rappel déjà affiché sur cet
+    /// appareil n'a plus lieu d'être.
+    func addsIntake(sameDayAs now: Date, calendar: Calendar) -> Bool {
+        addedEvents.contains { calendar.isDate($0.date, inSameDayAs: now) }
+    }
+}
