@@ -156,27 +156,38 @@ struct StatisticsView: View {
 
     // MARK: Cartes de la période
 
+    /// Les cartes reçoivent des valeurs et se comparent (`.equatable()`) : la
+    /// page reste vivante derrière Aujourd'hui sur iPhone, et le manager publie
+    /// 20 fois par seconde pendant l'ajout maintenu. Ce `body` se réévalue,
+    /// mais SwiftUI saute les cartes tant que leurs données ne changent pas.
     @ViewBuilder
     private func cards(_ snapshot: DashboardSnapshot) -> some View {
-        DashboardFigures(manager: manager, snapshot: snapshot)
+        let unit = manager.selectedUnit
+        DashboardFigures(snapshot: snapshot, unit: unit)
+            .equatable()
 
         StatsSection(Text("Volume", comment: "Dashboard card title: amount counted per day, week or month")) {
-            DashboardVolumeChart(manager: manager, snapshot: snapshot, onOpenDay: onOpenDay)
+            DashboardVolumeChart(snapshot: snapshot, unit: unit, onOpenDay: onOpenDay)
+                .equatable()
         }
 
         StatsSection(Text("Calendar", comment: "Dashboard card title: one square per day of the period")) {
-            DashboardCalendarView(manager: manager, snapshot: snapshot, onOpenDay: onOpenDay)
+            DashboardCalendarView(snapshot: snapshot, unit: unit, onOpenDay: onOpenDay)
+                .equatable()
         }
         .id(Self.calendarAnchor)
 
         StatsSection(Text("When You Drink", comment: "Dashboard card title: average intake by hour")) {
-            HourlyPatternView(manager: manager, pattern: snapshot.hourly)
+            HourlyPatternView(pattern: snapshot.hourly, unit: unit,
+                              activeStartHour: manager.activeHoursStart, activeEndHour: manager.activeHoursEnd)
+                .equatable()
         }
 
         // Seulement si une autre boisson que l'eau apparaît.
         if !snapshot.drinks.isEmpty {
             StatsSection(Text("Drinks", comment: "Settings section and statistics card: drink types")) {
-                DrinkBreakdownView(manager: manager, slices: snapshot.drinks)
+                DrinkBreakdownView(slices: snapshot.drinks, unit: unit, customDrinks: manager.customDrinks)
+                    .equatable()
             }
         }
     }

@@ -10,9 +10,14 @@
 import SwiftUI
 import Charts
 
-struct DashboardVolumeChart: View {
-    @ObservedObject var manager: HydrationManager
+/// Ne suit pas le manager (revue finale, I-1) : la page reste vivante
+/// derrière Aujourd'hui, et l'ajout maintenu publie 20 fois par seconde.
+/// `StatisticsView` lui passe des valeurs et l'enveloppe dans `.equatable()`.
+struct DashboardVolumeChart: View, Equatable {
     let snapshot: DashboardSnapshot
+    let unit: AppUnit
+    /// Stable en pratique : elle ouvre le jour par l'état du conteneur.
+    /// Elle n'entre donc pas dans la comparaison.
     let onOpenDay: (Date) -> Void
 
     /// Barre dont la bulle est affichée (séries par semaine ou par mois, et
@@ -44,7 +49,7 @@ struct DashboardVolumeChart: View {
         Chart {
             ForEach(snapshot.buckets.filter { $0.dayCount > 0 }) { bucket in
                 BarMark(x: .value(Self.xLabel, bucket.start, unit: granularity.component),
-                        y: .value(Self.yLabel, manager.selectedUnit.fromMl(bucket.averageMl)))
+                        y: .value(Self.yLabel, unit.fromMl(bucket.averageMl)))
                     .foregroundStyle(barColor(bucket))
                     .opacity(bucket.isPartial ? 0.45 : 1)
                     .cornerRadius(snapshot.buckets.count > 14 ? 2 : 4)
@@ -52,7 +57,7 @@ struct DashboardVolumeChart: View {
                     .accessibilityValue(Text(verbatim: value(of: bucket)))
             }
             if snapshot.goalMetricsAvailable, snapshot.totals.averageGoalMl > 0 {
-                RuleMark(y: .value(Self.goalLabel, manager.selectedUnit.fromMl(snapshot.totals.averageGoalMl)))
+                RuleMark(y: .value(Self.goalLabel, unit.fromMl(snapshot.totals.averageGoalMl)))
                     .lineStyle(StrokeStyle(lineWidth: 1, dash: [4, 3]))
                     .foregroundStyle(goalColor.opacity(0.8))
             }
@@ -103,7 +108,7 @@ struct DashboardVolumeChart: View {
     }
 
     /// Série par jour : ouvre le jour. Par semaine ou par mois : affiche ou
-    /// retire la bulle, sans navigation.
+    /// retire la bulle (iPhone), l'affiche (Mac), sans navigation.
     private func tap(_ bucket: DashboardBucket?) {
         guard let bucket else {
             selected = nil
@@ -112,8 +117,18 @@ struct DashboardVolumeChart: View {
         if granularity == .day {
             onOpenDay(bucket.start)
         } else {
+            #if os(macOS)
+            // Le survol vient de poser la bulle : le clic la garde.
+            selected = bucket
+            #else
             selected = selected == bucket ? nil : bucket
+            #endif
         }
+    }
+
+    /// Les données seules : `onOpenDay` et l'état local n'y entrent pas.
+    nonisolated static func == (lhs: Self, rhs: Self) -> Bool {
+        lhs.snapshot == rhs.snapshot && lhs.unit == rhs.unit
     }
 
     private func bubble(for bucket: DashboardBucket) -> some View {
@@ -155,8 +170,8 @@ struct DashboardVolumeChart: View {
             return String(localized: "Nothing logged", comment: "Dashboard bar or day without any intake")
         }
         return DashboardText.dayValue(
-            hydrated: manager.displayValue(for: bucket.averageMl),
-            goal: snapshot.goalMetricsAvailable ? manager.displayValue(for: bucket.goalMl) : nil)
+            hydrated: unit.format(ml: bucket.averageMl),
+            goal: snapshot.goalMetricsAvailable ? unit.format(ml: bucket.goalMl) : nil)
     }
 
     // MARK: Axes et couleurs

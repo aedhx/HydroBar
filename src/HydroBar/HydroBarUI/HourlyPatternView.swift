@@ -10,10 +10,14 @@
 import SwiftUI
 import Charts
 
-struct HourlyPatternView: View {
-    @ObservedObject var manager: HydrationManager
+/// Des valeurs, pas le manager (revue finale, I-1).
+struct HourlyPatternView: View, Equatable {
     /// Moyenne par heure sur la période et les filtres du tableau de bord.
     let pattern: HydrationStats.HourlyPattern
+    let unit: AppUnit
+    /// Plage active des réglages : borne la recherche du plus long creux.
+    let activeStartHour: Int
+    let activeEndHour: Int
     @State private var hoveredHour: Int?
 
     /// En dessous, la moyenne ne dit encore rien.
@@ -39,8 +43,8 @@ struct HourlyPatternView: View {
     @ViewBuilder
     private func insight(for averages: [Double]) -> some View {
         if let stretch = HydrationStats.quietestStretch(averages: averages,
-                                                        activeStartHour: manager.activeHoursStart,
-                                                        activeEndHour: manager.activeHoursEnd) {
+                                                        activeStartHour: activeStartHour,
+                                                        activeEndHour: activeEndHour) {
             Label {
                 Text(String(format: String(localized: "Your longest dry spell: %@ – %@.",
                                            comment: "Hourly pattern insight; %@ are times of day"),
@@ -64,7 +68,7 @@ struct HourlyPatternView: View {
             ForEach(0..<24, id: \.self) { hour in
                 BarMark(
                     x: .value("Hour", hour),
-                    y: .value("Average", manager.selectedUnit.fromMl(averages[hour]))
+                    y: .value("Average", unit.fromMl(averages[hour]))
                 )
                 .foregroundStyle(Theme.water.opacity(hoveredHour == nil || hoveredHour == hour ? 0.85 : 0.4))
                 .cornerRadius(2)
@@ -112,7 +116,7 @@ struct HourlyPatternView: View {
         .overlay(alignment: .topTrailing) {
             if let hour = hoveredHour {
                 VStack(alignment: .trailing, spacing: 2) {
-                    Text(verbatim: manager.displayValue(for: averages[hour]))
+                    Text(verbatim: unit.format(ml: averages[hour]))
                         #if os(iOS)
                         .font(StatsFont.calloutEmphasis)
                         #else
@@ -139,6 +143,12 @@ struct HourlyPatternView: View {
     }
 
     // MARK: Utilitaires
+
+    /// Les données seules : l'heure survolée n'y entre pas.
+    nonisolated static func == (lhs: Self, rhs: Self) -> Bool {
+        lhs.pattern == rhs.pattern && lhs.unit == rhs.unit
+            && lhs.activeStartHour == rhs.activeStartHour && lhs.activeEndHour == rhs.activeEndHour
+    }
 
     private func hourLabel(_ hour: Int) -> String {
         let normalized = hour % 24

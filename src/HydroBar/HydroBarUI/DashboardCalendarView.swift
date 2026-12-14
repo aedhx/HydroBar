@@ -9,9 +9,14 @@
 
 import SwiftUI
 
-struct DashboardCalendarView: View {
-    @ObservedObject var manager: HydrationManager
+/// Ne suit pas le manager (revue finale, I-1) : jusqu'à 365 cases ne se
+/// redessinent plus à chaque publication pendant l'ajout maintenu.
+/// `StatisticsView` lui passe des valeurs et l'enveloppe dans `.equatable()`.
+struct DashboardCalendarView: View, Equatable {
     let snapshot: DashboardSnapshot
+    let unit: AppUnit
+    /// Stable en pratique : elle ouvre le jour par l'état du conteneur.
+    /// Elle n'entre donc pas dans la comparaison.
     let onOpenDay: (Date) -> Void
 
     @Environment(\.colorScheme) private var colorScheme
@@ -155,8 +160,13 @@ struct DashboardCalendarView: View {
             return String(localized: "Nothing logged", comment: "Dashboard bar or day without any intake")
         }
         return DashboardText.dayValue(
-            hydrated: manager.displayValue(for: day.hydratedMl),
-            goal: snapshot.goalMetricsAvailable ? manager.displayValue(for: day.goalMl) : nil)
+            hydrated: unit.format(ml: day.hydratedMl),
+            goal: snapshot.goalMetricsAvailable ? unit.format(ml: day.goalMl) : nil)
+    }
+
+    /// Les données seules : `onOpenDay` et l'état local n'y entrent pas.
+    nonisolated static func == (lhs: Self, rhs: Self) -> Bool {
+        lhs.snapshot == rhs.snapshot && lhs.unit == rhs.unit
     }
 
     /// Case hors période (grille de 30 jours) : contour en pointillés.

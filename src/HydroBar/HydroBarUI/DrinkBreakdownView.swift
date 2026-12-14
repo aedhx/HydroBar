@@ -8,9 +8,12 @@
 
 import SwiftUI
 
-struct DrinkBreakdownView: View {
-    @ObservedObject var manager: HydrationManager
+/// Des valeurs, pas le manager (revue finale, I-1).
+struct DrinkBreakdownView: View, Equatable {
     let slices: [DrinkBreakdown.Slice]
+    let unit: AppUnit
+    /// Pour retrouver le nom, l'icône et la teinte d'une boisson perso.
+    let customDrinks: [DrinkKind]
 
     /// Fin liseré entre deux segments, pour distinguer des teintes voisines.
     private let gap: CGFloat = 2
@@ -38,11 +41,11 @@ struct DrinkBreakdownView: View {
                 HStack(spacing: 8) {
                     DrinkIcon(drink: drink, textStyle: .callout)
                         .frame(width: iconWidth)
-                    Text(verbatim: manager.drinkName(drink))
+                    Text(verbatim: DrinkCatalog.displayName(drink))
                         .foregroundStyle(primaryLabel)
                         .lineLimit(1)
                     Spacer(minLength: 8)
-                    Text(verbatim: manager.displayValue(for: slice.hydratedMl))
+                    Text(verbatim: unit.format(ml: slice.hydratedMl))
                         .monospacedDigit()
                         .foregroundStyle(primaryLabel)
                     Text(verbatim: slice.share.formatted(.percent.precision(.fractionLength(0))))
@@ -60,6 +63,11 @@ struct DrinkBreakdownView: View {
         }
     }
 
+    /// Les données seules.
+    nonisolated static func == (lhs: Self, rhs: Self) -> Bool {
+        lhs.slices == rhs.slices && lhs.unit == rhs.unit && lhs.customDrinks == rhs.customDrinks
+    }
+
     #if os(iOS)
     private var primaryLabel: Color { Brand.labelOnDark }
     private var secondaryLabel: Color { Brand.labelOnDark2 }
@@ -70,7 +78,7 @@ struct DrinkBreakdownView: View {
 
     /// Historique : un identifiant inconnu n'est pas compté comme de l'eau.
     private func drink(of slice: DrinkBreakdown.Slice) -> DrinkKind {
-        DrinkCatalog.resolveShowingUnknown(slice.drinkID, custom: manager.customDrinks)
+        DrinkCatalog.resolveShowingUnknown(slice.drinkID, custom: customDrinks)
     }
 
     private func color(of slice: DrinkBreakdown.Slice) -> Color {

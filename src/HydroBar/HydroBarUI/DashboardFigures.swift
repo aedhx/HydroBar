@@ -9,9 +9,10 @@
 
 import SwiftUI
 
-struct DashboardFigures: View {
-    @ObservedObject var manager: HydrationManager
+/// Des valeurs, pas le manager (revue finale, I-1).
+struct DashboardFigures: View, Equatable {
     let snapshot: DashboardSnapshot
+    let unit: AppUnit
 
     var body: some View {
         let totals = snapshot.totals
@@ -19,7 +20,7 @@ struct DashboardFigures: View {
         VStack(spacing: Theme.Spacing.tile) {
             KPICardView(title: String(localized: "Average", comment: "KPI card title for daily average"),
                         value: number(totals.averageDailyMl),
-                        unit: manager.selectedUnit.symbol,
+                        unit: unit.symbol,
                         icon: "chart.line.uptrend.xyaxis",
                         detail: DashboardText.comparison(deltaPercent: delta),
                         detailIsRise: (delta ?? 0) > 0)
@@ -27,7 +28,7 @@ struct DashboardFigures: View {
             HStack(spacing: Theme.Spacing.tile) {
                 KPICardView(title: String(localized: "Total", comment: "Dashboard KPI: total counted over the period"),
                             value: number(totals.totalMl),
-                            unit: manager.selectedUnit.symbol,
+                            unit: unit.symbol,
                             icon: "drop.fill")
                 if snapshot.goalMetricsAvailable {
                     KPICardView(title: String(localized: "Goal Reached",
@@ -43,6 +44,6 @@ struct DashboardFigures: View {
     }
 
     private func number(_ ml: Double) -> String {
-        manager.selectedUnit.formattedNumber(ml: ml)
+        unit.formattedNumber(ml: ml)
     }
 }
