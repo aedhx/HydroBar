@@ -263,11 +263,13 @@ final class HydrationStore {
 
     /// Remplace le journal par sa version fusionnée avec iCloud. N'émet aucun
     /// changement (sinon la synchro renverrait ce qu'elle vient de recevoir)
-    /// et ne touche pas la pile d'annulation.
+    /// et ne touche pas la pile d'annulation. Refusé si ce store est en
+    /// lecture seule, ou si le journal reçu vient d'une version plus récente :
+    /// l'écrire en v3 perdrait ce que cette version ne comprend pas.
     /// - Returns: `false` si rien n'a changé.
     @discardableResult
     func applyRemote(_ newLog: IntakeLog) -> Bool {
-        guard !isReadOnly, newLog != log else { return false }
+        guard !isReadOnly, !newLog.isFromNewerVersion, newLog != log else { return false }
         rollOverIfNewDay()
         log = newLog
         save()

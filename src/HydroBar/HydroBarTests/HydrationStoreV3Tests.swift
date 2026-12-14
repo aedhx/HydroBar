@@ -80,6 +80,17 @@ private func temporaryStore() -> IntakeLogStore {
     #expect(persistence.load() == .missing)
 }
 
+/// Un journal reçu d'une version plus récente n'entre jamais : le store
+/// l'écrirait au format v3 et perdrait ce qu'il ne comprend pas.
+@Test func aRemoteLogFromANewerVersionIsRefused() {
+    let persistence = temporaryStore()
+    let store = makeStore(at: at(10), persistence: persistence)
+    #expect(!store.applyRemote(.placeholder(forNewerVersion: 4)))
+    #expect(!store.isReadOnly)
+    #expect(store.log == IntakeLog())
+    #expect(persistence.load() == .missing)
+}
+
 @Test func customDrinksAreSavedArchivedAndAnnounced() throws {
     let store = makeStore(at: at(10))
     var received: [HydrationStore.Change] = []

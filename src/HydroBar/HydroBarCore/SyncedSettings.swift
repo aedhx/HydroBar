@@ -1,0 +1,192 @@
+//
+//  SyncedSettings.swift
+//  HydroBar
+//
+//  Réglages synchronisés (spec § 6). Les clés `@AppStorage` restent où elles
+//  sont ; `SettingsSyncStore` observe leurs écritures (KVO sur UserDefaults),
+//  les tamponne et prévient la synchro. Une valeur reçue s'écrit par
+//  `applyRemote`, qui ne tamponne pas « maintenant » et ne renvoie rien.
+//
+
+import Foundation
+
+enum SyncedSettings {
+    enum ValueType {
+        case double, int, bool, string
+    }
+
+    /// Les 18 réglages partagés par l'iPhone et le Mac (spec § 6.2). Les
+    /// réglages de la gamification arriveront avec la fusion de sa branche.
+    static let registry: [String: ValueType] = [
+        // Objectifs
+        "targetMl": .double,
+        "weekdayGoals": .string,
+        // Saisie
+        "quickPresets": .string,
+        "selectedUnit": .string,
+        "dismissedPresetSuggestions": .string,
+        // Jours et horaires
+        "activeHoursStart": .int,
+        "activeHoursEnd": .int,
+        "dayPlan": .string,
+        // Gourde
+        "bottleModeEnabled": .bool,
+        "bottleCapacityMl": .double,
+        // Rappels
+        "notificationsEnabled": .bool,
+        "notificationInterval": .string,
+        "customNotificationMinutes": .int,
+        "adaptiveReminders": .bool,
+        "lastCallEnabled": .bool,
+        "remindersSnoozedUntil": .double,
+        "weeklySummaryEnabled": .bool,
+        // Boissons
+        "hiddenDrinks": .string,
+    ]
+
+    static var keys: Set<String> { Set(registry.keys) }
+
+    /// La valeur stockée sous `key`, en JSON ; `nil` si la clé n'est pas
+    /// synchronisée ou n'a jamais été écrite.
+    static func json(forKey key: String, in defaults: UserDefaults) -> String? {
+        guard let type = registry[key], let object = defaults.object(forKey: key) else { return nil }
+        let encoder = JSONEncoder()
+        let data: Data?
+        switch type {
+        case .double: data = (object as? NSNumber).flatMap { try? encoder.encode($0.doubleValue) }
+        case .int: data = (object as? NSNumber).flatMap { try? encoder.encode($0.intValue) }
+        case .bool: data = (object as? NSNumber).flatMap { try? encoder.encode($0.boolValue) }
+        case .string: data = (object as? String).flatMap { try? encoder.encode($0) }
+        }
+        return data.flatMap { String(data: $0, encoding: .utf8) }
+    }
+
+    /// Écrit une valeur reçue. `false` si la clé n'est pas synchronisée ou si
+    /// le JSON ne correspond pas à son type.
+    @discardableResult
+    static func write(json: String, forKey key: String, to defaults: UserDefaults) -> Bool {
+        guard let type = registry[key], let data = json.data(using: .utf8) else { return false }
+        let decoder = JSONDecoder()
+        switch type {
+        case .double:
+            guard let value = try? decoder.decode(Double.self, from: data), value.isFinite else { return false }
+            defaults.set(value, forKey: key)
+        case .int:
+            guard let value = try? decoder.decode(Int.self, from: data) else { return false }
+            defaults.set(value, forKey: key)
+        case .bool:
+            guard let value = try? decoder.decode(Bool.self, from: data) else { return false }
+            defaults.set(value, forKey: key)
+        case .string:
+            guard let value = try? decoder.decode(String.self, from: data) else { return false }
+            defaults.set(value, forKey: key)
+        }
+        return true
+    }
+}
+
+/// Tampons des réglages synchronisés et détection des écritures locales.
+///
+/// Chaque écriture d'une clé du registre, d'où qu'elle vienne (`@AppStorage`,
+/// raccourcis, intentions), arrive par KVO : elle reçoit un tampon à la
+/// seconde (`settingsStamps`) et `onLocalChange` est appelé avec sa clé.
+final class SettingsSyncStore: NSObject {
+    static let stampsKey = "settingsStamps"
+
+    private let defaults: UserDefaults
+    private let now: () -> Date
+    private var isObserving = false
+    private var isApplyingRemote = false
+    /// Dernier JSON vu par clé : réécrire la même valeur ne tamponne pas.
+    private var lastJSON: [String: String] = [:]
+
+    /// Appelé, sur le fil de l'écriture (le principal pour l'app), après
+    /// chaque écriture locale d'un réglage synchronisé.
+    var onLocalChange: ((String) -> Void)?
+
+    init(defaults: UserDefaults = .standard, now: @escaping () -> Date = Date.init) {
+        self.defaults = defaults
+        self.now = now
+        super.init()
+    }
+
+    deinit {
+        stopObserving()
+    }
+
+    func startObserving() {
+        guard !isObserving else { return }
+        isObserving = true
+        for key in SyncedSettings.registry.keys {
+            lastJSON[key] = SyncedSettings.json(forKey: key, in: defaults)
+            defaults.addObserver(self, forKeyPath: key, options: [.new], context: nil)
+        }
+    }
+
+    func stopObserving() {
+        guard isObserving else { return }
+        isObserving = false
+        for key in SyncedSettings.registry.keys {
+            defaults.removeObserver(self, forKeyPath: key)
+        }
+    }
+
+    // Les clés de UserDefaults sont des chaînes, pas des key paths Swift :
+    // le KVO par blocs ne s'applique pas ici.
+    // swiftlint:disable:next block_based_kvo
+    override func observeValue(forKeyPath keyPath: String?, of object: Any?,
+                               change: [NSKeyValueChangeKey: Any]?, context: UnsafeMutableRawPointer?) {
+        guard let key = keyPath, SyncedSettings.registry[key] != nil else { return }
+        let json = SyncedSettings.json(forKey: key, in: defaults)
+        guard json != lastJSON[key] else { return }
+        lastJSON[key] = json
+        guard !isApplyingRemote else { return }
+        noteLocalWrite(key)
+    }
+
+    /// Tamponne `key` maintenant et prévient la synchro.
+    func noteLocalWrite(_ key: String) {
+        guard SyncedSettings.registry[key] != nil else { return }
+        setStamp(now().wholeSeconds, forKey: key)
+        onLocalChange?(key)
+    }
+
+    func stamp(forKey key: String) -> Date? {
+        stamps[key].map { Date(timeIntervalSince1970: $0) }
+    }
+
+    /// Écrit une valeur reçue avec le tampon de sa fiche, sans `onLocalChange`.
+    /// - Returns: `false` si la clé est inconnue ou la valeur invalide.
+    @discardableResult
+    func applyRemote(_ update: SyncMerge.SettingUpdate) -> Bool {
+        guard SyncedSettings.registry[update.key] != nil else { return false }
+        isApplyingRemote = true
+        defer { isApplyingRemote = false }
+        guard SyncedSettings.write(json: update.json, forKey: update.key, to: defaults) else { return false }
+        lastJSON[update.key] = SyncedSettings.json(forKey: update.key, in: defaults)
+        setStamp(update.modifiedAt, forKey: update.key)
+        return true
+    }
+
+    /// Clés synchronisées qui ont une valeur sur cet appareil.
+    var storedKeys: [String] {
+        SyncedSettings.registry.keys.filter { defaults.object(forKey: $0) != nil }.sorted()
+    }
+
+    /// La valeur à envoyer : son JSON et son tampon (l'epoch si elle a été
+    /// écrite avant cette version).
+    func syncedValue(forKey key: String) -> (json: String, modifiedAt: Date)? {
+        guard let json = SyncedSettings.json(forKey: key, in: defaults) else { return nil }
+        return (json, stamp(forKey: key) ?? DayGoal.unknownDate)
+    }
+
+    private var stamps: [String: Double] {
+        defaults.dictionary(forKey: Self.stampsKey) as? [String: Double] ?? [:]
+    }
+
+    private func setStamp(_ date: Date, forKey key: String) {
+        var stamps = self.stamps
+        stamps[key] = date.timeIntervalSince1970
+        defaults.set(stamps, forKey: Self.stampsKey)
+    }
+}

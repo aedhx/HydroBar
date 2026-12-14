@@ -1,0 +1,108 @@
+//
+//  SyncMerge.swift
+//  HydroBar
+//
+//  Applique un lot de fiches reçues au journal et aux réglages (spec § 5.2).
+//  Les règles sont celles du journal v3 : la suppression gagne (sauf contre
+//  une restauration plus récente), l'objectif et la boisson les plus récents
+//  gagnent. Le même chemin résout un conflit `serverRecordChanged`.
+//
+
+import Foundation
+
+enum SyncMerge {
+    /// Un réglage reçu à écrire, avec le tampon de sa fiche.
+    struct SettingUpdate: Equatable {
+        let key: String
+        let json: String
+        let modifiedAt: Date
+    }
+
+    struct Outcome {
+        var log: IntakeLog
+        var logChanged = false
+        /// Prises apparues ici : elles repoussent le rappel et effacent la
+        /// notification affichée (spec § 5.4).
+        var addedEvents: [IntakeEvent] = []
+        var settings: [SettingUpdate] = []
+        /// Fiches dont la version locale gagne : à renvoyer.
+        var staleRemote: [SyncRecordRef] = []
+        /// Au moins une fiche vient d'une version plus récente de HydroBar.
+        var sawNewerSchema = false
+    }
+
+    /// - Parameters:
+    ///   - settingKeys: les clés synchronisées connues ; les autres sont ignorées.
+    ///   - localSetting: JSON et tampon d'un réglage local, `nil` s'il n'a
+    ///     jamais été écrit sur cet appareil.
+    static func apply(_ records: [SyncRecord], to log: IntakeLog, settingKeys: Set<String>,
+                      localSetting: (String) -> (json: String, modifiedAt: Date)?) -> Outcome {
+        var outcome = Outcome(log: log)
+        for record in records {
+            switch SyncMapper.decode(record) {
+            case .intake(let event):
+                let result = outcome.log.mergeIntake(id: event.id, incoming: event, deletedAt: nil)
+                note(result, ref: .intake(event.id), in: &outcome)
+            case .intakeTombstone(let id, let deletedAt):
+                let result = outcome.log.mergeIntake(id: id, incoming: nil, deletedAt: deletedAt)
+                note(result, ref: .intake(id), in: &outcome)
+            case .goal(let dayKey, let goal):
+                note(outcome.log.mergeGoal(goal, forKey: dayKey), ref: .goal(dayKey), in: &outcome)
+            case .drink(let drink):
+                note(outcome.log.mergeCustomDrink(drink), ref: .drink(drink.id), in: &outcome)
+            case .setting(let key, let json, let modifiedAt):
+                guard settingKeys.contains(key) else { continue }
+                // Une valeur déjà retenue dans ce lot tient lieu de valeur locale.
+                let pending = outcome.settings.last { $0.key == key }.map { (json: $0.json, modifiedAt: $0.modifiedAt) }
+                mergeSetting(SettingUpdate(key: key, json: json, modifiedAt: modifiedAt),
+                             local: pending ?? localSetting(key), into: &outcome)
+            case .newerSchema:
+                outcome.sawNewerSchema = true
+            case .malformed:
+                continue
+            }
+        }
+        return outcome
+    }
+
+    private static func note(_ result: IntakeMergeResult, ref: SyncRecordRef, in outcome: inout Outcome) {
+        if result.changed { outcome.logChanged = true }
+        if let added = result.added { outcome.addedEvents.append(added) }
+        markStale(ref, result.remoteIsStale, in: &outcome)
+    }
+
+    private static func note(_ result: MergeOutcome, ref: SyncRecordRef, in outcome: inout Outcome) {
+        if result == .tookIncoming { outcome.logChanged = true }
+        markStale(ref, result == .keptLocal, in: &outcome)
+    }
+
+    /// Une fiche reçue deux fois dans le même lot (deux versions) : c'est la
+    /// dernière, celle que garde le serveur, qui dit si la nôtre est à renvoyer.
+    private static func markStale(_ ref: SyncRecordRef, _ isStale: Bool, in outcome: inout Outcome) {
+        outcome.staleRemote.removeAll { $0 == ref }
+        if isStale { outcome.staleRemote.append(ref) }
+    }
+
+    /// Le plus récent gagne ; à égalité de tampon, le JSON le plus grand.
+    private static func mergeSetting(_ remote: SettingUpdate, local: (json: String, modifiedAt: Date)?,
+                                     into outcome: inout Outcome) {
+        let ref = SyncRecordRef.setting(remote.key)
+        let remoteWins: Bool
+        if let local {
+            guard local.json != remote.json else {
+                markStale(ref, false, in: &outcome)
+                return
+            }
+            remoteWins = remote.modifiedAt != local.modifiedAt
+                ? remote.modifiedAt > local.modifiedAt
+                : remote.json > local.json
+        } else {
+            remoteWins = true
+        }
+        if remoteWins {
+            outcome.settings.removeAll { $0.key == remote.key }
+            outcome.settings.append(remote)
+        }
+        markStale(ref, !remoteWins, in: &outcome)
+    }
+}

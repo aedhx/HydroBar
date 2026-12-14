@@ -1,0 +1,43 @@
+//
+//  SyncState.swift
+//  HydroBar
+//
+//  État affiché de la synchro (spec § 5.1, § 7) et verrou de gratuité.
+//
+
+import Foundation
+
+enum SyncState: Equatable {
+    /// Interrupteur coupé, ou build sans iCloud (tests, CI, `-HBSync off`).
+    case disabled
+    case syncing
+    case upToDate(lastSync: Date?)
+    case noAccount
+    case quotaFull
+    /// Une fiche ou le journal viennent d'une version plus récente.
+    case newerVersionElsewhere
+    /// Un autre compte iCloud : en pause, en attendant « Fusionner » ou « Garder séparé ».
+    case accountChanged
+    case error
+
+    /// `-HBSyncState <nom>` (Debug) : un état pour les captures.
+    init?(debugName: String, now: Date) {
+        switch debugName {
+        case "disabled": self = .disabled
+        case "syncing": self = .syncing
+        case "uptodate": self = .upToDate(lastSync: now.addingTimeInterval(-120))
+        case "noaccount": self = .noAccount
+        case "quotafull": self = .quotaFull
+        case "newer": self = .newerVersionElsewhere
+        case "accountchanged": self = .accountChanged
+        case "error": self = .error
+        default: return nil
+        }
+    }
+}
+
+/// Verrou de gratuité (spec § 2) : la synchro est gratuite. Si elle cessait
+/// de l'être, ce serait le seul endroit à changer.
+enum SyncEntitlement {
+    static let isUnlocked = true
+}
