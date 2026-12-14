@@ -10,9 +10,6 @@ import SwiftUI
 struct StatisticsSheet: View {
     @ObservedObject var manager: HydrationManager
     @Environment(\.dismiss) private var dismiss
-    /// `StatisticsView` ne s'en sert pas pour naviguer (le retour du Mac vit
-    /// dans MainView) : une valeur fixe suffit, la feuille se ferme par « Done ».
-    @State private var currentView: ViewType = .statistics
     #if DEBUG
     @State private var scrollPosition = ScrollPosition()
     #endif
@@ -20,7 +17,7 @@ struct StatisticsSheet: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                StatisticsView(manager: manager, currentView: $currentView)
+                StatisticsView(manager: manager) { _ in }
                     .padding(Theme.Spacing.inset)
             }
             #if DEBUG

@@ -11,9 +11,12 @@ import SwiftUI
 
 struct PastDrinkForm: View {
     @ObservedObject var manager: HydrationManager
+    /// Jour du détail d'un jour (spec § 3.4) : seule l'heure se choisit, dans
+    /// ce jour et pas après maintenant. `nil` : journal du jour, un an en arrière.
+    let day: Date?
     let onDone: () -> Void
 
-    @State private var date = Date().addingTimeInterval(-3600)
+    @State private var date: Date
     /// Lu au moment d'ajouter, pas à la validation du champ : sur macOS, un
     /// clic sur un bouton ne retire pas le focus du champ, et la valeur tapée
     /// serait ignorée.
@@ -22,9 +25,27 @@ struct PastDrinkForm: View {
     /// Eau par défaut (spec § 3.5).
     @State private var drinkID = DrinkCatalog.waterID
 
-    /// Un an en arrière suffit : au-delà, c'est une restauration (F4).
+    init(manager: HydrationManager, day: Date? = nil, onDone: @escaping () -> Void) {
+        self.manager = manager
+        self.day = day
+        self.onDone = onDone
+        let now = Date()
+        _date = State(initialValue: day.map { DayDetail.defaultEntryDate(for: $0, now: now, calendar: .current) }
+                      ?? now.addingTimeInterval(-3600))
+    }
+
+    /// Un an en arrière suffit : au-delà, c'est une restauration (F4). Pour
+    /// un jour donné : ce jour, sans dépasser maintenant.
     private var allowedDates: ClosedRange<Date> {
-        Date().addingTimeInterval(-365 * 86_400)...Date()
+        let now = Date()
+        if let day, let range = DayDetail.allowedDates(for: day, now: now, calendar: .current) {
+            return range
+        }
+        return now.addingTimeInterval(-365 * 86_400)...now
+    }
+
+    private var dateComponents: DatePickerComponents {
+        day == nil ? [.date, .hourAndMinute] : [.hourAndMinute]
     }
 
     #if os(iOS)
@@ -36,7 +57,7 @@ struct PastDrinkForm: View {
         VStack(alignment: .leading, spacing: 12) {
             DrinkChipRow(manager: manager, selectedID: $drinkID)
 
-            DatePicker(selection: $date, in: allowedDates) {
+            DatePicker(selection: $date, in: allowedDates, displayedComponents: dateComponents) {
                 Text("When", comment: "Past drink form: date and time")
                     .font(BrandFonts.text(16, weight: .medium, relativeTo: .subheadline))
                     .foregroundStyle(Brand.labelOnDark2)
@@ -114,7 +135,7 @@ struct PastDrinkForm: View {
             DrinkChipRow(manager: manager, selectedID: $drinkID)
 
             DatePicker(String(localized: "When", comment: "Past drink form: date and time"),
-                       selection: $date, in: allowedDates)
+                       selection: $date, in: allowedDates, displayedComponents: dateComponents)
                 .datePickerStyle(.compact)
                 .font(Theme.Font.callout)
 

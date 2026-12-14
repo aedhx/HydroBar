@@ -2,7 +2,7 @@
 //  HourlyPatternView.swift
 //  HydroBar
 //
-//  « Quand je bois » : moyenne par heure sur 30 jours, et le plus long creux
+//  « Quand je bois » : moyenne par heure sur la période du tableau de bord, et le plus long creux
 //  de la plage active. Impossible avant le journal d'événements (F5), qui
 //  enregistre l'heure de chaque prise.
 //
@@ -12,17 +12,12 @@ import Charts
 
 struct HourlyPatternView: View {
     @ObservedObject var manager: HydrationManager
+    /// Moyenne par heure sur la période et les filtres du tableau de bord.
+    let pattern: HydrationStats.HourlyPattern
     @State private var hoveredHour: Int?
 
     /// En dessous, la moyenne ne dit encore rien.
     private static let minimumDays = 3
-    private static let windowDays = 30
-
-    private var pattern: HydrationStats.HourlyPattern {
-        HydrationStats.hourlyAverages(events: manager.log.events,
-                                      days: Self.windowDays,
-                                      today: Date())
-    }
 
     var body: some View {
         let data = pattern

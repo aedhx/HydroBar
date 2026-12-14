@@ -2,7 +2,7 @@
 //  DrinkBreakdownView.swift
 //  HydroBar
 //
-//  Carte « Boissons (30 jours) » : une barre empilée en part comptée et ses
+//  Carte « Boissons » (période du tableau de bord) : une barre empilée en part comptée et ses
 //  légendes. L'anneau, lui, reste à la couleur de l'eau (spec § 3.1).
 //
 
@@ -34,7 +34,7 @@ struct DrinkBreakdownView: View {
             .accessibilityHidden(true)
 
             ForEach(slices) { slice in
-                let drink = manager.drink(withID: slice.drinkID)
+                let drink = drink(of: slice)
                 HStack(spacing: 8) {
                     DrinkIcon(drink: drink, textStyle: .callout)
                         .frame(width: iconWidth)
@@ -68,7 +68,12 @@ struct DrinkBreakdownView: View {
     private var secondaryLabel: Color { .secondary }
     #endif
 
+    /// Historique : un identifiant inconnu n'est pas compté comme de l'eau.
+    private func drink(of slice: DrinkBreakdown.Slice) -> DrinkKind {
+        DrinkCatalog.resolveShowingUnknown(slice.drinkID, custom: manager.customDrinks)
+    }
+
     private func color(of slice: DrinkBreakdown.Slice) -> Color {
-        Color(drinkTint: DrinkPalette.tint(at: manager.drink(withID: slice.drinkID).tint))
+        Color(drinkTint: DrinkPalette.tint(at: drink(of: slice).tint))
     }
 }

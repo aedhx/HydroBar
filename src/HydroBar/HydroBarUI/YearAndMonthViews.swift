@@ -2,71 +2,14 @@
 //  YearAndMonthViews.swift
 //  HydroBar
 //
-//  Vue sur l'année (moyenne quotidienne de chaque mois) et bilan du mois,
-//  partageable en image. Possibles depuis que l'historique n'est plus tronqué
-//  à 30 jours.
+//  Bilan du mois, partageable en image. La vue sur l'année est devenue la
+//  carte Volume du tableau de bord, sur 1 an.
 //
 
 import SwiftUI
-import Charts
 #if os(macOS)
 import AppKit
 #endif
-
-// MARK: - Année
-
-struct YearChartView: View {
-    @ObservedObject var manager: HydrationManager
-
-    var body: some View {
-        let months = manager.monthlySummaries
-        let goal = manager.selectedUnit.fromMl(manager.defaultTargetMl)
-
-        if months.allSatisfy({ $0.trackedDays == 0 }) {
-            StatsEmptyState(systemImage: "calendar",
-                            message: Text("Your year will fill in as you log.", comment: "Year chart empty state"))
-        } else {
-            Chart {
-                ForEach(months) { month in
-                    BarMark(
-                        x: .value("Month", month.month, unit: .month),
-                        y: .value("Average", manager.selectedUnit.fromMl(month.averageMl))
-                    )
-                    .foregroundStyle(month.averageMl >= manager.defaultTargetMl ? Theme.goal : Theme.water)
-                    .cornerRadius(3)
-                }
-                // L'objectif en pointillés : chaque barre se lit par rapport à lui.
-                RuleMark(y: .value("Goal", goal))
-                    .lineStyle(StrokeStyle(lineWidth: 1, dash: [4, 3]))
-                    .foregroundStyle(Color.secondary)
-            }
-            .chartXAxis {
-                AxisMarks(values: .stride(by: .month)) { value in
-                    // Centré sous la barre, comme les jours de la semaine.
-                    AxisValueLabel(centered: true) {
-                        if let date = value.as(Date.self) {
-                            Text(date.formatted(.dateTime.month(.narrow)))
-                                #if os(iOS)
-                                .font(StatsFont.footnote)
-                                #else
-                                .font(Theme.Font.footnote)
-                                #endif
-                        }
-                    }
-                }
-            }
-            .chartYAxis {
-                AxisMarks(position: .leading, values: .automatic(desiredCount: 3)) { _ in
-                    AxisGridLine().foregroundStyle(Color.secondary.opacity(0.2))
-                }
-            }
-            .frame(height: 110)
-            .accessibilityElement()
-            .accessibilityLabel(Text("Average daily intake for each of the last 12 months",
-                                     comment: "VoiceOver label of the year chart"))
-        }
-    }
-}
 
 // MARK: - Bilan du mois
 

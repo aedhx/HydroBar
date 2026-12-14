@@ -160,7 +160,7 @@ struct MainView: View {
                 case .statistics:
                     // Défilante : avec la vue sur l'année et le bilan du mois, les
                     // statistiques dépassent la hauteur maximale du popover.
-                    StatisticsScrollView(manager: manager, currentView: $currentView)
+                    StatisticsScrollView(manager: manager)
                         .frame(maxHeight: 620)
                 }
             }
