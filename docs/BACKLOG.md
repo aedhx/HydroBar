@@ -1,6 +1,6 @@
 # Backlog — HydroBar après la 2.0.1
 
-État au 13 octobre 2026. Ce document dit ce qui vient ensuite, dans quel ordre et
+État au 14 décembre 2026. Ce document dit ce qui vient ensuite, dans quel ordre et
 pourquoi. Il remplace, pour la suite, le séquencement de
 [ROADMAP_FONCTIONNALITES.md](ROADMAP_FONCTIONNALITES.md), qui reste la référence
 détaillée de ce qui a été livré jusqu'à la 2.0 ; les identifiants `F…` y renvoient.
@@ -109,7 +109,8 @@ viennent d'App Store Connect et des téléchargements GitHub.
 2. **2.1** : B-21 et B-24 d'abord (petits, et ils changent l'installation et les
    mises à jour), puis B-20, le gros morceau, avec sa migration de données.
 3. **Lancement** : B-40 et B-41, une fois le Store en ligne et la 2.1 sortie.
-4. **2.2** : B-30, la fonction la plus demandée, puis B-32 et B-33 pour Raycast.
+4. **2.2** : B-32 et B-33 pour Raycast. B-30, la fonction la plus demandée, est
+   livrée en 2.1 avec la synchro iCloud (B-38).
 5. Le reste selon les retours.
 
 ## Ce qu'on ne fera pas

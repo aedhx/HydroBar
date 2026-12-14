@@ -72,6 +72,11 @@ fi
 # ajoute l'identifiant d'app et l'équipe en signant). La CI l'a construite
 # sans signature, donc avec HBCloudKitEnabled = NO : on rallume la synchro.
 echo "→ Hardened runtime"
+if ! /usr/libexec/PlistBuddy -c 'Print :HBCloudKitEnabled' "$SRC/Contents/Info.plist" >/dev/null 2>&1; then
+  echo "✗ L'app n'a pas la clé HBCloudKitEnabled : elle date d'avant la 2.1 (synchro iCloud)."
+  echo "  Ce script signe désormais avec les entitlements iCloud ; il ne sert qu'à partir de la 2.1."
+  exit 1
+fi
 /usr/libexec/PlistBuddy -c 'Set :HBCloudKitEnabled YES' "$SRC/Contents/Info.plist"
 while IFS= read -r ext; do
   [ -n "$ext" ] || continue
@@ -194,6 +199,12 @@ SIGNED="$WORK/notarized/HydroBar.app"
 # ── 6. Vérifier ce qu'un utilisateur vivra ───────────────────────────────────
 echo "→ Vérifications"
 codesign --verify --deep --strict "$SIGNED"
+# La synchro iCloud exige le conteneur dans la signature finale.
+signed_entitlements=$(codesign -d --entitlements - --xml "$SIGNED" 2>/dev/null || true)
+if ! grep -q "iCloud.com.adxcool.HydroBar" <<<"$signed_entitlements"; then
+  echo "✗ L'app signée ne porte pas le conteneur iCloud."
+  exit 1
+fi
 # Dans une variable d'abord : avec `pipefail`, un `grep -q` qui s'arrête au
 # premier résultat coupe codesign, et le test échouait sur une app en règle.
 signature=$(codesign -dvvv "$SIGNED" 2>&1 || true)
@@ -201,13 +212,15 @@ if ! grep -q "Notarization Ticket=stapled" <<<"$signature"; then
   echo "✗ Le ticket de notarisation n'est pas agrafé à l'app."
   exit 1
 fi
-verdict=$(spctl -a -vv -t exec "$SIGNED" 2>&1 || true)
+# La ligne origin= de spctl porte l'identifiant d'équipe entre parenthèses :
+# il est masqué avant tout affichage.
+verdict=$(spctl -a -vv -t exec "$SIGNED" 2>&1 | sed -E 's/\([A-Z0-9]{10}\)/(…)/g' || true)
 if ! grep -q "source=Notarized Developer ID" <<<"$verdict"; then
   echo "$verdict"
   echo "✗ Gatekeeper n'accepte pas l'app."
   exit 1
 fi
-echo "  ✓ $(grep origin= <<<"$verdict" | sed 's/origin=//'), notarisée, ticket agrafé"
+echo "  ✓ Developer ID, notarisée, ticket agrafé"
 
 # ── 7. DMG et ZIP ────────────────────────────────────────────────────────────
 ./src/scripts/package-dmg.sh "$SIGNED" "$DMG"
