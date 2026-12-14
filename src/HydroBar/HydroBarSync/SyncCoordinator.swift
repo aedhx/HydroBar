@@ -558,6 +558,11 @@ final class SyncCoordinator: ObservableObject {
     #if DEBUG
     /// `-HBSyncState <nom>` : fige l'état affiché, pour les captures.
     func freezeStateForScreenshots(_ frozen: SyncState) {
+        // Comme `switchOff()` : coupée et effacée, l'interrupteur est éteint.
+        switch frozen {
+        case .disabled, .cloudDataDeleted: isEnabled = false
+        default: break
+        }
         state = frozen
         frozenState = frozen
     }

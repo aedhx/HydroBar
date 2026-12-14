@@ -30,10 +30,52 @@ import Foundation
     #expect(future == present)
 }
 
-@Test func debugNamesCoverEverySyncState() {
+@Test func unknownDebugNameIsIgnored() {
+    #expect(SyncState(debugName: "nope", now: Date()) == nil)
+}
+
+/// Un nom de débogage par cas, en `switch` exhaustif : un nouveau cas de
+/// `SyncState` ne compile plus tant qu'il n'a pas son nom et son échantillon.
+private func sample(for state: SyncState) -> (name: String, state: SyncState) {
+    switch state {
+    case .disabled: return ("disabled", state)
+    case .syncing: return ("syncing", state)
+    case .upToDate: return ("uptodate", state)
+    case .noAccount: return ("noaccount", state)
+    case .quotaFull: return ("quotafull", state)
+    case .newerVersionElsewhere: return ("newer", state)
+    case .accountChanged: return ("accountchanged", state)
+    case .cloudDataDeleted: return ("clouddeleted", state)
+    case .error: return ("error", state)
+    }
+}
+
+private let allStates: [SyncState] = [.disabled, .syncing, .upToDate(lastSync: nil), .noAccount, .quotaFull,
+                                      .newerVersionElsewhere, .accountChanged, .cloudDataDeleted, .error]
+
+@Test func everyDebugNameBuildsItsState() {
     let now = Date(timeIntervalSince1970: 1_790_000_000)
-    let names = ["disabled", "syncing", "uptodate", "noaccount", "quotafull", "newer", "accountchanged", "clouddeleted", "error"]
-    let states = names.compactMap { SyncState(debugName: $0, now: now) }
-    #expect(states.count == names.count)
-    #expect(SyncState(debugName: "nope", now: now) == nil)
+    for state in allStates {
+        let (name, _) = sample(for: state)
+        let built = SyncState(debugName: name, now: now)
+        #expect(built != nil, "\(name)")
+        if let built { #expect(sample(for: built).name == name) }
+    }
+}
+
+@Test func syncNowIsOfferedOnlyWhereItCanHelp() {
+    for state in allStates {
+        for enabled in [false, true] {
+            for gate in [false, true] {
+                let controls = SyncControls(state: state, isEnabled: enabled, gateAllows: gate)
+                #expect(controls.toggleEnabled == gate)
+                let blocked: Bool
+                switch state {
+                case .syncing, .newerVersionElsewhere, .cloudDataDeleted: blocked = true
+                default: blocked = false
+                }
+                #expect(controls.syncNowEnabled == (enabled && gate && !blocked), "\(state) \(enabled) \(gate)")
+            }
+        }
+    }
 }
