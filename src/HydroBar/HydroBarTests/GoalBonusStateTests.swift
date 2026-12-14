@@ -52,11 +52,32 @@ private func at(_ hour: Int, _ minute: Int = 0, day: Int = 14) -> Date {
 
 @Test func goalBonusDecisionsStartFreshEachDay() {
     var decisions = GoalBonusDecisions.load(nil, on: at(9), calendar: paris)
-    #expect(decisions == GoalBonusDecisions(day: "2026-12-14", keys: [], closed: false))
+    #expect(decisions == GoalBonusDecisions(day: "2026-12-14", keys: []))
     decisions.insert("heat")
     decisions.insert("heat")
     #expect(decisions.keys == ["heat"])
     let raw = decisions.encoded()
     #expect(GoalBonusDecisions.load(raw, on: at(20), calendar: paris).keys == ["heat"])
     #expect(GoalBonusDecisions.load(raw, on: at(9, day: 15), calendar: paris).keys.isEmpty)
+}
+
+@Test func goalBonusStateClosedRoundTripsAndOldPayloadsStayOpen() {
+    let closed = GoalBonusState(day: "2026-12-14", ml: 0, closed: true)
+    #expect(closed.encoded() == #"{"closed":true,"day":"2026-12-14","ml":0}"#)
+    #expect(GoalBonusState.decode(closed.encoded()) == closed)
+    // Une valeur écrite avant `closed` se lit ouverte ; un `closed` illisible aussi.
+    #expect(GoalBonusState.decode(#"{"day":"2026-12-14","ml":400}"#)?.closed == false)
+    #expect(GoalBonusState.decode(#"{"day":"2026-12-14","ml":400,"closed":"oui"}"#)?.closed == false)
+    // Un bonus ouvert ne porte pas `closed` : l'ancien format reste identique.
+    #expect(GoalBonusState(day: "2026-12-14", ml: 400).encoded() == #"{"day":"2026-12-14","ml":400}"#)
+}
+
+@Test func goalBonusStateClosedLastsOneDayOnly() {
+    let raw = GoalBonusState.closedValue(on: at(9), calendar: paris)
+    #expect(GoalBonusState.isClosed(in: raw, on: at(20), calendar: paris))
+    #expect(GoalBonusState.ml(in: raw, on: at(20), calendar: paris) == 0)
+    #expect(!GoalBonusState.isClosed(in: raw, on: at(9, day: 15), calendar: paris))
+    #expect(!GoalBonusState.isClosed(in: "", on: at(9), calendar: paris))
+    // Un bonus qui retombe à 0 sans « Retirer » ne ferme rien.
+    #expect(!GoalBonusState.isClosed(in: GoalBonusState(day: "2026-12-14", ml: 0).encoded(), on: at(9), calendar: paris))
 }

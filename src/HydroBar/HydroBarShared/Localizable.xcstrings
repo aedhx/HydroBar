@@ -1,9 +1,7 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
-    "" : {
-
-    },
+    "" : {},
     "%@" : {
       "shouldTranslate" : false
     },
@@ -20241,7 +20239,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "HydroBar propose, vous décidez : rien ne change sans un geste. Jusqu'à %@ par jour."
+            "value" : "HydroBar propose, vous décidez : rien ne change sans un geste. Jusqu'à %@ par jour."
           }
         },
         "it" : {
@@ -20481,7 +20479,7 @@
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "O clima não está disponível nesta versão do HydroBar."
+            "value" : "O Tempo não está disponível nesta versão do HydroBar."
           }
         },
         "zh-Hans" : {
@@ -20596,6 +20594,60 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "天气数据来源"
+          }
+        }
+      }
+    },
+    "Apple Weather" : {
+      "comment" : "Link to Apple's weather data attribution page, shown when the Weather mark isn't loaded",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple Wetter"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tiempo de Apple"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Météo Apple"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Meteo Apple"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Appleの天気"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple Weer"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tempo da Apple"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple 天气"
           }
         }
       }

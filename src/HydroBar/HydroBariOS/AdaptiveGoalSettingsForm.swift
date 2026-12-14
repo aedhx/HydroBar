@@ -88,7 +88,7 @@ struct AdaptiveGoalSettingsForm: View {
                     .foregroundStyle(.secondary)
             }
         } footer: {
-            WeatherAttributionView()
+            WeatherAttributionView(showsFallback: HeatService.isAvailable)
         }
     }
 

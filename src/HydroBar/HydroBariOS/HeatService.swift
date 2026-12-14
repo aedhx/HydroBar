@@ -53,14 +53,16 @@ final class HeatService: NSObject, ObservableObject, CLLocationManagerDelegate {
         guard HeatCache.needsFetch(raw, now: now, window: window, calendar: calendar),
               Self.isAvailable, isAuthorized
         else { return nil }
-        let celsius = await fetchMaxCelsius(now: now)
+        // Sans position (arrière-plan, pas encore de relevé) : rien n'est
+        // mémorisé, un prochain passage au premier plan peut encore essayer.
+        guard let location = await currentLocation() else { return nil }
+        let celsius = await fetchMaxCelsius(for: location, now: now)
         UserDefaults.standard.set(HeatCache(day: IntakeLog.dayKey(for: now, calendar: calendar), celsius: celsius).encoded(),
                                   forKey: HeatCache.key)
         return celsius
     }
 
-    private func fetchMaxCelsius(now: Date) async -> Double? {
-        guard let location = await currentLocation() else { return nil }
+    private func fetchMaxCelsius(for location: CLLocation, now: Date) async -> Double? {
         do {
             let daily = try await WeatherService.shared.weather(for: location, including: .daily)
             let today = daily.forecast.first { Calendar.current.isDate($0.date, inSameDayAs: now) }

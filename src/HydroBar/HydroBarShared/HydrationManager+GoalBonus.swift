@@ -34,11 +34,16 @@ extension HydrationManager {
         GoalBonusDecisions.load(UserDefaults.standard.string(forKey: GoalBonusDecisions.key), on: now, calendar: .current)
     }
 
+    /// « Retirer » a fermé les propositions du jour (valeur synchronisée).
+    func isGoalBonusClosed(now: Date = Date()) -> Bool {
+        GoalBonusState.isClosed(in: goalBonusRaw, on: now, calendar: .current)
+    }
+
     /// « Ajouter » : le montant rejoint le bonus du jour (plafonné) et
     /// l'objectif du jour est noté dans le journal (`goalDidChange`).
     func acceptGoalBonus(key: String, amountMl: Double, now: Date = Date()) {
         var decisions = goalBonusDecisions(now: now)
-        guard !isLogReadOnly, !isMedicalProfile, !decisions.closed, !decisions.keys.contains(key), amountMl > 0 else { return }
+        guard !isLogReadOnly, !isMedicalProfile, !isGoalBonusClosed(now: now), !decisions.keys.contains(key), amountMl > 0 else { return }
         decisions.insert(key)
         UserDefaults.standard.set(decisions.encoded(), forKey: GoalBonusDecisions.key)
         objectWillChange.send()
@@ -57,11 +62,8 @@ extension HydrationManager {
 
     /// « Retirer » : le bonus revient à 0 et plus rien n'est proposé ce jour-là.
     func removeTodayGoalBonus(now: Date = Date()) {
-        var decisions = goalBonusDecisions(now: now)
-        decisions.closed = true
-        UserDefaults.standard.set(decisions.encoded(), forKey: GoalBonusDecisions.key)
         objectWillChange.send()
-        UserDefaults.standard.set("", forKey: GoalBonusState.key)
+        UserDefaults.standard.set(GoalBonusState.closedValue(on: now, calendar: .current), forKey: GoalBonusState.key)
         goalDidChange()
     }
 }

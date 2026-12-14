@@ -21,7 +21,7 @@ private func at(_ hour: Int, _ minute: Int = 0, day: Int = 14) -> Date {
 }
 
 private let allOn = GoalBonus.Settings(sport: true, heat: true, isMedical: false)
-private let fresh = GoalBonusDecisions(day: "2026-12-14", keys: [], closed: false)
+private let fresh = GoalBonusDecisions(day: "2026-12-14", keys: [])
 
 private func sport(_ minutes: Int, id: String = "w1") -> GoalBonus.Workout {
     GoalBonus.Workout(id: id, kind: .other, minutes: minutes)
@@ -89,8 +89,7 @@ private func sport(_ minutes: Int, id: String = "w1") -> GoalBonus.Workout {
     decisions.insert("heat")
     #expect(GoalBonus.proposals(from: items, acceptedMl: 250, decisions: decisions).map(\.id) == ["workout:w1"])
     // « Retirer » : plus rien ce jour-là.
-    decisions.closed = true
-    #expect(GoalBonus.proposals(from: items, acceptedMl: 0, decisions: decisions).isEmpty)
+    #expect(GoalBonus.proposals(from: items, acceptedMl: 0, decisions: decisions, isClosed: true).isEmpty)
 }
 
 @Test func goalBonusNoProposalInTheLastTwoActiveHours() throws {

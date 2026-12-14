@@ -36,8 +36,10 @@ struct GoalBonusPlate: View {
                     .fixedSize(horizontal: false, vertical: true)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
+            // La marque Météo a sa propre ligne : elle ne se serre pas avec
+            // les boutons, en français ni aux grandes tailles de texte.
+            if isHeat { WeatherAttributionView() }
             HStack(spacing: 10) {
-                if isHeat { WeatherAttributionView() }
                 Spacer(minLength: 0)
                 Button(String(localized: "No Thanks", comment: "Preset suggestion: dismiss"), action: onDismiss)
                     .buttonStyle(PlatePill(prominent: false))
@@ -65,14 +67,27 @@ private struct PlatePill: ButtonStyle {
     }
 }
 
-/// Marque « Météo » combinée et lien vers les sources des données. Rien
-/// dans un build sans WeatherKit (l'appel n'est pas tenté).
+/// Marque « Météo » combinée et lien vers les sources des données. Tant
+/// que la marque n'est pas chargée (hors ligne, ou build sans WeatherKit),
+/// un lien texte « Météo Apple » vers la même page légale la remplace :
+/// une donnée météo n'est jamais montrée sans attribution.
 struct WeatherAttributionView: View {
+    static let legalPage = URL(string: "https://weatherkit.apple.com/legal-attribution.html")!
+
+    /// Le lien de repli s'affiche aussi sans WeatherKit (plaque de capture) ;
+    /// les réglages le coupent dans un build sans météo.
+    var showsFallback = true
     @State private var attribution: WeatherAttribution?
     @Environment(\.colorScheme) private var colorScheme
 
     var body: some View {
         HStack(spacing: 8) {
+            if attribution == nil && showsFallback {
+                Link(destination: Self.legalPage) {
+                    Text("Apple Weather", comment: "Link to Apple's weather data attribution page, shown when the Weather mark isn't loaded")
+                }
+                .font(.caption)
+            }
             if let attribution {
                 AsyncImage(url: colorScheme == .dark ? attribution.combinedMarkDarkURL : attribution.combinedMarkLightURL) { image in
                     image.resizable().scaledToFit()

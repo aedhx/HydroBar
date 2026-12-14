@@ -17,6 +17,7 @@ final class GoalBonusCenter: ObservableObject {
     @Published private(set) var proposal: GoalBonus.Item?
     private var workouts: [GoalBonus.Workout] = []
     private var celsius: Double?
+    private var cutOff: Task<Void, Never>?
 
     private var settings: GoalBonus.Settings {
         GoalBonus.Settings(sport: UserDefaults.standard.bool(forKey: DeviceOnlyKeys.adaptiveSport),
@@ -45,17 +46,34 @@ final class GoalBonusCenter: ObservableObject {
             return
         }
         #endif
-        guard !manager.isLogReadOnly, GoalBonus.isProposalTime(now: now, window: manager.todayActiveWindow(now)) else {
-            proposal = nil
-            return
-        }
-        let items = GoalBonus.compute(workouts: workouts, temperatureMaxC: celsius, settings: settings)
-        proposal = GoalBonus.proposals(from: items, acceptedMl: manager.todayGoalBonusMl,
-                                       decisions: manager.goalBonusDecisions(now: now)).first
+        let window = manager.todayActiveWindow(now)
+        let inputs = GoalBonus.Inputs(now: now, window: window, isReadOnly: manager.isLogReadOnly,
+                                      workouts: workouts, temperatureMaxC: celsius, settings: settings,
+                                      bonusRaw: manager.goalBonusRaw, decisions: manager.goalBonusDecisions(now: now))
+        proposal = GoalBonus.currentProposal(inputs, calendar: .current)
+        scheduleCutOff(now: now, window: window)
     }
 
+    /// La plaque laissée à l'écran disparaît d'elle-même à la fin des
+    /// propositions (deux heures avant la fin des heures actives).
+    private func scheduleCutOff(now: Date, window: ActiveWindow) {
+        cutOff?.cancel()
+        cutOff = nil
+        let end = window.end.addingTimeInterval(-GoalBonus.quietEnd)
+        guard proposal != nil, end > now else { return }
+        cutOff = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(end.timeIntervalSince(now) + 1))
+            guard !Task.isCancelled else { return }
+            self?.update()
+        }
+    }
+
+    /// « Ajouter » : la proposition est re-vérifiée (heure, lecture seule,
+    /// « Retirer » d'un autre appareil) avant d'être acceptée.
     func accept(_ item: GoalBonus.Item) {
-        HydrationManager.shared.acceptGoalBonus(key: item.id, amountMl: item.amountMl)
+        update()
+        guard let current = proposal, current.id == item.id else { return }
+        HydrationManager.shared.acceptGoalBonus(key: current.id, amountMl: current.amountMl)
         update()
     }
 

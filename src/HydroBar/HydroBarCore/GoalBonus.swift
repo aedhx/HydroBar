@@ -116,8 +116,10 @@ enum GoalBonus {
 
     /// Items encore à proposer : ni acceptés ni écartés, réduits pour que
     /// le bonus accepté plus les propositions ne dépassent pas le plafond.
-    static func proposals(from items: [Item], acceptedMl: Double, decisions: GoalBonusDecisions) -> [Item] {
-        guard !decisions.closed else { return [] }
+    /// `isClosed` : « Retirer » a fermé les propositions du jour.
+    static func proposals(from items: [Item], acceptedMl: Double, decisions: GoalBonusDecisions,
+                          isClosed: Bool = false) -> [Item] {
+        guard !isClosed else { return [] }
         var room = max(capMl - acceptedMl, 0)
         var result: [Item] = []
         for item in items where !decisions.keys.contains(item.id) {
@@ -142,10 +144,11 @@ enum GoalBonus {
         Duration.seconds(minutes * 60).formatted(.units(allowed: [.hours, .minutes], width: .abbreviated))
     }
 
-    /// « 31° » (ou en °F selon la région).
+    /// « 31 °C » en français, « 31°C » en anglais (ou en °F selon la région).
     static func temperatureText(celsius: Double) -> String {
         Measurement(value: celsius, unit: UnitTemperature.celsius)
-            .formatted(.measurement(width: .narrow, usage: .weather))
+            .formatted(.measurement(width: .abbreviated, usage: .weather,
+                                    numberFormatStyle: .number.precision(.fractionLength(0))))
     }
 
     /// « Séance de 45 min · +40 cl aujourd'hui ? », « Il fera 31° · +25 cl aujourd'hui ? »
