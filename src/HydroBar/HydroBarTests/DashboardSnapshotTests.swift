@@ -114,8 +114,10 @@ private func snapshot(_ events: [IntakeEvent], _ query: DashboardQuery = Dashboa
     #expect(year.buckets.last?.isPartial == true)
     #expect(year.buckets[6].isPartial == false)
     let february = try #require(year.buckets.first { utc.component(.month, from: $0.start) == 2 })
-    #expect(february.dayCount == 28)
-    #expect(abs(february.averageMl - 1200.0 / 28) < 0.001)
+    // Avant la première prise (le 27), les jours ne comptent pas : 27 et 28 février.
+    #expect(february.dayCount == 2)
+    #expect(abs(february.averageMl - 1200.0 / 2) < 0.001)
+    #expect(year.buckets.first?.dayCount == 0)
     // Septembre 2026 : 15 jours écoulés, aujourd'hui compris (il a une prise).
     #expect(year.buckets.last?.dayCount == 15)
     #expect(year.buckets.last?.averageMl == 40)
@@ -142,6 +144,24 @@ private func snapshot(_ events: [IntakeEvent], _ query: DashboardQuery = Dashboa
     #expect(rising.comparison.averageDailyDeltaPercent == 8)
     let falling = snapshot(previous + (0...6).map { drink($0, 950) }, DashboardQuery(period: .week))
     #expect(falling.comparison.averageDailyDeltaPercent == -5)
+}
+
+@Test func dashboardDaysBeforeTheFirstIntakeDoNotCount() {
+    // Un nouvel utilisateur : 45 jours à 2 000 ml, rien avant.
+    let events = (0..<45).map { drink($0, 2000) }
+    let month = snapshot(events, DashboardQuery(period: .month))
+    // La période précédente (jours 30 à 59) est en partie avant la première prise.
+    #expect(month.comparison.previousAverageDailyMl == 2000)
+    #expect(month.comparison.averageDailyDeltaPercent == 0)
+    let year = snapshot(events, DashboardQuery(period: .year))
+    #expect(year.totals.averageDailyMl == 2000)
+    #expect(year.totals.eligibleDays == 45)
+    #expect(year.totals.goalDays == 45)
+    #expect(year.allDays.count == 365)
+    // Une période précédente entièrement avant la première prise : pas de comparaison.
+    let fresh = snapshot((0..<20).map { drink($0, 2000) }, DashboardQuery(period: .month))
+    #expect(fresh.comparison.averageDailyDeltaPercent == nil)
+    #expect(fresh.totals.averageDailyMl == 2000)
 }
 
 @Test func dashboardComparisonIsNilWithoutPreviousIntake() {

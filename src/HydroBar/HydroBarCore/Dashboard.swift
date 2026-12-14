@@ -147,11 +147,14 @@ enum Dashboard {
                          intakeCount: perDay[offset].count,
                          isIncluded: included[offset])
         }
+        // Les jours d'avant la première prise ne comptent pas (ni moyenne,
+        // ni objectif, ni comparaison) : ils restent dans `allDays`, vides.
+        let since = events.first.map { calendar.startOfDay(for: $0.date) } ?? .distantPast
         let days = allDays.filter(\.isIncluded)
-        let totals = makeTotals(of: days, today: today, defaultGoalMl: defaultGoalMl)
+        let totals = makeTotals(of: days, today: today, since: since, defaultGoalMl: defaultGoalMl)
 
         // Période précédente : tous ses jours sont écoulés.
-        let previous = (0..<length).filter { included[$0] }
+        let previous = (0..<length).filter { included[$0] && starts[$0] >= since }
         let previousAverage = previous.isEmpty ? 0
             : previous.map { perDay[$0].totalHydratedMl }.reduce(0, +) / Double(previous.count)
         let previousHasIntake = previous.contains { !perDay[$0].isEmpty }
@@ -166,7 +169,7 @@ enum Dashboard {
             allDays: allDays,
             days: days,
             buckets: makeBuckets(of: days, granularity: query.period.granularity,
-                                 periodStart: starts[length], today: today, calendar: calendar),
+                                 periodStart: starts[length], today: today, since: since, calendar: calendar),
             totals: totals,
             comparison: DashboardComparison(previousAverageDailyMl: previousAverage,
                                             averageDailyDeltaPercent: delta),
@@ -193,18 +196,19 @@ enum Dashboard {
 
     // MARK: - Détails
 
-    /// Jours qui comptent dans les moyennes : écoulés, et aujourd'hui
-    /// seulement s'il a au moins une prise.
-    private static func countedDays(_ days: [DashboardDay], today: Date) -> [DashboardDay] {
-        days.filter { $0.date < today || $0.intakeCount > 0 }
+    /// Jours qui comptent dans les moyennes : à partir de la première prise du
+    /// journal, écoulés, et aujourd'hui seulement s'il a au moins une prise.
+    private static func countedDays(_ days: [DashboardDay], today: Date, since: Date) -> [DashboardDay] {
+        days.filter { $0.date >= since && ($0.date < today || $0.intakeCount > 0) }
     }
 
     private static func meanGoal(_ days: [DashboardDay]) -> Double? {
         days.isEmpty ? nil : days.map(\.goalMl).reduce(0, +) / Double(days.count)
     }
 
-    private static func makeTotals(of days: [DashboardDay], today: Date, defaultGoalMl: Double) -> DashboardTotals {
-        let counted = countedDays(days, today: today)
+    private static func makeTotals(of days: [DashboardDay], today: Date, since: Date,
+                                   defaultGoalMl: Double) -> DashboardTotals {
+        let counted = countedDays(days, today: today, since: since)
         let countedTotal = counted.map(\.hydratedMl).reduce(0, +)
         return DashboardTotals(
             averageDailyMl: counted.isEmpty ? 0 : countedTotal / Double(counted.count),
@@ -216,11 +220,12 @@ enum Dashboard {
     }
 
     private static func makeBuckets(of days: [DashboardDay], granularity: DashboardPeriod.Granularity,
-                                    periodStart: Date, today: Date, calendar: Calendar) -> [DashboardBucket] {
+                                    periodStart: Date, today: Date, since: Date,
+                                    calendar: Calendar) -> [DashboardBucket] {
         if granularity == .day {
             return days.map { day in
                 DashboardBucket(start: day.date, averageMl: day.hydratedMl, goalMl: day.goalMl,
-                                dayCount: countedDays([day], today: today).count, isPartial: day.date == today)
+                                dayCount: countedDays([day], today: today, since: since).count, isPartial: day.date == today)
             }
         }
         var result: [DashboardBucket] = []
@@ -228,7 +233,7 @@ enum Dashboard {
         var interval: DateInterval?
         func flush() {
             guard let interval, !group.isEmpty else { return }
-            let counted = countedDays(group, today: today)
+            let counted = countedDays(group, today: today, since: since)
             result.append(DashboardBucket(
                 start: interval.start,
                 averageMl: counted.isEmpty ? 0 : counted.map(\.hydratedMl).reduce(0, +) / Double(counted.count),
