@@ -155,8 +155,13 @@ struct DayDetailView: View {
             }
         }
         .accessibilityElement(children: .combine)
-        .accessibilityAction(named: Text("Remove entry", comment: "VoiceOver label of the delete button in today's log")) {
-            manager.removeEvent(id: event.id)
+        // Lecture seule : aucune action, plutôt qu'une action qui ne fait rien.
+        .accessibilityActions {
+            if !manager.isLogReadOnly {
+                Button { manager.removeEvent(id: event.id) } label: {
+                    Text("Remove entry", comment: "VoiceOver label of the delete button in today's log")
+                }
+            }
         }
     }
 }

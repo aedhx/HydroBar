@@ -56,6 +56,8 @@ struct DashboardVolumeChart: View {
                     .foregroundStyle(goalColor.opacity(0.8))
             }
         }
+        // Toute la période, pas seulement les jours qui ont une barre.
+        .chartXScale(domain: snapshot.volumeDomain(calendar: calendar))
         .chartXAxis {
             AxisMarks(values: .stride(by: axisStride.component, count: axisStride.count)) { _ in
                 AxisValueLabel(format: axisFormat)

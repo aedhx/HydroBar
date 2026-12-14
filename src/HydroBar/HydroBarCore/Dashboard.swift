@@ -101,6 +101,18 @@ struct DashboardSnapshot: Equatable {
         else { return nil }
         return buckets.first { $0.start == start }
     }
+
+    /// Axe X de la carte Volume : toute la période, du début du groupe qui
+    /// contient son premier jour à la fin du groupe d'aujourd'hui. Les jours
+    /// d'avant la première prise n'ont pas de barre mais gardent leur place,
+    /// comme dans le Calendrier.
+    func volumeDomain(calendar: Calendar) -> ClosedRange<Date> {
+        let component = query.period.granularity.component
+        let start = calendar.dateInterval(of: component, for: periodStart)?.start ?? periodStart
+        let end = calendar.dateInterval(of: component, for: today)?.end
+            ?? calendar.date(byAdding: .day, value: 1, to: today) ?? today
+        return start...max(end, start)
+    }
 }
 
 enum Dashboard {

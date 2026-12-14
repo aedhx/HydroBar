@@ -123,6 +123,24 @@ private func snapshot(_ events: [IntakeEvent], _ query: DashboardQuery = Dashboa
     #expect(year.buckets.last?.averageMl == 40)
 }
 
+@Test func dashboardVolumeDomainCoversTheWholePeriod() {
+    // Par jour, sur 30 jours : une seule prise, il y a 3 jours, ne raccourcit
+    // pas l'axe. Il va du premier jour de la période à la fin d'aujourd'hui.
+    let month = snapshot([drink(3, 500)], DashboardQuery(period: .month))
+    #expect(month.volumeDomain(calendar: utc) == day(29)...day(-1))
+
+    // Par semaine (lundi) : du lundi 15 juin à la fin de la semaine du mardi 15 septembre.
+    var monday = utc
+    monday.firstWeekday = 2
+    let quarter = Dashboard.snapshot(log: IntakeLog(events: [drink(3, 500)]), query: DashboardQuery(period: .quarter),
+                                     now: now, calendar: monday, defaultGoalMl: 2000)
+    #expect(quarter.volumeDomain(calendar: monday) == date(2026, 6, 15)...date(2026, 9, 21))
+
+    // Par mois : du 1er septembre 2025 à la fin de septembre 2026.
+    let year = snapshot([drink(3, 500)], DashboardQuery(period: .year))
+    #expect(year.volumeDomain(calendar: utc) == date(2025, 9, 1)...date(2026, 10, 1))
+}
+
 // MARK: - Chiffres clés
 
 @Test func dashboardAverageLeavesAnEmptyTodayOut() {
