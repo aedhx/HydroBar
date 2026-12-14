@@ -29,7 +29,7 @@ struct HealthSettingsForm: View {
                     Button {
                         HealthAccess.openHealthApp()
                     } label: {
-                        Text("HydroBar can't write to Health. Allow it in the Health app: Sharing › Apps › HydroBar.",
+                        Text("HydroBar can't write to Health. Allow it in the Health app: your profile picture › Apps › HydroBar.",
                              comment: "Shown when Health write access is denied")
                             .foregroundStyle(Theme.warning)
                     }

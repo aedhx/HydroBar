@@ -1,9 +1,7 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
-    "" : {
-
-    },
+    "" : {},
     "%@" : {
       "shouldTranslate" : false
     },
@@ -19520,60 +19518,6 @@
         }
       }
     },
-    "HydroBar can't write to Health. Allow it in the Health app: Sharing › Apps › HydroBar." : {
-      "comment" : "Shown when Health write access is denied",
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "HydroBar darf nicht in Health schreiben. Erlaube es in der Health-App: Teilen › Apps › HydroBar."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "HydroBar no puede escribir en Salud. Permítelo en la app Salud: Compartir › Apps › HydroBar."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "HydroBar ne peut pas écrire dans Santé. Autorisez-le dans l'app Santé : Partage › Apps › HydroBar."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "HydroBar non può scrivere in Salute. Consentilo nell'app Salute: Condivisione › App › HydroBar."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "HydroBarはヘルスケアに書き込めません。ヘルスケアAppの「共有」›「App」›「HydroBar」で許可してください。"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "HydroBar kan niet naar Gezondheid schrijven. Sta het toe in de Gezondheid-app: Deel › Apps › HydroBar."
-          }
-        },
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "O HydroBar não pode gravar no Saúde. Permita no app Saúde: Compartilhar › Apps › HydroBar."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "HydroBar 无法写入“健康”。请在“健康” App 中允许：共享 › App › HydroBar。"
-          }
-        }
-      }
-    },
     "HydroBar never reads water logged by other apps, and nothing from Health goes to iCloud." : {
       "comment" : "Health settings footer",
       "extractionState" : "manual",
@@ -19948,6 +19892,60 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "无法移除数据。请稍后再试。"
+          }
+        }
+      }
+    },
+    "HydroBar can't write to Health. Allow it in the Health app: your profile picture › Apps › HydroBar." : {
+      "comment" : "Shown when Health write access is denied",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "HydroBar darf nicht in Health schreiben. Erlaube es in der Health-App: Dein Profilbild › Apps › HydroBar."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "HydroBar no puede escribir en Salud. Permítelo en la app Salud: tu foto de perfil › Apps › HydroBar."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "HydroBar ne peut pas écrire dans Santé. Autorisez-le dans l'app Santé : votre photo de profil › Apps › HydroBar."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "HydroBar non può scrivere in Salute. Consentilo nell'app Salute: la tua foto profilo › App › HydroBar."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "HydroBarはヘルスケアに書き込めません。ヘルスケアAppでプロフィール写真›「App」›「HydroBar」の順に開き、許可してください。"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "HydroBar kan niet naar Gezondheid schrijven. Sta het toe in de Gezondheid-app: je profielfoto › Apps › HydroBar."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O HydroBar não pode gravar no Saúde. Permita no app Saúde: sua foto de perfil › Apps › HydroBar."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "HydroBar 无法写入“健康”。请在“健康” App 中允许：你的头像 › App › HydroBar。"
           }
         }
       }
