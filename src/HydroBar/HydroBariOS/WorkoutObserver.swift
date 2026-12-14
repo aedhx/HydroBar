@@ -102,9 +102,11 @@ final class WorkoutObserver {
         guard !seen.contains(id) else { return }
         defaults.set(WorkoutReminder.remember(id, in: seen), forKey: DeviceOnlyKeys.workoutSeenIDs)
         // Un rappel comme les autres : coupé avec les rappels, en mode
-        // silencieux et pendant une pause.
+        // silencieux, les jours sans rappels et pendant une pause (seulement
+        // tant que sa fin est devant nous).
         guard manager.workoutProgramEnabled, manager.remindersActive, !manager.isQuietMode,
-              manager.remindersSnoozedUntil == nil,
+              manager.dayRules(on: now).remindersEnabled,
+              (manager.remindersSnoozedUntil ?? .distantPast) <= now,
               Calendar.current.isDate(workout.endDate, inSameDayAs: now),
               let content = WorkoutReminder.content(for: Self.bonusWorkout(workout), manager.goalBonusInputs(now: now),
                                                     calendar: .current, format: manager.displayValue(for:))

@@ -19159,7 +19159,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Séance de %@ · +%@ aujourd'hui ?"
+            "value" : "Séance de %@ · +%@ aujourd'hui ?"
           }
         },
         "it" : {
@@ -19213,7 +19213,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Il fera %@ · +%@ aujourd'hui ?"
+            "value" : "Il fera %@ · +%@ aujourd'hui ?"
           }
         },
         "it" : {
@@ -19699,7 +19699,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Retirer toute l'eau écrite par HydroBar dans Santé ?"
+            "value" : "Retirer toute l'eau écrite par HydroBar dans Santé ?"
           }
         },
         "it" : {
@@ -19915,7 +19915,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "HydroBar ne peut pas écrire dans Santé. Autorisez-le dans l'app Santé : votre photo de profil › Apps › HydroBar."
+            "value" : "HydroBar ne peut pas écrire dans Santé. Autorisez-le dans l'app Santé : votre photo de profil › Apps › HydroBar."
           }
         },
         "it" : {

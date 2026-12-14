@@ -30,7 +30,7 @@ You can turn sync off in Settings › Data. Your data then stays on each device,
 
 If you turn on **Write water to Health** in Settings › Health, HydroBar writes the water you log to Apple Health, on your iPhone. It writes only the water part of each drink and only drinks logged after you turned it on. **Remove** deletes everything HydroBar wrote to Health.
 
-If you turn on **Exercise** in Settings › Adaptive Goal, or **After a workout** in Settings › Programs, HydroBar reads your workouts from Health to suggest a higher goal or to remind you to drink. It keeps, on your iPhone only, whether a workout was walking or another kind, its length in minutes, and a list of up to 50 workout identifiers it has already seen, so it never reacts twice to the same workout.
+If you turn on **Exercise** in Settings › Adaptive Goal, or **After a workout** in Settings › Programs, HydroBar reads your workouts from Health to suggest a higher goal or to remind you to drink. It keeps, on your iPhone only, a list of up to 50 workout identifiers it has already seen, so it never reacts twice to the same workout. A workout's kind (walking or another) and its length in minutes are used only while the app is running and are never stored.
 
 Health data never leaves your iPhone through HydroBar: it is not synced to iCloud, not sent to your Mac, not sent to us. Only the goal bonus you accept (an amount, like +40 cl today) is synced, like your goal.
 

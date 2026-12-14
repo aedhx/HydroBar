@@ -15,8 +15,9 @@ final class GoalBonusCenter: ObservableObject {
     static let shared = GoalBonusCenter()
 
     @Published private(set) var proposal: GoalBonus.Item?
-    private var workouts: [GoalBonus.Workout] = []
-    private var celsius: Double?
+    /// Chaque lecture porte son jour : passé minuit, elle est jetée.
+    private var workouts: DayStamped<[GoalBonus.Workout]>?
+    private var celsius: DayStamped<Double?>?
     private var cutOff: Task<Void, Never>?
 
     private var settings: GoalBonus.Settings { HydrationManager.shared.goalBonusInputs().settings }
@@ -26,10 +27,13 @@ final class GoalBonusCenter: ObservableObject {
     func refresh(now: Date = Date()) async {
         let current = settings
         let window = HydrationManager.shared.todayActiveWindow(now)
-        workouts = current.sport && !current.isMedical ? await WorkoutObserver.shared.todayWorkouts(now: now) : []
-        celsius = current.heat && !current.isMedical
+        let calendar = Calendar.current
+        let read = current.sport && !current.isMedical ? await WorkoutObserver.shared.todayWorkouts(now: now) : []
+        workouts = DayStamped(read, at: now, calendar: calendar)
+        let degrees = current.heat && !current.isMedical
             ? await HeatService.shared.todayMaxCelsius(now: now, window: window)
             : nil
+        celsius = DayStamped(degrees, at: now, calendar: calendar)
         update(now: now)
     }
 
@@ -42,8 +46,12 @@ final class GoalBonusCenter: ObservableObject {
             return
         }
         #endif
+        let calendar = Calendar.current
         let window = manager.todayActiveWindow(now)
-        let inputs = manager.goalBonusInputs(workouts: workouts, temperatureMaxC: celsius, now: now)
+        // Une lecture d'hier ne devient jamais la proposition d'aujourd'hui.
+        let todayWorkouts = workouts?.value(on: now, calendar: calendar) ?? []
+        let todayCelsius = celsius?.value(on: now, calendar: calendar) ?? nil
+        let inputs = manager.goalBonusInputs(workouts: todayWorkouts, temperatureMaxC: todayCelsius, now: now)
         proposal = GoalBonus.currentProposal(inputs, calendar: .current)
         scheduleCutOff(now: now, window: window)
     }

@@ -7,16 +7,44 @@
 //  ou, après la semaine, « Recommencer », « En choisir un autre » et
 //  « Fermer ». Sans défi, la suggestion (si demandée) est un menu.
 //
+//  Le manager publie 20 fois par seconde pendant l'ajout maintenu : la carte
+//  ne l'observe pas (`.equatable()` sur le manager seul), garde sa
+//  progression en état et la relit une fois le manager calmé.
+//
 
 import SwiftUI
+import Combine
 
-struct ChallengeCardMac: View {
-    @ObservedObject var manager: HydrationManager
+struct ChallengeCardMac: View, Equatable {
+    let manager: HydrationManager
+    @State private var progress: ChallengeProgress?
+    @State private var showsSuggestion = false
     @State private var isExpanded = false
     @State private var confirmsGiveUp = false
 
+    nonisolated static func == (lhs: ChallengeCardMac, rhs: ChallengeCardMac) -> Bool {
+        lhs.manager === rhs.manager
+    }
+
     var body: some View {
-        if let progress = manager.cardChallengeProgress() {
+        content
+            .onAppear { refresh() }
+            // Une fois le manager calmé (jamais pendant l'ajout maintenu).
+            .onReceive(manager.objectWillChange.debounce(for: .milliseconds(400), scheduler: DispatchQueue.main)) { _ in
+                refresh()
+            }
+    }
+
+    private func refresh() {
+        let latest = manager.cardChallengeProgress()
+        if latest != progress { progress = latest }
+        let suggestion = manager.showsChallengeSuggestion
+        if suggestion != showsSuggestion { showsSuggestion = suggestion }
+    }
+
+    @ViewBuilder
+    private var content: some View {
+        if let progress {
             VStack(alignment: .leading, spacing: 10) {
                 Button { isExpanded.toggle() } label: { header(progress) }
                     .buttonStyle(.plain)
@@ -36,7 +64,7 @@ struct ChallengeCardMac: View {
             } message: {
                 Text("Nothing from this try is kept.", comment: "Confirmation message before giving up a challenge")
             }
-        } else if manager.showsChallengeSuggestion {
+        } else if showsSuggestion {
             chooser { Label { Text("Choose a Challenge", comment: "Button: pick a calm challenge") } icon: { Image(systemName: "flag") } }
                 .menuStyle(.borderlessButton)
                 .fixedSize()

@@ -227,6 +227,7 @@ struct MainContentView: View {
 
             // Défi calme en cours, ou sa suggestion (spec Santé § 6.3).
             ChallengeCardMac(manager: manager)
+                .equatable()
 
             // Type de journée, quand les jours off ont leurs propres réglages.
             if manager.dayPlan.enabled {

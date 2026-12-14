@@ -60,8 +60,11 @@ extension HydrationManager {
         abandonChallenge()
     }
 
-    /// Range une semaine réussie dans l'historique (sans doublon) ; efface le
-    /// défi quand son bilan est passé. Appelée au démarrage d'un défi, à la
+    /// Range une semaine réussie dans l'historique (sans doublon). N'écrit
+    /// jamais le défi actif : un appareil en retard qui voit un défi « fini »
+    /// effacerait sinon (dernier écrivain gagnant) un défi démarré ailleurs.
+    /// Un défi au-delà de son bilan reste donc en place, masqué par la carte
+    /// et remplacé au prochain départ. Appelée au démarrage d'un défi, à la
     /// fermeture du bilan, au retour au premier plan (iPhone) et à
     /// l'ouverture du popover (Mac).
     func recordFinishedChallenge(now: Date = Date()) {
@@ -75,7 +78,6 @@ extension HydrationManager {
                 UserDefaults.standard.set(ChallengeHistory.encode(updated), forKey: ChallengeHistory.key)
             }
         }
-        if progress.phase == .over { abandonChallenge() }
     }
 
     func challengeSuccessCount(_ id: ChallengeID) -> Int {

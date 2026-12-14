@@ -43,6 +43,7 @@ struct ChallengesSettingsForm: View {
         HStack(alignment: .center, spacing: 12) {
             VStack(alignment: .leading, spacing: 3) {
                 Text(verbatim: ChallengeText.name(id))
+                    .layoutPriority(1)
                 Text(verbatim: ChallengeText.rule(id))
                     .font(.footnote)
                     .foregroundStyle(.secondary)
@@ -59,8 +60,12 @@ struct ChallengesSettingsForm: View {
             } else {
                 Button { manager.startChallenge(id) } label: {
                     Text("Start", comment: "Button: start a challenge today")
+                        .font(.subheadline)
                 }
                 .buttonStyle(.bordered)
+                .buttonBorderShape(.capsule)
+                .controlSize(.small)
+                .fixedSize()
                 .disabled(running)
             }
         }
