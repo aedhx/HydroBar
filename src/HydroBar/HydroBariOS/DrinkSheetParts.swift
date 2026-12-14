@@ -117,6 +117,8 @@ struct SheetDoneButton: View {
             Text("Done", comment: "Onboarding navigation")
                 .font(BrandFonts.text(16, weight: .semibold, relativeTo: .subheadline))
                 .foregroundStyle(Brand.labelOnDark)
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
                 .padding(.horizontal, 18)
                 .frame(minHeight: 44)
                 .background(Capsule().fill(Brand.glassControl))

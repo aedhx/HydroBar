@@ -11,6 +11,7 @@
 import SwiftUI
 
 struct DayDetailSheet: View {
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @ObservedObject var manager: HydrationManager
     let day: Date
 
@@ -73,7 +74,7 @@ struct DayDetailSheet: View {
     private func header(_ detail: DayDetail) -> some View {
         let hydrated = manager.displayValue(for: detail.hydratedMl)
         let goal = manager.displayValue(for: detail.goalMl)
-        return HStack(spacing: 12) {
+        let titleBlock = HStack(spacing: 12) {
             DayRing(progress: detail.progress, reachedGoal: detail.reachedGoal)
                 .frame(width: 44, height: 44)
             VStack(alignment: .leading, spacing: 2) {
@@ -81,7 +82,7 @@ struct DayDetailSheet: View {
                 Text(verbatim: DashboardText.dayTitle(day, now: Date(), calendar: .current))
                     .font(BrandFonts.display(20, relativeTo: .title3))
                     .foregroundStyle(Brand.labelOnDark)
-                    .lineLimit(2)
+                    .lineLimit(3)
                     .minimumScaleFactor(0.8)
                     .accessibilityAddTraits(.isHeader)
                 Text(verbatim: String(format: String(localized: "%@ / %@"), hydrated, goal))
@@ -90,8 +91,22 @@ struct DayDetailSheet: View {
                     .foregroundStyle(Brand.labelOnDark2)
                     .accessibilityLabel(Text(verbatim: DashboardText.dayValue(hydrated: hydrated, goal: goal)))
             }
-            Spacer(minLength: 8)
-            SheetDoneButton()
+        }
+        // Très grand Dynamic Type : le bouton passe sous le titre au lieu de l'écraser.
+        return Group {
+            if dynamicTypeSize.isAccessibilitySize {
+                VStack(alignment: .leading, spacing: 12) {
+                    titleBlock
+                    SheetDoneButton()
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            } else {
+                HStack(spacing: 8) {
+                    titleBlock
+                    Spacer(minLength: 8)
+                    SheetDoneButton()
+                }
+            }
         }
         .padding(.horizontal, 4)
     }
@@ -100,26 +115,40 @@ struct DayDetailSheet: View {
 /// Une prise du jour : heure (ou « Plus tôt »), pastille de la boisson,
 /// « +25 cl · compte 20 cl ».
 private struct DayEntryRow: View {
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @ObservedObject var manager: HydrationManager
     let entry: DayDetail.Entry
     @ScaledMetric(relativeTo: .subheadline) private var badgeSize: CGFloat = 26
 
     var body: some View {
-        HStack(spacing: 10) {
-            Group {
-                if entry.event.isAggregate {
-                    Text("Earlier", comment: "Time label for a total imported from the previous version")
-                } else {
-                    Text(entry.event.date, style: .time)
+        let time = Group {
+            if entry.event.isAggregate {
+                Text("Earlier", comment: "Time label for a total imported from the previous version")
+            } else {
+                Text(entry.event.date, style: .time)
+            }
+        }
+        .foregroundStyle(Brand.labelOnDark2)
+        let badge = DrinkBadge(drink: entry.drink, diameter: badgeSize)
+            .accessibilityLabel(Text(verbatim: manager.drinkName(entry.drink)))
+        let amount = Text(verbatim: manager.logAmountText(for: entry.event))
+            .font(BrandFonts.text(16, weight: .semibold, relativeTo: .subheadline))
+            .foregroundStyle(Brand.labelOnDark)
+        return Group {
+            if dynamicTypeSize.isAccessibilitySize {
+                VStack(alignment: .leading, spacing: 6) {
+                    time
+                    HStack(spacing: 10) { badge; amount }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            } else {
+                HStack(spacing: 10) {
+                    time
+                    Spacer()
+                    badge
+                    amount
                 }
             }
-            .foregroundStyle(Brand.labelOnDark2)
-            Spacer()
-            DrinkBadge(drink: entry.drink, diameter: badgeSize)
-                .accessibilityLabel(Text(verbatim: manager.drinkName(entry.drink)))
-            Text(verbatim: manager.logAmountText(for: entry.event))
-                .font(BrandFonts.text(16, weight: .semibold, relativeTo: .subheadline))
-                .foregroundStyle(Brand.labelOnDark)
         }
         .font(BrandFonts.text(16, weight: .medium, relativeTo: .subheadline))
         .monospacedDigit()

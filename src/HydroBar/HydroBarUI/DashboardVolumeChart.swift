@@ -18,6 +18,7 @@ struct DashboardVolumeChart: View {
     /// Barre dont la bulle est affichée (séries par semaine ou par mois, et
     /// survol sur Mac).
     @State private var selected: DashboardBucket?
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     private let calendar = Calendar.current
     // Libellés internes des axes : des String, pas des clés à traduire.
@@ -59,7 +60,7 @@ struct DashboardVolumeChart: View {
         // Toute la période, pas seulement les jours qui ont une barre.
         .chartXScale(domain: snapshot.volumeDomain(calendar: calendar))
         .chartXAxis {
-            AxisMarks(values: .stride(by: axisStride.component, count: axisStride.count)) { _ in
+            AxisMarks(values: .stride(by: axisStride.component, count: axisStride.count * axisSpread)) { _ in
                 AxisValueLabel(format: axisFormat)
             }
         }
@@ -159,6 +160,9 @@ struct DashboardVolumeChart: View {
     }
 
     // MARK: Axes et couleurs
+
+    /// Très grand Dynamic Type : un libellé sur deux, sinon ils se chevauchent.
+    private var axisSpread: Int { dynamicTypeSize.isAccessibilitySize ? 2 : 1 }
 
     private var axisStride: (component: Calendar.Component, count: Int) {
         switch snapshot.query.period {

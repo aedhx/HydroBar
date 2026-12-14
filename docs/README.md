@@ -26,9 +26,16 @@
    - **Finitions de ce lot faites** : jetons, plaque unique, fichiers allégés,
      finitions de l'anneau et du mouvement, de l'accueil, des réglages et des widgets,
      pluriels.
+   - **Sous-projet 3 (tableau de bord) livré en local** sur la branche
+     `aedhx/ios-dashboard` : deuxième page de l'app iPhone et vue Statistiques du
+     popover Mac. Périodes de 7 jours à 1 an avec comparaison (les jours avant la
+     première prise sont ignorés), filtres par boisson et par jour de la semaine,
+     calendrier, détail d'un jour où l'on ajoute ou supprime une prise. La fenêtre
+     Mac dédiée (F16 / B-31) est abandonnée au profit du popover. Voir
+     `superpowers/specs/2026-12-14-tableau-de-bord-design.md`.
    - **Sous-projets à venir, dans l'ordre** :
      1. données (synchronisation CKSyncEngine, types de boissons) ;
-     2. tableau de bord ;
+     2. ~~tableau de bord~~ (livré en local, sous-projet 3) ;
      3. Santé, objectif adaptatif (activité, météo), programmes, défis calmes, série
         avec gels ;
      4. Apple Watch, Live Activity / Dynamic Island, bouton Action ;

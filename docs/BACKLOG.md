@@ -63,7 +63,7 @@ Store. C'est le chantier qui a le plus de valeur par ligne de code.
 | ID | Sujet | Pourquoi | Effort | Valeur |
 |---|---|---|---|---|
 | **B-30** | **Types de boissons** (F9) : café, thé, avec un coefficient ; l'eau reste à un clic | ✅ livré en 2.1 (sous-projet 2). La question revient dans la FAQ du site. Le journal par prise le permet depuis la 2.0 | M | ★★★★ |
-| **B-31** | **Fenêtre tableau de bord** (F16) : graphiques sur 3, 6 et 12 mois, filtres | Le popover fait 320 pt ; les statistiques y sont à l'étroit | L | ★★★ |
+| **B-31** | **Fenêtre tableau de bord** (F16) : graphiques sur 3, 6 et 12 mois, filtres | ✅ livré en local sans fenêtre (sous-projet 3) : périodes, filtres et détail d'un jour vivent dans le popover, en cartes compactes ; la fenêtre est abandonnée | L | ★★★ |
 | **B-32** | **Raycast : état du jour et résultat réel** (« 250 ml · 1,6 L sur 2 L ») | Les liens `hydrobar://` ne répondent pas. Il faut un canal de lecture, fiable aussi avec la version sandboxée du Store | M | ★★★ |
 | **B-33** | **Publier l'extension sur le Raycast Store** | Installation en un clic au lieu de `npm install` | S à M | ★★★ |
 | **B-34** | **Barre de menus** (reste de F14) : molette pour ajuster, styles d'icône (goutte, texte compact) | Petits gestes pour les habitués | M | ★★ |

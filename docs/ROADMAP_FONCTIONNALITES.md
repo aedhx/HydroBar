@@ -34,7 +34,7 @@
 | **F21** | **Suggestion d'objectif** ✅ v2.0 | ⭐⭐ | — | F8 (idéalement) |
 | **F14** | Interactions barre de menu (molette, alt-clic) | ⭐⭐ | 1 j | P2-1 |
 | **F15** | Plugin Stream Deck | ⭐⭐ | 1 j | F1 |
-| **F16** | Fenêtre tableau de bord | ⭐⭐ | 2 j | — |
+| **F16** | **Tableau de bord** ✅ livré en local, dans le popover (sans fenêtre) | ⭐⭐ | — | — |
 
 ---
 
@@ -616,6 +616,8 @@ Devient quasi gratuit une fois F1 livré : le plugin se contente d'ouvrir des UR
 
 ## F16 — Fenêtre tableau de bord ⭐⭐
 
+> **Livré en local (sous-projet 3, 14 décembre 2026), sans fenêtre.** Voir `docs/superpowers/specs/2026-12-14-tableau-de-bord-design.md`. La vue Statistiques du popover devient un tableau de bord : périodes de 7 jours à 1 an avec comparaison à la période précédente, filtres par boisson et par jour de la semaine, carte Volume, calendrier de régularité, détail d'un jour où l'on ajoute ou supprime une prise (avec Annuler). Antoine a écarté la fenêtre dédiée : elle dégraderait l'expérience. Le même tableau de bord est la deuxième page de l'app iPhone.
+
 > **Avancement (v2.0).** L'édition rétroactive, « manque à part entière », est livrée sans attendre la fenêtre : « Add an Earlier Drink… » dans le journal du jour.
 
 Le popover est contraint à 320 px de large et sa hauteur est calculée à la main via un
@@ -762,7 +764,7 @@ Par symétrie, quelques idées séduisantes qui coûteraient plus qu'elles ne ra
   - *Finitions de ce lot faites : jetons, plaque unique, fichiers allégés, finitions de l'anneau et du mouvement, de l'accueil, des réglages et des widgets, pluriels.*
   - *À venir, dans l'ordre :*
     1. *données (CKSyncEngine, types de boissons) ;*
-    2. *tableau de bord ;*
+    2. *tableau de bord — livré en local le 14 décembre 2026 (sous-projet 3) : popover Mac et deuxième page iPhone, sans fenêtre Mac ;*
     3. *Santé, objectif adaptatif (activité, météo), programmes, défis calmes, série avec gels ;*
     4. *Apple Watch, Live Activity / Dynamic Island, bouton Action ;*
     5. *mascotte.*

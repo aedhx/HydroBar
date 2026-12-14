@@ -79,11 +79,12 @@ Full details in the [release notes](docs/releases/RELEASE_NOTES_v2.0.md); the la
 
 <img src="Resources/v2/stats.jpg" alt="HydroBar statistics: averages, a monthly recap card and a 12-month chart" width="560" align="right">
 
-- Daily average, weekly total and your **streak**.
-- A **monthly recap card** to share or copy as an image.
-- **Your year**: your daily average for each of the last 12 months.
+- A **dashboard** on Mac and iPhone: 7 days, 30 days, 3 or 6 months or a year, compared with the period before.
+- **Filters** by drink and by day of the week (weekdays, weekend, or the days you pick).
+- A **volume chart** by day, week or month, and a **calendar** that shows your regular days.
+- Open **any past day** to add a drink you forgot or remove one, with Undo.
 - **When you drink** during the day, and your longest dry spell.
-- A **30-day heatmap** and a weekly chart.
+- A **monthly recap card** to share or copy as an image, and your **streak**.
 - A different **goal for each day of the week**.
 
 <br clear="right">

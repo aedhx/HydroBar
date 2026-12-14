@@ -37,6 +37,9 @@ struct KPICardView: View {
                     .font(Theme.Font.captionMedium)
                     #endif
                     .foregroundColor(.secondary)
+                    // Très grand Dynamic Type : réduit le mot avant de le couper.
+                    .lineLimit(2)
+                    .minimumScaleFactor(0.6)
             }
 
             Spacer(minLength: 0)
