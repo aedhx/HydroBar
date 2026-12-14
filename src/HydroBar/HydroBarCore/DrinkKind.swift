@@ -18,6 +18,48 @@ struct DrinkTint: Hashable {
     var red: Double { Double((hex >> 16) & 0xff) / 255 }
     var green: Double { Double((hex >> 8) & 0xff) / 255 }
     var blue: Double { Double(hex & 0xff) / 255 }
+
+    // MARK: Lisibilité
+
+    /// Luminance relative WCAG, de 0 (noir) à 1 (blanc).
+    var relativeLuminance: Double {
+        func linear(_ channel: Double) -> Double {
+            channel <= 0.039_28 ? channel / 12.92 : pow((channel + 0.055) / 1.055, 2.4)
+        }
+        return 0.2126 * linear(red) + 0.7152 * linear(green) + 0.0722 * linear(blue)
+    }
+
+    /// Rapport de contraste WCAG, de 1 à 21, dans un sens comme dans l'autre.
+    func contrastRatio(with other: DrinkTint) -> Double {
+        let (light, dark) = (max(relativeLuminance, other.relativeLuminance),
+                             min(relativeLuminance, other.relativeLuminance))
+        return (light + 0.05) / (dark + 0.05)
+    }
+
+    /// Chaque canal multiplié par `factor` (0 à 1) : la même teinte, plus sombre.
+    func scaled(by factor: Double) -> DrinkTint {
+        let factor = min(max(factor, 0), 1)
+        func channel(_ shift: UInt32) -> UInt32 {
+            UInt32((Double((hex >> shift) & 0xff) * factor).rounded())
+        }
+        return DrinkTint(hex: channel(16) << 16 | channel(8) << 8 | channel(0))
+    }
+
+    /// Disque des pastilles de l'iPhone, sous un glyphe blanc : la teinte
+    /// assombrie, contraste d'au moins 4 avec le blanc pour toute la palette.
+    var badgeDisc: DrinkTint { scaled(by: 0.55) }
+
+    /// L'icône teintée sur un fond clair (thème clair) : assombrie par pas de
+    /// 5 % jusqu'à un contraste de 3 avec le blanc (objet graphique, WCAG).
+    var legibleOnLight: DrinkTint {
+        var factor = 1.0
+        var tint = self
+        while tint.contrastRatio(with: DrinkTint(hex: 0xffffff)) < 3, factor > 0 {
+            factor -= 0.05
+            tint = scaled(by: factor)
+        }
+        return tint
+    }
 }
 
 /// Dix teintes nommées. Une boisson stocke un index, jamais une couleur : les

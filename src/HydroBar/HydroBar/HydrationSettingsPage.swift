@@ -75,15 +75,29 @@ struct HydrationSettingsPage: View {
                                   comment: "Onboarding step subtitle")) {
             HStack(spacing: 12) {
                 ForEach(Array(manager.presetVolumesMl.enumerated()), id: \.offset) { index, preset in
-                    AmountField(manager: manager, valueMl: preset, rangeMl: HydrationLimits.single,
-                                fieldWidth: 54, isBordered: false) {
-                        updatePreset(at: index, ml: $0)
+                    VStack(spacing: 6) {
+                        AmountField(manager: manager, valueMl: preset, rangeMl: HydrationLimits.single,
+                                    fieldWidth: 54, isBordered: false) {
+                            updatePreset(at: index, ml: $0)
+                        }
+                        .font(Theme.Font.bodyMedium)
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 8)
+                        .modifier(PresetSurface())
+                        .accessibilityLabel(Text(verbatim: HotkeyAction.preset(index).localizedName))
+
+                        // Menu « Boisson » de la touche (spec § 3.4).
+                        Picker(selection: Binding(get: { manager.presetDrinkID(at: index) },
+                                                  set: { manager.setPresetDrink($0, at: index) })) {
+                            ForEach(manager.selectableDrinks) { drink in
+                                Text(verbatim: manager.drinkName(drink)).tag(drink.id)
+                            }
+                        } label: {
+                            Text("Drink", comment: "Label: the drink type of a preset")
+                        }
+                        .labelsHidden()
+                        .controlSize(.small)
                     }
-                    .font(Theme.Font.bodyMedium)
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 8)
-                    .modifier(PresetSurface())
-                    .accessibilityLabel(Text(verbatim: HotkeyAction.preset(index).localizedName))
                 }
             }
             .padding(.vertical, 5)

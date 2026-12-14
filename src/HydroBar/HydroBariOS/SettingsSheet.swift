@@ -96,6 +96,17 @@ struct SettingsSheet: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.scenePhase) private var scenePhase
     @StateObject private var system = SystemScheme()
+    /// Debug `-HBSettings drinks|newDrink` (captures) : ouvre Réglages ›
+    /// Boissons, et l'éditeur d'une nouvelle boisson. Toujours faux en Release.
+    @State private var opensDebugDrinks = false
+
+    init(manager: HydrationManager) {
+        self.manager = manager
+        #if DEBUG
+        let debug = UserDefaults.standard.string(forKey: "HBSettings")
+        _opensDebugDrinks = State(initialValue: debug == "drinks" || debug == "newDrink")
+        #endif
+    }
 
     var body: some View {
         NavigationStack {
@@ -103,6 +114,10 @@ struct SettingsSheet: View {
                 Section {
                     NavigationLink { HydrationSettingsForm(manager: manager) } label: {
                         Label { Text("Hydration", comment: "Settings tab") } icon: { Image(systemName: "drop.fill") }
+                    }
+                    NavigationLink { DrinksSettingsForm(manager: manager) } label: {
+                        Label { Text("Drinks", comment: "Settings section and statistics card: drink types") }
+                            icon: { Image(systemName: "cup.and.saucer.fill") }
                     }
                     NavigationLink { RemindersSettingsForm(manager: manager) } label: {
                         Label { Text("Reminders", comment: "Settings tab") } icon: { Image(systemName: "bell.fill") }
@@ -122,6 +137,9 @@ struct SettingsSheet: View {
                         Text("Version", comment: "Label for current app version")
                     }
                 }
+            }
+            .navigationDestination(isPresented: $opensDebugDrinks) {
+                DrinksSettingsForm(manager: manager, editing: Self.debugOpensEditor ? .new : nil)
             }
             .navigationTitle(Text("Settings", comment: "Title for settings view"))
             .navigationBarTitleDisplayMode(.inline)
@@ -145,6 +163,16 @@ struct SettingsSheet: View {
         .onReceive(NotificationCenter.default.publisher(for: UIApplication.didBecomeActiveNotification)) { _ in
             system.refresh()
         }
+    }
+}
+
+private extension SettingsSheet {
+    static var debugOpensEditor: Bool {
+        #if DEBUG
+        UserDefaults.standard.string(forKey: "HBSettings") == "newDrink"
+        #else
+        false
+        #endif
     }
 }
 

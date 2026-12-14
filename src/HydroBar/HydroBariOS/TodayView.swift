@@ -259,12 +259,15 @@ struct TodayView: View {
     private var controls: some View {
         VStack(spacing: 12) {
             HStack(spacing: 10) {
+                let hasTypedKey = manager.quickPresets.contains { !$0.isWater }
                 ForEach(Array(manager.quickPresets.enumerated()), id: \.offset) { _, preset in
-                    PresetKey(manager: manager, preset: preset) { origin in
+                    PresetKey(manager: manager, preset: preset, reservesBadgeRow: hasTypedKey) { origin in
                         launchDrop(from: origin)
                     }
                 }
             }
+            // Touches d'eau et touches typées à la même hauteur.
+            .fixedSize(horizontal: false, vertical: true)
             HoldToAddButton(manager: manager) { isHolding = $0 }
         }
         .padding(.horizontal, 16)
@@ -340,6 +343,7 @@ struct LogEventRow: View {
     let event: IntakeEvent
 
     var body: some View {
+        let drink = manager.drink(withID: event.drinkID)
         HStack {
             Group {
                 if event.isAggregate {
@@ -350,7 +354,9 @@ struct LogEventRow: View {
             }
             .foregroundStyle(Brand.labelOnDark2)
             Spacer()
-            Text(verbatim: "+" + manager.displayValue(for: event.amountMl))
+            // Icône de la boisson, puis « +25 cl · compte 20 cl » hors eau.
+            DrinkIcon(drink: drink, textStyle: .subheadline, label: manager.drinkName(drink))
+            Text(verbatim: manager.logAmountText(for: event))
                 .font(BrandFonts.text(16, weight: .semibold, relativeTo: .subheadline))
                 .foregroundStyle(Brand.labelOnDark)
         }

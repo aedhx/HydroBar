@@ -243,10 +243,7 @@ struct MainContentView: View {
                     }) {
                         HStack(spacing: 4) {
                             if !preset.isWater {
-                                let drink = manager.drink(withID: preset.drinkID)
-                                Image(systemName: drink.symbol)
-                                    .foregroundColor(Color(drinkTint: DrinkPalette.tint(at: drink.tint)))
-                                    .accessibilityHidden(true)
+                                DrinkIcon(drink: manager.drink(withID: preset.drinkID), textStyle: .callout)
                             }
                             Text(verbatim: manager.displayValue(for: preset.ml))
                         }

@@ -107,6 +107,36 @@ extension HydrationManager {
         quickPresetsRaw = raw
     }
 
+    /// Boisson de la touche `index`, l'eau si l'index n'existe plus.
+    func presetDrinkID(at index: Int) -> String {
+        let presets = quickPresets
+        return presets.indices.contains(index) ? presets[index].drinkID : DrinkCatalog.waterID
+    }
+
+    // MARK: - Journal
+
+    /// « +25 cl » pour l'eau, « +25 cl · compte 20 cl » pour une autre boisson.
+    /// Une boisson comptée à 100 % (eau gazeuse) ne répète pas le volume :
+    /// l'icône dit déjà la boisson.
+    func logAmountText(for event: IntakeEvent) -> String {
+        let volume = "+" + displayValue(for: event.amountMl)
+        guard event.drinkID != nil, event.hydratedMl != event.amountMl else { return volume }
+        return String(format: String(localized: "%1$@ · counts %2$@",
+                                     comment: "Log row for a non-water drink: volume drunk, then the part counted toward the goal"),
+                      volume, displayValue(for: event.hydratedMl))
+    }
+
+    #if DEBUG
+    /// `-HBDrinks demo` : journal de démonstration pour les captures. Il n'est
+    /// pas écrit tout de suite, mais la prochaine prise l'écrira : simulateur
+    /// seulement.
+    func applyDrinkDemoIfRequested() {
+        guard UserDefaults.standard.string(forKey: "HBDrinks") == "demo" else { return }
+        journal.replaceLog(DrinkDemo.log(now: Date(), calendar: .current), persist: false)
+        publishJournal()
+    }
+    #endif
+
     // MARK: - Instantané du widget
 
     func snapshotPreset(_ preset: QuickPreset) -> SnapshotPreset {

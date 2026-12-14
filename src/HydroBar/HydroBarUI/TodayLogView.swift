@@ -95,8 +95,14 @@ struct TodayLogView: View {
             .foregroundColor(.secondary)
             .frame(width: 64, alignment: .leading)
 
-            Text(verbatim: "+" + manager.displayValue(for: event.amountMl))
-                .font(Theme.Font.bodyMedium)
+            let drink = manager.drink(withID: event.drinkID)
+            HStack(spacing: 5) {
+                DrinkIcon(drink: drink, textStyle: .callout, label: manager.drinkName(drink))
+                    .frame(minWidth: 16)
+                Text(verbatim: manager.logAmountText(for: event))
+                    .font(Theme.Font.bodyMedium)
+                    .lineLimit(1)
+            }
 
             Spacer()
 

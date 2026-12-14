@@ -538,6 +538,9 @@ class HydrationManager: ObservableObject {
 
         loadLog()
         migrateLegacyPresetsIfNeeded()
+        #if DEBUG
+        applyDrinkDemoIfRequested()
+        #endif
         // Lancé un autre jour que le précédent : le widget montre encore la
         // veille. L'ancienne bascule le rafraîchissait au lancement ; on garde
         // ce geste. La date persistée ne sert plus qu'à cela et à la migration

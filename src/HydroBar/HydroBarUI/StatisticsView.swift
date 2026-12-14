@@ -75,6 +75,11 @@ struct StatisticsView: View {
         (manager.monthlySummaries.last?.trackedDays ?? 0) > 0
     }
 
+    /// Répartition des boissons sur 30 jours, vide si seule l'eau a été bue.
+    private var drinkSlices: [DrinkBreakdown.Slice] {
+        DrinkBreakdown.slices(events: manager.log.events, now: Date(), calendar: .current)
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: Theme.Spacing.section) {
             // KPIs Header
@@ -88,6 +93,13 @@ struct StatisticsView: View {
             // Section Quand je bois (par heure, 30 jours)
             StatsSection(Text("When You Drink (30 days)", comment: "Title for the hourly intake pattern chart")) {
                 HourlyPatternView(manager: manager)
+            }
+
+            // Section Boissons (30 jours) : seulement si une autre boisson que l'eau a été bue.
+            if !drinkSlices.isEmpty {
+                StatsSection(Text("Drinks (30 days)", comment: "Title for the drink breakdown card")) {
+                    DrinkBreakdownView(manager: manager, slices: drinkSlices)
+                }
             }
 
             // Section Activité Mensuelle

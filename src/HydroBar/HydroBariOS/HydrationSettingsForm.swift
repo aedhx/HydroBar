@@ -46,10 +46,21 @@ struct HydrationSettingsForm: View {
 
             Section {
                 ForEach(manager.presetVolumesMl.indices, id: \.self) { index in
-                    AmountRow(manager: manager,
-                              title: Text(String(format: String(localized: "Preset %lld", comment: "Preset label with index"), index + 1)),
-                              valueMl: manager.presetVolumesMl[index], rangeMl: HydrationLimits.single) {
-                        updatePreset(at: index, ml: $0)
+                    Group {
+                        AmountRow(manager: manager,
+                                  title: Text(String(format: String(localized: "Preset %lld", comment: "Preset label with index"), index + 1)),
+                                  valueMl: manager.presetVolumesMl[index], rangeMl: HydrationLimits.single) {
+                            updatePreset(at: index, ml: $0)
+                        }
+                        // La boisson de la touche : la liste complète, masquées comprises.
+                        Picker(selection: Binding(get: { manager.presetDrinkID(at: index) },
+                                                  set: { manager.setPresetDrink($0, at: index) })) {
+                            ForEach(manager.selectableDrinks) { drink in
+                                Label(manager.drinkName(drink), systemImage: drink.symbol).tag(drink.id)
+                            }
+                        } label: {
+                            Text("Drink", comment: "Label: the drink type of a preset")
+                        }
                     }
                 }
             } header: {

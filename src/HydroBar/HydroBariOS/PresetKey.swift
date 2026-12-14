@@ -8,19 +8,24 @@
 import SwiftUI
 
 /// Une touche de preset dans le style du site : teinte d'eau à 25 %, filet
-/// intérieur blanc à 14 %, chiffres en Instrument Sans gras. Au tap, elle
-/// s'allume en bleu action 0,35 s, ajoute la quantité et lance une goutte
-/// vers l'anneau.
+/// intérieur blanc à 14 %, chiffres en Instrument Sans gras ; une touche
+/// typée porte en plus la pastille de sa boisson au-dessus du volume. Au
+/// tap, elle s'allume en bleu action 0,35 s, ajoute la quantité et lance une
+/// goutte vers l'anneau.
 ///
 /// `onAdd` reçoit le centre de la touche dans l'espace de coordonnées nommé
 /// `"today"` (posé par TodayView), d'où part la goutte.
 struct PresetKey: View {
     @ObservedObject var manager: HydrationManager
     let preset: QuickPreset
+    /// Vrai si une touche de la rangée est typée : chaque touche réserve
+    /// alors la place de la pastille, pour aligner les volumes. Une rangée
+    /// d'eau seule garde les touches d'avant, à l'identique.
+    let reservesBadgeRow: Bool
     let onAdd: (CGPoint) -> Void
+    /// La pastille de la boisson suit la taille du texte (Dynamic Type).
+    @ScaledMetric(relativeTo: .headline) private var badgeSize: CGFloat = 18
     /// Vrai pendant 0,35 s après un tap : la touche passe en bleu action.
-    /// L'icône suit la taille du texte (Dynamic Type).
-    @ScaledMetric(relativeTo: .headline) private var iconSize: CGFloat = 15
     @State private var flash = false
     /// Incrémenté à chaque tap : déclenche le retour haptique et relance
     /// le minuteur du flash (un second tap rapide le prolonge).
@@ -28,9 +33,11 @@ struct PresetKey: View {
     @State private var center: CGPoint = .zero
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    init(manager: HydrationManager, preset: QuickPreset, onAdd: @escaping (CGPoint) -> Void) {
+    init(manager: HydrationManager, preset: QuickPreset, reservesBadgeRow: Bool = false,
+         onAdd: @escaping (CGPoint) -> Void) {
         self.manager = manager
         self.preset = preset
+        self.reservesBadgeRow = reservesBadgeRow
         self.onAdd = onAdd
     }
 
@@ -43,14 +50,14 @@ struct PresetKey: View {
             taps += 1
             onAdd(center)
         } label: {
-            HStack(spacing: 5) {
-                // L'eau reste sans icône : la touche d'avant, à l'identique.
+            VStack(spacing: 2) {
+                // L'eau reste sans icône. Une touche typée porte la pastille
+                // de sa boisson au-dessus du volume (spec § 3.4), lisible
+                // aussi sur le flash bleu.
                 if !preset.isWater {
-                    let drink = manager.drink(withID: preset.drinkID)
-                    Image(systemName: drink.symbol)
-                        .font(.system(size: iconSize, weight: .semibold))
-                        .foregroundStyle(Color(drinkTint: DrinkPalette.tint(at: drink.tint)))
-                        .accessibilityHidden(true)
+                    DrinkBadge(drink: manager.drink(withID: preset.drinkID), diameter: badgeSize)
+                } else if reservesBadgeRow {
+                    Color.clear.frame(width: badgeSize, height: badgeSize)
                 }
                 Text(verbatim: amount)
                     .font(BrandFonts.text(18, weight: .bold, relativeTo: .headline))
@@ -59,11 +66,14 @@ struct PresetKey: View {
                     .lineLimit(1)
                     .minimumScaleFactor(0.7)
             }
-                .padding(.horizontal, 6)
-                .frame(maxWidth: .infinity, minHeight: 52)
-                .background(shape.fill(flash ? Brand.action : Brand.waterTint))
-                .overlay(shape.strokeBorder(Brand.keyRim, lineWidth: 1))
-                .contentShape(shape)
+            .padding(.horizontal, 6)
+            .padding(.vertical, reservesBadgeRow ? 7 : 0)
+            // Même hauteur pour toutes les touches de la rangée (TodayView
+            // fige la hauteur de la rangée sur la plus haute).
+            .frame(maxWidth: .infinity, minHeight: 52, maxHeight: .infinity)
+            .background(shape.fill(flash ? Brand.action : Brand.waterTint))
+            .overlay(shape.strokeBorder(Brand.keyRim, lineWidth: 1))
+            .contentShape(shape)
         }
         .buttonStyle(PressableStyle())
         .animation(reduceMotion ? nil : Brand.uiCurve(0.2), value: flash)

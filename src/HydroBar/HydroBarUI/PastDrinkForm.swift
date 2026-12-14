@@ -19,6 +19,8 @@ struct PastDrinkForm: View {
     /// serait ignorée.
     @State private var amountText = ""
     @State private var isInvalid = false
+    /// Eau par défaut (spec § 3.5).
+    @State private var drinkID = DrinkCatalog.waterID
 
     /// Un an en arrière suffit : au-delà, c'est une restauration (F4).
     private var allowedDates: ClosedRange<Date> {
@@ -32,6 +34,8 @@ struct PastDrinkForm: View {
     /// de 44 pt). Les champs, les liaisons et `add()` sont ceux du Mac.
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
+            DrinkChipRow(manager: manager, selectedID: $drinkID)
+
             DatePicker(selection: $date, in: allowedDates) {
                 Text("When", comment: "Past drink form: date and time")
                     .font(BrandFonts.text(16, weight: .medium, relativeTo: .subheadline))
@@ -107,6 +111,8 @@ struct PastDrinkForm: View {
     #else
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
+            DrinkChipRow(manager: manager, selectedID: $drinkID)
+
             DatePicker(String(localized: "When", comment: "Past drink form: date and time"),
                        selection: $date, in: allowedDates)
                 .datePickerStyle(.compact)
@@ -163,7 +169,7 @@ struct PastDrinkForm: View {
             isInvalid = true
             return
         }
-        manager.addPastDrink(amount: ml, at: min(date, Date()))
+        manager.addPastDrink(amount: ml, at: min(date, Date()), drink: manager.drink(withID: drinkID))
         onDone()
     }
 }

@@ -56,7 +56,7 @@ enum AppLanguage: String, CaseIterable {
 /// Onglets de la fenêtre de réglages. Sept onglets de texte ne tenaient plus
 /// dans la barre : il en reste quatre, avec icône, comme dans Safari ou Mail.
 enum SettingsTab: String, CaseIterable {
-    case general, hydration, reminders, shortcuts
+    case general, hydration, drinks, reminders, shortcuts
 
     /// Onglet mémorisé à la dernière fermeture. Il peut porter le nom d'un
     /// des sept anciens onglets : on ouvre alors celui qui a repris son contenu.
@@ -73,6 +73,7 @@ enum SettingsTab: String, CaseIterable {
         switch self {
         case .general:   return String(localized: "General", comment: "Settings tab")
         case .hydration: return String(localized: "Hydration", comment: "Settings tab")
+        case .drinks:    return String(localized: "Drinks", comment: "Settings section and statistics card: drink types")
         case .reminders: return String(localized: "Reminders", comment: "Settings tab")
         case .shortcuts: return String(localized: "Shortcuts", comment: "Settings tab: keyboard shortcuts and integrations")
         }
@@ -82,6 +83,7 @@ enum SettingsTab: String, CaseIterable {
         switch self {
         case .general:   return "gearshape"
         case .hydration: return "drop"
+        case .drinks:    return "cup.and.saucer"
         case .reminders: return "bell"
         case .shortcuts: return "keyboard"
         }
@@ -92,6 +94,7 @@ enum SettingsTab: String, CaseIterable {
         switch self {
         case .general:   GeneralSettingsPage(manager: manager)
         case .hydration: HydrationSettingsPage(manager: manager)
+        case .drinks:    DrinksSettingsPage(manager: manager)
         case .reminders: RemindersSettingsPage(manager: manager)
         case .shortcuts: ShortcutsSettingsPage(manager: manager)
         }
