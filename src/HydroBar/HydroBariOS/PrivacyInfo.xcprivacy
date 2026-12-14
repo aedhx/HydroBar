@@ -7,6 +7,11 @@
 	<false/>
 	<key>NSPrivacyTrackingDomains</key>
 	<array/>
+	<!-- Santé : l'eau écrite et les entraînements lus restent sur l'iPhone, jamais
+	     envoyés au développeur ni synchronisés : pas de donnée collectée au sens
+	     d'Apple. Météo : la position approximative part vers Apple Météo pour une
+	     requête par jour, n'est pas gardée ; déclarée « non collectée » dans App
+	     Store Connect (spec Santé § 8). -->
 	<key>NSPrivacyCollectedDataTypes</key>
 	<array/>
 	<key>NSPrivacyAccessedAPITypes</key>

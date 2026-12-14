@@ -155,6 +155,94 @@ Le simulateur ne couvre pas tout ; à contrôler sur l'appareil :
   build seulement, c'est la première piste.
 - **DMG Developer ID** : même vérification de synchro avec la version notarisée.
 
+## 8. Santé, Météo et défis (sous-projet 4)
+
+**Étapes manuelles d'Antoine, avant tout build signé** (sinon la signature échoue ;
+les builds non signés et la CI ignorent Santé et Météo) :
+
+1. App ID `com.adxcool.HydroBar` (iPhone) : activer **HealthKit**, avec la
+   livraison en arrière-plan (*Background Delivery*).
+2. Activer **WeatherKit** dans les Capabilities de l'App ID **et** dans l'onglet
+   App Services.
+3. Régénérer le profil de l'iPhone.
+4. App Store Connect › Confidentialité de l'app : santé (non liée à l'identité,
+   non utilisée pour le pistage) ; localisation approximative : non collectée
+   (à confirmer au moment de remplir le formulaire : la position part vers Apple
+   Météo sans être gardée).
+
+**Vérifications sur un vrai iPhone :**
+
+- **Capacités** : HealthKit et la livraison en arrière-plan sont bien sur l'App ID ;
+  le build signé démarre. Le bouton qui ouvre Santé depuis les réglages (lien
+  `x-apple-health://`) ouvre bien l'app Santé. Le texte d'aide donne le chemin
+  « Santé › photo de profil › Apps › HydroBar ».
+- **Écrire dans Santé** : activer, boire 25 cl d'eau puis un café ; dans Santé ›
+  Eau, la prise apparaît sous HydroBar (le café pour sa part d'eau seulement).
+  Supprimer la prise dans HydroBar : elle disparaît de Santé. Les prises
+  d'avant l'activation n'y sont pas. **Retirer** vide tout et éteint ; il attend
+  la fin du passage en cours.
+- **Éteindre puis rallumer** : le registre des prises écrites est gardé, la date
+  d'activation repart à chaque activation. Une prise enregistrée interrupteur éteint
+  n'est jamais ajoutée. Supprimer une prise écrite avant la pause retire bien son
+  échantillon de Santé.
+- **Limite acceptée** : restaurer une prise d'avant l'activation qui n'est plus
+  dans le registre ne la réécrit pas dans Santé.
+- **Restauration** : restaurer une sauvegarde JSON ; Santé suit sans doublon. Un
+  échantillon réécrit avec la même identité et une version égale ou plus basse :
+  ignoré ou erreur ? Une suppression par prédicat sur l'identifiant de synchro
+  fonctionne.
+- **Sport** : une séance de 45 min sur la Watch ou dans Forme ; au retour sur
+  Aujourd'hui, la plaque « Séance de 45 min · +40 cl aujourd'hui ? ». Ajouter :
+  la mention « dont +40 cl aujourd'hui » sous l'anneau, sur l'iPhone et le Mac ;
+  « Retirer » l'enlève. « Non merci » : plus de proposition pour cette séance.
+- **Retirer, sur tous les appareils** : « Retirer » (sur l'un ou l'autre) ferme les
+  propositions du jour partout, par le marqueur `closed` synchronisé ; plus de plaque
+  ni sur l'iPhone ni sur le Mac. Cas limite connu : un « Ajouter » de l'iPhone qui
+  croise le marqueur du Mac peut rouvrir le jour (dernier écrit gagne).
+- **Une seule porte** : la plaque, l'action « Ajouter » de la notification et
+  l'action « Non merci » passent par la même garde (`GoalBonus.isOpen`). Une
+  notification de la veille, touchée le lendemain, ne fait rien. La plaque
+  revérifie l'heure limite au moment d'accepter.
+- **Chaleur** : autorisation de position approximative, plaque au-delà de 28 °C,
+  marque Apple Météo et lien légal visibles. Si la marque ne charge pas, un lien
+  texte « Météo Apple » vers `weatherkit.apple.com/legal-attribution.html` la
+  remplace. Position refusée : message dans Réglages › Objectif adaptatif. Vrais
+  appels WeatherKit, invite de position, autorisation des entraînements.
+- **Profil médical** (« raison médicale » à l'accueil) : aucune plaque, rappel
+  « Suivez l'objectif de votre médecin » dans les réglages.
+- **Garde de fin de journée** : aucune proposition dans les deux dernières heures
+  actives.
+- **Au réveil / Avant de dormir** : notifications au début des heures actives
+  (sautée si une prise existe) et 45 min avant la fin (ou 30 / 60) ; le dernier
+  rappel régulier est remplacé. Rien si les rappels sont coupés ou en pause.
+- **Après le sport** : fin d'une séance, notification « Belle séance de 45 min ·
+  buvez 40 cl » (parfois en retard : iOS décide). Avec Sport actif, elle porte
+  « Ajouter 40 cl à l'objectif du jour » et « Non merci » en premières actions,
+  puis les touches rapides ; en mode gourde, les touches suivent les repères de la
+  gourde. Vérifier le nombre d'actions réellement affichées (7) et que
+  « Ajouter » relève l'objectif sans ouvrir l'app. Une seule notification par
+  séance, même après relance. Une notification déjà livrée quand « Retirer » vient
+  du Mac garde son action, qui ne fait alors rien.
+- **Défis** : en commencer un dans Réglages › Défis ; la carte apparaît en bas
+  de la vitre d'Aujourd'hui, sans quitter les réglages, et sous l'anneau du popover
+  Mac ; VoiceOver lit « Défi …, jours validés : 3 sur 7, jour 4 en cours ». Toucher :
+  détail, « Abandonner » avec confirmation. Un jour manqué reste gris, jamais rouge.
+  Le lendemain du 7e jour : bilan (pluriels : 0, 1, 2 à 4, 5 jours et plus),
+  « Recommencer », « En choisir un autre », « Fermer » ; une réussite affiche
+  « Réussi une fois » dans les réglages des deux appareils. La feuille de choix
+  n'est pas fermée par l'actualisation de 400 ms. Boutons « Commencer » : titres sur
+  une ligne.
+- **Mac (pas de capture : l'app Debug partage les vraies données)** : carte
+  Programmes de Réglages › Rappels (réveil, coucher, moment) ; carte Défis de
+  Réglages › Hydratation ; carte Défi du popover, dépliée au clic, menu « Choisir
+  un défi » quand la suggestion est active ; la carte se met à jour à chaque
+  ouverture du popover ; le bilan et ses trois boutons tiennent dans environ 256 pt
+  en français, hauteur du popover agrandie ; la mention du bonus à côté de la
+  pastille du type de jour (marge de -12) ; confirmation d'abandon présentée en
+  feuille.
+- **Synchro** : programmes et défi changés sur un appareil, retrouvés sur l'autre ;
+  aucune donnée de Santé ni de météo dans iCloud.
+
 ## Arguments de lancement de débogage
 
 Pour les captures de QA au simulateur, le build Debug (`#if DEBUG`, absent de Release)
@@ -176,7 +264,13 @@ accepte ces arguments de `xcrun simctl launch` :
   enregistré tant qu'aucune prise n'est ajoutée : simulateur seulement) ;
 - `-HBSync off` : force la synchro à l'arrêt ;
 - `-HBSyncState uptodate|syncing|noaccount|quotafull|newer|accountchanged|clouddeleted|error|disabled` :
-  fige l'état affiché dans Réglages › Données, pour les captures.
+  fige l'état affiché dans Réglages › Données, pour les captures ;
+- `-HBBonus workout|heat` : montre la plaque d'objectif adaptatif (séance de 45 min,
+  ou 31 °C) ;
+- `-HBSettings health|adaptive|programs|challenges` : ouvre une page de réglages Santé ;
+- `-HBChallenge <id>:<jour>` (par exemple `wakeGlass:3`) : carte Défi au jour 3, les
+  jours précédents validés ; `-HBChallenge end:<n>` : bilan avec n jours validés ;
+- `-HBTodayAnchor challenge` : fait défiler Aujourd'hui jusqu'à la carte Défi.
 
 ## Hors phase 1
 

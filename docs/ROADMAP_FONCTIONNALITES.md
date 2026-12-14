@@ -755,6 +755,7 @@ Par symétrie, quelques idées séduisantes qui coûteraient plus qu'elles ne ra
 - **Objectif adaptatif selon la météo ou l'activité.** Séduisant sur le papier,
   mais cela suppose une API externe, une géolocalisation et des permissions — pour un
   gain d'exactitude marginal face à un objectif fixe bien choisi.
+  - *Révisé le 14 décembre 2026 : fait sur iPhone, sous forme de proposition à accepter (sport, chaleur), jamais automatique, désactivé pour un profil médical — voir `docs/superpowers/specs/2026-12-14-sante-programmes-defis-design.md`.*
 - **App iOS compagnon.** *Décision d'octobre 2026 : hors périmètre pour
   l'instant.* Effort considérable (nouveau target, nouvelle UI, App Store,
   synchronisation) pour une app dont la valeur tient à la barre de menu.
@@ -765,7 +766,7 @@ Par symétrie, quelques idées séduisantes qui coûteraient plus qu'elles ne ra
   - *À venir, dans l'ordre :*
     1. *données (CKSyncEngine, types de boissons) ;*
     2. *tableau de bord — livré en local le 14 décembre 2026 (sous-projet 3) : popover Mac et deuxième page iPhone, sans fenêtre Mac ;*
-    3. *Santé, objectif adaptatif (activité, météo), programmes, défis calmes, série avec gels ;*
+    3. *Santé, objectif adaptatif (activité, météo), programmes, défis calmes — livrés en local le 14 décembre 2026 (sous-projet 4) ; la série avec gels est sur la branche ios-gamification ;*
     4. *Apple Watch, Live Activity / Dynamic Island, bouton Action ;*
     5. *mascotte.*
   - *Reporté en 1.1 : rappels par lieu, guide NFC, corrélations.*

@@ -53,6 +53,8 @@ Il en déduit trois listes, calculées par une fonction pure du Core, `HealthRec
 
 **Version d'une prise.** C'est un entier dérivé de manière déterministe de la prise, par exemple le hash stable de (part comptée, date, boisson, `restoredAt`). Une prise restaurée ou modifiée change donc de version.
 
+**Décisions de réalisation.** Le registre survit à un arrêt puis une remise en marche ; la date d'activation, elle, repart à chaque activation, et les prises enregistrées interrupteur éteint ne sont jamais ajoutées. Le voulu est donc « depuis l'activation » ∪ « présent dans le registre » : supprimer une prise écrite avant une pause retire bien son échantillon. **Limite acceptée** : restaurer une prise d'avant l'activation qui n'est plus dans le registre ne la réécrit pas. « Retirer » attend la fin du passage en cours.
+
 **Quand la réconciliation tourne :**
 - au lancement ;
 - au retour au premier plan ;
@@ -119,7 +121,7 @@ Il en déduit trois listes, calculées par une fonction pure du Core, `HealthRec
 - Accepter un item ajoute son montant, toujours dans la limite du plafond, puis note l'objectif du jour dans le journal (`setTodayGoal`) pour que la journée soit jugée contre lui.
 - Le Mac reçoit le réglage par la synchro et affiche le même objectif. Il ne sait pas d'où vient le bonus : c'est voulu, la donnée de Santé ne quitte pas l'iPhone.
 
-**Affichage.** Sous l'anneau, une mention discrète « dont +40 cl aujourd'hui », avec un bouton « Retirer ». Retirer remet le bonus à 0 et ne repropose rien ce jour-là.
+**Affichage.** Sous l'anneau, une mention discrète « dont +40 cl aujourd'hui », avec un bouton « Retirer ». Retirer remet le bonus à 0 et ne repropose rien ce jour-là, sur tous les appareils : un marqueur `closed` voyage dans le JSON synchronisé de `goalBonus`. Une garde unique du Core (`GoalBonus.isOpen`) sert la plaque, « Ajouter » et « Non merci » de la notification ; une notification d'un autre jour ne fait rien, et la plaque revérifie l'heure limite à l'acceptation.
 
 **Réglages › Objectif adaptatif** (iPhone)
 - Deux interrupteurs, « Sport » et « Chaleur », **éteints par défaut**.
@@ -154,7 +156,7 @@ Il en déduit trois listes, calculées par une fonction pure du Core, `HealthRec
 
 ### 5.3 Après le sport (iPhone seulement, réglage local)
 
-- Quand une séance éligible (§ 4.1) se termine, une notification arrive : « Belle séance de 45 min · bois 40 cl ». Si le bonus Sport est actif, elle porte l'action « Ajouter 40 cl à l'objectif du jour ». Elle porte toujours les touches rapides.
+- Quand une séance éligible (§ 4.1) se termine, une notification arrive : « Belle séance de 45 min · bois 40 cl ». Si le bonus Sport est actif, elle porte les actions « Ajouter 40 cl à l'objectif du jour » et « Non merci ». Elle porte toujours les touches rapides (les repères de la gourde en mode gourde).
 - Elle n'est envoyée ni pendant les 2 dernières heures actives, ni en dehors des heures actives, ni pour le profil médical s'il s'agit du bonus. Le rappel « bois » reste envoyé : c'est un verre, pas un objectif.
 - Une même séance ne donne qu'une notification, grâce au registre local des identifiants vus.
 - La livraison en arrière-plan n'est pas garantie par iOS. Le texte ne dit jamais « tout de suite ».

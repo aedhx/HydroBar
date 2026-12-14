@@ -8,6 +8,10 @@ En dehors de la synchronisation iCloud, la version Mac App Store ne se connecte 
 
 **Synchronisation iCloud.** Si vous êtes connecté à iCloud, HydroBar synchronise vos prises, vos objectifs quotidiens, vos boissons perso et les réglages communs entre votre iPhone et votre Mac. Ces données passent par votre base iCloud privée, gérée par Apple sous votre compte Apple : nous n'y avons pas accès et nous n'avons aucun serveur. Avant la première synchronisation d'un appareil, HydroBar écrit une sauvegarde de vos données sur cet appareil. Vous pouvez couper la synchronisation dans Réglages › Données.
 
+**Apple Santé (iPhone).** Avec **Écrire dans Santé** (Réglages › Santé), HydroBar écrit l'eau que vous enregistrez dans Apple Santé, sur votre iPhone : seulement la part d'eau de chaque prise, et seulement les prises enregistrées après l'activation. **Retirer** supprime tout ce que HydroBar a écrit dans Santé. Avec **Sport** (Réglages › Objectif adaptatif) ou **Après le sport** (Réglages › Programmes), HydroBar lit vos entraînements dans Santé pour proposer un objectif plus haut ou vous rappeler de boire ; il n'en garde que le type et la durée, pour la journée, sur votre iPhone. Les données de Santé ne quittent jamais votre iPhone par HydroBar : ni iCloud, ni Mac, ni nous. Seul le bonus d'objectif que vous acceptez (une quantité, par exemple +40 cl aujourd'hui) est synchronisé, comme votre objectif.
+
+**Météo et localisation (iPhone).** Avec **Chaleur** (Réglages › Objectif adaptatif), HydroBar demande votre position approximative, au plus une fois par jour, pour obtenir la température maximale du jour auprès d'Apple Météo. Votre position est envoyée au service météo d'Apple pour cette seule requête. HydroBar ne garde que la température du jour, sur votre iPhone, jamais votre position.
+
 Désinstaller HydroBar supprime ses données. Les exports CSV et sauvegardes JSON sont écrits là où vous le choisissez.
 
 Questions : <https://github.com/aedhx/HydroBar/issues>.

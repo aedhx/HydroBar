@@ -33,11 +33,17 @@
      calendrier, détail d'un jour où l'on ajoute ou supprime une prise. La fenêtre
      Mac dédiée (F16 / B-31) est abandonnée au profit du popover. Voir
      `superpowers/specs/2026-12-14-tableau-de-bord-design.md`.
+   - **Sous-projet 4 (Santé, objectif adaptatif, programmes, défis calmes) livré
+     en local** sur la branche `aedhx/ios-sante` : l'eau écrite dans Apple Santé,
+     bonus d'objectif proposé après le sport ou par forte chaleur, programmes Au
+     réveil / Avant de dormir / Après le sport, six défis d'une semaine. Étapes
+     manuelles (HealthKit, WeatherKit, profil) dans [`TESTFLIGHT_IOS.md`](TESTFLIGHT_IOS.md).
+     Voir `superpowers/specs/2026-12-14-sante-programmes-defis-design.md`.
    - **Sous-projets à venir, dans l'ordre** :
      1. données (synchronisation CKSyncEngine, types de boissons) ;
      2. ~~tableau de bord~~ (livré en local, sous-projet 3) ;
-     3. Santé, objectif adaptatif (activité, météo), programmes, défis calmes, série
-        avec gels ;
+     3. ~~Santé, objectif adaptatif, programmes, défis calmes~~ (livré en local,
+        sous-projet 4) ; série avec gels (branche ios-gamification) ;
      4. Apple Watch, Live Activity / Dynamic Island, bouton Action ;
      5. mascotte.
    - **Reporté en 1.1** : rappels par lieu, guide NFC, corrélations.

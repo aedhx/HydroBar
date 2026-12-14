@@ -26,6 +26,18 @@ If you are signed in to iCloud, HydroBar syncs your drinks, daily goals, custom 
 
 You can turn sync off in Settings › Data. Your data then stays on each device, and what is already in iCloud stays there until you delete it from your iCloud settings.
 
+## Apple Health (iPhone)
+
+If you turn on **Write to Health** in Settings › Health, HydroBar writes the water you log to Apple Health, on your iPhone. It writes only the water part of each drink and only drinks logged after you turned it on. **Remove** deletes everything HydroBar wrote to Health.
+
+If you turn on **Workouts** in Settings › Adaptive Goal, or **After a workout** in Settings › Programs, HydroBar reads your workouts from Health to suggest a higher goal or to remind you to drink. It keeps only a workout's type and duration, for today, on your iPhone.
+
+Health data never leaves your iPhone through HydroBar: it is not synced to iCloud, not sent to your Mac, not sent to us. Only the goal bonus you accept (an amount, like +40 cl today) is synced, like your goal.
+
+## Weather and location (iPhone)
+
+If you turn on **Heat** in Settings › Adaptive Goal, HydroBar asks for your approximate location, at most once a day, to get today's highest temperature from Apple Weather. Your location is sent to Apple's weather service for that request only. HydroBar keeps only today's temperature, on your iPhone, and never your location. Weather data is provided by Apple Weather.
+
 ## Weight
 
 During setup, HydroBar can suggest a daily goal from your weight. The weight is used for this calculation on your Mac and is never saved.

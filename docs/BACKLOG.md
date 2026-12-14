@@ -123,8 +123,8 @@ Inchangé, et pour les mêmes raisons que dans la roadmap :
 - **Pas d'Apple Watch** en v1 de l'app iPhone (prévue en v1.1). L'app iPhone est
   en cours : voir la spec du 13 décembre 2026.
 - **Pas de gamification** au-delà de la série de jours.
-- **Pas d'objectif calculé d'après la météo ou l'activité** : des permissions et
-  une API externe pour un gain marginal.
+- **Pas d'objectif changé sans vous** : le sport et la chaleur proposent un bonus
+  du jour, à accepter (iPhone, sous-projet 4) ; rien n'est appliqué seul.
 - **Pas de rappels insistants** (blocage d'écran, vérifications).
 - **Pas de nouvelles langues** sans demande : chaque langue alourdit chaque
   future chaîne.
