@@ -13,19 +13,25 @@ struct PlannedReminder: Equatable {
     enum Kind: Equatable {
         case regular(index: Int)
         case lastCall
+        /// Programme « Au réveil » (spec Santé § 5.1).
+        case wake
+        /// Programme « Avant de dormir » (spec Santé § 5.2).
+        case bedtime
     }
 
     let kind: Kind
     let date: Date
     let body: String
-    /// Seulement quand le rappel compte (retard, dernier appel) ; dans les
-    /// temps, il s'affiche sans bruit.
+    /// Seulement quand le rappel compte (retard, dernier appel, programmes) ;
+    /// dans les temps, il s'affiche sans bruit.
     let playsSound: Bool
 
     var identifier: String {
         switch kind {
         case .regular(let index): return "\(ReminderSchedule.identifierPrefix)_\(index)"
         case .lastCall: return ReminderSchedule.lastCallIdentifier
+        case .wake: return ReminderSchedule.wakeIdentifier
+        case .bedtime: return ReminderSchedule.bedtimeIdentifier
         }
     }
 }
@@ -34,9 +40,13 @@ enum ReminderSchedule {
 
     static let identifierPrefix = "HYDRATION_REMINDER"
     static let lastCallIdentifier = "LAST_CALL"
+    static let wakeIdentifier = "\(identifierPrefix)_WAKE"
+    static let bedtimeIdentifier = "\(identifierPrefix)_BEDTIME"
     static let maxPlanned = 6
     /// Pas deux notifications à quelques minutes d'écart.
     static let lastCallSpacing: TimeInterval = 20 * 60
+    /// « Avant de dormir » remplace les rappels ordinaires de l'heure qui le précède.
+    static let bedtimeWindow: TimeInterval = 3_600
 
     struct Input {
         var context: ReminderPlanner.Context
@@ -49,19 +59,41 @@ enum ReminderSchedule {
         /// Mac, où le minuteur reprogramme au fil de la journée ; davantage
         /// sur iPhone, où l'app suspendue ne reprogramme rien.
         var maxPlanned: Int = ReminderSchedule.maxPlanned
+        /// Programmes « Au réveil » et « Avant de dormir ».
+        var programs = ReminderPrograms()
+        /// Première prise réelle d'aujourd'hui : le réveil est alors sauté.
+        var firstIntakeToday: Date?
     }
 
-    /// Rappels réguliers, puis dernier appel s'il y en a un.
+    /// Rappels réguliers, puis réveil, dernier appel et coucher s'il y en a.
     static func plan(_ input: Input, format: (Double) -> String) -> [PlannedReminder] {
         let now = input.context.now
         let calendar = input.context.calendar
         var dates = ReminderPlanner.upcoming(input.context, limit: input.maxPlanned)
 
+        var bedtime: Date?
+        if input.programs.bedtime, input.remindersEnabledToday,
+           let date = ReminderPlanner.bedtimeDate(input.context, lead: input.programs.lead) {
+            bedtime = date
+            // Il remplace le dernier rappel ordinaire s'il tombe dans l'heure
+            // avant lui, et tout ce qui suivrait ce soir.
+            dates.removeAll { calendar.isDate($0, inSameDayAs: date) && $0 >= date.addingTimeInterval(-bedtimeWindow) }
+        }
+
+        // Le coucher tient lieu de dernier appel : un seul message du soir,
+        // qui ne demande jamais de quantité.
         var lastCall: Date?
-        if input.lastCallEnabled, input.remindersEnabledToday,
+        if bedtime == nil, input.lastCallEnabled, input.remindersEnabledToday,
            let date = ReminderContent.lastCallDate(now: now, day: input.day, calendar: calendar),
            input.snoozedUntil.map({ date > $0 }) ?? true {
             lastCall = date
+            dates.removeAll { abs($0.timeIntervalSince(date)) < lastCallSpacing }
+        }
+
+        var wake: Date?
+        if input.programs.wake,
+           let date = ReminderPlanner.wakeDate(input.context, firstIntakeToday: input.firstIntakeToday) {
+            wake = date
             dates.removeAll { abs($0.timeIntervalSince(date)) < lastCallSpacing }
         }
 
@@ -71,10 +103,16 @@ enum ReminderSchedule {
             return PlannedReminder(kind: .regular(index: index), date: date,
                                    body: message.body, playsSound: message.isBehind)
         }
+        if let wake {
+            planned.append(PlannedReminder(kind: .wake, date: wake, body: ReminderContent.wakeBody, playsSound: true))
+        }
         if let lastCall {
             planned.append(PlannedReminder(kind: .lastCall, date: lastCall,
                                            body: ReminderContent.lastCallBody(day: input.day, format: format),
                                            playsSound: true))
+        }
+        if let bedtime {
+            planned.append(PlannedReminder(kind: .bedtime, date: bedtime, body: ReminderContent.bedtimeBody, playsSound: true))
         }
         return planned
     }

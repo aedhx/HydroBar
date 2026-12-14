@@ -90,6 +90,18 @@ enum ReminderContent {
                format(max(day.targetMl - day.currentMl, 0)))
     }
 
+    // MARK: Programmes
+
+    /// « Au réveil » : un verre, jamais une quantité.
+    static var wakeBody: String {
+        String(localized: "A glass of water to start the day.", comment: "Wake-up program reminder")
+    }
+
+    /// « Avant de dormir » : un verre, pas un rattrapage.
+    static var bedtimeBody: String {
+        String(localized: "One last glass before bed.", comment: "Bedtime program reminder; never asks for an amount")
+    }
+
     // MARK: Saisie libre
 
     /// Quantité tapée dans la notification (« 33 », « 1,5 »), dans l'unité
