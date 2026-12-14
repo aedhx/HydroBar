@@ -69,6 +69,9 @@ final class WorkoutObserver {
     }
 
     private func stop() {
+        // Une ancre laissée là serait périmée à la réactivation : le premier
+        // passage suivant la refixe sans rien notifier.
+        defaults.removeObject(forKey: DeviceOnlyKeys.workoutAnchor)
         guard let query = observerQuery else { return }
         HealthAccess.store.stop(query)
         observerQuery = nil
@@ -103,10 +106,8 @@ final class WorkoutObserver {
         guard manager.workoutProgramEnabled, manager.remindersActive, !manager.isQuietMode,
               manager.remindersSnoozedUntil == nil,
               Calendar.current.isDate(workout.endDate, inSameDayAs: now),
-              let content = WorkoutReminder.content(for: Self.bonusWorkout(workout), now: now,
-                                                    window: manager.todayActiveWindow(now),
-                                                    bonus: bonusState(now: now),
-                                                    format: manager.displayValue(for:))
+              let content = WorkoutReminder.content(for: Self.bonusWorkout(workout), manager.goalBonusInputs(now: now),
+                                                    calendar: .current, format: manager.displayValue(for:))
         else { return }
 
         let notification = UNMutableNotificationContent()
@@ -124,14 +125,6 @@ final class WorkoutObserver {
         let request = UNNotificationRequest(identifier: WorkoutReminder.identifierPrefix + id,
                                             content: notification, trigger: nil)
         UNUserNotificationCenter.current().add(request)
-    }
-
-    private func bonusState(now: Date) -> WorkoutReminder.BonusState {
-        let manager = HydrationManager.shared
-        return WorkoutReminder.BonusState(sportOn: defaults.bool(forKey: DeviceOnlyKeys.adaptiveSport) && !manager.isLogReadOnly,
-                                          isMedical: manager.isMedicalProfile, acceptedMl: manager.todayGoalBonusMl,
-                                          decisions: manager.goalBonusDecisions(now: now),
-                                          isClosed: manager.isGoalBonusClosed(now: now))
     }
 
     private func loadAnchor() -> HKQueryAnchor? {

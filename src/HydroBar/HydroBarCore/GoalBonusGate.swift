@@ -23,16 +23,25 @@ extension GoalBonus {
         var decisions: GoalBonusDecisions
     }
 
+    /// Les propositions sont-elles ouvertes à cet instant ? Le seul endroit
+    /// qui décide : lecture seule, profil médical, hors de la plage de
+    /// proposition (deux dernières heures actives comprises) et « Retirer »
+    /// du jour ferment tout. La plaque, la notification et leurs actions
+    /// (Ajouter, Non merci) passent par ici.
+    static func isOpen(_ inputs: Inputs, calendar: Calendar) -> Bool {
+        !inputs.isReadOnly && !inputs.settings.isMedical
+            && isProposalTime(now: inputs.now, window: inputs.window)
+            && !GoalBonusState.isClosed(in: inputs.bonusRaw, on: inputs.now, calendar: calendar)
+    }
+
     /// La proposition à afficher maintenant, ou `nil`.
     static func currentProposal(_ inputs: Inputs, calendar: Calendar) -> Item? {
+        guard isOpen(inputs, calendar: calendar) else { return nil }
         let now = inputs.now
-        guard !inputs.isReadOnly, !inputs.settings.isMedical,
-              isProposalTime(now: now, window: inputs.window)
-        else { return nil }
         let items = compute(workouts: inputs.workouts, temperatureMaxC: inputs.temperatureMaxC, settings: inputs.settings)
         return proposals(from: items,
                          acceptedMl: GoalBonusState.ml(in: inputs.bonusRaw, on: now, calendar: calendar),
                          decisions: inputs.decisions,
-                         isClosed: GoalBonusState.isClosed(in: inputs.bonusRaw, on: now, calendar: calendar)).first
+                         isClosed: false).first
     }
 }

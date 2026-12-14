@@ -26,20 +26,39 @@ private let fresh = GoalBonusDecisions(day: "2026-12-14", keys: [])
 private let format: (Double) -> String = { "\(Int($0)) ml" }
 private let run45 = GoalBonus.Workout(id: "w1", kind: .other, minutes: 45)
 
+private func inputs(now: Date = at(12), readOnly: Bool = false, medical: Bool = false, sport: Bool = true,
+                    bonusRaw: String = "", decisions: GoalBonusDecisions = fresh) -> GoalBonus.Inputs {
+    GoalBonus.Inputs(now: now, window: window, isReadOnly: readOnly, workouts: [],
+                     temperatureMaxC: nil, settings: GoalBonus.Settings(sport: sport, heat: false, isMedical: medical),
+                     bonusRaw: bonusRaw, decisions: decisions)
+}
+
 private func content(_ workout: GoalBonus.Workout = run45, now: Date = at(12), sport: Bool = true, medical: Bool = false,
-                     accepted: Double = 0, decisions: GoalBonusDecisions = fresh,
-                     closed: Bool = false) -> WorkoutReminder.Content? {
-    let state = WorkoutReminder.BonusState(sportOn: sport, isMedical: medical, acceptedMl: accepted,
-                                           decisions: decisions, isClosed: closed)
-    return WorkoutReminder.content(for: workout, now: now, window: window, bonus: state, format: format)
+                     accepted: Double = 0, decisions: GoalBonusDecisions = fresh, closed: Bool = false,
+                     readOnly: Bool = false) -> WorkoutReminder.Content? {
+    var raw = ""
+    if closed {
+        raw = GoalBonusState.closedValue(on: now, calendar: paris)
+    } else if accepted > 0 {
+        raw = GoalBonusState.adding(accepted, to: "", on: now, calendar: paris)
+    }
+    return WorkoutReminder.content(for: workout, inputs(now: now, readOnly: readOnly, medical: medical, sport: sport,
+                                                       bonusRaw: raw, decisions: decisions),
+                                   calendar: paris, format: format)
 }
 
 private func canAccept(now: Date = at(12), readOnly: Bool = false, medical: Bool = false, sport: Bool = true,
                        bonusRaw: String = "", decisions: GoalBonusDecisions = fresh,
                        key: String = "workout:w1", amount: Double = 400) -> Bool {
-    let state = WorkoutReminder.AcceptState(now: now, window: window, isReadOnly: readOnly, isMedical: medical,
-                                            sportBonusOn: sport, bonusRaw: bonusRaw, decisions: decisions)
-    return WorkoutReminder.canAccept(key: key, amountMl: amount, state, calendar: paris)
+    WorkoutReminder.canAccept(key: key, amountMl: amount,
+                              inputs(now: now, readOnly: readOnly, medical: medical, sport: sport,
+                                     bonusRaw: bonusRaw, decisions: decisions), calendar: paris)
+}
+
+private func canDismiss(now: Date = at(12), readOnly: Bool = false, medical: Bool = false,
+                        bonusRaw: String = "", decisions: GoalBonusDecisions = fresh, key: String = "workout:w1") -> Bool {
+    WorkoutReminder.canDismiss(key: key, inputs(now: now, readOnly: readOnly, medical: medical,
+                                                bonusRaw: bonusRaw, decisions: decisions), calendar: paris)
 }
 
 @Test func workoutReminderSkipsShortAndLateWorkouts() {
@@ -72,6 +91,12 @@ private func canAccept(now: Date = at(12), readOnly: Bool = false, medical: Bool
     let closed = content(closed: true)
     #expect(closed != nil)
     #expect(closed?.bonus == nil)
+}
+
+@Test func workoutReminderReadOnlyKeepsTheDrinkWithoutBonus() {
+    let readOnly = content(readOnly: true)
+    #expect(readOnly != nil)
+    #expect(readOnly?.bonus == nil)
 }
 
 @Test func workoutReminderRemembersFiftySeenWorkouts() {
@@ -111,4 +136,52 @@ private func canAccept(now: Date = at(12), readOnly: Bool = false, medical: Bool
     #expect(!canAccept(decisions: decided))
     #expect(!canAccept(key: "heat:31"))
     #expect(!canAccept(amount: 425))
+}
+
+@Test func workoutReminderActionRefusedWhenReadOnly() {
+    #expect(!canAccept(readOnly: true))
+}
+
+@Test func workoutReminderDismissWorksInTheWindowOnly() {
+    #expect(canDismiss())
+    #expect(!canDismiss(now: at(20, 30)))
+    #expect(!canDismiss(medical: true))
+    #expect(!canDismiss(readOnly: true))
+    #expect(!canDismiss(bonusRaw: GoalBonusState.closedValue(on: at(12), calendar: paris)))
+    var decided = fresh
+    decided.insert("workout:w1")
+    #expect(!canDismiss(decisions: decided))
+    #expect(!canDismiss(key: "heat:31"))
+}
+
+@Test func workoutReminderDismissActionIsDistinct() {
+    #expect(WorkoutReminder.dismissAction == "DISMISS_GOAL_BONUS")
+    #expect(WorkoutReminder.dismissAction != WorkoutReminder.bonusAction)
+}
+
+@Test func goalBonusIsOpenSharesTheProposalGate() {
+    let open = inputs()
+    #expect(GoalBonus.isOpen(open, calendar: paris))
+    #expect(!GoalBonus.isOpen(inputs(readOnly: true), calendar: paris))
+    #expect(!GoalBonus.isOpen(inputs(medical: true), calendar: paris))
+    #expect(!GoalBonus.isOpen(inputs(now: at(21)), calendar: paris))
+    #expect(!GoalBonus.isOpen(inputs(bonusRaw: GoalBonusState.closedValue(on: at(12), calendar: paris)), calendar: paris))
+}
+
+@Test func workoutReminderAcceptThenReplayIsRefused() {
+    // Ce que le manager enchaîne : porte, écriture du bonus et du choix, puis
+    // un second toucher (ou un « Non merci » tardif) ne fait plus rien.
+    var decisions = fresh
+    #expect(canAccept(decisions: decisions))
+    decisions.insert("workout:w1")
+    let raw = GoalBonusState.adding(400, to: "", on: at(12), calendar: paris)
+    #expect(GoalBonusState.ml(in: raw, on: at(12), calendar: paris) == 400)
+    #expect(!canAccept(bonusRaw: raw, decisions: decisions))
+    #expect(!canDismiss(bonusRaw: raw, decisions: decisions))
+    // « Non merci » d'abord : l'ajout est refusé ensuite, le bonus reste à 0.
+    var dismissed = fresh
+    #expect(canDismiss())
+    dismissed.insert("workout:w1")
+    #expect(!canAccept(decisions: dismissed))
+    #expect(GoalBonusState.ml(in: "", on: at(12), calendar: paris) == 0)
 }

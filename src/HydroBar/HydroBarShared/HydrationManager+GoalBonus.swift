@@ -9,6 +9,7 @@
 //
 
 import Foundation
+import UserNotifications
 
 extension HydrationManager {
 
@@ -39,11 +40,26 @@ extension HydrationManager {
         GoalBonusState.isClosed(in: goalBonusRaw, on: now, calendar: .current)
     }
 
+    /// Ce qui décide d'une proposition à cet instant, tel que l'appareil le
+    /// voit : la plaque, l'ajout et la notification passent tous par là.
+    func goalBonusInputs(workouts: [GoalBonus.Workout] = [], temperatureMaxC: Double? = nil,
+                         now: Date = Date()) -> GoalBonus.Inputs {
+        let defaults = UserDefaults.standard
+        let settings = GoalBonus.Settings(sport: defaults.bool(forKey: DeviceOnlyKeys.adaptiveSport),
+                                          heat: defaults.bool(forKey: DeviceOnlyKeys.adaptiveHeat),
+                                          isMedical: isMedicalProfile)
+        return GoalBonus.Inputs(now: now, window: todayActiveWindow(now), isReadOnly: isLogReadOnly,
+                                workouts: workouts, temperatureMaxC: temperatureMaxC, settings: settings,
+                                bonusRaw: goalBonusRaw, decisions: goalBonusDecisions(now: now))
+    }
+
     /// « Ajouter » : le montant rejoint le bonus du jour (plafonné) et
-    /// l'objectif du jour est noté dans le journal (`goalDidChange`).
+    /// l'objectif du jour est noté dans le journal (`goalDidChange`). Refusé
+    /// quand les propositions sont fermées (`GoalBonus.isOpen`).
     func acceptGoalBonus(key: String, amountMl: Double, now: Date = Date()) {
         var decisions = goalBonusDecisions(now: now)
-        guard !isLogReadOnly, !isMedicalProfile, !isGoalBonusClosed(now: now), !decisions.keys.contains(key), amountMl > 0 else { return }
+        guard GoalBonus.isOpen(goalBonusInputs(now: now), calendar: .current),
+              !decisions.keys.contains(key), amountMl > 0 else { return }
         decisions.insert(key)
         UserDefaults.standard.set(decisions.encoded(), forKey: GoalBonusDecisions.key)
         objectWillChange.send()
@@ -52,20 +68,25 @@ extension HydrationManager {
         goalDidChange()
     }
 
+    #if os(iOS)
     /// « Ajouter … à l'objectif du jour » depuis la notification « Après le
-    /// sport » : mêmes gardes qu'une proposition à l'écran, relues au toucher
-    /// (« Retirer », heure limite, profil médical, lecture seule, Sport), puis
-    /// le chemin commun `acceptGoalBonus`.
+    /// sport » : la porte commune relue au toucher, puis `acceptGoalBonus`.
     @discardableResult
     func acceptWorkoutBonusFromNotification(key: String, amountMl: Double, now: Date = Date()) -> Bool {
-        let state = WorkoutReminder.AcceptState(
-            now: now, window: todayActiveWindow(now), isReadOnly: isLogReadOnly, isMedical: isMedicalProfile,
-            sportBonusOn: UserDefaults.standard.bool(forKey: DeviceOnlyKeys.adaptiveSport),
-            bonusRaw: goalBonusRaw, decisions: goalBonusDecisions(now: now))
-        guard WorkoutReminder.canAccept(key: key, amountMl: amountMl, state, calendar: .current) else { return false }
+        guard WorkoutReminder.canAccept(key: key, amountMl: amountMl, goalBonusInputs(now: now), calendar: .current)
+        else { return false }
         acceptGoalBonus(key: key, amountMl: amountMl, now: now)
         return true
     }
+
+    /// « Non merci » depuis la notification : l'item est écarté pour la journée.
+    @discardableResult
+    func dismissWorkoutBonusFromNotification(key: String, now: Date = Date()) -> Bool {
+        guard WorkoutReminder.canDismiss(key: key, goalBonusInputs(now: now), calendar: .current) else { return false }
+        dismissGoalBonus(key: key, now: now)
+        return true
+    }
+    #endif
 
     /// « Non merci » : l'item est écarté pour la journée.
     func dismissGoalBonus(key: String, now: Date = Date()) {
@@ -80,5 +101,20 @@ extension HydrationManager {
         objectWillChange.send()
         UserDefaults.standard.set(GoalBonusState.closedValue(on: now, calendar: .current), forKey: GoalBonusState.key)
         goalDidChange()
+        #if os(iOS)
+        clearWorkoutBonusNotifications()
+        #endif
     }
+
+    #if os(iOS)
+    /// Une notification « Après le sport » restée à l'écran ne propose plus
+    /// rien une fois les propositions du jour fermées : on la retire.
+    private func clearWorkoutBonusNotifications() {
+        let center = UNUserNotificationCenter.current()
+        center.getDeliveredNotifications { delivered in
+            let ids = delivered.map(\.request.identifier).filter { $0.hasPrefix(WorkoutReminder.identifierPrefix) }
+            center.removeDeliveredNotifications(withIdentifiers: ids)
+        }
+    }
+    #endif
 }

@@ -11,6 +11,7 @@ import SwiftUI
 
 struct ProgramsSettingsForm: View {
     @ObservedObject var manager: HydrationManager
+    @State private var request: Task<Void, Never>?
 
     var body: some View {
         let programs = manager.reminderPrograms
@@ -61,14 +62,19 @@ struct ProgramsSettingsForm: View {
     }
 
     /// « Après le sport » demande la lecture des entraînements à l'activation.
+    /// Éteindre l'interrupteur pendant la demande l'annule : il ne se rallume pas.
     private func setWorkout(_ isOn: Bool) {
+        request?.cancel()
         guard isOn else {
+            request = nil
             manager.workoutProgramEnabled = false
             WorkoutObserver.shared.updateObservation()
             return
         }
-        Task {
-            manager.workoutProgramEnabled = await HealthAccess.requestWorkoutAccess()
+        request = Task {
+            let granted = await HealthAccess.requestWorkoutAccess()
+            guard !Task.isCancelled else { return }
+            manager.workoutProgramEnabled = granted
             WorkoutObserver.shared.updateObservation()
         }
     }

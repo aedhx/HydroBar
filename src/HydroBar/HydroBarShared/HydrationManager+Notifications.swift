@@ -71,7 +71,9 @@ extension HydrationManager {
 
         var categories: Set<UNNotificationCategory> = [reminder, bottle]
         #if os(iOS)
-        categories.formUnion(workoutBonusCategories(presets: presets, snooze: snooze))
+        // Après le bonus, les mêmes touches que le rappel ordinaire (gourde comprise).
+        let quick = bottleModeEnabled ? marks + [snooze] : presets + [custom, snooze]
+        categories.formUnion(workoutBonusCategories(quick: quick))
         #endif
         UNUserNotificationCenter.current().setNotificationCategories(categories)
     }
@@ -80,9 +82,11 @@ extension HydrationManager {
     /// « Après le sport » avec bonus (spec Santé § 5.3) : une catégorie par
     /// montant possible, avec « Ajouter 40 cl à l'objectif du jour » puis les
     /// touches rapides. Reconstruites avec les autres (unité, presets).
-    private func workoutBonusCategories(presets: [UNNotificationAction],
-                                        snooze: UNNotificationAction) -> [UNNotificationCategory] {
-        WorkoutReminder.bonusAmounts.map { amount in
+    private func workoutBonusCategories(quick: [UNNotificationAction]) -> [UNNotificationCategory] {
+        let dismiss = UNNotificationAction(identifier: WorkoutReminder.dismissAction,
+                                           title: String(localized: "No Thanks", comment: "Preset suggestion: dismiss"),
+                                           options: [])
+        return WorkoutReminder.bonusAmounts.map { amount in
             let add = UNNotificationAction(
                 identifier: WorkoutReminder.bonusAction,
                 title: String(format: String(localized: "Add %@ to Today's Goal",
@@ -90,7 +94,7 @@ extension HydrationManager {
                               displayValue(for: amount)),
                 options: [])
             return UNNotificationCategory(identifier: WorkoutReminder.categoryIdentifier(bonusMl: amount),
-                                          actions: [add] + presets + [snooze], intentIdentifiers: [], options: [])
+                                          actions: [add, dismiss] + quick, intentIdentifiers: [], options: [])
         }
     }
     #endif

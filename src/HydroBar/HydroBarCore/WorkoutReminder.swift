@@ -23,22 +23,11 @@ enum WorkoutReminder {
         let bonus: GoalBonus.Item?
     }
 
-    /// L'état à relire au moment du toucher.
-    struct AcceptState {
-        var now: Date
-        var window: ActiveWindow
-        var isReadOnly: Bool
-        var isMedical: Bool
-        var sportBonusOn: Bool
-        /// La valeur synchronisée `goalBonus` (bonus accepté et fermeture du jour).
-        var bonusRaw: String
-        var decisions: GoalBonusDecisions
-    }
-
     /// Commence par le préfixe des rappels : le ménage des rappels livrés le
     /// range avec les autres.
     static let identifierPrefix = "\(ReminderSchedule.identifierPrefix)_WORKOUT_"
     static let bonusAction = "ADD_GOAL_BONUS"
+    static let dismissAction = "DISMISS_GOAL_BONUS"
     static let bonusCategoryPrefix = "WORKOUT_BONUS_"
     static let bonusKeyInfo = "bonusKey"
     static let bonusMlInfo = "bonusMl"
@@ -51,29 +40,20 @@ enum WorkoutReminder {
         bonusCategoryPrefix + String(Int(bonusMl))
     }
 
-    /// Ce qui décide du bonus proposé avec le rappel.
-    struct BonusState {
-        var sportOn: Bool
-        var isMedical: Bool
-        var acceptedMl: Double
-        var decisions: GoalBonusDecisions
-        /// « Retirer » a fermé les propositions du jour.
-        var isClosed = false
-    }
-
     /// `nil` si la séance n'est pas éligible ou si l'heure ne s'y prête pas.
-    static func content(for workout: GoalBonus.Workout, now: Date, window: ActiveWindow, bonus state: BonusState,
+    /// Le bonus vient de la même porte que la plaque (`GoalBonus.currentProposal`) :
+    /// sans bonus (Sport éteint, médical, lecture seule, « Retirer »), le rappel
+    /// de boire part quand même.
+    static func content(for workout: GoalBonus.Workout, _ inputs: GoalBonus.Inputs, calendar: Calendar,
                         format: (Double) -> String) -> Content? {
-        guard let amount = GoalBonus.amountMl(for: workout), GoalBonus.isProposalTime(now: now, window: window) else {
-            return nil
-        }
-        var bonus: GoalBonus.Item?
-        if state.sportOn {
-            let items = GoalBonus.compute(workouts: [workout], temperatureMaxC: nil,
-                                          settings: GoalBonus.Settings(sport: true, heat: false, isMedical: state.isMedical))
-            bonus = GoalBonus.proposals(from: items, acceptedMl: state.acceptedMl, decisions: state.decisions,
-                                        isClosed: state.isClosed).first
-        }
+        guard let amount = GoalBonus.amountMl(for: workout),
+              GoalBonus.isProposalTime(now: inputs.now, window: inputs.window)
+        else { return nil }
+        var own = inputs
+        own.workouts = [workout]
+        own.temperatureMaxC = nil
+        own.settings.heat = false
+        let bonus = GoalBonus.currentProposal(own, calendar: calendar)
         let body = String(format: String(localized: "Nice %@ workout · drink %@.",
                                          comment: "After-workout reminder; first %@ is a duration (45 min), second an amount"),
                           GoalBonus.durationText(minutes: workout.minutes), format(amount))
@@ -81,16 +61,17 @@ enum WorkoutReminder {
     }
 
     /// L'action « Ajouter … à l'objectif du jour » est-elle encore permise ?
-    /// Les mêmes gardes qu'une proposition à l'écran, relues au moment du
-    /// toucher : lecture seule, profil médical, Sport éteint, hors de la
-    /// plage de proposition, « Retirer » du jour, choix déjà fait. Une clé ou
-    /// un montant qui ne vient pas d'une de nos notifications est refusé.
-    static func canAccept(key: String, amountMl: Double, _ state: AcceptState, calendar: Calendar) -> Bool {
-        key.hasPrefix("workout:") && bonusAmounts.contains(amountMl)
-            && !state.isReadOnly && !state.isMedical && state.sportBonusOn
-            && GoalBonus.isProposalTime(now: state.now, window: state.window)
-            && !GoalBonusState.isClosed(in: state.bonusRaw, on: state.now, calendar: calendar)
-            && !state.decisions.keys.contains(key)
+    /// La porte commune (`GoalBonus.isOpen`), relue au toucher, plus Sport
+    /// allumé, un choix pas encore fait, et une clé et un montant qui viennent
+    /// bien d'une de nos notifications.
+    static func canAccept(key: String, amountMl: Double, _ inputs: GoalBonus.Inputs, calendar: Calendar) -> Bool {
+        bonusAmounts.contains(amountMl) && inputs.settings.sport && canDismiss(key: key, inputs, calendar: calendar)
+    }
+
+    /// « Non merci » : mêmes conditions que l'ajout, sans le montant ni Sport.
+    static func canDismiss(key: String, _ inputs: GoalBonus.Inputs, calendar: Calendar) -> Bool {
+        key.hasPrefix("workout:") && GoalBonus.isOpen(inputs, calendar: calendar)
+            && !inputs.decisions.keys.contains(key)
     }
 
     /// Registre des séances déjà vues : une séance ne donne qu'une notification.
