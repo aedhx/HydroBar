@@ -78,7 +78,7 @@ enum DataPortability {
         if let version = IntakeLogStore.storedVersion(of: data), version > IntakeLog.currentVersion {
             throw ImportError.newerVersion
         }
-        let log: IntakeLog
+        var log: IntakeLog
         if let current = try? decoder.decode(IntakeLog.self, from: data) {
             log = current
         } else if let legacy = try? decoder.decode([HistoryEntry].self, from: data) {
@@ -97,6 +97,10 @@ enum DataPortability {
             return event.amountMl.isFinite && event.amountMl > 0 && event.amountMl <= limit && factorIsValid
         }
         guard valid else { throw ImportError.invalidAmounts }
+        // Une boisson perso hors des règles de la saisie (nom vide ou trop
+        // long, coefficient hors bornes) est écartée ; ses prises gardent
+        // leur coefficient figé, déjà vérifié ci-dessus.
+        log.removeCustomDrinks { !DrinkCatalog.isAcceptableCustom($0) }
         return log
     }
 

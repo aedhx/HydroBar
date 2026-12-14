@@ -16,6 +16,9 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
         _ = HydrationManager.shared
         let sync = AppSync.coordinator
         sync.activate()
+        // Les prises du widget notées app fermée, une fois la synchro à
+        // l'écoute : elles partent vers iCloud comme les autres.
+        HydrationManager.shared.applyPendingWidgetDrinks()
         // Les notifications silencieuses de CloudKit réveillent CKSyncEngine.
         if sync.gate.allowsSync { application.registerForRemoteNotifications() }
         return true

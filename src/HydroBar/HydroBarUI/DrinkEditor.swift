@@ -182,13 +182,15 @@ struct DrinkEditor: View {
         .padding(.vertical, 4)
     }
 
+    /// Une boisson archivée ailleurs pendant la modification n'est pas
+    /// enregistrée : la feuille se ferme, la boisson a quitté la liste.
     private func save() {
-        if var drink = original {
-            drink.name = name
-            drink.symbol = symbol
-            drink.tint = tint
-            drink.factor = factor
-            manager.saveCustomDrink(drink)
+        if let original {
+            let current = manager.customDrinks.first { $0.id == original.id }
+            if let drink = DrinkCatalog.applyingEdits(to: current, name: name, symbol: symbol,
+                                                      tint: tint, factor: factor) {
+                manager.saveCustomDrink(drink)
+            }
         } else if let drink = DrinkCatalog.newCustom(name: name, symbol: symbol, tint: tint, factor: factor, now: Date()) {
             manager.saveCustomDrink(drink)
         }

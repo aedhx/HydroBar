@@ -157,6 +157,14 @@ final class HydrationStore {
         return event
     }
 
+    /// Retire de la file les prises du widget à appliquer. Journal en lecture
+    /// seule : la file reste intacte, elles attendent une version qui sait
+    /// l'écrire au lieu d'être refusées une à une, donc perdues.
+    func consumePendingDrinks(from queue: PendingDrinkQueue) -> [PendingDrink] {
+        guard !isReadOnly else { return [] }
+        return queue.consume(now: now())
+    }
+
     /// Pose l'objectif d'une journée seulement s'il change (ou n'existe pas) :
     /// logguer une boisson ne doit pas redater un objectif réglé ailleurs.
     private func noteGoal(_ goalMl: Double, on date: Date) {

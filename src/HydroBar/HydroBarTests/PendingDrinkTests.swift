@@ -207,3 +207,15 @@ struct PendingDrinkTests {
         #expect(store.log.events.isEmpty)
     }
 }
+
+@Test func aReadOnlyJournalLeavesTheWidgetQueueUntouched() {
+    withQueue { queue, _ in
+        queue.enqueue(PendingDrink(date: at(9), amountMl: 250))
+        let readOnly = HydrationStore(log: .placeholder(forNewerVersion: 4), calendar: utc, now: { at(10) })
+        #expect(readOnly.consumePendingDrinks(from: queue).isEmpty)
+        // Toujours là pour une version qui sait écrire ce journal.
+        let (store, _) = makeStore(at: at(10))
+        #expect(store.consumePendingDrinks(from: queue).map(\.amountMl) == [250])
+        #expect(queue.consume(now: at(10)).isEmpty)
+    }
+}

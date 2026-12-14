@@ -68,6 +68,13 @@ enum QuickPresetStorage {
         }
     }
 
+    /// Les touches telles qu'écrites, celles de la boisson archivée revenues
+    /// à l'eau, au même volume. Les autres restent telles quelles, même si
+    /// leur boisson est encore inconnue ici (synchro).
+    static func archiving(_ drinkID: String, in presets: [QuickPreset]) -> [QuickPreset] {
+        presets.map { $0.drinkID == drinkID ? .water($0.ml) : $0 }
+    }
+
     /// Les touches, avec le volume de l'une d'elles changé. Elles ne sont pas
     /// résolues : la boisson d'une autre touche, encore inconnue ici (synchro),
     /// reste telle quelle. `nil` si l'indice ou le volume sont invalides.

@@ -25,7 +25,15 @@ struct IntakeLogStore {
     }
 
     let directory: URL
-    var fileManager: FileManager = .default
+    var fileManager: FileManager
+    /// Partagé par les copies de ce store : le manager lit avec l'une, le
+    /// journal écrit avec l'autre.
+    private let diskVersion = DiskVersion()
+
+    init(directory: URL, fileManager: FileManager = .default) {
+        self.directory = directory
+        self.fileManager = fileManager
+    }
 
     /// Application Support/HydroBar, créé au besoin.
     static func applicationSupport() -> IntakeLogStore {
@@ -53,7 +61,11 @@ struct IntakeLogStore {
     }
 
     func load() -> LoadResult {
-        guard fileManager.fileExists(atPath: fileURL.path) else { return .missing }
+        guard fileManager.fileExists(atPath: fileURL.path) else {
+            // Rien sur le disque : aucun fichier d'avant la v3 à garder.
+            diskVersion.markCurrent()
+            return .missing
+        }
         guard let data = try? Data(contentsOf: fileURL) else {
             return .corrupt(backupName: quarantine(fileURL))
         }
@@ -64,7 +76,11 @@ struct IntakeLogStore {
         }
         do {
             let log = try Self.decoder.decode(IntakeLog.self, from: data)
-            if log.version < IntakeLog.currentVersion { keepPreviousVersion(data) }
+            if log.version < IntakeLog.currentVersion {
+                keepPreviousVersion(data)
+            } else {
+                diskVersion.markCurrent()
+            }
             return .loaded(log)
         } catch {
             return .corrupt(backupName: quarantine(fileURL))
@@ -80,14 +96,22 @@ struct IntakeLogStore {
 
     /// Avant d'écraser un fichier plus ancien que la v3, s'assure que sa copie
     /// existe. Si la copie échoue, l'écriture échoue : le v2 n'est jamais perdu.
+    /// Le fichier n'est relu qu'une fois : dès qu'il est en v3 (lu ou écrit
+    /// ainsi), plus aucune écriture ne le relit.
     private func ensurePreviousVersionBackup() throws {
+        guard !diskVersion.isCurrent else { return }
         let backup = directory.appendingPathComponent(Self.previousVersionBackupFileName)
-        guard !fileManager.fileExists(atPath: backup.path),
-              let data = try? Data(contentsOf: fileURL),
+        guard !fileManager.fileExists(atPath: backup.path) else { return }
+        diskVersion.noteProbeRead()
+        guard let data = try? Data(contentsOf: fileURL),
               let version = Self.storedVersion(of: data), version < IntakeLog.currentVersion
         else { return }
         try data.write(to: backup, options: [.atomic])
     }
+
+    /// Lectures du fichier faites avant une écriture pour savoir s'il date
+    /// d'avant la v3 (tests).
+    var previousVersionProbeReads: Int { diskVersion.probeReads }
 
     private func keepPreviousVersion(_ data: Data) {
         let backup = directory.appendingPathComponent(Self.previousVersionBackupFileName)
@@ -112,6 +136,7 @@ struct IntakeLogStore {
         try ensurePreviousVersionBackup()
         let data = try Self.encoder.encode(log)
         try data.write(to: fileURL, options: [.atomic])
+        diskVersion.markCurrent()
     }
 
     // MARK: Encodage partagé (export, import)
@@ -127,6 +152,22 @@ struct IntakeLogStore {
         let decoder = JSONDecoder()
         decoder.dateDecodingStrategy = .iso8601
         return decoder
+    }
+
+    // MARK: Version du fichier sur le disque
+
+    /// Le fichier sur le disque est-il déjà en v3 ? Une référence, pour que
+    /// les copies du store le sachent toutes ; verrouillée, une écriture
+    /// pouvant venir d'ailleurs que du fil principal.
+    private final class DiskVersion: @unchecked Sendable {
+        private let lock = NSLock()
+        private var current = false
+        private var reads = 0
+
+        var isCurrent: Bool { lock.withLock { current } }
+        var probeReads: Int { lock.withLock { reads } }
+        func markCurrent() { lock.withLock { current = true } }
+        func noteProbeRead() { lock.withLock { reads += 1 } }
     }
 
     // MARK: Fichier illisible

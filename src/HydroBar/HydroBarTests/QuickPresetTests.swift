@@ -182,3 +182,18 @@ private let waterPresets = [200.0, 500, 750].map(QuickPreset.water)
     #expect(found[1].symbol == "drop.fill")
     #expect(SnapshotDrink.lookup(["x"], in: nil).map(\.id) == ["x"])
 }
+
+@Test func archivingADrinkKeepsTheKeysOfDrinksNotArrivedYet() {
+    // Touches telles qu'écrites : `later` vient d'un autre appareil, sa
+    // boisson n'est pas encore arrivée ; `kombucha` est archivée ici.
+    let stored = [QuickPreset(ml: 250, drinkID: "later"),
+                  QuickPreset(ml: 330, drinkID: "kombucha"),
+                  QuickPreset(ml: 200, drinkID: "coffee")]
+    #expect(QuickPresetStorage.archiving("kombucha", in: stored) == [
+        QuickPreset(ml: 250, drinkID: "later"),
+        .water(330),
+        QuickPreset(ml: 200, drinkID: "coffee"),
+    ])
+    // Une boisson qu'aucune touche ne porte : rien ne change.
+    #expect(QuickPresetStorage.archiving("other", in: stored) == stored)
+}

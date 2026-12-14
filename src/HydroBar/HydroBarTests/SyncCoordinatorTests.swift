@@ -71,7 +71,10 @@ private let t0 = Date(timeIntervalSince1970: 1_790_000_000)
 @MainActor @Test func laterLaunchesSkipTheBackupAndTheFullUpload() async {
     let h = SyncHarness()
     h.store.firstSyncDone = true
-    h.host.syncLog.add(IntakeEvent(date: t0, amountMl: 250))
+    let event = IntakeEvent(date: t0, amountMl: 250)
+    h.host.syncLog.add(event)
+    // Déjà connue d'iCloud : seule une fiche inconnue repartirait.
+    h.store.setSystemFields(Data([1]), forRecordName: event.id.uuidString)
     await h.coordinator.start()
     #expect(h.host.backups == 0)
     #expect(h.driver.zoneRequests == 0)
@@ -285,6 +288,8 @@ private let t0 = Date(timeIntervalSince1970: 1_790_000_000)
     h.store.firstSyncDone = true
     h.host.syncLog.setGoal(2200, on: t0, calendar: .current, setAt: t0)
     let key = IntakeLog.dayKey(for: t0, calendar: .current)
+    // Déjà connue d'iCloud : le démarrage ne la renvoie pas.
+    h.store.setSystemFields(Data([1]), forRecordName: key)
     await h.coordinator.start()
     let server = syncCKRecord(SyncMapper.record(for: DayGoal(ml: 1800, setAt: t0.addingTimeInterval(120)), dayKey: key))
     h.driver.onEvent?(.sentRecords(saved: [], failed: [

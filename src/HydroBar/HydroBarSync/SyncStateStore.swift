@@ -23,7 +23,15 @@ final class SyncStateStore {
         static let accountID = "syncAccountID"
         static let pendingRecordNames = "syncPendingRecordNames"
         static let cloudDataDeleted = "syncCloudDataDeleted"
+        static let pendingOverflow = "syncPendingOverflow"
+        static let pendingAccountID = "syncPendingAccountID"
     }
+
+    /// Au-delà, la file d'attente n'est plus tenue fiche par fiche : un
+    /// repère demande de tout renvoyer au prochain démarrage. Sans compte
+    /// iCloud, chaque prise y ajoutait un nom, sans fin, et la liste entière
+    /// était réécrite à chaque fois.
+    static let pendingLimit = 1000
 
     let directory: URL
     private let defaults: UserDefaults
@@ -85,6 +93,14 @@ final class SyncStateStore {
         set { defaults.set(newValue, forKey: Key.cloudDataDeleted) }
     }
 
+    /// L'utilisateur iCloud qui attend « Fusionner » ou « Garder séparé ».
+    /// Gardé entre deux lancements : la synchro reste en pause tant que la
+    /// question n'a pas de réponse.
+    var pendingAccountID: String? {
+        get { defaults.string(forKey: Key.pendingAccountID) }
+        set { defaults.set(newValue, forKey: Key.pendingAccountID) }
+    }
+
     // MARK: - Champs système
 
     func systemFields(forRecordName name: String) -> Data? {
@@ -112,12 +128,20 @@ final class SyncStateStore {
 
     // MARK: - Fiches en attente, moteur arrêté
 
+    /// Sans doublon. Passé `pendingLimit`, la liste laisse place au repère
+    /// « tout renvoyer » (`takePendingOverflow()`), qui ne grossit plus.
     func addPendingRecordNames(_ names: [String]) {
+        guard !names.isEmpty, !defaults.bool(forKey: Key.pendingOverflow) else { return }
         let current = defaults.stringArray(forKey: Key.pendingRecordNames) ?? []
         var seen = Set(current)
         let added = names.filter { seen.insert($0).inserted }
         guard !added.isEmpty else { return }
-        defaults.set(current + added, forKey: Key.pendingRecordNames)
+        if current.count + added.count > Self.pendingLimit {
+            defaults.removeObject(forKey: Key.pendingRecordNames)
+            defaults.set(true, forKey: Key.pendingOverflow)
+        } else {
+            defaults.set(current + added, forKey: Key.pendingRecordNames)
+        }
     }
 
     func takePendingRecordNames() -> [String] {
@@ -126,13 +150,21 @@ final class SyncStateStore {
         return names
     }
 
+    /// La file a débordé : tout est à renvoyer. Remis à zéro par la lecture.
+    func takePendingOverflow() -> Bool {
+        let overflowed = defaults.bool(forKey: Key.pendingOverflow)
+        defaults.removeObject(forKey: Key.pendingOverflow)
+        return overflowed
+    }
+
     /// Interrupteur coupé, zone supprimée, autre compte : on repart de zéro.
-    /// L'interrupteur, le compte connu et l'avis de données effacées restent.
+    /// L'interrupteur, le compte connu, la question de compte en attente et
+    /// l'avis de données effacées restent.
     func clear() {
         engineState = nil
         systemFieldsByName = [:]
         try? FileManager.default.removeItem(at: systemFieldsURL)
-        for key in [Key.firstSyncDone, Key.backupDone, Key.lastSync, Key.pendingRecordNames] {
+        for key in [Key.firstSyncDone, Key.backupDone, Key.lastSync, Key.pendingRecordNames, Key.pendingOverflow] {
             defaults.removeObject(forKey: key)
         }
     }

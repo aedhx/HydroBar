@@ -186,6 +186,28 @@ enum DrinkCatalog {
         return min(max(snapped, factorRange.lowerBound), factorRange.upperBound)
     }
 
+    /// Une boisson perso venue de l'extérieur (import) respecte-t-elle les
+    /// règles de la saisie : identifiant qui n'est pas celui d'une boisson
+    /// intégrée, nom valide, coefficient dans 0…1,2 ?
+    static func isAcceptableCustom(_ drink: DrinkKind) -> Bool {
+        !drink.isBuiltIn && validatedName(drink.name) != nil
+            && drink.factor.isFinite && factorRange.contains(drink.factor)
+    }
+
+    /// Les champs modifiés dans l'éditeur, posés sur la boisson telle qu'elle
+    /// est au moment d'enregistrer (la synchro a pu la changer entre-temps).
+    /// `nil` si elle a été archivée, ou n'existe plus, pendant que l'éditeur
+    /// était ouvert : l'enregistrer la ferait revenir sur tous les appareils.
+    static func applyingEdits(to current: DrinkKind?, name: String, symbol: String,
+                              tint: Int, factor: Double) -> DrinkKind? {
+        guard var drink = current, !drink.archived else { return nil }
+        drink.name = name
+        drink.symbol = symbol
+        drink.tint = tint
+        drink.factor = factor
+        return drink
+    }
+
     /// Nouvelle boisson perso ; `nil` si le nom n'est pas valide. Un symbole
     /// hors liste ou une teinte inconnue prennent la première valeur.
     static func newCustom(name: String, symbol: String, tint: Int, factor: Double, now: Date) -> DrinkKind? {

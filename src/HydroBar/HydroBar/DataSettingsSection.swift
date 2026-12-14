@@ -45,8 +45,10 @@ struct DataSettingsSection: View {
                    action: exportBackup)
                 .disabled(manager.log.isFromNewerVersion)
             if spread { Spacer(minLength: 0) }
+            // Journal en lecture seule : rien ne s'y importe.
             Button(String(localized: "Restore from Backup…", comment: "Button: import a JSON backup"),
                    action: importBackup)
+                .disabled(manager.log.isFromNewerVersion)
         }
     }
 

@@ -59,11 +59,21 @@ extension HydrationManager {
     }
 
     /// Archive une boisson perso. Les touches qui la portaient reviennent à
-    /// l'eau, au même volume, et c'est écrit.
+    /// l'eau, au même volume, et c'est écrit ; les autres touches restent
+    /// telles qu'écrites (`storedQuickPresets`).
     func archiveCustomDrink(id: String) {
         guard journal.archiveCustomDrink(id: id) != nil else { return }
         publishJournal()
-        quickPresets = quickPresets
+        let stored = storedQuickPresets
+        let presets = QuickPresetStorage.archiving(id, in: stored)
+        if presets != stored {
+            quickPresets = presets
+        } else {
+            // Aucune touche ne la portait : seuls le widget et les boutons
+            // des notifications (pastilles) la perdent.
+            refreshNotificationCategories()
+            syncToAppGroup()
+        }
     }
 
     // MARK: - Touches typées

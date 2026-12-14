@@ -51,9 +51,11 @@ struct DataSettingsForm: View {
                     }
                 }
                 .disabled(manager.log.isFromNewerVersion)
+                // Journal en lecture seule : rien ne s'y importe.
                 Button(String(localized: "Restore from Backup…", comment: "Button: import a JSON backup")) {
                     importing = true
                 }
+                .disabled(manager.log.isFromNewerVersion)
             } footer: {
                 Text("Restoring adds the entries you don't have yet: importing the same backup twice changes nothing.",
                      comment: "Explanation under the data import button")

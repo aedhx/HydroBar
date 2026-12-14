@@ -49,7 +49,8 @@ final class SyncCoordinator: ObservableObject {
     @Published private(set) var state: SyncState
     @Published private(set) var isEnabled: Bool
     /// Un autre compte iCloud attend « Fusionner » ou « Garder séparé ».
-    @Published private(set) var pendingAccountQuestion = false
+    /// La question survit à un relancement (`SyncStateStore.pendingAccountID`).
+    @Published private(set) var pendingAccountQuestion: Bool
 
     let gate: Gate
     private let host: SyncHost
@@ -66,7 +67,6 @@ final class SyncCoordinator: ObservableObject {
     private var quotaHitThisSession = false
     private var sawNewerSchema = false
     private var lastFetchRequest: Date?
-    private var pendingAccountID: String?
     private var frozenState: SyncState?
 
     init(host: SyncHost, driver: SyncEngineDriving, store: SyncStateStore, gate: Gate,
@@ -78,13 +78,19 @@ final class SyncCoordinator: ObservableObject {
         self.now = now
         self.calendar = calendar
         isEnabled = store.isEnabled
+        let asksAboutAccount = store.pendingAccountID != nil
+        pendingAccountQuestion = asksAboutAccount
         if gate.allowsSync && store.isEnabled {
-            state = store.lastSync.map { .upToDate(lastSync: $0) } ?? .syncing
+            state = asksAboutAccount ? .accountChanged
+                : store.lastSync.map { .upToDate(lastSync: $0) } ?? .syncing
         } else {
             state = Self.offState(gate: gate, store: store)
         }
         driver.onEvent = { [weak self] event in self?.handle(event) }
         driver.recordProvider = { [weak self] id in self?.makeRecord(for: id) }
+        // Dès la création, pas au démarrage : une prise notée avant (widget,
+        // notification, intention qui lance l'app) ne doit pas se perdre.
+        subscribeToLocalChanges()
     }
 
     // MARK: - Démarrage
@@ -138,7 +144,6 @@ final class SyncCoordinator: ObservableObject {
 
     private func run(_ generation: Int) async {
         defer { if generation == runGeneration { isStarting = false } }
-        subscribeToLocalChanges()
         guard !host.syncLog.isFromNewerVersion else { return setState(.newerVersionElsewhere) }
         let status = await driver.accountStatus()
         // Pendant l'attente : interrupteur coupé, question de compte, quota,
@@ -162,18 +167,24 @@ final class SyncCoordinator: ObservableObject {
         driver.start(stateData: store.engineState)
         let waiting = store.takePendingRecordNames()
         driver.enqueueSaves(waiting.map { CKRecord.ID(recordName: $0, zoneID: RecordCodec.zoneID) })
+        if store.takePendingOverflow() {
+            // La file a débordé : tout repart, connu d'iCloud ou non.
+            let all = SyncMapper.allRefs(in: host.syncLog, settingKeys: host.settingsSync.storedKeys)
+            driver.enqueueSaves(all.map(RecordCodec.recordID(for:)))
+        }
         if !store.firstSyncDone { driver.ensureZone() }
-        await syncRound()
+        await syncRound(afterStart: true)
     }
 
-    /// Récupère puis envoie. La première récupération réussie termine la
-    /// première synchro : tout ce qu'iCloud ne connaît pas part.
-    private func syncRound() async {
+    /// Récupère puis envoie. Après la récupération d'un démarrage, tout ce
+    /// qu'iCloud ne connaît pas part : à la première synchro, c'est tout le
+    /// journal ; ensuite, un filet pour ce qu'aucun changement n'a annoncé.
+    private func syncRound(afterStart: Bool = false) async {
         let generation = runGeneration
         let fetched = await fetch()
         // Arrêté ou relancé pendant la récupération : ce tour n'a plus cours.
         guard driver.isRunning, generation == runGeneration else { return }
-        if fetched, !store.firstSyncDone {
+        if fetched, afterStart || !store.firstSyncDone {
             uploadUnknownRecords()
             store.firstSyncDone = true
         }
@@ -199,6 +210,8 @@ final class SyncCoordinator: ObservableObject {
         }
     }
 
+    /// Les fiches dont iCloud n'a pas de champs système : jamais reçues ni
+    /// envoyées. Rien d'autre ne part : un démarrage sans changement n'envoie rien.
     private func uploadUnknownRecords() {
         let known = store.knownRecordNames
         let refs = SyncMapper.allRefs(in: host.syncLog, settingKeys: host.settingsSync.storedKeys)
@@ -376,13 +389,17 @@ final class SyncCoordinator: ObservableObject {
     }
 
     private func accountSwitched(to user: String) {
-        _ = host.writeSyncBackup()
+        let backedUp = host.writeSyncBackup()
         stopEngine()
         store.clear()
+        // Sans sauvegarde, rien ne va plus loin, comme à la première synchro :
+        // `backupDone` reste faux, le prochain démarrage la retente et revoit
+        // le changement de compte.
+        guard backedUp else { return setState(.error) }
         // La sauvegarde vient d'être écrite : la première synchro du nouveau
         // compte n'en refait pas.
         store.backupDone = true
-        pendingAccountID = user
+        store.pendingAccountID = user
         pendingAccountQuestion = true
         setState(.accountChanged)
     }
@@ -430,8 +447,9 @@ final class SyncCoordinator: ObservableObject {
 
     // MARK: - Changements locaux
 
+    /// Pour toute la vie du coordinateur : `enqueue(refs:)` écarte ce qui
+    /// arrive barrière fermée ou synchro coupée.
     private func subscribeToLocalChanges() {
-        guard cancellables.isEmpty else { return }
         host.journalChanges
             .sink { [weak self] change in
                 Self.onMain { self?.enqueue(change) }
@@ -462,9 +480,11 @@ final class SyncCoordinator: ObservableObject {
         guard gate.allowsSync, isEnabled, !refs.isEmpty else { return }
         if driver.isRunning {
             driver.enqueueSaves(refs.map(RecordCodec.recordID(for:)))
-        } else {
+        } else if store.firstSyncDone {
             store.addPendingRecordNames(refs.map(\.recordName))
         }
+        // Première synchro pas encore faite (pas de compte iCloud, par
+        // exemple) : rien à noter, elle enverra tout ce qu'iCloud ne connaît pas.
     }
 
     private func makeRecord(for id: CKRecord.ID) -> CKRecord? {
@@ -520,8 +540,10 @@ final class SyncCoordinator: ObservableObject {
         store.isEnabled = false
         stopEngine()
         store.clear()
-        cancellables.removeAll()
-        host.settingsSync.onLocalChange = nil
+        // Coupée, la question du nouveau compte n'a plus d'objet : le compte
+        // connu reste l'ancien, elle reviendra si la synchro est rallumée.
+        store.pendingAccountID = nil
+        pendingAccountQuestion = false
         setState(Self.offState(gate: gate, store: store))
     }
 
@@ -529,8 +551,8 @@ final class SyncCoordinator: ObservableObject {
     func resolveNewAccount(merge: Bool) async {
         guard pendingAccountQuestion else { return }
         pendingAccountQuestion = false
-        store.accountID = pendingAccountID
-        pendingAccountID = nil
+        store.accountID = store.pendingAccountID
+        store.pendingAccountID = nil
         if merge {
             await start()
         } else {

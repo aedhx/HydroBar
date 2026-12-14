@@ -239,10 +239,10 @@ class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCenterDele
         // peuvent maintenant être traités.
         DeepLinkRouter.shared.markReady()
 
-        OnboardingWindowController.shared.showIfNeeded()
-
-        // Synchro iCloud (AppDelegate+Sync.swift).
+        // Synchro iCloud (AppDelegate+Sync.swift), avant l'accueil : elle
+        // peut apporter les réglages et le journal d'un autre appareil.
         startSync()
+        showOnboardingAfterFirstFetch()
     }
     
     func setupStatusBar() {

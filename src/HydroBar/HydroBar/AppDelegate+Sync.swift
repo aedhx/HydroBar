@@ -17,6 +17,9 @@ extension AppDelegate {
     func startSync() {
         let sync = AppSync.coordinator
         sync.activate()
+        // Les prises du widget notées app fermée, une fois la synchro à
+        // l'écoute : elles partent vers iCloud comme les autres.
+        HydrationManager.shared.applyPendingWidgetDrinks()
         // Les notifications silencieuses de CloudKit réveillent CKSyncEngine.
         if sync.gate.allowsSync { NSApplication.shared.registerForRemoteNotifications() }
         sync.$pendingAccountQuestion
@@ -32,6 +35,20 @@ extension AppDelegate {
                 await sync.waitForFirstFetch(timeout: .seconds(30))
                 HydrationManager.shared.refreshNotificationAuthorization()
             }
+        }
+    }
+
+    /// Premier lancement avec une synchro qui démarre : comme sur iPhone
+    /// (spec § 7), l'accueil attend au plus 3 s la première récupération ;
+    /// si des données arrivent, il est sauté. Synchro coupée par sa barrière
+    /// ou l'interrupteur : décision immédiate, comme avant.
+    @MainActor
+    func showOnboardingAfterFirstFetch() {
+        let sync = AppSync.coordinator
+        guard sync.isAwaitingFirstFetch else { return OnboardingWindowController.shared.showIfNeeded() }
+        Task {
+            await sync.waitForFirstFetch(timeout: .seconds(3))
+            OnboardingWindowController.shared.showIfNeeded()
         }
     }
 

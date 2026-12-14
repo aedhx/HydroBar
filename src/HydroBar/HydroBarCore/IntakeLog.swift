@@ -330,6 +330,12 @@ struct IntakeLog: Codable, Equatable {
         customDrinks.sort(by: Self.precedesCanonically)
     }
 
+    /// Retire des boissons perso (import d'un fichier extérieur). L'ordre
+    /// canonique reste.
+    mutating func removeCustomDrinks(where shouldRemove: (DrinkKind) -> Bool) {
+        customDrinks.removeAll(where: shouldRemove)
+    }
+
     /// Ordre canonique des boissons perso : le nom sans casse ni accent, puis
     /// l'identifiant. Sans locale, pour que tous les appareils trient pareil.
     static func precedesCanonically(_ lhs: DrinkKind, _ rhs: DrinkKind) -> Bool {

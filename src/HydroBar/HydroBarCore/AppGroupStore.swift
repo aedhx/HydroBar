@@ -270,10 +270,9 @@ struct AppGroupStore {
         PendingDrinkQueue(defaults: defaults).enqueue(PendingDrink(date: date, amountMl: ml, drinkID: drinkID))
     }
 
-    /// Prises en attente, dans l'ordre des taps, retirées du conteneur.
-    static func consumePendingDrinks(now: Date = Date()) -> [PendingDrink] {
-        PendingDrinkQueue(defaults: defaults).consume(now: now)
-    }
+    /// La file du conteneur partagé. L'app la vide, dans l'ordre des taps,
+    /// par `HydrationStore.consumePendingDrinks(from:)`.
+    static var pendingDrinks: PendingDrinkQueue { PendingDrinkQueue(defaults: defaults) }
 
     // MARK: - Read (called by widget TimelineProvider)
     /// Returns the latest snapshot written by the main app.

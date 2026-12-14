@@ -587,8 +587,9 @@ class HydrationManager: ObservableObject {
         }
         #endif
 
-        // Apply any water added via widget buttons while the app was closed
-        applyPendingWidgetDrinks()
+        // Les prises du widget notées app fermée ne sont pas appliquées ici :
+        // l'app le fait après avoir démarré la synchro, qui doit les voir
+        // passer (`AppDelegate.startSync()` sur Mac, le lancement sur iPhone).
         // Observe future widget taps while the app is running in background
         setupAppGroupObserver()
     }
@@ -1171,7 +1172,7 @@ class HydrationManager: ObservableObject {
     ///   sont alors déjà reprogrammés.
     @discardableResult
     func applyPendingWidgetDrinks() -> Bool {
-        let drinks = AppGroupStore.consumePendingDrinks()
+        let drinks = journal.consumePendingDrinks(from: AppGroupStore.pendingDrinks)
         guard !drinks.isEmpty else { return false }
         // Une prise d'hier lue ce matin : la journée bascule d'abord.
         rollOverIfNewDay()

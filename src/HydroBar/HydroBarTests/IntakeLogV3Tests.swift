@@ -284,3 +284,24 @@ private let versionTwoJSON = #"""
     #expect(stored.count == 2)
     #expect(decoded.customDrinks == [alpha, zeta])
 }
+
+@Test func onlyTheFirstSaveReadsTheFileToLookForAnOlderVersion() throws {
+    // Installation neuve : jamais de copie v2, la première écriture regarde.
+    let store = temporaryStore()
+    try store.save(IntakeLog())
+    let firstReads = store.previousVersionProbeReads
+    #expect(firstReads <= 1)
+    for minute in 0..<5 {
+        try store.save(IntakeLog(events: [IntakeEvent(date: at(9, minute), amountMl: 100)]))
+    }
+    #expect(store.previousVersionProbeReads == firstReads)
+
+    // Relancement sur un fichier v3 : la lecture du lancement suffit, et la
+    // copie du store (celle du journal) le sait aussi.
+    let relaunched = IntakeLogStore(directory: store.directory)
+    _ = relaunched.load()
+    let journalCopy = relaunched
+    try journalCopy.save(IntakeLog())
+    try journalCopy.save(IntakeLog())
+    #expect(relaunched.previousVersionProbeReads == 0)
+}

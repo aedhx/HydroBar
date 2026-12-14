@@ -78,3 +78,22 @@ private func at(day: Int = 14, _ hour: Int) -> Date {
         try DataPortability.dailyCSV(from: log, calendar: utc, defaultGoal: 2000)
     }
 }
+
+@Test func anImportSkipsCustomDrinksOutsideTheEditorRules() throws {
+    let kombucha = try #require(DrinkCatalog.newCustom(name: "Kombucha", symbol: "leaf.fill",
+                                                      tint: DrinkPalette.amber, factor: 0.9, now: at(8)))
+    func custom(_ id: String, name: String, factor: Double) -> DrinkKind {
+        DrinkKind(id: id, name: name, symbol: "leaf.fill", tint: 0, factor: factor, archived: false, modifiedAt: at(8))
+    }
+    let log = IntakeLog(events: [IntakeEvent(date: at(9), amountMl: 250, drinkID: kombucha.id, factor: 0.9)],
+                        customDrinks: [kombucha,
+                                       custom("tooStrong", name: "Rhum", factor: 5),
+                                       custom("negative", name: "Sel", factor: -1),
+                                       custom("blank", name: "   ", factor: 1),
+                                       custom("long", name: String(repeating: "x", count: 31), factor: 1),
+                                       custom(DrinkCatalog.waterID, name: "Eau", factor: 1)])
+    let restored = try DataPortability.readBackup(DataPortability.backupJSON(from: log),
+                                                  calendar: utc, defaultGoal: 2000)
+    #expect(restored.customDrinks == [kombucha])
+    #expect(restored.events == log.events)
+}
