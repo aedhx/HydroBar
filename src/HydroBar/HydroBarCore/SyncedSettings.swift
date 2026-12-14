@@ -61,27 +61,37 @@ enum SyncedSettings {
         return data.flatMap { String(data: $0, encoding: .utf8) }
     }
 
+    /// `true` si `json` est une valeur du type de `key` dans le registre :
+    /// `write` l'accepterait.
+    static func isValid(json: String, forKey key: String) -> Bool {
+        decodedValue(json: json, forKey: key) != nil
+    }
+
     /// Écrit une valeur reçue. `false` si la clé n'est pas synchronisée ou si
     /// le JSON ne correspond pas à son type.
     @discardableResult
     static func write(json: String, forKey key: String, to defaults: UserDefaults) -> Bool {
-        guard let type = registry[key], let data = json.data(using: .utf8) else { return false }
+        guard let value = decodedValue(json: json, forKey: key) else { return false }
+        defaults.set(value, forKey: key)
+        return true
+    }
+
+    /// La valeur à ranger dans UserDefaults, du type du registre ; `nil` si la
+    /// clé n'est pas synchronisée ou si le JSON ne correspond pas.
+    private static func decodedValue(json: String, forKey key: String) -> Any? {
+        guard let type = registry[key], let data = json.data(using: .utf8) else { return nil }
         let decoder = JSONDecoder()
         switch type {
         case .double:
-            guard let value = try? decoder.decode(Double.self, from: data), value.isFinite else { return false }
-            defaults.set(value, forKey: key)
+            guard let value = try? decoder.decode(Double.self, from: data), value.isFinite else { return nil }
+            return value
         case .int:
-            guard let value = try? decoder.decode(Int.self, from: data) else { return false }
-            defaults.set(value, forKey: key)
+            return try? decoder.decode(Int.self, from: data)
         case .bool:
-            guard let value = try? decoder.decode(Bool.self, from: data) else { return false }
-            defaults.set(value, forKey: key)
+            return try? decoder.decode(Bool.self, from: data)
         case .string:
-            guard let value = try? decoder.decode(String.self, from: data) else { return false }
-            defaults.set(value, forKey: key)
+            return try? decoder.decode(String.self, from: data)
         }
-        return true
     }
 }
 
@@ -90,6 +100,12 @@ enum SyncedSettings {
 /// Chaque écriture d'une clé du registre, d'où qu'elle vienne (`@AppStorage`,
 /// raccourcis, intentions), arrive par KVO : elle reçoit un tampon à la
 /// seconde (`settingsStamps`) et `onLocalChange` est appelé avec sa clé.
+///
+/// **Fil principal seulement.** Toute écriture d'une clé synchronisée, dans
+/// l'app comme dans une intention, se fait sur le fil principal : le KVO
+/// rappelle sur le fil de l'écriture, et ni `lastJSON` ni les tampons ne sont
+/// protégés. `observeValue` et `applyRemote` le vérifient
+/// (`dispatchPrecondition`).
 final class SettingsSyncStore: NSObject {
     static let stampsKey = "settingsStamps"
 
@@ -100,7 +116,7 @@ final class SettingsSyncStore: NSObject {
     /// Dernier JSON vu par clé : réécrire la même valeur ne tamponne pas.
     private var lastJSON: [String: String] = [:]
 
-    /// Appelé, sur le fil de l'écriture (le principal pour l'app), après
+    /// Appelé sur le fil principal, celui de l'écriture, après
     /// chaque écriture locale d'un réglage synchronisé.
     var onLocalChange: ((String) -> Void)?
 
@@ -136,6 +152,7 @@ final class SettingsSyncStore: NSObject {
     // swiftlint:disable:next block_based_kvo
     override func observeValue(forKeyPath keyPath: String?, of object: Any?,
                                change: [NSKeyValueChangeKey: Any]?, context: UnsafeMutableRawPointer?) {
+        dispatchPrecondition(condition: .onQueue(.main))
         guard let key = keyPath, SyncedSettings.registry[key] != nil else { return }
         let json = SyncedSettings.json(forKey: key, in: defaults)
         guard json != lastJSON[key] else { return }
@@ -159,6 +176,7 @@ final class SettingsSyncStore: NSObject {
     /// - Returns: `false` si la clé est inconnue ou la valeur invalide.
     @discardableResult
     func applyRemote(_ update: SyncMerge.SettingUpdate) -> Bool {
+        dispatchPrecondition(condition: .onQueue(.main))
         guard SyncedSettings.registry[update.key] != nil else { return false }
         isApplyingRemote = true
         defer { isApplyingRemote = false }

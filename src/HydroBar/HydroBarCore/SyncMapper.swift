@@ -54,6 +54,9 @@ enum SyncMapper {
     enum Decoded: Equatable {
         case intake(IntakeEvent)
         case intakeTombstone(UUID, deletedAt: Date)
+        /// Prise qui porte à la fois une suppression et une restauration : la
+        /// plus récente des deux décide, à la fusion.
+        case intakeOverTombstone(IntakeEvent, deletedAt: Date)
         case goal(dayKey: String, DayGoal)
         case drink(DrinkKind)
         case setting(key: String, json: String, modifiedAt: Date)
@@ -97,21 +100,30 @@ enum SyncMapper {
 
     private static func decodeIntake(_ record: SyncRecord) -> Decoded {
         guard let id = UUID(uuidString: record.name) else { return .malformed }
-        let fields = record.fields
-        if let deletedAt = fields["deletedAt"]?.date {
+        let body = intakeBody(id: id, fields: record.fields)
+        if let deletedAt = record.fields["deletedAt"]?.date {
+            // Une restauration ne compte qu'avec le corps de la prise.
+            if let event = body, event.restoredAt != nil {
+                return .intakeOverTombstone(event, deletedAt: deletedAt)
+            }
             return .intakeTombstone(id, deletedAt: deletedAt)
         }
+        return body.map(Decoded.intake) ?? .malformed
+    }
+
+    /// La prise décrite par les champs ; `nil` si un champ manque ou sort des bornes.
+    private static func intakeBody(id: UUID, fields: [String: SyncValue]) -> IntakeEvent? {
         guard let date = fields["date"]?.date,
               let amountMl = fields["amountMl"]?.number, amountMl.isFinite, amountMl > 0
-        else { return .malformed }
+        else { return nil }
         let factor = fields["factor"]?.number
-        if let factor, !DrinkCatalog.factorRange.contains(factor) { return .malformed }
-        return .intake(IntakeEvent(id: id, date: date, amountMl: amountMl,
-                                   isAggregate: (fields["isAggregate"]?.number ?? 0) != 0,
-                                   bottle: fields["bottle"]?.number.flatMap { Int(exactly: $0) },
-                                   drinkID: fields["drinkID"]?.string,
-                                   factor: factor,
-                                   restoredAt: fields["restoredAt"]?.date))
+        if let factor, !DrinkCatalog.factorRange.contains(factor) { return nil }
+        return IntakeEvent(id: id, date: date, amountMl: amountMl,
+                           isAggregate: (fields["isAggregate"]?.number ?? 0) != 0,
+                           bottle: fields["bottle"]?.number.flatMap { Int(exactly: $0) },
+                           drinkID: fields["drinkID"]?.string,
+                           factor: factor,
+                           restoredAt: fields["restoredAt"]?.date)
     }
 
     static func isDayKey(_ name: String) -> Bool {

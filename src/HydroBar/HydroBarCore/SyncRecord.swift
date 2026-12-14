@@ -72,7 +72,10 @@ struct SyncRecord: Equatable {
     /// Date de la dernière modification qui compte pour la fusion.
     var modifiedAt: Date? {
         switch kind {
-        case .intake: return fields["deletedAt"]?.date ?? fields["restoredAt"]?.date ?? fields["date"]?.date
+        case .intake:
+            // Suppression et restauration : la plus récente des deux.
+            let stamps = [fields["deletedAt"]?.date, fields["restoredAt"]?.date].compactMap { $0 }
+            return stamps.max() ?? fields["date"]?.date
         case .goal: return fields["setAt"]?.date
         case .drink, .setting: return fields["modifiedAt"]?.date
         }

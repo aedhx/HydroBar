@@ -178,3 +178,34 @@ private func apply(_ records: [SyncRecord], to log: IntakeLog,
     #expect(settings.settings == [SyncMerge.SettingUpdate(key: "targetMl", json: "2600", modifiedAt: t0.addingTimeInterval(9))])
     #expect(settings.staleRemote == [.setting("targetMl")])
 }
+
+/// Une valeur du mauvais type ne s'écrirait pas : elle perd, et la valeur
+/// locale repart pour la remplacer.
+@Test func aRemoteSettingOfTheWrongTypeLoses() {
+    let wrong = SyncMapper.settingRecord(key: "targetMl", json: "\"many\"", modifiedAt: t0.addingTimeInterval(60))
+    let withLocal = apply([wrong], to: IntakeLog(), local: { _ in ("2000", t0) })
+    #expect(withLocal.settings.isEmpty)
+    #expect(withLocal.staleRemote == [.setting("targetMl")])
+    // Rien d'écrit ici : rien à renvoyer non plus.
+    let withoutLocal = apply([wrong], to: IntakeLog())
+    #expect(withoutLocal.settings.isEmpty)
+    #expect(withoutLocal.staleRemote.isEmpty)
+}
+
+/// Une fiche qui porte à la fois `deletedAt` et `restoredAt` : la plus
+/// récente des deux décide.
+@Test func aRecordWithBothDatesMergesByTheLaterOne() {
+    let event = IntakeEvent(date: t0, amountMl: 250)
+    var restoredLast = SyncMapper.record(for: event.withRestoredAt(t0.addingTimeInterval(20)))
+    restoredLast.fields["deletedAt"] = .date(t0.addingTimeInterval(10))
+    let alive = apply([restoredLast], to: IntakeLog())
+    #expect(alive.log.events == [event.withRestoredAt(t0.addingTimeInterval(20))])
+    #expect(alive.log.deletedIDs.isEmpty)
+    #expect(alive.addedEvents == [event.withRestoredAt(t0.addingTimeInterval(20))])
+
+    var deletedLast = SyncMapper.record(for: event.withRestoredAt(t0.addingTimeInterval(10)))
+    deletedLast.fields["deletedAt"] = .date(t0.addingTimeInterval(20))
+    let deleted = apply([deletedLast], to: IntakeLog())
+    #expect(deleted.log.events.isEmpty)
+    #expect(deleted.log.deletedIDs == [event.id.uuidString: t0.addingTimeInterval(20)])
+}

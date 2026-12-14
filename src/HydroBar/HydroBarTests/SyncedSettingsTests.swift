@@ -3,7 +3,8 @@
 //  HydroBarTests
 //
 //  Réglages synchronisés (spec § 6) : registre, tampons, absence de boucle.
-//  Chaque test a sa propre suite UserDefaults.
+//  Chaque test a sa propre suite UserDefaults ; ceux qui écrivent tournent
+//  sur le fil principal, comme l'exige `SettingsSyncStore`.
 //
 
 import Testing
@@ -46,7 +47,7 @@ private func freshDefaults() -> UserDefaults {
     #expect(!SyncedSettings.write(json: "true", forKey: "menuBarIconStyle", to: other))
 }
 
-@Test func aLocalWriteIsStampedAndAnnounced() {
+@Test @MainActor func aLocalWriteIsStampedAndAnnounced() {
     let defaults = freshDefaults()
     let store = SettingsSyncStore(defaults: defaults, now: { t0.addingTimeInterval(0.7) })
     var announced: [String] = []
@@ -63,7 +64,7 @@ private func freshDefaults() -> UserDefaults {
     #expect(announced == ["targetMl"])
 }
 
-@Test func writingTheSameValueAgainIsNotAChange() {
+@Test @MainActor func writingTheSameValueAgainIsNotAChange() {
     let defaults = freshDefaults()
     defaults.set(2400.0, forKey: "targetMl")
     let store = SettingsSyncStore(defaults: defaults, now: { t0 })
@@ -76,7 +77,7 @@ private func freshDefaults() -> UserDefaults {
     #expect(store.stamp(forKey: "targetMl") == nil)
 }
 
-@Test func aReceivedValueIsWrittenWithoutEcho() {
+@Test @MainActor func aReceivedValueIsWrittenWithoutEcho() {
     let defaults = freshDefaults()
     let store = SettingsSyncStore(defaults: defaults, now: { t0 })
     var announced = 0

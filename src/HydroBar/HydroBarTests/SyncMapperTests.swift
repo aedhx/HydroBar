@@ -129,3 +129,14 @@ private let noSetting: (String) -> (json: String, modifiedAt: Date)? = { _ in ni
     #expect(Set(refs) == [.intake(alive.id), .intake(gone.id), .goal(IntakeLog.dayKey(for: t0, calendar: utc)),
                           .drink(DrinkDemo.kombucha.id), .setting("targetMl")])
 }
+
+@Test func aRestoreRecordedOverATombstoneKeepsBothDates() {
+    let event = IntakeEvent(date: t0, amountMl: 250, restoredAt: t0.addingTimeInterval(20))
+    var record = SyncMapper.record(for: event)
+    record.fields["deletedAt"] = .date(t0.addingTimeInterval(10))
+    #expect(SyncMapper.decode(record) == .intakeOverTombstone(event, deletedAt: t0.addingTimeInterval(10)))
+    #expect(record.modifiedAt == t0.addingTimeInterval(20))
+    // Sans corps lisible, il ne reste que la pierre tombale.
+    record.fields["amountMl"] = nil
+    #expect(SyncMapper.decode(record) == .intakeTombstone(event.id, deletedAt: t0.addingTimeInterval(10)))
+}

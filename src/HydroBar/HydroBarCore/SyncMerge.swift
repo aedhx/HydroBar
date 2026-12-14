@@ -43,6 +43,9 @@ enum SyncMerge {
             case .intake(let event):
                 let result = outcome.log.mergeIntake(id: event.id, incoming: event, deletedAt: nil)
                 note(result, ref: .intake(event.id), in: &outcome)
+            case .intakeOverTombstone(let event, let deletedAt):
+                let result = outcome.log.mergeIntake(id: event.id, incoming: event, deletedAt: deletedAt)
+                note(result, ref: .intake(event.id), in: &outcome)
             case .intakeTombstone(let id, let deletedAt):
                 let result = outcome.log.mergeIntake(id: id, incoming: nil, deletedAt: deletedAt)
                 note(result, ref: .intake(id), in: &outcome)
@@ -83,26 +86,35 @@ enum SyncMerge {
         if isStale { outcome.staleRemote.append(ref) }
     }
 
-    /// Le plus récent gagne ; à égalité de tampon, le JSON le plus grand.
+    /// Le plus récent gagne ; à égalité de tampon, le JSON le plus grand. Une
+    /// valeur qui ne correspond pas au type du registre perd toujours : elle
+    /// ne s'écrirait pas, et les appareils divergeraient pour de bon. La
+    /// valeur locale, s'il y en a une, repart alors pour la remplacer.
     private static func mergeSetting(_ remote: SettingUpdate, local: (json: String, modifiedAt: Date)?,
                                      into outcome: inout Outcome) {
         let ref = SyncRecordRef.setting(remote.key)
-        let remoteWins: Bool
-        if let local {
-            guard local.json != remote.json else {
-                markStale(ref, false, in: &outcome)
-                return
-            }
-            remoteWins = remote.modifiedAt != local.modifiedAt
-                ? remote.modifiedAt > local.modifiedAt
-                : remote.json > local.json
-        } else {
-            remoteWins = true
+        let isValid = SyncedSettings.isValid(json: remote.json, forKey: remote.key)
+        // Jamais écrit ici : la valeur reçue est prise si elle s'écrit, et il
+        // n'y a rien à renvoyer.
+        guard let local else {
+            if isValid { take(remote, into: &outcome) }
+            markStale(ref, false, in: &outcome)
+            return
         }
-        if remoteWins {
-            outcome.settings.removeAll { $0.key == remote.key }
-            outcome.settings.append(remote)
+        guard local.json != remote.json else {
+            markStale(ref, false, in: &outcome)
+            return
         }
+        let remoteWins = isValid && (remote.modifiedAt != local.modifiedAt
+            ? remote.modifiedAt > local.modifiedAt
+            : remote.json > local.json)
+        if remoteWins { take(remote, into: &outcome) }
         markStale(ref, !remoteWins, in: &outcome)
+    }
+
+    /// Une seule mise à jour par clé : la dernière retenue remplace la précédente.
+    private static func take(_ update: SettingUpdate, into outcome: inout Outcome) {
+        outcome.settings.removeAll { $0.key == update.key }
+        outcome.settings.append(update)
     }
 }
