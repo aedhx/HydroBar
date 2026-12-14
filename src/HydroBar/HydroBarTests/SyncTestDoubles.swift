@@ -39,6 +39,8 @@ final class SyncFakeDriver: SyncEngineDriving {
     private(set) var heldStatus: CheckedContinuation<CKAccountStatus, Never>?
     /// Erreur levée par la prochaine récupération.
     var fetchError: Error?
+    /// Erreur levée par la prochaine récupération, après `onFetch`.
+    var errorAfterFetch: Error?
 
     func accountStatus() async -> CKAccountStatus {
         statusChecks += 1
@@ -65,8 +67,25 @@ final class SyncFakeDriver: SyncEngineDriving {
             throw error
         }
         onFetch?()
+        // Erreur levée après la livraison, comme une récupération annulée par
+        // l'arrêt du moteur.
+        if let error = errorAfterFetch {
+            errorAfterFetch = nil
+            throw error
+        }
     }
-    func sendChanges() async throws { sendCount += 1 }
+    /// Ce qui arrive pendant `sendChanges`, puis l'erreur qu'il lève.
+    var onSend: (@MainActor () -> Void)?
+    var sendError: Error?
+
+    func sendChanges() async throws {
+        sendCount += 1
+        onSend?()
+        if let error = sendError {
+            sendError = nil
+            throw error
+        }
+    }
 }
 
 /// Laisse tourner les tâches lancées par le coordinateur jusqu'à `condition`

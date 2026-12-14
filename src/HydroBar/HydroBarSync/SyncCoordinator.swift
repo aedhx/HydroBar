@@ -186,11 +186,15 @@ final class SyncCoordinator: ObservableObject {
 
     private func fetch() async -> Bool {
         defer { fetchAttempted = true }
+        let generation = runGeneration
         do {
             try await driver.fetchChanges()
             return true
         } catch {
-            note(error)
+            // Arrêté pendant la récupération (données effacées, quota,
+            // interrupteur) : l'erreur vient de cet arrêt, l'état affiché est
+            // déjà le bon.
+            if generation == runGeneration { note(error) }
             return false
         }
     }

@@ -194,3 +194,39 @@ private let t0 = syncTestEpoch
     // Le moteur réessaie seul : il n'est pas arrêté.
     #expect(h.driver.isRunning)
 }
+
+@MainActor @Test func aFetchCancelledByAPurgeKeepsTheDeletedDataState() async {
+    let h = SyncHarness()
+    h.store.firstSyncDone = true
+    h.driver.onFetch = { [unowned h] in h.driver.onEvent?(.zoneDeleted(.purged)) }
+    h.driver.errorAfterFetch = CKError(.operationCancelled)
+    await h.coordinator.start()
+    #expect(h.coordinator.state == .cloudDataDeleted)
+    #expect(!h.coordinator.isEnabled)
+    #expect(h.driver.sendCount == 0)
+}
+
+@MainActor @Test func aFetchCancelledByAFullICloudKeepsTheQuotaState() async {
+    let h = SyncHarness()
+    h.store.firstSyncDone = true
+    let id = RecordCodec.recordID(for: .intake(UUID()))
+    h.driver.onFetch = { [unowned h] in
+        h.driver.onEvent?(.sentRecords(saved: [], failed: [
+            FailedRecordSave(recordID: id, code: .quotaExceeded, serverRecord: nil),
+        ]))
+    }
+    h.driver.errorAfterFetch = CKError(.operationCancelled)
+    await h.coordinator.start()
+    #expect(h.coordinator.state == .quotaFull)
+    #expect(h.driver.sendCount == 0)
+}
+
+@MainActor @Test func aSendFailingAfterAPurgeKeepsTheDeletedDataState() async {
+    let h = SyncHarness()
+    h.store.firstSyncDone = true
+    await h.coordinator.start()
+    h.driver.onSend = { [unowned h] in h.driver.onEvent?(.zoneDeleted(.purged)) }
+    h.driver.sendError = CKError(.networkFailure)
+    await h.coordinator.syncNow()
+    #expect(h.coordinator.state == .cloudDataDeleted)
+}
