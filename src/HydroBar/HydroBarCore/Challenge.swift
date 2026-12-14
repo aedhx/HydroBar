@@ -85,7 +85,7 @@ enum Challenge {
 
     // MARK: - Évaluation
 
-    /// Les 7 jours du défi commencé le jour de `start`, vus à `now`.
+    // Les 7 jours du défi commencé le jour de `start`, vus à `now`.
     // swiftlint:disable:next function_parameter_count
     static func evaluate(_ id: ChallengeID, log: IntakeLog, start: Date, now: Date,
                          activeHours: (Date) -> Day, calendar: Calendar) -> [ChallengeDayState] {
