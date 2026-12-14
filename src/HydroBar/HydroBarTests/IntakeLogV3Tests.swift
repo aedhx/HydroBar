@@ -253,3 +253,34 @@ private let versionTwoJSON = #"""
     try store.save(IntakeLog(events: [IntakeEvent(date: at(9), amountMl: 100)]))
     #expect(try String(contentsOf: backup, encoding: .utf8) == versionTwoJSON)
 }
+
+/// Ordre canonique des boissons perso (nom sans casse ni accent, puis
+/// identifiant) : à la création, à la modification et à la lecture.
+@Test func customDrinksKeepACanonicalOrder() throws {
+    func drink(_ id: String, _ name: String) -> DrinkKind {
+        DrinkKind(id: id, name: name, symbol: "leaf.fill", tint: DrinkPalette.violet, factor: 1,
+                  archived: false, modifiedAt: Date(timeIntervalSince1970: 0))
+    }
+    let zeta = drink("00000000-0000-4000-8000-000000000001", "Zeste")
+    let alpha = drink("00000000-0000-4000-8000-000000000002", "Açaí")
+    let twinB = drink("00000000-0000-4000-8000-00000000000B", "Thé")
+    let twinA = drink("00000000-0000-4000-8000-00000000000A", "the")
+    var log = IntakeLog(customDrinks: [zeta, twinB, alpha, twinA])
+    // Même nom à la casse et à l'accent près : l'identifiant départage.
+    #expect(log.customDrinks == [alpha, twinA, twinB, zeta])
+
+    var renamed = zeta
+    renamed.name = "Agrumes"
+    log.upsertCustomDrink(renamed)
+    #expect(log.customDrinks.map(\.id) == [alpha.id, renamed.id, twinA.id, twinB.id])
+
+    // Un fichier écrit dans un autre ordre est relu dans l'ordre canonique.
+    let data = try JSONEncoder().encode(IntakeLog(customDrinks: [zeta, alpha]))
+    var object = try #require(try JSONSerialization.jsonObject(with: data) as? [String: Any])
+    let stored = try #require(object["customDrinks"] as? [Any])
+    object["customDrinks"] = Array(stored.reversed())
+    let reversed = try JSONSerialization.data(withJSONObject: object)
+    let decoded = try JSONDecoder().decode(IntakeLog.self, from: reversed)
+    #expect(stored.count == 2)
+    #expect(decoded.customDrinks == [alpha, zeta])
+}

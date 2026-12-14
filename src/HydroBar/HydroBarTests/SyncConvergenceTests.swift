@@ -161,3 +161,23 @@ private func expectSettled(_ log: IntakeLog, history: [SyncRecord]) {
     #expect(aFirst.customDrinks.count == 1)
     expectSettled(aFirst, history: records(of: deviceA) + records(of: deviceB))
 }
+
+/// Trois boissons perso créées sur trois appareils : quel que soit l'ordre
+/// d'arrivée, la liste est la même, élément par élément (les sélecteurs
+/// aussi, donc).
+@Test func customDrinksEndInTheSameOrderWhateverTheArrivalOrder() {
+    func drink(_ id: String, _ name: String) -> DrinkKind {
+        DrinkKind(id: id, name: name, symbol: "leaf.fill", tint: DrinkPalette.violet, factor: 0.9,
+                  archived: false, modifiedAt: t0)
+    }
+    let kefir = drink("6D1F0C2E-0000-4000-8000-00000000000C", "Kéfir")
+    let kombucha = drink("6D1F0C2E-0000-4000-8000-00000000000A", "kombucha")
+    let juice = drink("6D1F0C2E-0000-4000-8000-00000000000B", "Apple juice")
+    let drinks = [kombucha, kefir, juice].map { SyncMapper.record(for: $0) }
+    let results = permutations(drinks).map { applyOneByOne($0).customDrinks }
+    #expect(results.count == 6)
+    for order in results {
+        // Ni casse ni accent ne comptent : Apple juice, Kéfir, kombucha.
+        #expect(order == [juice, kefir, kombucha])
+    }
+}

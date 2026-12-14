@@ -164,7 +164,10 @@ struct IntakeLog: Codable, Equatable {
     /// Pierres tombales : UUID d'une prise supprimée → date de suppression.
     /// Gardées sans limite (quelques Ko par an).
     private(set) var deletedIDs: [String: Date] = [:]
-    /// Boissons perso, archivées comprises.
+    /// Boissons perso, archivées comprises, dans l'ordre canonique
+    /// (`precedesCanonically`) : deux appareils qui ont les mêmes boissons ont
+    /// la même liste, quel que soit l'ordre d'arrivée. Les sélecteurs
+    /// l'affichent tel quel, sans autre tri.
     private(set) var customDrinks: [DrinkKind] = []
 
     init(events: [IntakeEvent] = [], dailyGoals: [String: DayGoal] = [:],
@@ -172,7 +175,7 @@ struct IntakeLog: Codable, Equatable {
         self.events = events.sorted { $0.date < $1.date }
         self.dailyGoals = dailyGoals
         self.deletedIDs = deletedIDs
-        self.customDrinks = customDrinks
+        self.customDrinks = customDrinks.sorted(by: Self.precedesCanonically)
     }
 
     /// Écrit par une version plus récente de HydroBar : lecture seule.
@@ -203,8 +206,10 @@ struct IntakeLog: Codable, Equatable {
         deletedIDs = try container.decodeIfPresent([String: Date].self, forKey: .deletedIDs) ?? [:]
         // Une boisson mal formée est ignorée : elle ne doit pas faire mettre
         // tout le journal de côté.
+        // Un fichier d'une version précédente est remis dans l'ordre canonique.
         customDrinks = (try container.decodeIfPresent([LossyDrink].self, forKey: .customDrinks) ?? [])
             .compactMap(\.drink)
+            .sorted(by: Self.precedesCanonically)
     }
 
     func encode(to encoder: Encoder) throws {
@@ -314,12 +319,24 @@ struct IntakeLog: Codable, Equatable {
         dailyGoals[Self.dayKey(for: day, calendar: calendar)] = DayGoal(ml: goalMl, setAt: setAt)
     }
 
-    /// Ajoute ou remplace une boisson perso (même identifiant).
+    /// Ajoute ou remplace une boisson perso (même identifiant), puis remet la
+    /// liste dans l'ordre canonique (un renommage la déplace).
     mutating func upsertCustomDrink(_ drink: DrinkKind) {
         if let index = customDrinks.firstIndex(where: { $0.id == drink.id }) {
             customDrinks[index] = drink
         } else {
             customDrinks.append(drink)
+        }
+        customDrinks.sort(by: Self.precedesCanonically)
+    }
+
+    /// Ordre canonique des boissons perso : le nom sans casse ni accent, puis
+    /// l'identifiant. Sans locale, pour que tous les appareils trient pareil.
+    static func precedesCanonically(_ lhs: DrinkKind, _ rhs: DrinkKind) -> Bool {
+        switch lhs.name.compare(rhs.name, options: [.caseInsensitive, .diacriticInsensitive]) {
+        case .orderedAscending: return true
+        case .orderedDescending: return false
+        case .orderedSame: return lhs.id < rhs.id
         }
     }
 
@@ -403,7 +420,7 @@ struct IntakeLog: Codable, Equatable {
     mutating func mergeCustomDrink(_ incoming: DrinkKind) -> MergeOutcome {
         guard !incoming.isBuiltIn else { return .identical }
         guard let local = customDrinks.first(where: { $0.id == incoming.id }) else {
-            customDrinks.append(incoming)
+            upsertCustomDrink(incoming)
             return .tookIncoming
         }
         if local == incoming { return .identical }
