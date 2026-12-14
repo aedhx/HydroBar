@@ -1,0 +1,174 @@
+//
+//  Challenge.swift
+//  HydroBar
+//
+//  Défis calmes (spec Santé § 6.1) : six défis d'une semaine, réussis à
+//  5 jours sur 7. Pur : la règle d'un jour se juge sur les prises réelles
+//  du jour (les journées reprises de la v1 sont ignorées), aux heures de
+//  l'horloge. Un jour passé non validé est « missed », affiché neutre :
+//  jamais d'échec, jamais de rouge.
+//
+
+import Foundation
+
+enum ChallengeID: String, CaseIterable, Codable, Identifiable {
+    case wakeGlass, waterFirst, spread, noEveningCatchUp, lessAfternoonCoffee, regularDays
+
+    var id: String { rawValue }
+}
+
+enum ChallengeDayState: Equatable {
+    /// Validé.
+    case done
+    /// Aujourd'hui, pas encore validé.
+    case open
+    /// À venir.
+    case future
+    /// Jour passé non validé : neutre.
+    case missed
+}
+
+enum ChallengePhase: Equatable {
+    /// Jour 1 à 7 (`dayIndex` 0 à 6).
+    case running(dayIndex: Int)
+    /// Le lendemain du 7e jour : bilan doux.
+    case summary
+    /// Au-delà : le défi n'est plus affiché.
+    case over
+}
+
+struct ChallengeProgress: Equatable {
+    let id: ChallengeID
+    let start: Date
+    let days: [ChallengeDayState]
+    let phase: ChallengePhase
+
+    var validated: Int { days.filter { $0 == .done }.count }
+    var succeeded: Bool { validated >= Challenge.successDays }
+
+    /// Numéro du jour en cours (1 à 7), `nil` après la semaine.
+    var dayNumber: Int? {
+        guard case .running(let index) = phase else { return nil }
+        return index + 1
+    }
+}
+
+enum Challenge {
+    /// Ce qu'un jour demande : sa plage active et son objectif.
+    struct Day: Equatable {
+        var startHour: Int
+        var endHour: Int
+        var goalMl: Double
+    }
+
+    /// Le jour jugé : début du jour, plage active résolue, objectif.
+    struct DayContext {
+        let day: Date
+        let window: ActiveWindow
+        let goalMl: Double
+        let calendar: Calendar
+    }
+
+    static let length = 7
+    static let successDays = 5
+    /// Duplique `StreakEngine.regularFraction` de la branche ios-gamification.
+    /// À la fusion, `regularDays` lira cette constante-là.
+    static let regularFraction = 0.5
+    static let wakeWindow: TimeInterval = 3_600
+    static let eveningHour = 18
+    static let eveningShareLimit = 0.4
+    static let afternoonHour = 14
+    /// Boissons caféinées du catalogue intégré ; les boissons perso ne sont
+    /// pas classées en v1.
+    static let caffeinatedDrinks: Set<String> = ["coffee", "tea"]
+    static let waterDrinks: Set<String> = [DrinkCatalog.waterID, "sparkling"]
+
+    // MARK: - Évaluation
+
+    /// Les 7 jours du défi commencé le jour de `start`, vus à `now`.
+    // swiftlint:disable:next function_parameter_count
+    static func evaluate(_ id: ChallengeID, log: IntakeLog, start: Date, now: Date,
+                         activeHours: (Date) -> Day, calendar: Calendar) -> [ChallengeDayState] {
+        let firstDay = calendar.startOfDay(for: start)
+        let today = calendar.startOfDay(for: now)
+        return (0..<length).map { offset in
+            guard let day = calendar.date(byAdding: .day, value: offset, to: firstDay), day <= today else { return .future }
+            let rules = activeHours(day)
+            let window = ActiveWindow.resolved(on: day, startHour: rules.startHour, endHour: rules.endHour, calendar: calendar)
+            let events = log.events(on: day, calendar: calendar).filter { !$0.isAggregate }
+            let context = DayContext(day: day, window: window, goalMl: rules.goalMl, calendar: calendar)
+            let met = isMet(id, events: events, context: context)
+            guard day == today else { return met ? .done : .missed }
+            // Une prise plus tardive pourrait encore défaire ces deux règles.
+            let settled = !waitsForEndOfDay(id) || now >= window.end
+            return met && settled ? .done : .open
+        }
+    }
+
+    static func waitsForEndOfDay(_ id: ChallengeID) -> Bool {
+        id == .noEveningCatchUp || id == .lessAfternoonCoffee
+    }
+
+    /// La règle du défi pour les prises réelles d'un jour (`day` : début du jour).
+    static func isMet(_ id: ChallengeID, events: [IntakeEvent], context: DayContext) -> Bool {
+        let (day, window, goalMl, calendar) = (context.day, context.window, context.goalMl, context.calendar)
+        switch id {
+        case .wakeGlass:
+            let limit = window.start.addingTimeInterval(wakeWindow)
+            return events.contains { $0.date >= window.start && $0.date < limit }
+        case .waterFirst:
+            guard let first = events.min(by: { $0.date < $1.date }) else { return false }
+            return waterDrinks.contains(first.drinkID ?? DrinkCatalog.waterID)
+        case .spread:
+            let third = window.duration / 3
+            return (0..<3).allSatisfy { part in
+                let from = window.start.addingTimeInterval(third * Double(part))
+                let until = from.addingTimeInterval(third)
+                return events.contains { $0.date >= from && $0.date < until }
+            }
+        case .noEveningCatchUp:
+            let total = events.totalHydratedMl
+            guard total > 0, let evening = ActiveWindow.wallClock(hour: eveningHour, on: day, calendar: calendar) else { return false }
+            return events.filter { $0.date >= evening }.totalHydratedMl < total * eveningShareLimit
+        case .lessAfternoonCoffee:
+            guard !events.isEmpty,
+                  let afternoon = ActiveWindow.wallClock(hour: afternoonHour, on: day, calendar: calendar)
+            else { return false }
+            return !events.contains { $0.date >= afternoon && caffeinatedDrinks.contains($0.drinkID ?? "") }
+        case .regularDays:
+            return goalMl > 0 && events.totalHydratedMl >= goalMl * regularFraction
+        }
+    }
+
+    // MARK: - Cycle de vie
+
+    static func phase(start: Date, now: Date, calendar: Calendar) -> ChallengePhase {
+        let index = calendar.dateComponents([.day], from: calendar.startOfDay(for: start),
+                                            to: calendar.startOfDay(for: now)).day ?? 0
+        switch index {
+        case ..<length: return .running(dayIndex: max(index, 0))
+        case length: return .summary
+        default: return .over
+        }
+    }
+
+    static func progress(of active: ActiveChallenge, log: IntakeLog, now: Date,
+                         activeHours: (Date) -> Day, calendar: Calendar) -> ChallengeProgress? {
+        guard let start = active.startDate(calendar: calendar) else { return nil }
+        return ChallengeProgress(id: active.id, start: start,
+                                 days: evaluate(active.id, log: log, start: start, now: now,
+                                                activeHours: activeHours, calendar: calendar),
+                                 phase: phase(start: start, now: now, calendar: calendar))
+    }
+
+    /// La ligne d'historique d'une semaine terminée et réussie ; `nil` sinon.
+    /// Un essai abandonné ou en dessous de 5 jours ne laisse rien.
+    static func record(for progress: ChallengeProgress, calendar: Calendar) -> ChallengeRecord? {
+        if case .running = progress.phase { return nil }
+        guard progress.succeeded,
+              let last = calendar.date(byAdding: .day, value: length - 1, to: calendar.startOfDay(for: progress.start))
+        else { return nil }
+        return ChallengeRecord(id: progress.id.rawValue, end: IntakeLog.dayKey(for: last, calendar: calendar),
+                               days: progress.validated)
+    }
+}
