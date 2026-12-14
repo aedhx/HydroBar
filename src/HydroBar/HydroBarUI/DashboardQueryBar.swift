@@ -1,0 +1,156 @@
+//
+//  DashboardQueryBar.swift
+//  HydroBar
+//
+//  La barre de requête du tableau de bord (spec § 4.1) : contrôle segmenté
+//  de période, menu Filtres (boissons, jours de la semaine), pastilles des
+//  filtres actifs et « Tout afficher ». Un contrôle segmenté, pas un geste :
+//  sur iPhone, le glissement horizontal reste au pager.
+//
+
+import SwiftUI
+
+struct DashboardQueryBar: View {
+    @Binding var query: DashboardQuery
+    /// Boissons du menu, déjà résolues (archivées et inconnues comprises).
+    let drinks: [DrinkKind]
+    let drinkName: (DrinkKind) -> String
+
+    private let calendar = Calendar.current
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: Theme.Spacing.title) {
+            HStack(spacing: Theme.Spacing.title) {
+                periodPicker
+                filtersMenu
+            }
+            if query.isFiltered {
+                activeFilters
+            }
+        }
+    }
+
+    // MARK: Période
+
+    private var periodPicker: some View {
+        Picker(selection: $query.period) {
+            ForEach(DashboardPeriod.allCases) { period in
+                Text(verbatim: DashboardText.shortLabel(period))
+                    .accessibilityLabel(Text(verbatim: DashboardText.longLabel(period)))
+                    .tag(period)
+            }
+        } label: {
+            Text("Period", comment: "VoiceOver label of the dashboard period control")
+        }
+        .pickerStyle(.segmented)
+        .labelsHidden()
+        #if os(macOS)
+        .controlSize(.small)
+        #endif
+    }
+
+    // MARK: Filtres
+
+    private var filtersMenu: some View {
+        Menu {
+            Section(String(localized: "Drinks", comment: "Settings section and statistics card: drink types")) {
+                Toggle(isOn: Binding(get: { !query.hasDrinkFilter },
+                                     set: { _ in query = query.withAllDrinks() })) {
+                    Text("All Drinks", comment: "Dashboard filter: no drink filter")
+                }
+                ForEach(drinks) { drink in
+                    Toggle(isOn: Binding(get: { query.drinkIDs.contains(drink.id) },
+                                         set: { _ in query = query.togglingDrink(drink.id) })) {
+                        // DrinkBadge ne se dessine pas dans un menu système :
+                        // le symbole de la boisson le remplace.
+                        Label(drinkName(drink), systemImage: drink.symbol)
+                    }
+                }
+            }
+            Section(String(localized: "Days of the Week", comment: "Dashboard filter section: days of the week")) {
+                weekdayPreset(String(localized: "All Days", comment: "Dashboard filter: no day filter"), days: [])
+                weekdayPreset(DashboardText.workdaysLabel, days: DashboardQuery.workdays)
+                weekdayPreset(DashboardText.weekendLabel, days: DashboardQuery.weekend)
+                Divider()
+                ForEach(DashboardText.orderedWeekdays(calendar), id: \.self) { weekday in
+                    Toggle(calendar.weekdaySymbols[weekday - 1],
+                           isOn: Binding(get: { query.includesWeekday(weekday) },
+                                         set: { _ in query = query.togglingWeekday(weekday) }))
+                }
+            }
+        } label: {
+            Label(String(localized: "Filters", comment: "Dashboard filter menu button"),
+                  systemImage: query.isFiltered
+                      ? "line.3.horizontal.decrease.circle.fill"
+                      : "line.3.horizontal.decrease.circle")
+                .labelStyle(.iconOnly)
+                #if os(iOS)
+                .font(.system(size: 20, weight: .semibold))
+                .foregroundStyle(query.isFiltered ? Brand.waterLight : Brand.labelOnDark)
+                .frame(width: 44, height: 44)
+                .background(Circle().fill(Brand.glassControl))
+                .overlay(Circle().strokeBorder(Brand.glassControlRim, lineWidth: 1))
+                .contentShape(Circle())
+                #else
+                .font(Theme.Font.control)
+                .foregroundStyle(query.isFiltered ? Theme.water : Color.secondary)
+                #endif
+        }
+        #if os(iOS)
+        // Plusieurs coches d'affilée sans rouvrir le menu (indisponible sur Mac,
+        // où le menu se ferme à chaque coche).
+        .menuActionDismissBehavior(.disabled)
+        #else
+        // Comme le sélecteur de boisson (DrinkChipRow) : le libellé seul.
+        .menuStyle(.button)
+        .buttonStyle(.plain)
+        .menuIndicator(.hidden)
+        .fixedSize()
+        #endif
+        .accessibilityValue(Text(verbatim: chips.joined(separator: ", ")))
+    }
+
+    private func weekdayPreset(_ title: String, days: Set<Int>) -> some View {
+        Toggle(title, isOn: Binding(get: { query.weekdays == days },
+                                    set: { _ in query = query.withWeekdays(days) }))
+    }
+
+    // MARK: Pastilles
+
+    private var chips: [String] {
+        let names = drinks.filter { query.drinkIDs.contains($0.id) }.map(drinkName)
+        return [DashboardText.drinkSummary(names: names),
+                DashboardText.weekdaySummary(query.weekdays, calendar: calendar)].compactMap { $0 }
+    }
+
+    private var activeFilters: some View {
+        HStack(spacing: 6) {
+            ForEach(chips, id: \.self) { chip in
+                Text(verbatim: chip)
+                    .lineLimit(1)
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 4)
+                    #if os(iOS)
+                    .font(StatsFont.footnoteEmphasis)
+                    .foregroundStyle(Brand.labelOnDark)
+                    .background(Capsule().fill(Brand.pillFill))
+                    #else
+                    .font(Theme.Font.footnoteEmphasis)
+                    .background(Capsule().fill(Color.primary.opacity(0.08)))
+                    #endif
+            }
+            Spacer(minLength: 4)
+            Button(String(localized: "Show All", comment: "Dashboard: remove every filter")) {
+                query = query.withoutFilters
+            }
+            .buttonStyle(.borderless)
+            #if os(iOS)
+            .font(StatsFont.footnoteEmphasis)
+            .tint(Brand.waterLight)
+            .frame(minHeight: 44)
+            #else
+            .font(Theme.Font.footnoteEmphasis)
+            #endif
+        }
+    }
+}
