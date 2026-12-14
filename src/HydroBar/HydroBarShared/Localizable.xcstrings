@@ -1,7 +1,9 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
-    "" : {},
+    "" : {
+
+    },
     "%@" : {
       "shouldTranslate" : false
     },
@@ -19946,6 +19948,654 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "HydroBar 无法写入“健康”。请在“健康” App 中允许：你的头像 › App › HydroBar。"
+          }
+        }
+      }
+    },
+    "Adaptive Goal" : {
+      "comment" : "Settings section: adaptive goal",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Adaptives Ziel"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Objetivo adaptable"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Objectif adaptatif"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Obiettivo adattivo"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "目標の自動調整"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aanpasbaar doel"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Meta adaptável"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "自适应目标"
+          }
+        }
+      }
+    },
+    "Exercise" : {
+      "comment" : "Toggle: goal bonus after workouts",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sport"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ejercicio"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sport"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sport"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "運動"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sport"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Exercício"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "运动"
+          }
+        }
+      }
+    },
+    "About %@ more per hour of exercise from 20 minutes, %@ per hour of walking or hiking from 45 minutes." : {
+      "comment" : "Exercise bonus explanation; %@ are amounts",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Etwa %@ mehr pro Stunde Sport ab 20 Minuten, %@ pro Stunde Gehen oder Wandern ab 45 Minuten."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unos %@ más por hora de ejercicio a partir de 20 minutos, %@ por hora de caminata o senderismo a partir de 45 minutos."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Environ %@ de plus par heure de sport dès 20 minutes, %@ par heure de marche ou de randonnée dès 45 minutes."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Circa %@ in più per ora di sport da 20 minuti, %@ per ora di camminata o escursione da 45 minuti."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "運動20分以上で1時間あたり約%@、ウォーキングやハイキング45分以上で1時間あたり約%@を追加します。"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ongeveer %@ extra per uur sport vanaf 20 minuten, %@ per uur wandelen of hiken vanaf 45 minuten."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cerca de %@ a mais por hora de exercício a partir de 20 minutos, %@ por hora de caminhada ou trilha a partir de 45 minutos."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "运动 20 分钟起，每小时约多 %@；步行或徒步 45 分钟起，每小时约多 %@。"
+          }
+        }
+      }
+    },
+    "Heat" : {
+      "comment" : "Toggle: goal bonus on hot days",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hitze"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Calor"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chaleur"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Caldo"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "暑さ"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hitte"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Calor"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "高温"
+          }
+        }
+      }
+    },
+    "%1$@ from %2$@, %3$@ from %4$@. HydroBar uses your approximate location once a day and never stores it." : {
+      "comment" : "Heat bonus explanation; amounts and temperatures",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ ab %2$@, %3$@ ab %4$@. HydroBar nutzt einmal am Tag deinen ungefähren Standort und speichert ihn nie."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ desde %2$@, %3$@ desde %4$@. HydroBar usa tu ubicación aproximada una vez al día y nunca la guarda."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ dès %2$@, %3$@ dès %4$@. HydroBar utilise votre position approximative une fois par jour et ne l'enregistre jamais."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ da %2$@, %3$@ da %4$@. HydroBar usa la tua posizione approssimativa una volta al giorno e non la salva mai."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%2$@以上で%1$@、%4$@以上で%3$@。HydroBarは1日1回おおよその位置情報を使い、保存はしません。"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ vanaf %2$@, %3$@ vanaf %4$@. HydroBar gebruikt één keer per dag je geschatte locatie en bewaart die nooit."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ a partir de %2$@, %3$@ a partir de %4$@. O HydroBar usa sua localização aproximada uma vez por dia e nunca a salva."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%2$@ 起 %1$@，%4$@ 起 %3$@。HydroBar 每天使用一次你的大致位置，且从不保存。"
+          }
+        }
+      }
+    },
+    "HydroBar suggests, you decide: nothing changes without a tap. Up to %@ a day." : {
+      "comment" : "Adaptive goal footer; %@ is the daily cap",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "HydroBar schlägt vor, du entscheidest: Ohne Tippen ändert sich nichts. Höchstens %@ pro Tag."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "HydroBar propone y tú decides: nada cambia sin un toque. Hasta %@ al día."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "HydroBar propose, vous décidez : rien ne change sans un geste. Jusqu'à %@ par jour."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "HydroBar propone, tu decidi: niente cambia senza un tocco. Fino a %@ al giorno."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "HydroBarは提案するだけで、決めるのはあなたです。タップしない限り何も変わりません。1日最大%@。"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "HydroBar stelt voor, jij beslist: niets verandert zonder een tik. Maximaal %@ per dag."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O HydroBar sugere, você decide: nada muda sem um toque. Até %@ por dia."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "HydroBar 只提建议，由你决定：不点按就不会有任何改变。每天最多 %@。"
+          }
+        }
+      }
+    },
+    "Follow your doctor's goal." : {
+      "comment" : "Adaptive goal settings with a medical reason",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Folge dem Ziel, das dir deine Ärztin oder dein Arzt gegeben hat."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sigue el objetivo de tu médico."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Suivez l'objectif de votre médecin."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Segui l'obiettivo del tuo medico."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "医師が示した目標に従ってください。"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Volg het doel van je arts."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Siga a meta do seu médico."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请遵循医生给你的目标。"
+          }
+        }
+      }
+    },
+    "With a medical reason, HydroBar never changes your goal on its own." : {
+      "comment" : "Adaptive goal settings footer with a medical reason",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bei einem medizinischen Grund ändert HydroBar dein Ziel nie von selbst."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Con un motivo médico, HydroBar nunca cambia tu objetivo por su cuenta."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pour une raison médicale, HydroBar ne propose jamais de changer votre objectif."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Per un motivo medico, HydroBar non cambia mai l'obiettivo da solo."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "医療上の理由がある場合、HydroBarが目標を自動で変えることはありません。"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bij een medische reden past HydroBar je doel nooit zelf aan."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Com um motivo médico, o HydroBar nunca muda sua meta sozinho."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "如因医疗原因使用，HydroBar 绝不会自行更改你的目标。"
+          }
+        }
+      }
+    },
+    "Location is turned off for HydroBar in Settings." : {
+      "comment" : "Shown when the heat bonus is on but location access is denied",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Ortung ist für HydroBar in den Einstellungen ausgeschaltet."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La ubicación está desactivada para HydroBar en Ajustes."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La localisation est désactivée pour HydroBar dans Réglages."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La localizzazione è disattivata per HydroBar in Impostazioni."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "設定でHydroBarの位置情報がオフになっています。"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Locatie staat uit voor HydroBar in Instellingen."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A localização está desativada para o HydroBar nos Ajustes."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已在“设置”中关闭 HydroBar 的定位权限。"
+          }
+        }
+      }
+    },
+    "Weather isn't available in this version of HydroBar." : {
+      "comment" : "Adaptive goal settings in builds without WeatherKit",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wetter ist in dieser Version von HydroBar nicht verfügbar."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El tiempo no está disponible en esta versión de HydroBar."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La météo n'est pas disponible dans cette version de HydroBar."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il meteo non è disponibile in questa versione di HydroBar."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このバージョンのHydroBarでは天気を利用できません。"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Weer is niet beschikbaar in deze versie van HydroBar."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O clima não está disponível nesta versão do HydroBar."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此版本的 HydroBar 无法使用天气。"
+          }
+        }
+      }
+    },
+    "including %@ today" : {
+      "comment" : "Under the ring: today's accepted goal bonus; %@ is like +40 cl",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "davon %@ heute"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "incluidos %@ hoy"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "dont %@ aujourd'hui"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "di cui %@ oggi"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "うち今日の追加分 %@"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "waarvan %@ vandaag"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "incluindo %@ hoje"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "含今日追加 %@"
+          }
+        }
+      }
+    },
+    "Weather data sources" : {
+      "comment" : "Link to the legal attribution of weather data",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quellen der Wetterdaten"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fuentes de datos meteorológicos"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sources des données météo"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fonti dei dati meteo"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "気象データの提供元"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bronnen van weergegevens"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fontes dos dados meteorológicos"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "天气数据来源"
           }
         }
       }

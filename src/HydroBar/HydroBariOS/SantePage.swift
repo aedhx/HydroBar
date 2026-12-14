@@ -11,6 +11,7 @@ import SwiftUI
 
 enum SantePage: String, CaseIterable, Hashable, Identifiable {
     case health
+    case adaptive
 
     var id: String { rawValue }
 
@@ -19,6 +20,9 @@ enum SantePage: String, CaseIterable, Hashable, Identifiable {
         switch self {
         case .health:
             Label { Text("Health", comment: "Settings section: Apple Health") } icon: { Image(systemName: "heart.fill") }
+        case .adaptive:
+            Label { Text("Adaptive Goal", comment: "Settings section: adaptive goal") }
+                icon: { Image(systemName: "chart.line.uptrend.xyaxis") }
         }
     }
 
@@ -26,6 +30,7 @@ enum SantePage: String, CaseIterable, Hashable, Identifiable {
     func destination(manager: HydrationManager) -> some View {
         switch self {
         case .health: HealthSettingsForm()
+        case .adaptive: AdaptiveGoalSettingsForm(manager: manager)
         }
     }
 }

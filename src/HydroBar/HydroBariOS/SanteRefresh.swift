@@ -2,8 +2,8 @@
 //  SanteRefresh.swift
 //  HydroBariOS
 //
-//  Un seul point d'entrée pour Santé (et, aux Tasks 6 et 7, la météo, le
-//  bonus et les entraînements) : au lancement, au retour au premier plan et
+//  Un seul point d'entrée pour Santé (la météo, le bonus et les
+//  entraînements) : au lancement, au retour au premier plan et
 //  à l'actualisation en arrière-plan. Deux appels rapprochés n'en font qu'un.
 //
 
@@ -19,5 +19,6 @@ enum SanteRefresh {
         defer { isRunning = false }
         HealthWriter.shared.startObserving()
         await HealthWriter.shared.reconcile()
+        await GoalBonusCenter.shared.refresh()
     }
 }

@@ -39,6 +39,8 @@ struct TodayView: View {
     /// ne couvre l'écran, pour ne pas jouer cachée derrière une feuille.
     @State private var shownBurstID = 0
     @StateObject private var celebrator = GoalCelebrator()
+    /// La proposition d'objectif adaptatif (spec Santé § 4.2).
+    @ObservedObject private var bonusCenter: GoalBonusCenter
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -48,6 +50,7 @@ struct TodayView: View {
         self.initialSheet = initialSheet
         self.isCovered = isCovered
         self.onShowDashboard = onShowDashboard
+        _bonusCenter = ObservedObject(wrappedValue: GoalBonusCenter.shared)
     }
 
     private var isGoalReached: Bool {
@@ -130,6 +133,12 @@ struct TodayView: View {
                     VStack(spacing: 18) {
                         ring
                         caption
+                        GoalBonusMention(manager: manager)
+                        if let proposal = bonusCenter.proposal {
+                            GoalBonusPlate(item: proposal, format: manager.displayValue(for:),
+                                           onAdd: { bonusCenter.accept(proposal) },
+                                           onDismiss: { bonusCenter.dismiss(proposal) })
+                        }
                         if manager.dayPlan.enabled {
                             DayKindChip(manager: manager)
                                 .padding(.horizontal, 12)
@@ -165,6 +174,9 @@ struct TodayView: View {
         .glassPane(isGoalReached ? .goal : .dark)
         .animation(reduceMotion ? nil : Brand.uiCurve(0.6), value: isGoalReached)
         .environment(\.colorScheme, .dark)
+        .task { bonusCenter.update() }
+        // « Retirer » (ici ou sur le Mac) ferme les propositions du jour.
+        .onChange(of: manager.todayGoalBonusMl) { _, _ in bonusCenter.update() }
     }
 
     private var ring: some View {

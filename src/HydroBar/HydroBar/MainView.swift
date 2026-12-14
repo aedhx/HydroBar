@@ -219,6 +219,10 @@ struct MainContentView: View {
             ProgressRingView(manager: manager)
                 .padding(.top, 20)
 
+            // Bonus d'objectif accepté sur l'iPhone (synchronisé).
+            GoalBonusMention(manager: manager)
+                .padding(.top, -12)
+
             // Type de journée, quand les jours off ont leurs propres réglages.
             if manager.dayPlan.enabled {
                 DayKindChip(manager: manager)

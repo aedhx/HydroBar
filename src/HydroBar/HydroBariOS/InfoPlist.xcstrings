@@ -108,6 +108,60 @@
           }
         }
       }
+    },
+    "NSLocationWhenInUseUsageDescription" : {
+      "comment" : "Info.plist: why HydroBar uses the approximate location (heat bonus)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "HydroBar nutzt einmal am Tag deinen ungefähren Standort, um die Höchsttemperatur des Tages abzurufen. Dein Standort wird nie gespeichert."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "HydroBar usa tu ubicación aproximada una vez al día para obtener la temperatura máxima. Tu ubicación nunca se guarda."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "HydroBar utilise votre position approximative une fois par jour pour connaître la température maximale. Votre position n'est jamais enregistrée."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "HydroBar usa la tua posizione approssimativa una volta al giorno per conoscere la temperatura massima. La tua posizione non viene mai salvata."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "HydroBarは1日1回おおよその位置情報を使って、その日の最高気温を取得します。位置情報が保存されることはありません。"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "HydroBar gebruikt één keer per dag je geschatte locatie om de hoogste temperatuur van de dag op te halen. Je locatie wordt nooit bewaard."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O HydroBar usa sua localização aproximada uma vez por dia para obter a temperatura máxima. Sua localização nunca é salva."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "HydroBar 每天使用一次你的大致位置来获取当天的最高气温。你的位置从不会被保存。"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

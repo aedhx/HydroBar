@@ -26,5 +26,11 @@
 	<string>HydroBar reads your workouts to suggest a higher goal on active days and to remind you to drink after exercise.</string>
 	<key>NSHealthUpdateUsageDescription</key>
 	<string>HydroBar writes the water you log to Health.</string>
+	<key>HBWeatherKitEnabled</key>
+	<string>$(CODE_SIGNING_ALLOWED)</string>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>HydroBar uses your approximate location once a day to get the day's highest temperature. Your location is never stored.</string>
+	<key>NSLocationDefaultAccuracyReduced</key>
+	<true/>
 </dict>
 </plist>
