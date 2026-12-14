@@ -294,6 +294,8 @@ class HydrationManager: ObservableObject {
     /// HydroBarCore. Le manager publie son état et déclenche les effets
     /// (rappels, widget, célébration).
     let journal: HydrationStore
+    /// Tampons et observation des réglages synchronisés (spec § 6.1).
+    let settingsSync = SettingsSyncStore()
 
     /// Fichier du journal, lu une fois au lancement (le store, lui, y écrit).
     private let logFile: IntakeLogStore

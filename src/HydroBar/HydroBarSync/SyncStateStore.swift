@@ -1,0 +1,130 @@
+//
+//  SyncStateStore.swift
+//  HydroBar
+//
+//  Ce que la synchro garde entre deux lancements (spec § 5.1) : l'état
+//  sérialisé du moteur et les champs système des fiches, dans Application
+//  Support/HydroBar ; l'interrupteur et les repères, dans UserDefaults
+//  (jamais synchronisés).
+//
+
+import Foundation
+
+@MainActor
+final class SyncStateStore {
+    static let engineStateFileName = "syncEngineState.data"
+    static let systemFieldsFileName = "syncRecordFields.plist"
+
+    enum Key {
+        static let enabled = "syncEnabled"
+        static let firstSyncDone = "syncFirstSyncDone"
+        static let backupDone = "syncBackupDone"
+        static let lastSync = "syncLastSync"
+        static let accountID = "syncAccountID"
+        static let pendingRecordNames = "syncPendingRecordNames"
+    }
+
+    let directory: URL
+    private let defaults: UserDefaults
+    private lazy var systemFieldsByName: [String: Data] = loadSystemFields()
+
+    init(directory: URL, defaults: UserDefaults = .standard) {
+        self.directory = directory
+        self.defaults = defaults
+    }
+
+    private var engineStateURL: URL { directory.appendingPathComponent(Self.engineStateFileName) }
+    private var systemFieldsURL: URL { directory.appendingPathComponent(Self.systemFieldsFileName) }
+
+    var engineState: Data? {
+        get { try? Data(contentsOf: engineStateURL) }
+        set {
+            if let newValue {
+                try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+                try? newValue.write(to: engineStateURL, options: .atomic)
+            } else {
+                try? FileManager.default.removeItem(at: engineStateURL)
+            }
+        }
+    }
+
+    /// L'interrupteur « Synchroniser avec iCloud », actif par défaut.
+    var isEnabled: Bool {
+        get { defaults.object(forKey: Key.enabled) as? Bool ?? true }
+        set { defaults.set(newValue, forKey: Key.enabled) }
+    }
+
+    var firstSyncDone: Bool {
+        get { defaults.bool(forKey: Key.firstSyncDone) }
+        set { defaults.set(newValue, forKey: Key.firstSyncDone) }
+    }
+
+    /// La sauvegarde d'avant la première synchro est écrite.
+    var backupDone: Bool {
+        get { defaults.bool(forKey: Key.backupDone) }
+        set { defaults.set(newValue, forKey: Key.backupDone) }
+    }
+
+    var lastSync: Date? {
+        get { defaults.object(forKey: Key.lastSync) as? Date }
+        set { defaults.set(newValue, forKey: Key.lastSync) }
+    }
+
+    /// `recordName` de l'utilisateur iCloud de la dernière synchro.
+    var accountID: String? {
+        get { defaults.string(forKey: Key.accountID) }
+        set { defaults.set(newValue, forKey: Key.accountID) }
+    }
+
+    // MARK: - Champs système
+
+    func systemFields(forRecordName name: String) -> Data? {
+        systemFieldsByName[name]
+    }
+
+    /// En mémoire ; `saveSystemFields()` écrit le fichier, une fois par lot.
+    func setSystemFields(_ data: Data?, forRecordName name: String) {
+        systemFieldsByName[name] = data
+    }
+
+    func saveSystemFields() {
+        guard let data = try? PropertyListEncoder().encode(systemFieldsByName) else { return }
+        try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        try? data.write(to: systemFieldsURL, options: .atomic)
+    }
+
+    /// Les fiches qu'iCloud connaît déjà (reçues ou envoyées).
+    var knownRecordNames: Set<String> { Set(systemFieldsByName.keys) }
+
+    private func loadSystemFields() -> [String: Data] {
+        guard let data = try? Data(contentsOf: systemFieldsURL) else { return [:] }
+        return (try? PropertyListDecoder().decode([String: Data].self, from: data)) ?? [:]
+    }
+
+    // MARK: - Fiches en attente, moteur arrêté
+
+    func addPendingRecordNames(_ names: [String]) {
+        let current = defaults.stringArray(forKey: Key.pendingRecordNames) ?? []
+        var seen = Set(current)
+        let added = names.filter { seen.insert($0).inserted }
+        guard !added.isEmpty else { return }
+        defaults.set(current + added, forKey: Key.pendingRecordNames)
+    }
+
+    func takePendingRecordNames() -> [String] {
+        let names = defaults.stringArray(forKey: Key.pendingRecordNames) ?? []
+        defaults.removeObject(forKey: Key.pendingRecordNames)
+        return names
+    }
+
+    /// Interrupteur coupé, zone supprimée, autre compte : on repart de zéro.
+    /// L'interrupteur et le compte connu restent.
+    func clear() {
+        engineState = nil
+        systemFieldsByName = [:]
+        try? FileManager.default.removeItem(at: systemFieldsURL)
+        for key in [Key.firstSyncDone, Key.backupDone, Key.lastSync, Key.pendingRecordNames] {
+            defaults.removeObject(forKey: key)
+        }
+    }
+}

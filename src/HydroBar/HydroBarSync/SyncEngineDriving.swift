@@ -1,0 +1,193 @@
+//
+//  SyncEngineDriving.swift
+//  HydroBar
+//
+//  Ce que le coordinateur attend du moteur, et son implémentation autour de
+//  CKSyncEngine. Les tests remplacent le moteur par un faux (spec § 9).
+//
+
+import CloudKit
+
+struct FailedRecordSave {
+    let recordID: CKRecord.ID
+    let code: CKError.Code
+    /// La version du serveur, pour `serverRecordChanged`.
+    let serverRecord: CKRecord?
+}
+
+/// Les événements du moteur, réduits à ce que le coordinateur traite.
+enum SyncEngineEvent: @unchecked Sendable {
+    case stateUpdate(Data)
+    case accountSignedIn(userRecordName: String)
+    case accountSignedOut
+    case accountSwitched(userRecordName: String)
+    case fetchedRecords(modified: [CKRecord], deletedIDs: [CKRecord.ID])
+    case zoneDeleted
+    case sentRecords(saved: [CKRecord], failed: [FailedRecordSave])
+    case willFetch, didFetch, willSend, didSend
+}
+
+@MainActor
+protocol SyncEngineDriving: AnyObject {
+    var onEvent: (@MainActor (SyncEngineEvent) -> Void)? { get set }
+    /// Construit la fiche d'un identifiant en attente ; `nil` : elle n'existe
+    /// plus ici, elle quitte la file.
+    var recordProvider: (@MainActor (CKRecord.ID) -> CKRecord?)? { get set }
+    var isRunning: Bool { get }
+    func accountStatus() async -> CKAccountStatus
+    func start(stateData: Data?)
+    func stop()
+    func ensureZone()
+    func enqueueSaves(_ ids: [CKRecord.ID])
+    func fetchChanges() async throws
+    func sendChanges() async throws
+}
+
+@MainActor
+final class CloudSyncEngine: SyncEngineDriving {
+    /// Fiches par envoi (CloudKit en accepte 400 par requête).
+    static let batchSize = 300
+
+    var onEvent: (@MainActor (SyncEngineEvent) -> Void)?
+    var recordProvider: (@MainActor (CKRecord.ID) -> CKRecord?)?
+
+    private let containerIdentifier: String
+    private var engine: CKSyncEngine?
+    private var bridge: EngineBridge?
+    /// Créé au premier usage seulement : un build sans entitlements iCloud ne
+    /// doit jamais y toucher.
+    private lazy var container = CKContainer(identifier: containerIdentifier)
+
+    init(containerIdentifier: String) {
+        self.containerIdentifier = containerIdentifier
+    }
+
+    var isRunning: Bool { engine != nil }
+
+    func accountStatus() async -> CKAccountStatus {
+        do {
+            return try await container.accountStatus()
+        } catch {
+            return .couldNotDetermine
+        }
+    }
+
+    func start(stateData: Data?) {
+        guard engine == nil else { return }
+        let serialization = stateData.flatMap {
+            try? JSONDecoder().decode(CKSyncEngine.State.Serialization.self, from: $0)
+        }
+        let bridge = EngineBridge(owner: self)
+        let configuration = CKSyncEngine.Configuration(database: container.privateCloudDatabase,
+                                                       stateSerialization: serialization,
+                                                       delegate: bridge)
+        self.bridge = bridge
+        engine = CKSyncEngine(configuration)
+    }
+
+    func stop() {
+        guard let engine else { return }
+        self.engine = nil
+        bridge = nil
+        Task { await engine.cancelOperations() }
+    }
+
+    func ensureZone() {
+        engine?.state.add(pendingDatabaseChanges: [.saveZone(CKRecordZone(zoneID: RecordCodec.zoneID))])
+    }
+
+    func enqueueSaves(_ ids: [CKRecord.ID]) {
+        guard !ids.isEmpty else { return }
+        engine?.state.add(pendingRecordZoneChanges: ids.map { .saveRecord($0) })
+    }
+
+    func fetchChanges() async throws {
+        try await engine?.fetchChanges()
+    }
+
+    func sendChanges() async throws {
+        try await engine?.sendChanges()
+    }
+}
+
+/// Le délégué de CKSyncEngine. Le moteur l'appelle hors du fil principal ;
+/// il passe tout au propriétaire, sur le fil principal.
+private final class EngineBridge: CKSyncEngineDelegate, @unchecked Sendable {
+    private weak var owner: CloudSyncEngine?
+
+    init(owner: CloudSyncEngine) {
+        self.owner = owner
+    }
+
+    func handleEvent(_ event: CKSyncEngine.Event, syncEngine: CKSyncEngine) async {
+        guard let translated = Self.translate(event) else { return }
+        let owner = self.owner
+        await MainActor.run { owner?.onEvent?(translated) }
+    }
+
+    func nextRecordZoneChangeBatch(_ context: CKSyncEngine.SendChangesContext,
+                                   syncEngine: CKSyncEngine) async -> CKSyncEngine.RecordZoneChangeBatch? {
+        let scope = context.options.scope
+        let ids: [CKRecord.ID] = syncEngine.state.pendingRecordZoneChanges.compactMap { change in
+            guard scope.contains(change), case .saveRecord(let id) = change else { return nil }
+            return id
+        }
+        guard !ids.isEmpty else { return nil }
+        let owner = self.owner
+        // Les fiches se construisent sur le fil principal, d'un coup.
+        let built: Built? = await MainActor.run {
+            guard let provider = owner?.recordProvider else { return nil }
+            var result = Built()
+            for id in ids where result.records.count < CloudSyncEngine.batchSize {
+                if let record = provider(id) {
+                    result.records.append(record)
+                } else {
+                    result.missing.append(id)
+                }
+            }
+            return result
+        }
+        guard let built else { return nil }
+        if !built.missing.isEmpty {
+            syncEngine.state.remove(pendingRecordZoneChanges: built.missing.map { .saveRecord($0) })
+        }
+        guard !built.records.isEmpty else { return nil }
+        return CKSyncEngine.RecordZoneChangeBatch(recordsToSave: built.records, recordIDsToDelete: [], atomicByZone: false)
+    }
+
+    private struct Built: @unchecked Sendable {
+        var records: [CKRecord] = []
+        var missing: [CKRecord.ID] = []
+    }
+
+    private static func translate(_ event: CKSyncEngine.Event) -> SyncEngineEvent? {
+        switch event {
+        case .stateUpdate(let update):
+            guard let data = try? JSONEncoder().encode(update.stateSerialization) else { return nil }
+            return .stateUpdate(data)
+        case .accountChange(let change):
+            switch change.changeType {
+            case .signIn(let currentUser): return .accountSignedIn(userRecordName: currentUser.recordName)
+            case .signOut: return .accountSignedOut
+            case .switchAccounts(_, let currentUser): return .accountSwitched(userRecordName: currentUser.recordName)
+            @unknown default: return nil
+            }
+        case .fetchedDatabaseChanges(let changes):
+            return changes.deletions.contains { $0.zoneID == RecordCodec.zoneID } ? .zoneDeleted : nil
+        case .fetchedRecordZoneChanges(let changes):
+            return .fetchedRecords(modified: changes.modifications.map(\.record),
+                                   deletedIDs: changes.deletions.map(\.recordID))
+        case .sentRecordZoneChanges(let sent):
+            let failed = sent.failedRecordSaves.map {
+                FailedRecordSave(recordID: $0.record.recordID, code: $0.error.code, serverRecord: $0.error.serverRecord)
+            }
+            return .sentRecords(saved: sent.savedRecords, failed: failed)
+        case .willFetchChanges: return .willFetch
+        case .didFetchChanges: return .didFetch
+        case .willSendChanges: return .willSend
+        case .didSendChanges: return .didSend
+        case .sentDatabaseChanges, .willFetchRecordZoneChanges, .didFetchRecordZoneChanges: return nil
+        @unknown default: return nil
+        }
+    }
+}

@@ -17,5 +17,7 @@
 	</array>
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
+	<key>HBCloudKitEnabled</key>
+	<string>$(CODE_SIGNING_ALLOWED)</string>
 </dict>
 </plist>

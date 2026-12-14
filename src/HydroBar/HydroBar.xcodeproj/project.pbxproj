@@ -152,6 +152,11 @@
 			path = HydroBarBrand;
 			sourceTree = "<group>";
 		};
+		7E1C00000000000000000006 /* HydroBarSync */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = HydroBarSync;
+			sourceTree = "<group>";
+		};
 		7E2A00000000000000000011 /* HydroBariOS */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			exceptions = (
@@ -256,6 +261,7 @@
 				7E1C00000000000000000003 /* HydroBarShared */,
 				7E1C00000000000000000004 /* HydroBarIntents */,
 				7E1C00000000000000000005 /* HydroBarBrand */,
+				7E1C00000000000000000006 /* HydroBarSync */,
 				7E2A00000000000000000011 /* HydroBariOS */,
 				7E79EE512F1683FF00D2D070 /* HydroBarTests */,
 				7E79EE5B2F1683FF00D2D070 /* HydroBarUITests */,
@@ -319,6 +325,7 @@
 				7E2B00000000000000000031 /* PBXTargetDependency */,
 			);
 			fileSystemSynchronizedGroups = (
+				7E1C00000000000000000006 /* HydroBarSync */,
 				7E1C00000000000000000001 /* HydroBarCore */,
 				7E1C00000000000000000002 /* HydroBarUI */,
 				7E1C00000000000000000003 /* HydroBarShared */,
@@ -371,6 +378,7 @@
 				3CF515B12F511B2400AD603E /* PBXTargetDependency */,
 			);
 			fileSystemSynchronizedGroups = (
+				7E1C00000000000000000006 /* HydroBarSync */,
 				7E1C00000000000000000001 /* HydroBarCore */,
 				7E1C00000000000000000002 /* HydroBarUI */,
 				7E1C00000000000000000003 /* HydroBarShared */,
