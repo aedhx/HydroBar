@@ -34,17 +34,18 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
         let userInfo = response.notification.request.content.userInfo
         let bonusKey = userInfo[WorkoutReminder.bonusKeyInfo] as? String
         let bonusMl = userInfo[WorkoutReminder.bonusMlInfo] as? Double
+        let issuedAt = response.notification.date
         await MainActor.run {
             if action == WorkoutReminder.dismissAction {
                 // « Non merci » : l'item est écarté, la plaque ne le reproposera pas.
-                if let bonusKey, HydrationManager.shared.dismissWorkoutBonusFromNotification(key: bonusKey) {
+                if let bonusKey, HydrationManager.shared.dismissWorkoutBonusFromNotification(key: bonusKey, issuedAt: issuedAt) {
                     GoalBonusCenter.shared.update()
                 }
             } else if action == WorkoutReminder.bonusAction {
                 // « Ajouter 40 cl à l'objectif du jour » : mêmes gardes qu'à
                 // l'écran, relues maintenant (Retirer, heure limite, médical).
                 if let bonusKey, let bonusMl,
-                   HydrationManager.shared.acceptWorkoutBonusFromNotification(key: bonusKey, amountMl: bonusMl) {
+                   HydrationManager.shared.acceptWorkoutBonusFromNotification(key: bonusKey, amountMl: bonusMl, issuedAt: issuedAt) {
                     GoalBonusCenter.shared.update()
                 }
             } else {

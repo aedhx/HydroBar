@@ -72,8 +72,8 @@ extension HydrationManager {
     /// « Ajouter … à l'objectif du jour » depuis la notification « Après le
     /// sport » : la porte commune relue au toucher, puis `acceptGoalBonus`.
     @discardableResult
-    func acceptWorkoutBonusFromNotification(key: String, amountMl: Double, now: Date = Date()) -> Bool {
-        guard WorkoutReminder.canAccept(key: key, amountMl: amountMl, goalBonusInputs(now: now), calendar: .current)
+    func acceptWorkoutBonusFromNotification(key: String, amountMl: Double, issuedAt: Date, now: Date = Date()) -> Bool {
+        guard WorkoutReminder.canAccept(key: key, amountMl: amountMl, issuedAt: issuedAt, goalBonusInputs(now: now), calendar: .current)
         else { return false }
         acceptGoalBonus(key: key, amountMl: amountMl, now: now)
         return true
@@ -81,8 +81,9 @@ extension HydrationManager {
 
     /// « Non merci » depuis la notification : l'item est écarté pour la journée.
     @discardableResult
-    func dismissWorkoutBonusFromNotification(key: String, now: Date = Date()) -> Bool {
-        guard WorkoutReminder.canDismiss(key: key, goalBonusInputs(now: now), calendar: .current) else { return false }
+    func dismissWorkoutBonusFromNotification(key: String, issuedAt: Date, now: Date = Date()) -> Bool {
+        guard WorkoutReminder.canDismiss(key: key, issuedAt: issuedAt, goalBonusInputs(now: now), calendar: .current)
+        else { return false }
         dismissGoalBonus(key: key, now: now)
         return true
     }
@@ -112,7 +113,11 @@ extension HydrationManager {
     private func clearWorkoutBonusNotifications() {
         let center = UNUserNotificationCenter.current()
         center.getDeliveredNotifications { delivered in
-            let ids = delivered.map(\.request.identifier).filter { $0.hasPrefix(WorkoutReminder.identifierPrefix) }
+            // Seulement celles qui portent l'action Ajouter : les rappels de boire seuls restent.
+            let ids = delivered.map(\.request)
+                .filter { $0.identifier.hasPrefix(WorkoutReminder.identifierPrefix)
+                    && $0.content.categoryIdentifier.hasPrefix(WorkoutReminder.bonusCategoryPrefix) }
+                .map(\.identifier)
             center.removeDeliveredNotifications(withIdentifiers: ids)
         }
     }

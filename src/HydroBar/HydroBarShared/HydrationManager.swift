@@ -456,8 +456,12 @@ class HydrationManager: ObservableObject {
 
     @AppStorage("bottleModeEnabled") var bottleModeEnabled: Bool = false {
         willSet { objectWillChange.send() }
-        // Les rappels proposent alors les niveaux de la gourde.
-        didSet { scheduleNotifications() }
+        // Les rappels proposent alors les niveaux de la gourde, et les
+        // catégories (dont « Après le sport ») les reprennent.
+        didSet {
+            refreshNotificationCategories()
+            scheduleNotifications()
+        }
     }
     @AppStorage("bottleCapacityMl") var bottleCapacityMl: Double = Bottle.defaultCapacityMl {
         willSet { objectWillChange.send() }

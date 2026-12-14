@@ -63,15 +63,18 @@ enum WorkoutReminder {
     /// L'action « Ajouter … à l'objectif du jour » est-elle encore permise ?
     /// La porte commune (`GoalBonus.isOpen`), relue au toucher, plus Sport
     /// allumé, un choix pas encore fait, et une clé et un montant qui viennent
-    /// bien d'une de nos notifications.
-    static func canAccept(key: String, amountMl: Double, _ inputs: GoalBonus.Inputs, calendar: Calendar) -> Bool {
-        bonusAmounts.contains(amountMl) && inputs.settings.sport && canDismiss(key: key, inputs, calendar: calendar)
+    /// bien d'une de nos notifications. `issuedAt` : la date de la notification ;
+    /// celle d'hier ne vaut rien aujourd'hui.
+    static func canAccept(key: String, amountMl: Double, issuedAt: Date, _ inputs: GoalBonus.Inputs,
+                          calendar: Calendar) -> Bool {
+        bonusAmounts.contains(amountMl) && inputs.settings.sport
+            && canDismiss(key: key, issuedAt: issuedAt, inputs, calendar: calendar)
     }
 
     /// « Non merci » : mêmes conditions que l'ajout, sans le montant ni Sport.
-    static func canDismiss(key: String, _ inputs: GoalBonus.Inputs, calendar: Calendar) -> Bool {
-        key.hasPrefix("workout:") && GoalBonus.isOpen(inputs, calendar: calendar)
-            && !inputs.decisions.keys.contains(key)
+    static func canDismiss(key: String, issuedAt: Date, _ inputs: GoalBonus.Inputs, calendar: Calendar) -> Bool {
+        key.hasPrefix("workout:") && calendar.isDate(issuedAt, inSameDayAs: inputs.now)
+            && GoalBonus.isOpen(inputs, calendar: calendar) && !inputs.decisions.keys.contains(key)
     }
 
     /// Registre des séances déjà vues : une séance ne donne qu'une notification.

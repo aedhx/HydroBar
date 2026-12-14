@@ -49,15 +49,16 @@ private func content(_ workout: GoalBonus.Workout = run45, now: Date = at(12), s
 
 private func canAccept(now: Date = at(12), readOnly: Bool = false, medical: Bool = false, sport: Bool = true,
                        bonusRaw: String = "", decisions: GoalBonusDecisions = fresh,
-                       key: String = "workout:w1", amount: Double = 400) -> Bool {
-    WorkoutReminder.canAccept(key: key, amountMl: amount,
+                       key: String = "workout:w1", amount: Double = 400, issued: Date? = nil) -> Bool {
+    WorkoutReminder.canAccept(key: key, amountMl: amount, issuedAt: issued ?? now,
                               inputs(now: now, readOnly: readOnly, medical: medical, sport: sport,
                                      bonusRaw: bonusRaw, decisions: decisions), calendar: paris)
 }
 
 private func canDismiss(now: Date = at(12), readOnly: Bool = false, medical: Bool = false,
-                        bonusRaw: String = "", decisions: GoalBonusDecisions = fresh, key: String = "workout:w1") -> Bool {
-    WorkoutReminder.canDismiss(key: key, inputs(now: now, readOnly: readOnly, medical: medical,
+                        bonusRaw: String = "", decisions: GoalBonusDecisions = fresh, key: String = "workout:w1",
+                        issued: Date? = nil) -> Bool {
+    WorkoutReminder.canDismiss(key: key, issuedAt: issued ?? now, inputs(now: now, readOnly: readOnly, medical: medical,
                                                 bonusRaw: bonusRaw, decisions: decisions), calendar: paris)
 }
 
@@ -184,4 +185,12 @@ private func canDismiss(now: Date = at(12), readOnly: Bool = false, medical: Boo
     dismissed.insert("workout:w1")
     #expect(!canAccept(decisions: dismissed))
     #expect(GoalBonusState.ml(in: "", on: at(12), calendar: paris) == 0)
+}
+
+@Test func workoutReminderYesterdaysNotificationDoesNothingToday() {
+    let yesterday = paris.date(byAdding: .day, value: -1, to: at(12))!
+    #expect(!canAccept(issued: yesterday))
+    #expect(!canDismiss(issued: yesterday))
+    #expect(canAccept(issued: at(9)))
+    #expect(canDismiss(issued: at(9)))
 }

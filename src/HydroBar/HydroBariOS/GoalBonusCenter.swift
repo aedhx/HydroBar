@@ -19,11 +19,7 @@ final class GoalBonusCenter: ObservableObject {
     private var celsius: Double?
     private var cutOff: Task<Void, Never>?
 
-    private var settings: GoalBonus.Settings {
-        GoalBonus.Settings(sport: UserDefaults.standard.bool(forKey: DeviceOnlyKeys.adaptiveSport),
-                           heat: UserDefaults.standard.bool(forKey: DeviceOnlyKeys.adaptiveHeat),
-                           isMedical: HydrationManager.shared.isMedicalProfile)
-    }
+    private var settings: GoalBonus.Settings { HydrationManager.shared.goalBonusInputs().settings }
 
     /// Relit les séances du jour et la température (cache du jour), puis
     /// recalcule. Les sources éteintes ne sont pas lues.
@@ -47,9 +43,7 @@ final class GoalBonusCenter: ObservableObject {
         }
         #endif
         let window = manager.todayActiveWindow(now)
-        let inputs = GoalBonus.Inputs(now: now, window: window, isReadOnly: manager.isLogReadOnly,
-                                      workouts: workouts, temperatureMaxC: celsius, settings: settings,
-                                      bonusRaw: manager.goalBonusRaw, decisions: manager.goalBonusDecisions(now: now))
+        let inputs = manager.goalBonusInputs(workouts: workouts, temperatureMaxC: celsius, now: now)
         proposal = GoalBonus.currentProposal(inputs, calendar: .current)
         scheduleCutOff(now: now, window: window)
     }
