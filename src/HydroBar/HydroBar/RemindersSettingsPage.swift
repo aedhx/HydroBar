@@ -28,6 +28,7 @@ struct RemindersSettingsPage: View {
                 smartCard
                 quietCard
             }
+            ProgramsSettingsCard(manager: manager)
             DaysSettingsSection(manager: manager)
         }
         // Les cartes qui dépendent des rappels arrivent en fondu ; la fenêtre

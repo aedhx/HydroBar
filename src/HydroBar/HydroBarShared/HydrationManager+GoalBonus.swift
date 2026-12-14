@@ -52,6 +52,21 @@ extension HydrationManager {
         goalDidChange()
     }
 
+    /// « Ajouter … à l'objectif du jour » depuis la notification « Après le
+    /// sport » : mêmes gardes qu'une proposition à l'écran, relues au toucher
+    /// (« Retirer », heure limite, profil médical, lecture seule, Sport), puis
+    /// le chemin commun `acceptGoalBonus`.
+    @discardableResult
+    func acceptWorkoutBonusFromNotification(key: String, amountMl: Double, now: Date = Date()) -> Bool {
+        let state = WorkoutReminder.AcceptState(
+            now: now, window: todayActiveWindow(now), isReadOnly: isLogReadOnly, isMedical: isMedicalProfile,
+            sportBonusOn: UserDefaults.standard.bool(forKey: DeviceOnlyKeys.adaptiveSport),
+            bonusRaw: goalBonusRaw, decisions: goalBonusDecisions(now: now))
+        guard WorkoutReminder.canAccept(key: key, amountMl: amountMl, state, calendar: .current) else { return false }
+        acceptGoalBonus(key: key, amountMl: amountMl, now: now)
+        return true
+    }
+
     /// « Non merci » : l'item est écarté pour la journée.
     func dismissGoalBonus(key: String, now: Date = Date()) {
         var decisions = goalBonusDecisions(now: now)

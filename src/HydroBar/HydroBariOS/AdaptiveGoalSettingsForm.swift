@@ -96,11 +96,13 @@ struct AdaptiveGoalSettingsForm: View {
     private func setSport(_ isOn: Bool) {
         guard isOn else {
             sport = false
+            WorkoutObserver.shared.updateObservation()
             GoalBonusCenter.shared.update()
             return
         }
         Task {
             sport = await HealthAccess.requestWorkoutAccess()
+            WorkoutObserver.shared.updateObservation()
             await GoalBonusCenter.shared.refresh()
         }
     }

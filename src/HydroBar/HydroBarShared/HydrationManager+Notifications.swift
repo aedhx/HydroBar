@@ -69,8 +69,31 @@ extension HydrationManager {
                                             actions: marks + [snooze],
                                             intentIdentifiers: [], options: [])
 
-        UNUserNotificationCenter.current().setNotificationCategories([reminder, bottle])
+        var categories: Set<UNNotificationCategory> = [reminder, bottle]
+        #if os(iOS)
+        categories.formUnion(workoutBonusCategories(presets: presets, snooze: snooze))
+        #endif
+        UNUserNotificationCenter.current().setNotificationCategories(categories)
     }
+
+    #if os(iOS)
+    /// « Après le sport » avec bonus (spec Santé § 5.3) : une catégorie par
+    /// montant possible, avec « Ajouter 40 cl à l'objectif du jour » puis les
+    /// touches rapides. Reconstruites avec les autres (unité, presets).
+    private func workoutBonusCategories(presets: [UNNotificationAction],
+                                        snooze: UNNotificationAction) -> [UNNotificationCategory] {
+        WorkoutReminder.bonusAmounts.map { amount in
+            let add = UNNotificationAction(
+                identifier: WorkoutReminder.bonusAction,
+                title: String(format: String(localized: "Add %@ to Today's Goal",
+                                             comment: "Notification action: add the workout bonus to today's goal; %@ is an amount"),
+                              displayValue(for: amount)),
+                options: [])
+            return UNNotificationCategory(identifier: WorkoutReminder.categoryIdentifier(bonusMl: amount),
+                                          actions: [add] + presets + [snooze], intentIdentifiers: [], options: [])
+        }
+    }
+    #endif
 
     private static func bottleActionTitle(_ mark: Double) -> String {
         guard mark < 1 else {
@@ -80,7 +103,7 @@ extension HydrationManager {
                       mark == 0.25 ? "¼" : mark == 0.5 ? "½" : "¾")
     }
 
-    private var reminderCategory: String {
+    var reminderCategory: String {
         bottleModeEnabled ? NotificationID.bottleCategory : NotificationID.reminderCategory
     }
 

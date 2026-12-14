@@ -19,6 +19,7 @@ enum SanteRefresh {
         defer { isRunning = false }
         HealthWriter.shared.startObserving()
         await HealthWriter.shared.reconcile()
+        WorkoutObserver.shared.updateObservation()
         await GoalBonusCenter.shared.refresh()
     }
 }

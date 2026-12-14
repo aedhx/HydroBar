@@ -75,3 +75,12 @@ extension ReminderPlanner {
         return date
     }
 }
+
+extension ReminderPrograms {
+    /// « 45 min avant la fin de la journée », pour le choix de l'avance.
+    static func leadText(minutes: Int) -> String {
+        String(format: String(localized: "%@ before the end of the day",
+                              comment: "Bedtime program lead choice; %@ is a duration (45 min)"),
+               GoalBonus.durationText(minutes: minutes))
+    }
+}

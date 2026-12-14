@@ -21,14 +21,30 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
         HydrationManager.shared.applyPendingWidgetDrinks()
         // Les notifications silencieuses de CloudKit réveillent CKSyncEngine.
         if sync.gate.allowsSync { application.registerForRemoteNotifications() }
+        // Santé ne réveille l'app pour une séance que si l'observateur est
+        // posé pendant le lancement (spec Santé § 3.4).
+        MainActor.assumeIsolated { WorkoutObserver.shared.updateObservation() }
         return true
     }
 
     func userNotificationCenter(_ center: UNUserNotificationCenter,
                                 didReceive response: UNNotificationResponse) async {
         let typedText = (response as? UNTextInputNotificationResponse)?.userText
+        let action = response.actionIdentifier
+        let userInfo = response.notification.request.content.userInfo
+        let bonusKey = userInfo[WorkoutReminder.bonusKeyInfo] as? String
+        let bonusMl = userInfo[WorkoutReminder.bonusMlInfo] as? Double
         await MainActor.run {
-            HydrationManager.shared.handleNotificationAction(response.actionIdentifier, typedText: typedText)
+            if action == WorkoutReminder.bonusAction {
+                // « Ajouter 40 cl à l'objectif du jour » : mêmes gardes qu'à
+                // l'écran, relues maintenant (Retirer, heure limite, médical).
+                if let bonusKey, let bonusMl,
+                   HydrationManager.shared.acceptWorkoutBonusFromNotification(key: bonusKey, amountMl: bonusMl) {
+                    GoalBonusCenter.shared.update()
+                }
+            } else {
+                HydrationManager.shared.handleNotificationAction(action, typedText: typedText)
+            }
             HydrationManager.shared.flushPendingWrites()
         }
     }
