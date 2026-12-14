@@ -24,6 +24,7 @@ struct HydroBariOSApp: App {
                 HydrationManager.shared.catchUp()
                 HydrationManager.shared.flushPendingWrites()
             }
+            await SanteRefresh.run()
             BackgroundRefresh.schedule()
         }
     }
@@ -118,12 +119,14 @@ struct RootView: View {
                     showOnboardingIfNeeded(onboardingIsNeeded())
                 }
             }
+            .task { await SanteRefresh.run() }
             .onChange(of: scenePhase) { _, phase in
                 switch phase {
                 case .active:
                     manager.catchUp()
                     // Les prises de l'autre appareil, au plus une fois toutes les 30 s.
                     AppSync.coordinator.requestFetchIfStale()
+                    Task { await SanteRefresh.run() }
                 case .background:
                     manager.flushPendingWrites()
                     BackgroundRefresh.schedule()

@@ -19357,6 +19357,600 @@
           }
         }
       }
+    },
+    "Health" : {
+      "comment" : "Settings section: Apple Health",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Health"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Salud"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Santé"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Salute"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ヘルスケア"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gezondheid"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Saúde"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "健康"
+          }
+        }
+      }
+    },
+    "Write water to Health" : {
+      "comment" : "Toggle: write each drink to Apple Health",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wasser in Health schreiben"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Escribir el agua en Salud"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Écrire l'eau dans Santé"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scrivi l'acqua in Salute"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "水分をヘルスケアに書き込む"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Water naar Gezondheid schrijven"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Registrar a água no Saúde"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "将饮水写入“健康”"
+          }
+        }
+      }
+    },
+    "Each drink becomes a Water entry in Health, with the part that counts toward your goal. Drinks logged before you turn this on are not added." : {
+      "comment" : "Explanation of writing water to Apple Health",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jedes Getränk wird ein Wassereintrag in Health, mit dem Anteil, der für dein Ziel zählt. Getränke von vor dem Einschalten werden nicht übertragen."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cada bebida se convierte en un registro de Agua en Salud, con la parte que cuenta para tu objetivo. Las bebidas anotadas antes de activarlo no se añaden."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chaque prise devient une entrée Eau dans Santé, avec la part qui compte pour votre objectif. Les prises notées avant l'activation ne sont pas ajoutées."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ogni bevanda diventa una voce Acqua in Salute, con la parte che conta per il tuo obiettivo. Le bevande registrate prima dell'attivazione non vengono aggiunte."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "飲み物ごとに、目標に数えられる分量が「水分」としてヘルスケアに記録されます。オンにする前の記録は追加されません。"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elk drankje wordt een Water-item in Gezondheid, met het deel dat meetelt voor je doel. Drankjes van vóór het inschakelen worden niet toegevoegd."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cada bebida vira um registro de Água no Saúde, com a parte que conta para sua meta. Bebidas registradas antes de ativar não são adicionadas."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "每次饮水都会以“水”记录写入“健康”，数值为计入目标的部分。开启前记录的饮水不会添加。"
+          }
+        }
+      }
+    },
+    "HydroBar can't write to Health. Allow it in the Health app: Sharing › Apps › HydroBar." : {
+      "comment" : "Shown when Health write access is denied",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "HydroBar darf nicht in Health schreiben. Erlaube es in der Health-App: Teilen › Apps › HydroBar."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "HydroBar no puede escribir en Salud. Permítelo en la app Salud: Compartir › Apps › HydroBar."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "HydroBar ne peut pas écrire dans Santé. Autorisez-le dans l'app Santé : Partage › Apps › HydroBar."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "HydroBar non può scrivere in Salute. Consentilo nell'app Salute: Condivisione › App › HydroBar."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "HydroBarはヘルスケアに書き込めません。ヘルスケアAppの「共有」›「App」›「HydroBar」で許可してください。"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "HydroBar kan niet naar Gezondheid schrijven. Sta het toe in de Gezondheid-app: Deel › Apps › HydroBar."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O HydroBar não pode gravar no Saúde. Permita no app Saúde: Compartilhar › Apps › HydroBar."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "HydroBar 无法写入“健康”。请在“健康” App 中允许：共享 › App › HydroBar。"
+          }
+        }
+      }
+    },
+    "HydroBar never reads water logged by other apps, and nothing from Health goes to iCloud." : {
+      "comment" : "Health settings footer",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "HydroBar liest nie Wasser aus anderen Apps, und nichts aus Health geht in die iCloud."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "HydroBar nunca lee el agua anotada por otras apps, y nada de Salud va a iCloud."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "HydroBar ne lit jamais l'eau notée par d'autres apps, et rien de Santé ne part dans iCloud."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "HydroBar non legge mai l'acqua registrata da altre app, e niente di Salute va su iCloud."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "HydroBarが他のAppの水分記録を読むことはなく、ヘルスケアのデータがiCloudに送られることもありません。"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "HydroBar leest nooit water van andere apps, en niets uit Gezondheid gaat naar iCloud."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O HydroBar nunca lê a água registrada por outros apps, e nada do Saúde vai para o iCloud."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "HydroBar 从不读取其他 App 记录的饮水，“健康”中的数据也不会上传到 iCloud。"
+          }
+        }
+      }
+    },
+    "Health isn't available in this version of HydroBar." : {
+      "comment" : "Health settings footer in builds without HealthKit",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Health ist in dieser Version von HydroBar nicht verfügbar."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Salud no está disponible en esta versión de HydroBar."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Santé n'est pas disponible dans cette version de HydroBar."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Salute non è disponibile in questa versione di HydroBar."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このバージョンのHydroBarではヘルスケアを利用できません。"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gezondheid is niet beschikbaar in deze versie van HydroBar."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O Saúde não está disponível nesta versão do HydroBar."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此版本的 HydroBar 无法使用“健康”。"
+          }
+        }
+      }
+    },
+    "Remove HydroBar Data from Health" : {
+      "comment" : "Button: delete all water HydroBar wrote to Health",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "HydroBar-Daten aus Health entfernen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quitar los datos de HydroBar de Salud"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Retirer les données HydroBar de Santé"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rimuovi i dati di HydroBar da Salute"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "HydroBarのデータをヘルスケアから削除"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "HydroBar-gegevens uit Gezondheid verwijderen"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remover os dados do HydroBar do Saúde"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "从“健康”中移除 HydroBar 数据"
+          }
+        }
+      }
+    },
+    "Remove all the water HydroBar wrote to Health?" : {
+      "comment" : "Confirmation title before deleting HydroBar data from Health",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alles Wasser entfernen, das HydroBar in Health geschrieben hat?"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Quitar toda el agua que HydroBar escribió en Salud?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Retirer toute l'eau écrite par HydroBar dans Santé ?"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rimuovere tutta l'acqua scritta da HydroBar in Salute?"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "HydroBarがヘルスケアに書き込んだ水分をすべて削除しますか？"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Al het water verwijderen dat HydroBar naar Gezondheid schreef?"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remover toda a água que o HydroBar gravou no Saúde?"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "移除 HydroBar 写入“健康”的所有饮水记录？"
+          }
+        }
+      }
+    },
+    "Your HydroBar log stays as it is. Writing to Health turns off." : {
+      "comment" : "Confirmation message before deleting HydroBar data from Health",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dein HydroBar-Verlauf bleibt, wie er ist. Das Schreiben in Health wird ausgeschaltet."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tu registro de HydroBar no cambia. La escritura en Salud se desactiva."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Votre journal HydroBar ne change pas. L'écriture dans Santé est désactivée."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il tuo registro di HydroBar resta com'è. La scrittura in Salute si disattiva."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "HydroBarの記録はそのままです。ヘルスケアへの書き込みはオフになります。"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Je HydroBar-logboek blijft zoals het is. Schrijven naar Gezondheid gaat uit."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Seu registro do HydroBar continua igual. A gravação no Saúde é desativada."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "HydroBar 中的记录保持不变。写入“健康”将关闭。"
+          }
+        }
+      }
+    },
+    "Remove" : {
+      "comment" : "Button: remove data or today's goal bonus",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Entfernen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quitar"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Retirer"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rimuovi"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "削除"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verwijder"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remover"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "移除"
+          }
+        }
+      }
+    },
+    "The data couldn't be removed. Try again later." : {
+      "comment" : "Shown when removing Health data failed",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Daten konnten nicht entfernt werden. Versuch es später erneut."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudieron quitar los datos. Inténtalo más tarde."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les données n'ont pas pu être retirées. Réessayez plus tard."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossibile rimuovere i dati. Riprova più tardi."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "データを削除できませんでした。後でもう一度お試しください。"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De gegevens konden niet worden verwijderd. Probeer het later opnieuw."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Não foi possível remover os dados. Tente mais tarde."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法移除数据。请稍后再试。"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

@@ -1,0 +1,23 @@
+//
+//  SanteRefresh.swift
+//  HydroBariOS
+//
+//  Un seul point d'entrée pour Santé (et, aux Tasks 6 et 7, la météo, le
+//  bonus et les entraînements) : au lancement, au retour au premier plan et
+//  à l'actualisation en arrière-plan. Deux appels rapprochés n'en font qu'un.
+//
+
+import Foundation
+
+@MainActor
+enum SanteRefresh {
+    private static var isRunning = false
+
+    static func run() async {
+        guard !isRunning else { return }
+        isRunning = true
+        defer { isRunning = false }
+        HealthWriter.shared.startObserving()
+        await HealthWriter.shared.reconcile()
+    }
+}

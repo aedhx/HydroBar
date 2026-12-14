@@ -1,0 +1,114 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "NSHealthShareUsageDescription" : {
+      "comment" : "Info.plist: why HydroBar reads Health (workouts)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "HydroBar liest deine Trainings, um an aktiven Tagen ein höheres Ziel vorzuschlagen und dich nach dem Sport ans Trinken zu erinnern."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "HydroBar lee tus entrenamientos para proponerte un objetivo más alto los días activos y recordarte beber después del ejercicio."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "HydroBar lit vos entraînements pour proposer un objectif plus haut les jours actifs et vous rappeler de boire après le sport."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "HydroBar legge i tuoi allenamenti per proporti un obiettivo più alto nei giorni attivi e ricordarti di bere dopo lo sport."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "HydroBarはワークアウトを読み取り、活動的な日に高めの目標を提案し、運動後に水分補給をお知らせします。"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "HydroBar leest je trainingen om op actieve dagen een hoger doel voor te stellen en je na het sporten aan drinken te herinneren."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O HydroBar lê seus treinos para sugerir uma meta maior nos dias ativos e lembrar você de beber depois do exercício."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "HydroBar 读取你的体能训练，以便在活跃的日子建议更高的目标，并在运动后提醒你喝水。"
+          }
+        }
+      }
+    },
+    "NSHealthUpdateUsageDescription" : {
+      "comment" : "Info.plist: why HydroBar writes to Health (water)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "HydroBar schreibt das Wasser, das du einträgst, in Health."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "HydroBar escribe en Salud el agua que anotas."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "HydroBar écrit dans Santé l'eau que vous notez."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "HydroBar scrive in Salute l'acqua che registri."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "HydroBarは記録した水分をヘルスケアに書き込みます。"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "HydroBar schrijft het water dat je noteert naar Gezondheid."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O HydroBar grava no Saúde a água que você registra."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "HydroBar 会将你记录的饮水写入“健康”。"
+          }
+        }
+      }
+    }
+  },
+  "version" : "1.0"
+}

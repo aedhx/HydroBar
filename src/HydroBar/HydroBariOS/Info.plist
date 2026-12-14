@@ -20,5 +20,11 @@
 	<false/>
 	<key>HBCloudKitEnabled</key>
 	<string>$(CODE_SIGNING_ALLOWED)</string>
+	<key>HBHealthKitEnabled</key>
+	<string>$(CODE_SIGNING_ALLOWED)</string>
+	<key>NSHealthShareUsageDescription</key>
+	<string>HydroBar reads your workouts to suggest a higher goal on active days and to remind you to drink after exercise.</string>
+	<key>NSHealthUpdateUsageDescription</key>
+	<string>HydroBar writes the water you log to Health.</string>
 </dict>
 </plist>

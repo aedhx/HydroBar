@@ -2,8 +2,8 @@
 //  SettingsSheet.swift
 //  HydroBariOS
 //
-//  Réglages en listes iOS (spec § 3). Programmes, Apple Santé et HydroBar+
-//  arrivent aux phases 2 et 3.
+//  Réglages en listes iOS (spec § 3). Santé, objectif adaptatif, programmes
+//  et défis forment une seconde section (spec Santé, `SantePage`).
 //
 
 import SwiftUI
@@ -101,6 +101,8 @@ struct SettingsSheet: View {
     @State private var opensDebugDrinks = false
     /// Debug `-HBSettings data` : ouvre Réglages › Données (section iCloud).
     @State private var opensDebugData = false
+    /// Debug `-HBSettings health|adaptive|programs|challenges` : ouvre la page.
+    @State private var debugSantePage: SantePage?
 
     init(manager: HydrationManager) {
         self.manager = manager
@@ -108,6 +110,7 @@ struct SettingsSheet: View {
         let debug = UserDefaults.standard.string(forKey: "HBSettings")
         _opensDebugDrinks = State(initialValue: debug == "drinks" || debug == "newDrink")
         _opensDebugData = State(initialValue: debug == "data")
+        _debugSantePage = State(initialValue: debug.flatMap(SantePage.init(rawValue:)))
         #endif
     }
 
@@ -134,6 +137,11 @@ struct SettingsSheet: View {
                     }
                 }
                 Section {
+                    ForEach(SantePage.allCases) { page in
+                        NavigationLink { page.destination(manager: manager) } label: { page.label }
+                    }
+                }
+                Section {
                     LabeledContent {
                         Text(verbatim: Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "")
                     } label: {
@@ -146,6 +154,9 @@ struct SettingsSheet: View {
             }
             .navigationDestination(isPresented: $opensDebugData) {
                 DataSettingsForm(manager: manager)
+            }
+            .navigationDestination(item: $debugSantePage) { page in
+                page.destination(manager: manager)
             }
             .navigationTitle(Text("Settings", comment: "Title for settings view"))
             .navigationBarTitleDisplayMode(.inline)
