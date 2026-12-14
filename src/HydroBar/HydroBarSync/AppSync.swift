@@ -13,12 +13,20 @@ enum AppSync {
 
     static let coordinator: SyncCoordinator = {
         let manager = HydrationManager.shared
-        return SyncCoordinator(host: manager,
+        let coordinator = SyncCoordinator(host: manager,
                                driver: CloudSyncEngine(containerIdentifier: containerIdentifier),
                                store: SyncStateStore(directory: IntakeLogStore.applicationSupport().directory),
                                gate: gate(cloudKitFlag: Bundle.main.object(forInfoDictionaryKey: "HBCloudKitEnabled"),
                                           defaults: .standard,
                                           environment: ProcessInfo.processInfo.environment))
+        #if DEBUG
+        // `-HBSyncState uptodate|syncing|noaccount|quotafull|newer|accountchanged|clouddeleted|error|disabled`
+        if let name = UserDefaults.standard.string(forKey: "HBSyncState"),
+           let state = SyncState(debugName: name, now: Date()) {
+            coordinator.freezeStateForScreenshots(state)
+        }
+        #endif
+        return coordinator
     }()
 
     /// `HBCloudKitEnabled` vaut `$(CODE_SIGNING_ALLOWED)` : `NO` dans les

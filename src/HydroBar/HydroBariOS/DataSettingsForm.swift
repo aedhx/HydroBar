@@ -31,6 +31,7 @@ struct DataSettingsForm: View {
 
     var body: some View {
         Form {
+            SyncSettingsSection(sync: AppSync.coordinator)
             Section {
                 Button(String(localized: "Export as CSV…", comment: "Button: export daily totals as CSV")) {
                     do {

@@ -99,12 +99,15 @@ struct SettingsSheet: View {
     /// Debug `-HBSettings drinks|newDrink` (captures) : ouvre Réglages ›
     /// Boissons, et l'éditeur d'une nouvelle boisson. Toujours faux en Release.
     @State private var opensDebugDrinks = false
+    /// Debug `-HBSettings data` : ouvre Réglages › Données (section iCloud).
+    @State private var opensDebugData = false
 
     init(manager: HydrationManager) {
         self.manager = manager
         #if DEBUG
         let debug = UserDefaults.standard.string(forKey: "HBSettings")
         _opensDebugDrinks = State(initialValue: debug == "drinks" || debug == "newDrink")
+        _opensDebugData = State(initialValue: debug == "data")
         #endif
     }
 
@@ -140,6 +143,9 @@ struct SettingsSheet: View {
             }
             .navigationDestination(isPresented: $opensDebugDrinks) {
                 DrinksSettingsForm(manager: manager, editing: Self.debugOpensEditor ? .new : nil)
+            }
+            .navigationDestination(isPresented: $opensDebugData) {
+                DataSettingsForm(manager: manager)
             }
             .navigationTitle(Text("Settings", comment: "Title for settings view"))
             .navigationBarTitleDisplayMode(.inline)

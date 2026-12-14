@@ -231,6 +231,8 @@ struct MainContentView: View {
                     .padding(.horizontal, 20)
             }
 
+            if manager.isLogReadOnly { ReadOnlyNotice().padding(.horizontal, 20) }
+
             // Grille Presets
             LazyVGrid(columns: [
                 GridItem(.flexible(), spacing: 12),

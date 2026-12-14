@@ -24,6 +24,7 @@ struct GeneralSettingsPage: View {
             MenuBarPreview(manager: manager)
             menuBarCard
             appCard
+            SyncSettingsCard(sync: AppSync.coordinator)
             DataSettingsSection(manager: manager)
             aboutCard
         }

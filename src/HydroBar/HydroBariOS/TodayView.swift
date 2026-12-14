@@ -258,6 +258,7 @@ struct TodayView: View {
 
     private var controls: some View {
         VStack(spacing: 12) {
+            if manager.isLogReadOnly { ReadOnlyNotice() }
             HStack(spacing: 10) {
                 let hasTypedKey = manager.quickPresets.contains { !$0.isWater }
                 ForEach(Array(manager.quickPresets.enumerated()), id: \.offset) { _, preset in
