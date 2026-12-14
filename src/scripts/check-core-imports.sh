@@ -6,6 +6,8 @@ set -euo pipefail
 
 dir="${1:-src/HydroBar/HydroBarCore}"
 allowed='^(Foundation|Combine|UserNotifications|os)$'
+# Santé, météo et position : seulement dans l'app iPhone (spec Santé § 7).
+ios_only='^(HealthKit|WeatherKit|CoreLocation)$'
 status=0
 
 if [[ ! -d "$dir" ]]; then
@@ -29,10 +31,25 @@ if [[ -n "$matches" ]]; then
     line="${rest%%:*}"
     module="$(sed -E 's/^[[:space:]]*(@[A-Za-z_]+[[:space:]]+)*((public|internal|package|private|fileprivate)[[:space:]]+)?import[[:space:]]+(class |struct |enum |func |protocol )?([A-Za-z_][A-Za-z0-9_]*).*/\5/' <<<"${rest#*:}")"
     if ! [[ "$module" =~ $allowed ]]; then
-      echo "$file:$line: import $module interdit dans HydroBarCore" >&2
+      if [[ "$module" =~ $ios_only ]]; then
+        echo "$file:$line: import $module interdit dans HydroBarCore (réservé à HydroBariOS/)" >&2
+      else
+        echo "$file:$line: import $module interdit dans HydroBarCore" >&2
+      fi
       status=1
     fi
   done <<<"$matches"
+fi
+
+# Appel sans argument : HealthKit, WeatherKit et CoreLocation n'apparaissent
+# nulle part ailleurs que dans HydroBariOS/ (ni Shared, ni UI, ni Mac).
+if [[ $# -eq 0 ]]; then
+  ios_imports="$(grep -rnE '^[[:space:]]*(@[A-Za-z_]+[[:space:]]+)*import[[:space:]]+(HealthKit|WeatherKit|CoreLocation)([[:space:]]|$)' src/HydroBar --include='*.swift' || true)"
+  while IFS= read -r match; do
+    [[ -z "$match" || "$match" == src/HydroBar/HydroBariOS/* ]] && continue
+    echo "${match%%:*}: HealthKit, WeatherKit et CoreLocation sont réservés à HydroBariOS/" >&2
+    status=1
+  done <<<"$ios_imports"
 fi
 
 exit $status
