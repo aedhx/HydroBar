@@ -51,7 +51,7 @@ Il en déduit trois listes, calculées par une fonction pure du Core, `HealthRec
 - **à supprimer** : les UUID du registre qui ne sont plus voulus (prise supprimée, ou synchro qui a apporté une pierre tombale). La suppression passe par un prédicat sur `HKMetadataKeySyncIdentifier` ;
 - **inchangées**.
 
-**Version d'une prise.** C'est un entier dérivé de manière déterministe de la prise, par exemple le hash stable de (part comptée, date, boisson, `restoredAt`). Une prise restaurée ou modifiée change donc de version.
+**Version d'une prise.** C'est `1 + restoredAt` (en secondes ; 1 si la prise n'a jamais été restaurée). Santé ne remplace un échantillon de même identifiant de synchro que par une version plus grande : seule une restauration, qui date `restoredAt`, fait donc réécrire une prise. Une prise modifiée sans restauration (quantité, date, boisson) garde sa version et n'est pas réécrite ; le journal ne modifie pas une prise sur place.
 
 **Décisions de réalisation.** Le registre survit à un arrêt puis une remise en marche ; la date d'activation, elle, repart à chaque activation, et les prises enregistrées interrupteur éteint ne sont jamais ajoutées. Le voulu est donc « depuis l'activation » ∪ « présent dans le registre » : supprimer une prise écrite avant une pause retire bien son échantillon. **Limite acceptée** : restaurer une prise d'avant l'activation qui n'est plus dans le registre ne la réécrit pas. « Retirer » attend la fin du passage en cours.
 

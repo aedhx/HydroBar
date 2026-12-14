@@ -165,13 +165,24 @@ les builds non signés et la CI ignorent Santé et Météo) :
 2. Activer **WeatherKit** dans les Capabilities de l'App ID **et** dans l'onglet
    App Services.
 3. Régénérer le profil de l'iPhone.
-4. App Store Connect › Confidentialité de l'app : santé (non liée à l'identité,
-   non utilisée pour le pistage) ; localisation approximative : non collectée
-   (à confirmer au moment de remplir le formulaire : la position part vers Apple
-   Météo sans être gardée).
+4. App Store Connect › Confidentialité de l'app : **Données non collectées** pour
+   Santé et forme (Apple appelle « collectée » une donnée qui quitte l'appareil et
+   que le développeur ou un tiers peut consulter ; l'eau et les entraînements
+   restent sur l'iPhone, hors iCloud personnel). Même règle que le manifeste
+   `PrivacyInfo.xcprivacy`. Localisation approximative : elle ne va qu'à WeatherKit
+   d'Apple, sans lien avec l'utilisateur ni stockage chez nous ; relire les
+   consignes actuelles d'Apple sur la confidentialité de l'app pour WeatherKit
+   avant l'envoi (c'est à vous de le vérifier, ce n'est pas affirmé ici).
 
 **Vérifications sur un vrai iPhone :**
 
+- **Livraison en arrière-plan** : après la fin d'une séance, noter le délai réel
+  avant la notification « Après le sport » et avant la plaque (iOS décide ; aucun
+  délai garanti), app fermée puis app en arrière-plan.
+- **Position en cache en arrière-plan** : l'actualisation en arrière-plan n'utilise
+  que la position approximative déjà connue (aucune demande de position). Vérifier
+  qu'elle fournit la température sans invite, et qu'elle échoue en silence sans
+  position connue.
 - **Capacités** : HealthKit et la livraison en arrière-plan sont bien sur l'App ID ;
   le build signé démarre. Le bouton qui ouvre Santé depuis les réglages (lien
   `x-apple-health://`) ouvre bien l'app Santé. Le texte d'aide donne le chemin

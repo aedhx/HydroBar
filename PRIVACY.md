@@ -6,7 +6,7 @@ HydroBar is a hydration tracker for the Mac menu bar, made by Antoine Deshoux.
 
 ## The short version
 
-HydroBar collects no data. It has no account, no analytics, no advertising and no tracking. Everything you log stays on your devices and, if you use iCloud sync, in your own private iCloud database.
+HydroBar collects no data. (If you turn on Heat on iPhone, your approximate location goes to Apple Weather, not to us.) It has no account, no analytics, no advertising and no tracking. Everything you log stays on your devices and, if you use iCloud sync, in your own private iCloud database.
 
 ## What HydroBar stores, and where
 
@@ -18,7 +18,7 @@ HydroBar keeps the following on your Mac only, in its own storage:
 
 The desktop widget reads a copy of today's total and your presets through a storage space shared only between HydroBar and its widget.
 
-Nothing is sent to us or to anyone else. Apart from iCloud sync, the Mac App Store version of HydroBar does not connect to the internet. The direct download contacts GitHub only when you check for updates, to read the latest version number; it sends nothing about you.
+Nothing is sent to us. Apart from iCloud sync, and the approximate location the iPhone app sends to Apple Weather if you turn on Heat (see below), the Mac App Store version of HydroBar does not connect to the internet. The direct download contacts GitHub only when you check for updates, to read the latest version number; it sends nothing about you.
 
 ## iCloud sync
 
@@ -28,9 +28,9 @@ You can turn sync off in Settings › Data. Your data then stays on each device,
 
 ## Apple Health (iPhone)
 
-If you turn on **Write to Health** in Settings › Health, HydroBar writes the water you log to Apple Health, on your iPhone. It writes only the water part of each drink and only drinks logged after you turned it on. **Remove** deletes everything HydroBar wrote to Health.
+If you turn on **Write water to Health** in Settings › Health, HydroBar writes the water you log to Apple Health, on your iPhone. It writes only the water part of each drink and only drinks logged after you turned it on. **Remove** deletes everything HydroBar wrote to Health.
 
-If you turn on **Workouts** in Settings › Adaptive Goal, or **After a workout** in Settings › Programs, HydroBar reads your workouts from Health to suggest a higher goal or to remind you to drink. It keeps only a workout's type and duration, for today, on your iPhone.
+If you turn on **Exercise** in Settings › Adaptive Goal, or **After a workout** in Settings › Programs, HydroBar reads your workouts from Health to suggest a higher goal or to remind you to drink. It keeps, on your iPhone only, whether a workout was walking or another kind, its length in minutes, and a list of up to 50 workout identifiers it has already seen, so it never reacts twice to the same workout.
 
 Health data never leaves your iPhone through HydroBar: it is not synced to iCloud, not sent to your Mac, not sent to us. Only the goal bonus you accept (an amount, like +40 cl today) is synced, like your goal.
 
