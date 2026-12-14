@@ -62,7 +62,7 @@ Store. C'est le chantier qui a le plus de valeur par ligne de code.
 
 | ID | Sujet | Pourquoi | Effort | Valeur |
 |---|---|---|---|---|
-| **B-30** | **Types de boissons** (F9) : café, thé, avec un coefficient ; l'eau reste à un clic | La question revient dans la FAQ du site. Le journal par prise le permet depuis la 2.0 | M | ★★★★ |
+| **B-30** | **Types de boissons** (F9) : café, thé, avec un coefficient ; l'eau reste à un clic | ✅ livré en 2.1 (sous-projet 2). La question revient dans la FAQ du site. Le journal par prise le permet depuis la 2.0 | M | ★★★★ |
 | **B-31** | **Fenêtre tableau de bord** (F16) : graphiques sur 3, 6 et 12 mois, filtres | Le popover fait 320 pt ; les statistiques y sont à l'étroit | L | ★★★ |
 | **B-32** | **Raycast : état du jour et résultat réel** (« 250 ml · 1,6 L sur 2 L ») | Les liens `hydrobar://` ne répondent pas. Il faut un canal de lecture, fiable aussi avec la version sandboxée du Store | M | ★★★ |
 | **B-33** | **Publier l'extension sur le Raycast Store** | Installation en un clic au lieu de `npm install` | S à M | ★★★ |
@@ -70,7 +70,8 @@ Store. C'est le chantier qui a le plus de valeur par ligne de code.
 | **B-35** | **Plugin Stream Deck** (F15) | Les liens suffisent pour les boutons ; l'affichage du pourcentage sur la touche dépend de B-32 | M | ★★ |
 | **B-36** | **Navigation au clavier dans le popover** (reste de F7) | Tout s'y fait encore à la souris | M | ★★★ |
 | **B-37** | **Invitation à noter l'app**, version du Store uniquement, une fois, après une série de jours réussis | Les notes font la visibilité sur le Store. À faire sobrement, ou pas du tout | S | ★★★ |
-| **B-38** | **Synchronisation iCloud entre deux Mac** (F11), privée, désactivée par défaut | Pour qui a un fixe et un portable. Le journal par prise rend la fusion possible. À n'ouvrir que si la demande existe | L | ★★★ |
+| **B-38** | **Synchronisation iCloud entre iPhone et Mac** (F11), privée, automatique et désactivable | ✅ livré en 2.1 (sous-projet 2). Pour qui a un fixe et un portable. Le journal par prise rend la fusion possible. À n'ouvrir que si la demande existe | L | ★★★ |
+| **B-39** | **Synchro des réglages de la gamification** : `showStreak` et `streakPauses` comme réglages synchronisés (un seul réglage pour les pauses, la liste la plus récente gagne), `celebratedMilestones` fusionnés par union | Spec synchro § 6.2 : à brancher quand la branche `ios-gamification` sera fusionnée, en ajoutant les clés au registre `SyncedSettings` (et une règle d'union pour les jalons) | S | ★★★ |
 
 ---
 

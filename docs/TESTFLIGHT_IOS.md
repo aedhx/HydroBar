@@ -86,6 +86,36 @@ Le simulateur ne couvre pas tout ; à contrôler sur l'appareil :
 - **Widgets** : rendu en petit, moyen et en mode teinté de l'écran d'accueil ; le
   pourcentage et la quantité du petit widget ne doivent pas paraître serrés.
 - **Dynamic Type** au maximum sur Aujourd'hui.
+- **Boissons** : « Ajouter une boisson » propose l'eau d'abord, puis les boissons
+  visibles et « Toutes… » ; un café de 25 cl affiche « +25 cl · compte 20 cl » et
+  l'anneau avance de 20 cl ; une touche réglée sur « Thé » montre son icône ; une
+  boisson perso créée, modifiée puis supprimée garde son nom dans le journal passé ;
+  la carte « Boissons (30 jours) » apparaît dans les statistiques.
+- **Synchro iCloud, avec deux appareils réels sur le même compte** (iPhone et Mac
+  signés) :
+  - une prise ajoutée sur l'un apparaît sur l'autre (au premier plan sur l'iPhone, à
+    l'ouverture du popover sur le Mac) ;
+  - suppression croisée, puis « Annuler » sur l'appareil qui a supprimé : la prise
+    revient des deux côtés ;
+  - mode avion, prises sur les deux appareils, puis retour : les prises s'additionnent ;
+  - première synchro avec deux historiques déjà remplis : rien ne se perd, rien ne
+    se compte deux fois ; une sauvegarde `avant-synchro-…json` existe dans
+    Application Support/HydroBar/Backups ;
+  - un rappel affiché sur le Mac disparaît quand on boit sur l'iPhone ;
+  - changer l'objectif sur l'un le change sur l'autre ;
+  - nouvel iPhone (app désinstallée) : au premier lancement, l'accueil est sauté
+    et les réglages du Mac sont là (attente de 3 s au plus) ;
+  - déconnexion d'iCloud : « Aucun compte iCloud » dans Réglages › Données, les
+    données restent ; connexion à un autre compte : la question « Fusionner / Garder
+    séparé » apparaît ;
+  - interrupteur coupé puis rallumé : rien ne se perd, rien ne double ;
+  - données de HydroBar effacées depuis les réglages iCloud de l'appareil :
+    « Données iCloud supprimées · synchro coupée », l'interrupteur est éteint et
+    les données de l'appareil restent.
+- **Mac App Store (TestFlight Mac)** : la synchro fonctionne alors que l'app n'a pas
+  `com.apple.security.network.client` (spec § 8). Si elle ne fonctionne pas dans ce
+  build seulement, c'est la première piste.
+- **DMG Developer ID** : même vérification de synchro avec la version notarisée.
 
 ## Arguments de lancement de débogage
 
@@ -97,7 +127,12 @@ accepte ces arguments de `xcrun simctl launch` :
 - `-HBOnboardingStep N` : ouvre l'accueil à l'étape N ;
 - `-HBLog form|undo` : dans le journal, ouvre le formulaire de boisson oubliée ou
   montre la plaque d'annulation ;
-- `-HBStatsAnchor recap|heatmap` : fait défiler les statistiques jusqu'à cette section.
+- `-HBStatsAnchor recap|heatmap` : fait défiler les statistiques jusqu'à cette section ;
+- `-HBDrinks demo` : remplit le journal de deux semaines de boissons variées (non
+  enregistré tant qu'aucune prise n'est ajoutée : simulateur seulement) ;
+- `-HBSync off` : force la synchro à l'arrêt ;
+- `-HBSyncState uptodate|syncing|noaccount|quotafull|newer|accountchanged|clouddeleted|error|disabled` :
+  fige l'état affiché dans Réglages › Données, pour les captures.
 
 ## Hors phase 1
 

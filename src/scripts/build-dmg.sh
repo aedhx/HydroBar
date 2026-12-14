@@ -7,6 +7,7 @@
 # Distribution signée (recommandé — supprime l'écran « app endommagée ») :
 #   DEVELOPMENT_TEAM=XXXXXXXXXX \
 #   SIGNING_IDENTITY="Developer ID Application: Ton Nom (XXXXXXXXXX)" \
+#   DEVELOPER_ID_PROFILE=~/Downloads/HydroBar_Developer_ID.provisionprofile \
 #   NOTARY_PROFILE=HydroBarNotary \
 #   ./src/scripts/build-dmg.sh
 #
@@ -18,6 +19,12 @@
 #
 # Sans SIGNING_IDENTITY, le script retombe sur une signature ad-hoc et le dit
 # clairement : utilisable pour tester localement, PAS pour distribuer.
+#
+# Avec SIGNING_IDENTITY, DEVELOPER_ID_PROFILE est obligatoire : la synchro
+# iCloud exige un profil de provisionnement Developer ID intégré à l'app
+# (developer.apple.com › Profiles › Developer ID, App ID com.adxcool.HydroBar
+# avec iCloud). Sans signature, l'app est construite avec
+# CODE_SIGNING_ALLOWED=NO : HBCloudKitEnabled vaut NO et la synchro reste coupée.
 #
 # Pour une release, le chemin habituel ne passe pas par ces variables : la CI
 # construit l'app (workflow Release, Xcode 26), puis ./src/scripts/notarize-release.sh la
@@ -37,6 +44,21 @@ BUILD_DIR="/tmp/HydroBar-build"
 DEVELOPMENT_TEAM="${DEVELOPMENT_TEAM:-}"
 SIGNING_IDENTITY="${SIGNING_IDENTITY:-}"
 NOTARY_PROFILE="${NOTARY_PROFILE:-}"
+DEVELOPER_ID_PROFILE="${DEVELOPER_ID_PROFILE:-}"
+ENTITLEMENTS_TEMPLATE="src/scripts/dmg/HydroBar-DeveloperID.entitlements"
+
+# Vérifié avant le build : un oubli doit coûter une seconde, pas dix minutes.
+if [ -n "$SIGNING_IDENTITY" ]; then
+  if [ -z "$DEVELOPER_ID_PROFILE" ] || [ ! -f "$DEVELOPER_ID_PROFILE" ]; then
+    echo "✗ SIGNING_IDENTITY est défini mais DEVELOPER_ID_PROFILE ne désigne aucun fichier."
+    echo "  La synchro iCloud exige un profil Developer ID (voir l'en-tête du script)."
+    exit 1
+  fi
+  if [ ! -f "$ENTITLEMENTS_TEMPLATE" ]; then
+    echo "✗ $ENTITLEMENTS_TEMPLATE introuvable."
+    exit 1
+  fi
+fi
 
 # La version vient du projet : la coder en dur ici garantissait un DMG mal nommé
 # tôt ou tard (cf. docs/AUDIT_TECHNIQUE.md § P3-7).
@@ -101,12 +123,30 @@ case "$ARCHS" in
 esac
 
 # ── Signature ────────────────────────────────────────────────────────────────
-# Le profil de provisioning embarqué sert au développement, pas à la
-# distribution hors App Store : on le retire dans les deux cas.
+# Le profil embarqué par le build est un profil de développement : on le
+# retire dans les deux cas. En Developer ID, le profil Developer ID le
+# remplace (il porte iCloud).
 find "$APP_PATH" -name "embedded.provisionprofile" -delete
 
 if [ -n "$SIGNING_IDENTITY" ]; then
   echo "→ Signing with Developer ID..."
+  cp "$DEVELOPER_ID_PROFILE" "$APP_PATH/Contents/embedded.provisionprofile"
+  # Entitlements de l'app : le modèle du dépôt, plus l'identifiant d'app et
+  # l'équipe lus dans le profil. Ces deux valeurs ne sont jamais affichées.
+  ENTITLEMENTS="$BUILD_DIR/HydroBar-DeveloperID.entitlements"
+  PROFILE_PLIST="$BUILD_DIR/profile.plist"
+  cp "$ENTITLEMENTS_TEMPLATE" "$ENTITLEMENTS"
+  security cms -D -i "$DEVELOPER_ID_PROFILE" > "$PROFILE_PLIST"
+  APP_IDENTIFIER=$(/usr/libexec/PlistBuddy -c 'Print :Entitlements:com.apple.application-identifier' "$PROFILE_PLIST")
+  TEAM_IDENTIFIER=$(/usr/libexec/PlistBuddy -c 'Print :Entitlements:com.apple.developer.team-identifier' "$PROFILE_PLIST")
+  rm -f "$PROFILE_PLIST"
+  case "$APP_IDENTIFIER" in
+    *.com.adxcool.HydroBar) ;;
+    *) echo "✗ Le profil Developer ID n'est pas celui de com.adxcool.HydroBar."; exit 1 ;;
+  esac
+  /usr/libexec/PlistBuddy -c "Add :com.apple.application-identifier string $APP_IDENTIFIER" "$ENTITLEMENTS" >/dev/null
+  /usr/libexec/PlistBuddy -c "Add :com.apple.developer.team-identifier string $TEAM_IDENTIFIER" "$ENTITLEMENTS" >/dev/null
+  unset APP_IDENTIFIER TEAM_IDENTIFIER
   # De l'intérieur vers l'extérieur : signer l'app avant ses extensions
   # invaliderait la signature de l'app.
   # --options runtime (hardened runtime) et --timestamp sont tous deux exigés
@@ -119,10 +159,18 @@ if [ -n "$SIGNING_IDENTITY" ]; then
   done < <(find "$APP_PATH/Contents/PlugIns" -name "*.appex" 2>/dev/null)
 
   codesign --force --options runtime --timestamp \
+    --entitlements "$ENTITLEMENTS" \
     --sign "$SIGNING_IDENTITY" "$APP_PATH"
 
   echo "→ Verifying signature..."
   codesign --verify --deep --strict --verbose=2 "$APP_PATH"
+  # Dans une variable d'abord : avec `pipefail`, un `grep -q` qui s'arrête au
+  # premier résultat peut couper codesign et faire échouer une app en règle.
+  signed_entitlements=$(codesign -d --entitlements - --xml "$APP_PATH" 2>/dev/null || true)
+  if ! grep -q "iCloud.com.adxcool.HydroBar" <<<"$signed_entitlements"; then
+    echo "✗ L'app signée ne porte pas le conteneur iCloud."
+    exit 1
+  fi
   SIGNED=1
 else
   echo "⚠  SIGNING_IDENTITY absent — signature ad-hoc."

@@ -144,7 +144,7 @@ The [Raycast extension](src/raycast-hydrobar/README.md) logs a preset or any amo
 ## Privacy
 
 - **No data collected.** No account, no analytics, no advertising, no tracking.
-- **Everything stays on your Mac**, in HydroBar's sandbox. The Mac App Store version has no network access at all. The direct download only contacts GitHub when you check for updates.
+- **Everything stays on your devices**, in HydroBar's sandbox. **iCloud sync** (iPhone and Mac) goes through your own private iCloud database: HydroBar has no server and cannot read it. Turn it off in Settings › Data. The Mac App Store version makes no other connection; the direct download only contacts GitHub when you check for updates.
 - **Your weight**, if you use it for a goal suggestion, is never saved.
 - **Hold during calls** only checks whether an app is using the microphone or camera. HydroBar never turns them on and receives nothing.
 - **Your data is yours**: export to CSV, back up to JSON, restore at any time.
@@ -247,8 +247,8 @@ Technical documentation, in French: [audit](docs/AUDIT_TECHNIQUE.md), [roadmap](
 - [x] Intake log, export and backup, Shortcuts actions, smart reminders *(2.0)*
 - [x] Days off, actionable notifications, bottle mode, year view, Control Center *(2.0)*
 - [ ] Mac App Store *(2.0, in preparation)*
-- [ ] Drink types (coffee, tea…)
-- [ ] Optional iCloud sync
+- [x] Drink types (coffee, tea, your own), counted with their hydration factor *(2.1)*
+- [x] iCloud sync between iPhone and Mac, private and free *(2.1)*
 
 HydroBar is a macOS app; an iOS version isn't planned for now. Apple Health isn't either: HealthKit isn't available to Mac apps. The [detailed roadmap](docs/ROADMAP_FONCTIONNALITES.md) has the rest.
 

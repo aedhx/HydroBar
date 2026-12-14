@@ -477,7 +477,9 @@ le sien.
 
 ---
 
-## F9 — Types de boissons ⭐⭐⭐
+## F9 — Types de boissons ⭐⭐⭐ — ✅ livré (2.1)
+
+> **Livré (2.1, sous-projet 2).** Voir `docs/superpowers/specs/2026-12-13-synchro-boissons-design.md` : 8 boissons intégrées et des boissons perso, coefficient figé dans chaque prise (pas d'alcool ni de coefficient négatif), synchro CloudKit (CKSyncEngine) entre iPhone et Mac, gratuite.
 
 Tout ne s'équivaut pas : le café est diurétique, le thé compte partiellement, l'alcool
 déshydrate. Un coefficient d'hydratation par type (eau 1,0 / thé 0,9 / café 0,8 /
@@ -515,7 +517,9 @@ piste « App Group non partagé » de l'audit initial s'est révélée fausse (v
 
 ---
 
-## F11 — Synchronisation iCloud ⭐⭐⭐
+## F11 — Synchronisation iCloud ⭐⭐⭐ — ✅ livré (2.1)
+
+> **Livré (2.1, sous-projet 2).** Voir `docs/superpowers/specs/2026-12-13-synchro-boissons-design.md` : 8 boissons intégrées et des boissons perso, coefficient figé dans chaque prise (pas d'alcool ni de coefficient négatif), synchro CloudKit (CKSyncEngine) entre iPhone et Mac, gratuite.
 
 Présent dans la roadmap du README. Pertinent pour un utilisateur ayant un Mac fixe et
 un portable.

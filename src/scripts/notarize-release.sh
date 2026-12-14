@@ -67,13 +67,19 @@ fi
 # ── 2. Préparer la signature ─────────────────────────────────────────────────
 # Xcode re-signe en conservant les options de la signature en place. La
 # notarisation exige le « hardened runtime » : on le pose ici, en ad-hoc, de
-# l'intérieur vers l'extérieur. Sans entitlements, comme les builds publiées.
+# l'intérieur vers l'extérieur.
+# L'app reçoit les entitlements iCloud (modèle du dépôt, sans équipe : Xcode
+# ajoute l'identifiant d'app et l'équipe en signant). La CI l'a construite
+# sans signature, donc avec HBCloudKitEnabled = NO : on rallume la synchro.
 echo "→ Hardened runtime"
+/usr/libexec/PlistBuddy -c 'Set :HBCloudKitEnabled YES' "$SRC/Contents/Info.plist"
 while IFS= read -r ext; do
   [ -n "$ext" ] || continue
   codesign --force --options runtime --sign - "$ext"
 done < <(find "$SRC/Contents/PlugIns" -name "*.appex" 2>/dev/null)
-codesign --force --options runtime --sign - "$SRC"
+codesign --force --options runtime \
+  --entitlements "$ROOT/src/scripts/dmg/HydroBar-DeveloperID.entitlements" \
+  --sign - "$SRC"
 
 # ── 3. Une archive Xcode autour de l'app ─────────────────────────────────────
 mv "$SRC" "$ARCHIVE/Products/Applications/HydroBar.app"

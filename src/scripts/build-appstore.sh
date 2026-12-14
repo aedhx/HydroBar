@@ -121,8 +121,12 @@ for bundle in "$APP" "$APP/Contents/PlugIns/HydroBarWidgetExtension.appex"; do
     echo "✗ $bundle demande encore l'accès réseau."
     exit 1
   fi
+  if [ "$bundle" = "$APP" ] && ! grep -q "iCloud.com.adxcool.HydroBar" <<<"$entitlements"; then
+    echo "✗ $bundle ne porte pas le conteneur iCloud."
+    exit 1
+  fi
 done
-echo "  ✓ Sandbox, pas de réseau, pas de vérificateur GitHub"
+echo "  ✓ Sandbox, iCloud, pas de réseau, pas de vérificateur GitHub"
 
 EXPORT_OPTIONS="$OUT_DIR/ExportOptions.plist"
 DESTINATION=$([ "$UPLOAD" = "1" ] && echo upload || echo export)

@@ -10,7 +10,7 @@ HydroBar a deux distributions :
 |---|---|---|
 | Script | `./src/scripts/build-appstore.sh` | `./src/scripts/build-dmg.sh` |
 | Mises à jour | par le Store | bouton « Vérifier les mises à jour » (GitHub) |
-| Accès réseau | aucun | GitHub uniquement |
+| Accès réseau | iCloud seulement (service système) | GitHub et iCloud |
 | Synchro Concentration (ancienne) | masquée | disponible |
 
 La différence tient à la condition de compilation `APP_STORE`. La CI compile
@@ -43,6 +43,42 @@ Store, utilise Xcode 26 (le script prévient sinon). La fiche et les notes de
 review parlent du bouton du Centre de contrôle.
 
 ---
+
+## 0 bis. Synchro iCloud (2.1) : quatre étapes manuelles
+
+Le code de la synchro compile et se teste sans compte (les builds non signés ont
+`HBCloudKitEnabled = NO` et ne touchent jamais à iCloud). Mais **tout build signé
+depuis Xcode échoue** tant que ces étapes ne sont pas faites, parce que les profils
+ne portent ni iCloud ni Push :
+
+1. Sur developer.apple.com › Identifiers › iCloud Containers, créer le conteneur
+   `iCloud.com.adxcool.HydroBar`.
+2. Dans l'identifiant `com.adxcool.HydroBar`, cocher **iCloud** (CloudKit, avec le
+   conteneur ci-dessus) et **Push Notifications**, puis **Save**. Les widgets ne
+   changent pas.
+3. Régénérer les profils : développement, App Store, et créer un profil
+   **Developer ID** pour le DMG. `build-dmg.sh` le prend dans
+   `DEVELOPER_ID_PROFILE=chemin/du/profil.provisionprofile`.
+4. Avant la sortie : dans la console CloudKit, **Deploy Schema Changes** vers la
+   production. Les types `Intake`, `DayGoal`, `Drink` et `Setting` sont créés en
+   développement par les premiers envois d'un build de développement.
+
+App Privacy (App Store Connect) : les données passent par la base iCloud privée de
+l'utilisateur, à laquelle nous n'avons pas accès. « Data Not Collected » devrait
+rester juste ; à confirmer avec la définition d'Apple au moment de soumettre.
+
+**Réseau (vérifié le 14 décembre 2026).** La build du Store garde son contrôle
+« pas d'accès réseau » : aucune source Apple ne demande
+`com.apple.security.network.client` pour CloudKit. La documentation de cet
+entitlement parle de connexions vers un serveur ouvertes par l'app elle-même ;
+celles d'iCloud (`com.apple.developer.icloud-services`, « Configuring iCloud
+services », « Enabling CloudKit in your app ») ne le mentionnent pas. Sur les
+forums, l'ingénieur DTS d'Apple explique que la sandbox ouvre l'accès au service
+système `com.apple.cloudd` selon la présence du framework CloudKit dans le
+binaire (fils 835400, 842234 et 857789 de developer.apple.com/forums) : la
+correction proposée y est de lier CloudKit, jamais d'ajouter l'accès réseau.
+HydroBar utilise `CKSyncEngine` directement, donc CloudKit est lié. La preuve
+définitive reste la recette TestFlight Mac (`docs/TESTFLIGHT_IOS.md` § 7).
 
 ## 1. Déjà prêt dans le dépôt
 

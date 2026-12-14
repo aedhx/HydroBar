@@ -1,12 +1,12 @@
 # HydroBar Privacy Policy
 
-*Last updated: October 13, 2026*
+*Last updated: December 14, 2026*
 
 HydroBar is a hydration tracker for the Mac menu bar, made by Antoine Deshoux.
 
 ## The short version
 
-HydroBar collects no data. It has no account, no analytics, no advertising and no tracking. Everything you log stays on your Mac.
+HydroBar collects no data. It has no account, no analytics, no advertising and no tracking. Everything you log stays on your devices and, if you use iCloud sync, in your own private iCloud database.
 
 ## What HydroBar stores, and where
 
@@ -18,7 +18,13 @@ HydroBar keeps the following on your Mac only, in its own storage:
 
 The desktop widget reads a copy of today's total and your presets through a storage space shared only between HydroBar and its widget.
 
-Nothing is sent to us or to anyone else. The Mac App Store version of HydroBar does not connect to the internet. The direct download contacts GitHub only when you check for updates, to read the latest version number; it sends nothing about you.
+Nothing is sent to us or to anyone else. Apart from iCloud sync, the Mac App Store version of HydroBar does not connect to the internet. The direct download contacts GitHub only when you check for updates, to read the latest version number; it sends nothing about you.
+
+## iCloud sync
+
+If you are signed in to iCloud, HydroBar syncs your drinks, daily goals, custom drinks and shared settings between your iPhone and your Mac. The data goes to your private iCloud database, managed by Apple under your Apple Account. We have no access to it and no server of our own. Before the first sync on a device, HydroBar writes a backup of your data on that device.
+
+You can turn sync off in Settings › Data. Your data then stays on each device, and what is already in iCloud stays there until you delete it from your iCloud settings.
 
 ## Weight
 
