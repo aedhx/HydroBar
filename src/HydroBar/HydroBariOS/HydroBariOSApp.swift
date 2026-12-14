@@ -29,9 +29,19 @@ struct HydroBariOSApp: App {
     }
 }
 
-/// Écran Aujourd'hui, accueil au premier lancement, rattrapage au retour au
-/// premier plan et écriture sur disque au départ en arrière-plan.
+/// Pager Aujourd'hui / Tableau de bord, accueil au premier lancement,
+/// rattrapage au retour au premier plan et écriture sur disque au départ
+/// en arrière-plan.
 struct RootView: View {
+    /// Les deux pages côte à côte (spec § 5). Non mémorisée : l'app s'ouvre
+    /// toujours sur Aujourd'hui.
+    enum Page: Int, CaseIterable, Hashable {
+        case today, dashboard
+    }
+
+    @State private var page: Page = RootView.initialPage
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
     @ObservedObject var manager: HydrationManager
     /// La question du nouveau compte iCloud. Seul ce drapeau du coordinateur
     /// est suivi : observer tout le coordinateur redessinerait l'écran à
@@ -47,8 +57,25 @@ struct RootView: View {
     @MainActor private static var didPlayLaunchVeil = false
 
     var body: some View {
-        // Vitre sombre partout (spec § 2), quel que soit le réglage du système.
-        TodayView(manager: manager, initialSheet: Self.debugInitialSheet, isCovered: showsOnboarding)
+        // Le fond d'écran est derrière le pager, pas dans chaque page : il
+        // reste continu pendant le geste.
+        TabView(selection: $page) {
+            TodayView(manager: manager, initialSheet: Self.debugInitialSheet,
+                      isCovered: showsOnboarding || page != .today) {
+                withAnimation(reduceMotion ? nil : Brand.uiCurve(0.45)) { page = .dashboard }
+            }
+            .tag(Page.today)
+            DashboardPage(manager: manager)
+                .tag(Page.dashboard)
+        }
+            .tabViewStyle(.page(indexDisplayMode: .never))
+            .safeAreaInset(edge: .bottom, spacing: 0) {
+                PageDots(count: Page.allCases.count,
+                         selection: Binding(get: { page.rawValue },
+                                            set: { page = Page(rawValue: $0) ?? .today }))
+            }
+            .background { WallpaperView().ignoresSafeArea() }
+            // Vitre sombre partout (spec § 2), quel que soit le réglage du système.
             .preferredColorScheme(.dark)
             .modifier(LaunchVeil(isShown: showsLaunchVeil))
             .fullScreenCover(isPresented: $showsOnboarding) {
@@ -143,7 +170,7 @@ struct RootView: View {
     }
 
     /// Debug : l'argument de lancement `-HBScreen today|log|stats|settings|onboarding`
-    /// (domaine des arguments de UserDefaults) ouvre directement un écran,
+    /// (domaine des arguments de UserDefaults) ouvre directement un écran (stats : la page du tableau de bord),
     /// pour les captures au simulateur. Toujours nil en Release.
     private static var debugScreen: String? {
         #if DEBUG
@@ -156,10 +183,18 @@ struct RootView: View {
     private static var debugInitialSheet: TodayView.InitialSheet {
         switch debugScreen {
         case "log": .log
-        case "stats": .statistics
         case "settings": .settings
         default: .none
         }
+    }
+
+    /// `-HBPage dashboard` (ou `-HBScreen stats`) ouvre la page 2, pour les
+    /// captures. Toujours Aujourd'hui en Release.
+    private static var initialPage: Page {
+        #if DEBUG
+        if DashboardDebug.opensDashboard(arguments: ProcessInfo.processInfo.arguments) { return .dashboard }
+        #endif
+        return .today
     }
 }
 

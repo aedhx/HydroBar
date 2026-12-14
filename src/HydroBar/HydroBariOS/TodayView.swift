@@ -6,8 +6,9 @@
 //  fond d'écran derrière tout, deux boutons ronds en verre et le titre en
 //  haut, puis une seule vitre sombre jusqu'en bas. Dans la vitre, l'anneau
 //  d'eau, sa légende, le journal en lignes fines ; en bas, à portée du
-//  pouce, les presets et « Maintenir pour ajouter ». Statistiques, réglages
-//  et journal complet s'ouvrent en feuilles.
+//  pouce, les presets et « Maintenir pour ajouter ». Réglages et journal
+//  complet s'ouvrent en feuilles ; Statistiques fait glisser le pager vers
+//  le tableau de bord.
 //
 
 import SwiftUI
@@ -15,14 +16,15 @@ import SwiftUI
 struct TodayView: View {
     /// Feuille à ouvrir au premier affichage : sert à l'argument de lancement
     /// Debug `-HBScreen` (captures de recette), `.none` sinon.
-    enum InitialSheet { case none, log, statistics, settings }
+    enum InitialSheet { case none, log, settings }
 
     @ObservedObject var manager: HydrationManager
     let initialSheet: InitialSheet
     /// Vrai quand l'accueil (fullScreenCover de RootView) couvre l'écran :
     /// gyroscope coupé et fête retenue, comme sous une feuille.
     let isCovered: Bool
-    @State private var showsStatistics = false
+    /// Bouton Statistiques : fait glisser le pager vers le tableau de bord.
+    let onShowDashboard: () -> Void
     @State private var showsSettings = false
     @State private var showsLog = false
     @State private var didOpenInitialSheet = false
@@ -40,19 +42,21 @@ struct TodayView: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    init(manager: HydrationManager, initialSheet: InitialSheet = .none, isCovered: Bool = false) {
+    init(manager: HydrationManager, initialSheet: InitialSheet = .none, isCovered: Bool = false,
+         onShowDashboard: @escaping () -> Void = {}) {
         self.manager = manager
         self.initialSheet = initialSheet
         self.isCovered = isCovered
+        self.onShowDashboard = onShowDashboard
     }
 
     private var isGoalReached: Bool {
         manager.targetMl > 0 && manager.currentMl >= manager.targetMl
     }
 
-    /// Une feuille ou l'accueil cache l'écran Aujourd'hui.
+    /// Une feuille, l'accueil ou la page du tableau de bord cache l'écran Aujourd'hui.
     private var isHidden: Bool {
-        isCovered || showsStatistics || showsSettings || showsLog
+        isCovered || showsSettings || showsLog
     }
 
     var body: some View {
@@ -62,7 +66,6 @@ struct TodayView: View {
         }
         .padding(.horizontal, 12)
         .padding(.bottom, 4)
-        .background { WallpaperView().ignoresSafeArea() }
         .overlay { DropEffect(drops: drops) }
         .overlay {
             // La gerbe part du centre de l'anneau.
@@ -78,7 +81,6 @@ struct TodayView: View {
         // Après une feuille, on attend la fin de sa descente.
         .onChange(of: isHidden) { playPendingBurst(after: 0.35) }
         .coordinateSpace(.named("today"))
-        .sheet(isPresented: $showsStatistics) { StatisticsSheet(manager: manager) }
         .sheet(isPresented: $showsSettings) { SettingsSheet(manager: manager) }
         .sheet(isPresented: $showsLog) { TodayLogSheet(manager: manager) }
         .task { openInitialSheet() }
@@ -90,7 +92,7 @@ struct TodayView: View {
         HStack(alignment: .center, spacing: 12) {
             GlassIconButton(systemImage: "chart.bar.fill",
                             label: String(localized: "Statistics", comment: "Title for statistics view")) {
-                showsStatistics = true
+                onShowDashboard()
             }
             Spacer(minLength: 0)
             VStack(spacing: 1) {
@@ -325,7 +327,6 @@ struct TodayView: View {
         switch initialSheet {
         case .none: break
         case .log: showsLog = true
-        case .statistics: showsStatistics = true
         case .settings: showsSettings = true
         }
     }

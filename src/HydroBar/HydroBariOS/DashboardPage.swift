@@ -1,0 +1,93 @@
+//
+//  DashboardPage.swift
+//  HydroBariOS
+//
+//  Page 2 du pager (spec § 5) : titre en Bricolage puis le tableau de bord,
+//  sur le fond d'écran posé derrière le pager. Défilement vertical ; le
+//  geste horizontal reste au pager. Le détail d'un jour s'ouvre en feuille.
+//
+
+import SwiftUI
+
+/// Jour ouvert en feuille : `sheet(item:)` veut un `Identifiable`.
+struct OpenedDay: Identifiable {
+    let date: Date
+    var id: Date { date }
+}
+
+struct DashboardPage: View {
+    @ObservedObject var manager: HydrationManager
+    @State private var openedDay: OpenedDay?
+
+    var body: some View {
+        ScrollViewReader { reader in
+            ScrollView {
+                VStack(alignment: .leading, spacing: 16) {
+                    Text("Dashboard", comment: "Title of the iPhone dashboard page")
+                        .font(BrandFonts.display(28, relativeTo: .largeTitle))
+                        .foregroundStyle(Brand.labelOnDark)
+                        .accessibilityAddTraits(.isHeader)
+                    StatisticsView(manager: manager) { openedDay = OpenedDay(date: $0) }
+                }
+                .padding(.horizontal, 16)
+                .padding(.top, 8)
+                .padding(.bottom, 24)
+            }
+            #if DEBUG
+            .task { await applyDebugArguments(reader) }
+            #endif
+        }
+        .sheet(item: $openedDay) { opened in
+            DayDetailSheet(manager: manager, day: opened.date)
+        }
+    }
+
+    #if DEBUG
+    /// Captures : `-HBStatsAnchor calendar|always` fait défiler la page ;
+    /// `-HBDayDetail -N` ouvre le jour d'il y a N jours.
+    private func applyDebugArguments(_ reader: ScrollViewProxy) async {
+        let arguments = ProcessInfo.processInfo.arguments
+        try? await Task.sleep(for: .seconds(1))
+        switch DashboardDebug.value(after: "-HBStatsAnchor", in: arguments) {
+        case "calendar": reader.scrollTo(StatisticsView.calendarAnchor, anchor: .top)
+        case "always": reader.scrollTo(StatisticsView.alwaysAnchor, anchor: .top)
+        default: break
+        }
+        let calendar = Calendar.current
+        if let offset = DashboardDebug.dayOffset(arguments: arguments),
+           let day = calendar.date(byAdding: .day, value: offset, to: calendar.startOfDay(for: Date())) {
+            openedDay = OpenedDay(date: day)
+        }
+    }
+    #endif
+}
+
+/// Indicateur de page discret, en bas, au-dessus du bord de la vitre.
+/// VoiceOver : « Page 1 sur 2 », réglable par balayage vertical.
+struct PageDots: View {
+    let count: Int
+    @Binding var selection: Int
+
+    var body: some View {
+        HStack(spacing: 8) {
+            ForEach(0..<count, id: \.self) { index in
+                Circle()
+                    .fill(Brand.labelOnDark.opacity(index == selection ? 0.95 : 0.35))
+                    .frame(width: 7, height: 7)
+            }
+        }
+        .padding(.horizontal, 10)
+        .padding(.vertical, 6)
+        .accessibilityElement()
+        .accessibilityLabel(Text(verbatim: String(format: String(localized: "Page %lld of %lld",
+                                                                 comment: "VoiceOver: page indicator of the iPhone pager"),
+                                                  selection + 1, count)))
+        .accessibilityAdjustableAction { direction in
+            switch direction {
+            case .increment: selection = min(selection + 1, count - 1)
+            case .decrement: selection = max(selection - 1, 0)
+            @unknown default: break
+            }
+        }
+    }
+}

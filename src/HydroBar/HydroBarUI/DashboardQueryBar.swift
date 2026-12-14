@@ -46,6 +46,12 @@ struct DashboardQueryBar: View {
         .labelsHidden()
         #if os(macOS)
         .controlSize(.small)
+        #else
+        // Glisser le pouce sur le contrôle déplaçait la sélection (le pager
+        // ne reçoit pas un glissement commencé sur un UIControl) : la période
+        // changeait sans le vouloir. Ce geste prioritaire absorbe le
+        // glissement ; un tap choisit toujours un segment.
+        .highPriorityGesture(DragGesture(minimumDistance: 12))
         #endif
     }
 

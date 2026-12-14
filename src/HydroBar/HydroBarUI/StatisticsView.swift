@@ -130,7 +130,13 @@ struct StatisticsView: View {
     // MARK: Calcul
 
     private static var initialQuery: DashboardQuery {
-        DashboardQuery.load(from: .standard)
+        #if DEBUG
+        // Captures : `-HBDashboard "period=quarter;drinks=coffee,tea;days=weekdays"`.
+        if let query = DashboardDebug.query(arguments: ProcessInfo.processInfo.arguments) {
+            return query
+        }
+        #endif
+        return DashboardQuery.load(from: .standard)
     }
 
     private func recompute(with log: IntakeLog) {

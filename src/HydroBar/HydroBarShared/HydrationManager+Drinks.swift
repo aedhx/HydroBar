@@ -137,12 +137,17 @@ extension HydrationManager {
     }
 
     #if DEBUG
-    /// `-HBDrinks demo` : journal de démonstration pour les captures. Il n'est
-    /// pas écrit tout de suite, mais la prochaine prise l'écrira : simulateur
-    /// seulement.
+    /// `-HBDrinks demo|year` : journal de démonstration pour les captures
+    /// (deux semaines, ou un an pour le tableau de bord). Il n'est pas écrit
+    /// tout de suite, mais la prochaine prise l'écrira : simulateur seulement.
     func applyDrinkDemoIfRequested() {
-        guard UserDefaults.standard.string(forKey: "HBDrinks") == "demo" else { return }
-        journal.replaceLog(DrinkDemo.log(now: Date(), calendar: .current), persist: false)
+        let demo: IntakeLog
+        switch UserDefaults.standard.string(forKey: "HBDrinks") {
+        case "demo": demo = DrinkDemo.log(now: Date(), calendar: .current)
+        case "year": demo = DrinkDemo.yearLog(now: Date(), calendar: .current)
+        default: return
+        }
+        journal.replaceLog(demo, persist: false)
         publishJournal()
     }
     #endif

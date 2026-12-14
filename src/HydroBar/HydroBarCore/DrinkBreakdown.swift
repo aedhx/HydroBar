@@ -75,4 +75,30 @@ enum DrinkDemo {
         }
         return log
     }
+
+    /// Un an de prises (`-HBDrinks year`), pour les captures des longues
+    /// périodes : 4 à 8 prises par jour, boissons variées, un jour sur onze
+    /// sans prise, objectif 2 L (1,8 L il y a plus de quatre mois).
+    static func yearLog(now: Date, calendar: Calendar) -> IntakeLog {
+        let drinks: [String: DrinkKind] = Dictionary(uniqueKeysWithValues:
+            DrinkCatalog.builtIns.map { ($0.id, $0) } + [(kombucha.id, kombucha)])
+        let rotation = ["water", "coffee", "water", "tea", "sparkling", "water", "juice", kombucha.id]
+        let amounts: [Double] = [250, 330, 500]
+        var log = IntakeLog(customDrinks: [kombucha])
+        let today = calendar.startOfDay(for: now)
+        for back in 0..<365 {
+            guard let day = calendar.date(byAdding: .day, value: -back, to: today) else { continue }
+            log.setGoal(back > 120 ? 1800 : 2000, on: day, calendar: calendar, setAt: DayGoal.unknownDate)
+            guard back % 11 != 5 else { continue }
+            let count = 4 + (back * 7 + back / 30) % 5
+            for slot in 0..<count {
+                guard let date = calendar.date(byAdding: .hour, value: 7 + slot * 2, to: day), date <= now,
+                      let drink = drinks[rotation[(back + slot) % rotation.count]]
+                else { continue }
+                log.add(HydrationStore.makeEvent(amountMl: amounts[(back * 3 + slot) % amounts.count],
+                                                 date: date, drink: drink))
+            }
+        }
+        return log
+    }
 }

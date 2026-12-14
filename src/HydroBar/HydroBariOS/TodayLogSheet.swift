@@ -169,8 +169,9 @@ struct TodayLogSheet: View {
     }
 }
 
-private extension View {
-    /// Ligne de liste transparente, filet blanc à 12 %.
+extension View {
+    /// Ligne de liste transparente, filet blanc à 12 %. Partagée par le
+    /// journal du jour et le détail d'un jour.
     func rowStyle(separator: Bool = true) -> some View {
         listRowBackground(Color.clear)
             .listRowSeparatorTint(Brand.hairline)
