@@ -124,10 +124,10 @@ struct DashboardQueryBar: View {
     }
 
     private var activeFilters: some View {
-        HStack(spacing: 6) {
+        ChipFlowLayout(spacing: 6) {
             ForEach(chips, id: \.self) { chip in
                 Text(verbatim: chip)
-                    .lineLimit(1)
+                    .fixedSize(horizontal: false, vertical: true)
                     .padding(.horizontal, 10)
                     .padding(.vertical, 4)
                     #if os(iOS)
@@ -139,7 +139,6 @@ struct DashboardQueryBar: View {
                     .background(Capsule().fill(Color.primary.opacity(0.08)))
                     #endif
             }
-            Spacer(minLength: 4)
             Button(String(localized: "Show All", comment: "Dashboard: remove every filter")) {
                 query = query.withoutFilters
             }

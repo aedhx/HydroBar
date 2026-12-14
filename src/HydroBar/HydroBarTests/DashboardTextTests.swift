@@ -58,3 +58,15 @@ import Foundation
     #expect(both.contains("2 L"))
     #expect(both != "1.2 L")
 }
+
+@Test func dashboardChipFlowWrapsWithoutOverflow() {
+    typealias Flow = ChipFlowLayout
+    #expect(Flow.rows(widths: [], available: 100, spacing: 6).isEmpty)
+    #expect(Flow.rows(widths: [40, 40], available: 100, spacing: 6) == [[0, 1]])
+    // 40 + 6 + 40 + 6 + 40 = 132 > 100 : le troisième passe à la ligne.
+    #expect(Flow.rows(widths: [40, 40, 40], available: 100, spacing: 6) == [[0, 1], [2]])
+    // Un élément plus large que la ligne occupe seul sa ligne.
+    #expect(Flow.rows(widths: [30, 200, 30], available: 100, spacing: 6) == [[0], [1], [2]])
+    // Pile à la limite : 47 + 6 + 47 = 100 tient.
+    #expect(Flow.rows(widths: [47, 47], available: 100, spacing: 6) == [[0, 1]])
+}
