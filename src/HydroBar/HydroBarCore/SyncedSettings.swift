@@ -15,8 +15,10 @@ enum SyncedSettings {
         case double, int, bool, string
     }
 
-    /// Les 18 réglages partagés par l'iPhone et le Mac (spec § 6.2). Les
-    /// réglages de la gamification arriveront avec la fusion de sa branche.
+    /// Les 24 réglages partagés par l'iPhone et le Mac (spec § 6.2, et spec
+    /// Santé pour les six derniers). Les réglages de la gamification
+    /// arriveront avec la fusion de sa branche. Rien de ce qui vient de Santé
+    /// ou de la météo n'y entre (`DeviceOnlyKeys`).
     static let registry: [String: ValueType] = [
         // Objectifs
         "targetMl": .double,
@@ -42,6 +44,22 @@ enum SyncedSettings {
         "weeklySummaryEnabled": .bool,
         // Boissons
         "hiddenDrinks": .string,
+        // Objectif adaptatif : seul le bonus accepté du jour (spec Santé § 4.3)
+        "goalBonus": .string,
+        // Programmes (spec Santé § 5)
+        "programWake": .bool,
+        "programBedtime": .bool,
+        "programBedtimeLeadMinutes": .int,
+        // Défis (spec Santé § 6.2)
+        "challengeActive": .string,
+        "challengeHistory": .string,
+    ]
+
+    /// Réglages sans `@AppStorage` : les extensions du manager les lisent et
+    /// les écrivent directement dans `UserDefaults.standard` (le manager n'est
+    /// pas modifié). Une réception n'a rien à recharger.
+    static let directKeys: Set<String> = [
+        "goalBonus", "programWake", "programBedtime", "programBedtimeLeadMinutes", "challengeActive", "challengeHistory",
     ]
 
     static var keys: Set<String> { Set(registry.keys) }

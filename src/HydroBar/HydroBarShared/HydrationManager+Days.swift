@@ -63,9 +63,15 @@ extension HydrationManager {
         dayPlan = plan
     }
 
-    /// Objectif prévu pour une journée : celui des jours off s'il est fixé,
-    /// sinon l'objectif du jour de la semaine, sinon l'objectif par défaut.
+    /// Objectif prévu pour une journée, bonus accepté du jour compris (spec
+    /// Santé § 4.3). Un bonus d'un autre jour ne compte pas.
     func plannedGoal(on date: Date) -> Double {
+        GoalBonusState.adjustedGoal(scheduledGoal(on: date), raw: goalBonusRaw, on: date, calendar: .current)
+    }
+
+    /// Objectif prévu sans bonus : celui des jours off s'il est fixé, sinon
+    /// l'objectif du jour de la semaine, sinon l'objectif par défaut.
+    func scheduledGoal(on date: Date) -> Double {
         if dayRules(on: date).kind == .off, let offGoal = dayPlan.offGoalMl {
             return offGoal
         }

@@ -1,0 +1,93 @@
+//
+//  HydrationManager+Challenges.swift
+//  HydroBar
+//
+//  Défis calmes (spec Santé § 6) côté manager : défi actif et historique
+//  (réglages synchronisés, lus dans UserDefaults), progression du jour,
+//  démarrer, abandonner, fermer le bilan. Un seul défi à la fois.
+//  L'historique s'écrit à la fin d'une semaine réussie, au premier passage
+//  qui la voit finie (`recordFinishedChallenge`), jamais pendant un rendu.
+//
+
+import Foundation
+
+extension HydrationManager {
+
+    var activeChallenge: ActiveChallenge? {
+        ActiveChallenge.decode(UserDefaults.standard.string(forKey: ActiveChallenge.key) ?? "")
+    }
+
+    var challengeHistory: [ChallengeRecord] {
+        ChallengeHistory.decode(UserDefaults.standard.string(forKey: ChallengeHistory.key) ?? "")
+    }
+
+    /// Ce qu'un jour demande : sa plage active et son objectif (celui noté
+    /// dans le journal s'il existe, sinon l'objectif prévu sans bonus).
+    func challengeDay(on date: Date) -> Challenge.Day {
+        let rules = dayRules(on: date)
+        let goal = log.goal(on: date, calendar: .current) ?? clampedGoal(scheduledGoal(on: date))
+        return Challenge.Day(startHour: rules.startHour, endHour: rules.endHour, goalMl: goal)
+    }
+
+    func challengeProgress(now: Date = Date()) -> ChallengeProgress? {
+        guard let active = activeChallenge else { return nil }
+        return Challenge.progress(of: active, log: log, now: now, activeHours: challengeDay(on:), calendar: .current)
+    }
+
+    func isChallengeRunning(now: Date = Date()) -> Bool {
+        guard case .running? = challengeProgress(now: now)?.phase else { return false }
+        return true
+    }
+
+    /// Commence aujourd'hui. Refusé tant qu'un défi est en cours ; depuis un
+    /// bilan, la semaine finie est d'abord rangée dans l'historique.
+    func startChallenge(_ id: ChallengeID, now: Date = Date()) {
+        recordFinishedChallenge(now: now)
+        guard !isChallengeRunning(now: now) else { return }
+        objectWillChange.send()
+        UserDefaults.standard.set(ActiveChallenge(id: id, start: now, calendar: .current).encoded(), forKey: ActiveChallenge.key)
+    }
+
+    /// Abandon libre : rien n'est gardé de l'essai.
+    func abandonChallenge() {
+        objectWillChange.send()
+        UserDefaults.standard.set("", forKey: ActiveChallenge.key)
+    }
+
+    /// « Fermer » le bilan.
+    func closeChallengeSummary(now: Date = Date()) {
+        recordFinishedChallenge(now: now)
+        abandonChallenge()
+    }
+
+    /// Range une semaine réussie dans l'historique (sans doublon) ; efface le
+    /// défi quand son bilan est passé. Appelée au démarrage d'un défi, à la
+    /// fermeture du bilan, au retour au premier plan (iPhone) et à
+    /// l'ouverture du popover (Mac).
+    func recordFinishedChallenge(now: Date = Date()) {
+        guard let progress = challengeProgress(now: now) else { return }
+        if case .running = progress.phase { return }
+        if let record = Challenge.record(for: progress, calendar: .current) {
+            let history = challengeHistory
+            let updated = ChallengeHistory.appending(record, to: history)
+            if updated != history {
+                objectWillChange.send()
+                UserDefaults.standard.set(ChallengeHistory.encode(updated), forKey: ChallengeHistory.key)
+            }
+        }
+        if progress.phase == .over { abandonChallenge() }
+    }
+
+    func challengeSuccessCount(_ id: ChallengeID) -> Int {
+        ChallengeHistory.successCount(of: id, in: challengeHistory)
+    }
+
+    /// « Afficher une suggestion de défi sur Aujourd'hui » : local, éteint par défaut.
+    var showsChallengeSuggestion: Bool {
+        get { UserDefaults.standard.bool(forKey: DeviceOnlyKeys.challengeSuggestion) }
+        set {
+            objectWillChange.send()
+            UserDefaults.standard.set(newValue, forKey: DeviceOnlyKeys.challengeSuggestion)
+        }
+    }
+}

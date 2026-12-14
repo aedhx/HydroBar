@@ -143,7 +143,9 @@ extension HydrationManager {
                                    lastCallEnabled: lastCallEnabled,
                                    remindersEnabledToday: rules.remindersEnabled,
                                    snoozedUntil: remindersSnoozedUntil,
-                                   maxPlanned: Self.plannedReminderCount),
+                                   maxPlanned: Self.plannedReminderCount,
+                                   programs: reminderPrograms,
+                                   firstIntakeToday: firstIntakeToday(now: now)),
             format: displayValue(for:))
         nextPlannedReminder = planned.map(\.date).min()
 
@@ -180,7 +182,8 @@ extension HydrationManager {
     }
 
     func removePendingReminders() {
-        let ids = [Self.reminderIdentifierPrefix, NotificationID.lastCall, NotificationID.afterCall]
+        let ids = [Self.reminderIdentifierPrefix, NotificationID.lastCall, NotificationID.afterCall,
+                   ReminderSchedule.wakeIdentifier, ReminderSchedule.bedtimeIdentifier]
             + (0..<Self.plannedReminderCount).map { "\(Self.reminderIdentifierPrefix)_\($0)" }
         UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: ids)
     }

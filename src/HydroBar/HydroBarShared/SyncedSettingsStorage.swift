@@ -65,7 +65,10 @@ enum SyncedStorage {
             entry("remindersSnoozedUntil", \Root.snoozedUntilTimestamp),
             entry("weeklySummaryEnabled", \Root.weeklySummaryEnabled),
             entry("hiddenDrinks", \Root.hiddenDrinksRaw),
-        ]
+        ] + SyncedSettings.directKeys.sorted().map { key in
+            // Lus à la demande (`SyncedSettings.directKeys`) : rien à recharger.
+            Entry<Root>(key: key) { _, _ in false }
+        }
     }
 
     /// Recharge chaque propriété depuis `defaults`. Seules les valeurs qui

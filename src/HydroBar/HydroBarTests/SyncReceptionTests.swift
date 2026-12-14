@@ -215,6 +215,8 @@ private func appStorageKeys(of object: Any) -> [String: String] {
         "notificationsEnabled": "true", "notificationInterval": "\"60\"", "customNotificationMinutes": "45",
         "adaptiveReminders": "false", "lastCallEnabled": "false", "remindersSnoozedUntil": "1790003600",
         "weeklySummaryEnabled": "false", "hiddenDrinks": "\"h1\"",
+        "goalBonus": "\"g1\"", "programWake": "true", "programBedtime": "true",
+        "programBedtimeLeadMinutes": "30", "challengeActive": "\"a1\"", "challengeHistory": "\"c1\"",
     ]
     #expect(Set(received.keys) == SyncedSettings.keys)
     for (key, json) in received {
@@ -241,6 +243,13 @@ private func appStorageKeys(of object: Any) -> [String: String] {
     #expect(model.snoozedUntilTimestamp == 1_790_003_600)
     #expect(!model.weeklySummaryEnabled)
     #expect(model.hiddenDrinksRaw == "h1")
+    // Les six réglages du sous-projet Santé n'ont pas de propriété : lus dans UserDefaults.
+    #expect(defaults.string(forKey: "goalBonus") == "g1")
+    #expect(defaults.bool(forKey: "programWake"))
+    #expect(defaults.bool(forKey: "programBedtime"))
+    #expect(defaults.integer(forKey: "programBedtimeLeadMinutes") == 30)
+    #expect(defaults.string(forKey: "challengeActive") == "a1")
+    #expect(defaults.string(forKey: "challengeHistory") == "c1")
 }
 
 // MARK: - Une réception dans le journal et ses effets
