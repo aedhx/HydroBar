@@ -17,6 +17,9 @@ struct DashboardCalendarView: View {
     @Environment(\.colorScheme) private var colorScheme
     /// Largeur mesurée de la carte : 280 pt dans le popover Mac.
     @State private var width: CGFloat = 0
+    /// Largeur moyenne d'un caractère des noms de mois (suit Dynamic Type) :
+    /// sert à éviter qu'ils se chevauchent.
+    @ScaledMetric(relativeTo: .footnote) private var monthCharWidth: CGFloat = 7
 
     private let calendar = Calendar.current
 
@@ -86,13 +89,16 @@ struct DashboardCalendarView: View {
         let spacing: CGFloat = weeks.count > 30 ? 2 : 3
         let side = DashboardCalendarLayout.cellSide(width: width, columns: weeks.count,
                                                     spacing: spacing, maximum: 16)
-        let labels = DashboardCalendarLayout.monthLabels(for: weeks, calendar: calendar, minimumGap: 3)
+        let anchors = DashboardCalendarLayout.monthLabels(for: weeks, calendar: calendar, minimumGap: 1)
+        let labels = DashboardCalendarLayout.placeMonthLabels(
+            anchors, pitch: side + spacing, totalWidth: width, spacing: 4
+        ) { CGFloat(monthName($0.month).count) * monthCharWidth }
         return VStack(alignment: .leading, spacing: 4) {
             ZStack(alignment: .topLeading) {
-                ForEach(labels, id: \.column) { label in
-                    weekdayText(label.month.formatted(.dateTime.month(.abbreviated)))
+                ForEach(labels, id: \.month) { label in
+                    weekdayText(monthName(label.month))
                         .fixedSize()
-                        .offset(x: CGFloat(label.column) * (side + spacing))
+                        .offset(x: label.x)
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -160,6 +166,10 @@ struct DashboardCalendarView: View {
             .aspectRatio(1, contentMode: .fit)
             .frame(maxWidth: .infinity)
             .accessibilityHidden(true)
+    }
+
+    private func monthName(_ month: Date) -> String {
+        month.formatted(.dateTime.month(.abbreviated))
     }
 
     private func weekdayText(_ text: String) -> some View {

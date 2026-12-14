@@ -81,6 +81,24 @@ private func days(from start: Date, count: Int) -> [DashboardDay] {
     #expect(labels.map(\.column) == [2, 6, 11])
     #expect(labels.map(\.month) == [date(7, 1), date(8, 1), date(9, 1)])
 
+    // Placement en points : 14 colonnes de 20 pt, noms de 45 pt. Le plus récent
+    // gagne ; un nom qui toucherait son voisin ou sortirait est ramené ou retiré.
+    let all = DashboardCalendarLayout.monthLabels(for: weeks, calendar: monday, minimumGap: 1)
+    #expect(all.map(\.column) == [0, 2, 6, 11])
+    let placed = DashboardCalendarLayout.placeMonthLabels(all, pitch: 20, totalWidth: 280, spacing: 4) { _ in 45 }
+    // x : 0 (juin) et 40 (juillet) se touchent -> juin part ; août 120 ; sept. 220.
+    #expect(placed.map(\.month) == [date(7, 1), date(8, 1), date(9, 1)])
+    #expect(placed.map(\.x) == [40, 120, 220])
+    // Dernier nom qui déborderait : ramené dans la grille (280 - 45 = 235).
+    let edge = DashboardCalendarLayout.placeMonthLabels(
+        [DashboardMonthLabel(column: 13, month: date(9, 1))], pitch: 20, totalWidth: 280, spacing: 4) { _ in 45 }
+    #expect(edge.map(\.x) == [235])
+    // Ramené, il peut toucher le précédent : celui-ci s'efface.
+    let crowded = DashboardCalendarLayout.placeMonthLabels(
+        [DashboardMonthLabel(column: 11, month: date(8, 1)), DashboardMonthLabel(column: 13, month: date(9, 1))],
+        pitch: 20, totalWidth: 280, spacing: 4) { _ in 45 }
+    #expect(crowded.map(\.month) == [date(9, 1)])
+
     #expect(DashboardCalendarLayout.cellSide(width: 280, columns: 7, spacing: 7, maximum: 44) == 34)
     #expect(DashboardCalendarLayout.cellSide(width: 280, columns: 13, spacing: 3, maximum: 14) == 14)
     #expect(DashboardCalendarLayout.cellSide(width: 0, columns: 53, spacing: 2, maximum: 14) == 0)

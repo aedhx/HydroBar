@@ -30,6 +30,12 @@ struct DashboardMonthLabel: Equatable {
     let month: Date
 }
 
+/// Nom de mois posé : abscisse (en points) depuis le bord gauche de la grille.
+struct DashboardPlacedMonthLabel: Equatable {
+    let month: Date
+    let x: CGFloat
+}
+
 enum DashboardCalendarLayout {
 
     static func fill(for day: DashboardDay, goalMetricsAvailable: Bool, maxMl: Double) -> DashboardCellFill {
@@ -73,6 +79,26 @@ enum DashboardCalendarLayout {
             labels.append(DashboardMonthLabel(column: column, month: month))
         }
         return labels
+    }
+
+    /// Pose les noms de mois sans chevauchement ni débordement. Chaque nom
+    /// part de sa colonne (`pitch` points par colonne), décalé vers la gauche
+    /// s'il sortirait de `totalWidth`. On part du plus récent : quand deux
+    /// noms se toucheraient (moins de `spacing` points entre eux), le plus
+    /// ancien s'efface.
+    static func placeMonthLabels(_ labels: [DashboardMonthLabel], pitch: CGFloat, totalWidth: CGFloat,
+                                 spacing: CGFloat, width: (DashboardMonthLabel) -> CGFloat)
+        -> [DashboardPlacedMonthLabel] {
+        var placed: [DashboardPlacedMonthLabel] = []
+        var nextX = CGFloat.infinity
+        for label in labels.reversed() {
+            let labelWidth = width(label)
+            let x = max(0, min(CGFloat(label.column) * pitch, totalWidth - labelWidth))
+            guard x + labelWidth + spacing <= nextX else { continue }
+            placed.append(DashboardPlacedMonthLabel(month: label.month, x: x))
+            nextX = x
+        }
+        return placed.reversed()
     }
 
     /// Côté d'une case pour `columns` colonnes dans `width`, sans dépasser
