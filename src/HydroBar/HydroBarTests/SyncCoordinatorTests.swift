@@ -14,110 +14,10 @@ import CloudKit
 
 private let t0 = Date(timeIntervalSince1970: 1_790_000_000)
 
-private func ck(_ record: SyncRecord) -> CKRecord {
-    RecordCodec.encode(record, onto: nil)
-}
-
-@MainActor
-private final class FakeDriver: SyncEngineDriving {
-    var onEvent: (@MainActor (SyncEngineEvent) -> Void)?
-    var recordProvider: (@MainActor (CKRecord.ID) -> CKRecord?)?
-    var status: CKAccountStatus = .available
-    /// Ce que le « serveur » livre pendant `fetchChanges`.
-    var onFetch: (@MainActor () -> Void)?
-    private(set) var isRunning = false
-    private(set) var startCount = 0
-    private(set) var zoneRequests = 0
-    private(set) var fetchCount = 0
-    private(set) var sendCount = 0
-    private(set) var pending: [CKRecord.ID] = []
-    /// La vraie implémentation ouvre le conteneur ici : une barrière fermée
-    /// ne doit jamais y arriver.
-    private(set) var statusChecks = 0
-
-    func accountStatus() async -> CKAccountStatus {
-        statusChecks += 1
-        return status
-    }
-    func start(stateData: Data?) { isRunning = true; startCount += 1 }
-    func stop() { isRunning = false; pending.removeAll() }
-    func ensureZone() { zoneRequests += 1 }
-    func enqueueSaves(_ ids: [CKRecord.ID]) {
-        for id in ids where !pending.contains(id) { pending.append(id) }
-    }
-    func fetchChanges() async throws { fetchCount += 1; onFetch?() }
-    func sendChanges() async throws { sendCount += 1 }
-}
-
-private final class FakeHost: SyncHost {
-    var syncLog = IntakeLog()
-    let settingsSync: SettingsSyncStore
-    let changes = PassthroughSubject<HydrationStore.Change, Never>()
-    var journalChanges: AnyPublisher<HydrationStore.Change, Never> { changes.eraseToAnyPublisher() }
-    let defaults: UserDefaults
-    var backupSucceeds = true
-    private(set) var backups = 0
-    private(set) var applied = 0
-    private(set) var settingsReloads = 0
-    /// Chaque appel à l'hôte se fait sur le fil principal (spec § 6.1).
-    private(set) var calledOffMain = false
-
-    init() {
-        let name = "HydroBarTests.host.\(UUID().uuidString)"
-        defaults = UserDefaults(suiteName: name)!
-        defaults.removePersistentDomain(forName: name)
-        settingsSync = SettingsSyncStore(defaults: defaults)
-    }
-
-    func applyRemoteSync(_ outcome: SyncMerge.Outcome) {
-        if !Thread.isMainThread { calledOffMain = true }
-        applied += 1
-        syncLog = outcome.log
-        for update in outcome.settings { settingsSync.applyRemote(update) }
-    }
-
-    func remoteSettingsDidChange() {
-        if !Thread.isMainThread { calledOffMain = true }
-        settingsReloads += 1
-    }
-
-    func writeSyncBackup() -> Bool {
-        backups += 1
-        return backupSucceeds
-    }
-}
-
-private final class TestClock {
-    var now = t0
-}
-
-@MainActor
-private final class Harness {
-    let host = FakeHost()
-    let driver = FakeDriver()
-    let clock = TestClock()
-    let store: SyncStateStore
-    let coordinator: SyncCoordinator
-
-    init(gate: SyncCoordinator.Gate = SyncCoordinator.Gate(cloudKitAvailable: true, forcedOff: false)) {
-        let name = "HydroBarTests.coordinator.\(UUID().uuidString)"
-        let defaults = UserDefaults(suiteName: name)!
-        defaults.removePersistentDomain(forName: name)
-        store = SyncStateStore(directory: FileManager.default.temporaryDirectory.appendingPathComponent(name, isDirectory: true),
-                               defaults: defaults)
-        let clock = self.clock
-        coordinator = SyncCoordinator(host: host, driver: driver, store: store, gate: gate, now: { clock.now })
-    }
-
-    func deliver(_ records: [SyncRecord]) {
-        driver.onEvent?(.fetchedRecords(modified: records.map(ck), deletedIDs: []))
-    }
-}
-
 @MainActor @Test func aClosedGateKeepsSyncOff() async {
     for gate in [SyncCoordinator.Gate(cloudKitAvailable: false, forcedOff: false),
                  SyncCoordinator.Gate(cloudKitAvailable: true, forcedOff: true)] {
-        let h = Harness(gate: gate)
+        let h = SyncHarness(gate: gate)
         await h.coordinator.start()
         #expect(h.coordinator.state == .disabled)
         #expect(h.driver.startCount == 0)
@@ -126,7 +26,7 @@ private final class Harness {
 }
 
 @MainActor @Test func noICloudAccountPausesWithoutStartingTheEngine() async {
-    let h = Harness()
+    let h = SyncHarness()
     h.driver.status = .noAccount
     await h.coordinator.start()
     #expect(h.coordinator.state == .noAccount)
@@ -135,7 +35,7 @@ private final class Harness {
 }
 
 @MainActor @Test func aLogFromANewerVersionNeverStartsTheEngine() async {
-    let h = Harness()
+    let h = SyncHarness()
     h.host.syncLog = IntakeLog.placeholder(forNewerVersion: 4)
     await h.coordinator.start()
     #expect(h.coordinator.state == .newerVersionElsewhere)
@@ -143,7 +43,7 @@ private final class Harness {
 }
 
 @MainActor @Test func theFirstSyncBacksUpFetchesThenSendsOnlyWhatICloudLacks() async {
-    let h = Harness()
+    let h = SyncHarness()
     let mine = IntakeEvent(date: t0, amountMl: 250)
     let shared = IntakeEvent(date: t0.addingTimeInterval(60), amountMl: 330)
     h.host.syncLog.add(mine)
@@ -160,7 +60,7 @@ private final class Harness {
 }
 
 @MainActor @Test func aFailedBackupStopsTheFirstSync() async {
-    let h = Harness()
+    let h = SyncHarness()
     h.host.backupSucceeds = false
     await h.coordinator.start()
     #expect(h.coordinator.state == .error)
@@ -169,7 +69,7 @@ private final class Harness {
 }
 
 @MainActor @Test func laterLaunchesSkipTheBackupAndTheFullUpload() async {
-    let h = Harness()
+    let h = SyncHarness()
     h.store.firstSyncDone = true
     h.host.syncLog.add(IntakeEvent(date: t0, amountMl: 250))
     await h.coordinator.start()
@@ -181,7 +81,7 @@ private final class Harness {
 }
 
 @MainActor @Test func localChangesAreQueuedAndKeptWhileStopped() async {
-    let h = Harness()
+    let h = SyncHarness()
     h.store.firstSyncDone = true
     h.driver.status = .noAccount
     await h.coordinator.start()
@@ -199,7 +99,7 @@ private final class Harness {
 }
 
 @MainActor @Test func receivedRecordsReachTheAppAndStaleOnesGoBack() async {
-    let h = Harness()
+    let h = SyncHarness()
     h.store.firstSyncDone = true
     let alive = IntakeEvent(date: t0, amountMl: 250)
     let deletedHere = IntakeEvent(date: t0, amountMl: 500)
@@ -218,12 +118,12 @@ private final class Harness {
 }
 
 @MainActor @Test func aServerConflictKeepsTheNewestAndResends() async {
-    let h = Harness()
+    let h = SyncHarness()
     h.store.firstSyncDone = true
     h.host.syncLog.setGoal(2200, on: t0, calendar: .current, setAt: t0.addingTimeInterval(120))
     let key = IntakeLog.dayKey(for: t0, calendar: .current)
     await h.coordinator.start()
-    let server = ck(SyncMapper.record(for: DayGoal(ml: 1800, setAt: t0), dayKey: key))
+    let server = syncCKRecord(SyncMapper.record(for: DayGoal(ml: 1800, setAt: t0), dayKey: key))
     h.driver.onEvent?(.sentRecords(saved: [], failed: [
         FailedRecordSave(recordID: server.recordID, code: .serverRecordChanged, serverRecord: server),
     ]))
@@ -233,7 +133,7 @@ private final class Harness {
 }
 
 @MainActor @Test func aFullICloudStopsUntilTheNextLaunch() async {
-    let h = Harness()
+    let h = SyncHarness()
     h.store.firstSyncDone = true
     await h.coordinator.start()
     let id = RecordCodec.recordID(for: .intake(UUID()))
@@ -246,7 +146,7 @@ private final class Harness {
 }
 
 @MainActor @Test func aMissingZoneIsRecreatedAndTheRecordResent() async {
-    let h = Harness()
+    let h = SyncHarness()
     h.store.firstSyncDone = true
     await h.coordinator.start()
     let id = RecordCodec.recordID(for: .goal("2026-09-15"))
@@ -256,7 +156,7 @@ private final class Harness {
 }
 
 @MainActor @Test func signingOutPauses() async {
-    let h = Harness()
+    let h = SyncHarness()
     h.store.firstSyncDone = true
     await h.coordinator.start()
     h.driver.onEvent?(.accountSignedOut)
@@ -265,7 +165,7 @@ private final class Harness {
 }
 
 @MainActor @Test func anotherAccountAsksBeforeMerging() async {
-    let h = Harness()
+    let h = SyncHarness()
     h.store.firstSyncDone = true
     h.store.accountID = "_old"
     await h.coordinator.start()
@@ -286,7 +186,7 @@ private final class Harness {
 }
 
 @MainActor @Test func keepingSeparateTurnsSyncOff() async {
-    let h = Harness()
+    let h = SyncHarness()
     h.store.firstSyncDone = true
     h.store.accountID = "_old"
     await h.coordinator.start()
@@ -301,7 +201,7 @@ private final class Harness {
 }
 
 @MainActor @Test func turningSyncOffClearsItsStateAndBackOnStartsOver() async {
-    let h = Harness()
+    let h = SyncHarness()
     await h.coordinator.start()
     h.driver.onEvent?(.stateUpdate(Data([1, 2])))
     #expect(h.store.engineState == Data([1, 2]))
@@ -321,7 +221,7 @@ private final class Harness {
 }
 
 @MainActor @Test func fetchRequestsAreThrottledToOneEveryThirtySeconds() async {
-    let h = Harness()
+    let h = SyncHarness()
     h.store.firstSyncDone = true
     await h.coordinator.start()
     await h.coordinator.requestFetchIfStale()?.value
@@ -334,7 +234,7 @@ private final class Harness {
 }
 
 @MainActor @Test func aRecordFromANewerVersionShowsTheUpdateState() async {
-    let h = Harness()
+    let h = SyncHarness()
     h.store.firstSyncDone = true
     var newer = SyncMapper.record(for: IntakeEvent(date: t0, amountMl: 250))
     newer.schema = 4
@@ -348,7 +248,7 @@ private final class Harness {
 }
 
 @MainActor @Test func waitingForTheFirstFetchReturnsAtOnceWhenSyncIsOff() async {
-    let h = Harness(gate: SyncCoordinator.Gate(cloudKitAvailable: false, forcedOff: false))
+    let h = SyncHarness(gate: SyncCoordinator.Gate(cloudKitAvailable: false, forcedOff: false))
     h.coordinator.activate()
     let clock = ContinuousClock()
     let start = clock.now
@@ -357,7 +257,7 @@ private final class Harness {
 }
 
 @MainActor @Test func receivedSettingsAreWrittenThenTheHostReloads() async {
-    let h = Harness()
+    let h = SyncHarness()
     h.store.firstSyncDone = true
     h.driver.onFetch = { [unowned h] in
         h.deliver([SyncMapper.settingRecord(key: "targetMl", json: "2500", modifiedAt: t0)])
@@ -372,7 +272,7 @@ private final class Harness {
 }
 
 @MainActor @Test func receivedIntakesAloneDoNotReloadTheSettings() async {
-    let h = Harness()
+    let h = SyncHarness()
     h.store.firstSyncDone = true
     h.driver.onFetch = { [unowned h] in h.deliver([SyncMapper.record(for: IntakeEvent(date: t0, amountMl: 250))]) }
     await h.coordinator.start()
@@ -381,12 +281,12 @@ private final class Harness {
 }
 
 @MainActor @Test func aServerConflictTakesANewerServerValueWithoutResending() async {
-    let h = Harness()
+    let h = SyncHarness()
     h.store.firstSyncDone = true
     h.host.syncLog.setGoal(2200, on: t0, calendar: .current, setAt: t0)
     let key = IntakeLog.dayKey(for: t0, calendar: .current)
     await h.coordinator.start()
-    let server = ck(SyncMapper.record(for: DayGoal(ml: 1800, setAt: t0.addingTimeInterval(120)), dayKey: key))
+    let server = syncCKRecord(SyncMapper.record(for: DayGoal(ml: 1800, setAt: t0.addingTimeInterval(120)), dayKey: key))
     h.driver.onEvent?(.sentRecords(saved: [], failed: [
         FailedRecordSave(recordID: server.recordID, code: .serverRecordChanged, serverRecord: server),
     ]))
@@ -396,12 +296,12 @@ private final class Harness {
 }
 
 @MainActor @Test func theRecordToResendIsBuiltFromTheLocalWinner() async {
-    let h = Harness()
+    let h = SyncHarness()
     h.store.firstSyncDone = true
     h.host.syncLog.setGoal(2200, on: t0, calendar: .current, setAt: t0.addingTimeInterval(120))
     let key = IntakeLog.dayKey(for: t0, calendar: .current)
     await h.coordinator.start()
-    let server = ck(SyncMapper.record(for: DayGoal(ml: 1800, setAt: t0), dayKey: key))
+    let server = syncCKRecord(SyncMapper.record(for: DayGoal(ml: 1800, setAt: t0), dayKey: key))
     h.driver.onEvent?(.sentRecords(saved: [], failed: [
         FailedRecordSave(recordID: server.recordID, code: .serverRecordChanged, serverRecord: server),
     ]))
@@ -414,7 +314,7 @@ private final class Harness {
 }
 
 @MainActor @Test func aSettingWrittenOffTheMainThreadIsQueuedOnIt() async {
-    let h = Harness()
+    let h = SyncHarness()
     h.store.firstSyncDone = true
     await h.coordinator.start()
     // Une intention Raccourcis peut écrire un réglage hors du fil principal.
@@ -432,7 +332,7 @@ private final class Harness {
 }
 
 @MainActor @Test func aClosedGateNeverAsksForAFetch() async {
-    let h = Harness(gate: SyncCoordinator.Gate(cloudKitAvailable: false, forcedOff: false))
+    let h = SyncHarness(gate: SyncCoordinator.Gate(cloudKitAvailable: false, forcedOff: false))
     #expect(h.coordinator.requestFetchIfStale() == nil)
     await h.coordinator.syncNow()
     #expect(h.driver.startCount == 0)

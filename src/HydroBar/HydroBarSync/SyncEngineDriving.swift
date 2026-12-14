@@ -15,6 +15,16 @@ struct FailedRecordSave {
     let serverRecord: CKRecord?
 }
 
+/// Pourquoi la zone a disparu du serveur.
+enum ZoneDeletionReason: Sendable {
+    /// Supprimée par l'app (ou depuis la console) : on la recrée et on renvoie.
+    case deleted
+    /// L'utilisateur a effacé les données iCloud de l'app dans Réglages.
+    case purged
+    /// L'utilisateur a réinitialisé ses données chiffrées.
+    case encryptedDataReset
+}
+
 /// Les événements du moteur, réduits à ce que le coordinateur traite.
 enum SyncEngineEvent: @unchecked Sendable {
     case stateUpdate(Data)
@@ -22,7 +32,7 @@ enum SyncEngineEvent: @unchecked Sendable {
     case accountSignedOut
     case accountSwitched(userRecordName: String)
     case fetchedRecords(modified: [CKRecord], deletedIDs: [CKRecord.ID])
-    case zoneDeleted
+    case zoneDeleted(ZoneDeletionReason)
     case sentRecords(saved: [CKRecord], failed: [FailedRecordSave])
     case willFetch, didFetch, willSend, didSend
 }
@@ -63,6 +73,12 @@ final class CloudSyncEngine: SyncEngineDriving {
     }
 
     var isRunning: Bool { engine != nil }
+
+    /// `false` pour un moteur arrêté (ou remplacé) : ses derniers événements
+    /// sont ignorés, ils ne doivent rien écrire après un effacement de l'état.
+    fileprivate func isCurrent(_ syncEngine: CKSyncEngine) -> Bool {
+        engine === syncEngine
+    }
 
     func accountStatus() async -> CKAccountStatus {
         do {
@@ -122,7 +138,10 @@ private final class EngineBridge: CKSyncEngineDelegate, @unchecked Sendable {
     func handleEvent(_ event: CKSyncEngine.Event, syncEngine: CKSyncEngine) async {
         guard let translated = Self.translate(event) else { return }
         let owner = self.owner
-        await MainActor.run { owner?.onEvent?(translated) }
+        await MainActor.run {
+            guard let owner, owner.isCurrent(syncEngine) else { return }
+            owner.onEvent?(translated)
+        }
     }
 
     func nextRecordZoneChangeBatch(_ context: CKSyncEngine.SendChangesContext,
@@ -136,7 +155,7 @@ private final class EngineBridge: CKSyncEngineDelegate, @unchecked Sendable {
         let owner = self.owner
         // Les fiches se construisent sur le fil principal, d'un coup.
         let built: Built? = await MainActor.run {
-            guard let provider = owner?.recordProvider else { return nil }
+            guard let owner, owner.isCurrent(syncEngine), let provider = owner.recordProvider else { return nil }
             var result = Built()
             for id in ids where result.records.count < CloudSyncEngine.batchSize {
                 if let record = provider(id) {
@@ -173,7 +192,14 @@ private final class EngineBridge: CKSyncEngineDelegate, @unchecked Sendable {
             @unknown default: return nil
             }
         case .fetchedDatabaseChanges(let changes):
-            return changes.deletions.contains { $0.zoneID == RecordCodec.zoneID } ? .zoneDeleted : nil
+            guard let deletion = changes.deletions.first(where: { $0.zoneID == RecordCodec.zoneID }) else { return nil }
+            switch deletion.reason {
+            case .deleted: return .zoneDeleted(.deleted)
+            case .purged: return .zoneDeleted(.purged)
+            case .encryptedDataReset: return .zoneDeleted(.encryptedDataReset)
+            // Raison inconnue : on ne renvoie rien, par prudence.
+            @unknown default: return .zoneDeleted(.purged)
+            }
         case .fetchedRecordZoneChanges(let changes):
             return .fetchedRecords(modified: changes.modifications.map(\.record),
                                    deletedIDs: changes.deletions.map(\.recordID))

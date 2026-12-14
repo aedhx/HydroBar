@@ -59,6 +59,9 @@ final class SyncCoordinator: ObservableObject {
     private let calendar: () -> Calendar
     private var cancellables: Set<AnyCancellable> = []
     private var isStarting = false
+    /// Change à chaque démarrage et à chaque arrêt : un démarrage qui se
+    /// réveille d'une attente et ne porte plus le numéro courant abandonne.
+    private var runGeneration = 0
     private var fetchAttempted = false
     private var quotaHitThisSession = false
     private var sawNewerSchema = false
@@ -78,7 +81,7 @@ final class SyncCoordinator: ObservableObject {
         if gate.allowsSync && store.isEnabled {
             state = store.lastSync.map { .upToDate(lastSync: $0) } ?? .syncing
         } else {
-            state = .disabled
+            state = Self.offState(gate: gate, store: store)
         }
         driver.onEvent = { [weak self] event in self?.handle(event) }
         driver.recordProvider = { [weak self] id in self?.makeRecord(for: id) }
@@ -95,25 +98,53 @@ final class SyncCoordinator: ObservableObject {
     /// peut l'attendre aussitôt.
     func activate() {
         guard canStart else { return markIdle() }
-        isStarting = true
-        Task { await run() }
+        let generation = beginRun()
+        Task { await run(generation) }
     }
 
     func start() async {
         guard canStart else { return markIdle() }
+        await run(beginRun())
+    }
+
+    private func beginRun() -> Int {
         isStarting = true
-        await run()
+        runGeneration += 1
+        return runGeneration
+    }
+
+    /// Un arrêt (interrupteur, compte, quota, zone) rend caduc le démarrage
+    /// en cours, et en permet un nouveau.
+    private func invalidateRun() {
+        runGeneration += 1
+        isStarting = false
+    }
+
+    /// Ce démarrage a-t-il encore lieu d'être, au retour d'une attente ?
+    private func isStillWanted(_ generation: Int) -> Bool {
+        generation == runGeneration && gate.allowsSync && isEnabled
+            && !pendingAccountQuestion && !quotaHitThisSession
     }
 
     private func markIdle() {
-        if !gate.allowsSync || !isEnabled { setState(.disabled) }
+        if !gate.allowsSync || !isEnabled { setState(Self.offState(gate: gate, store: store)) }
     }
 
-    private func run() async {
-        defer { isStarting = false }
+    /// L'état d'une synchro coupée : « données iCloud effacées » tant que
+    /// l'utilisateur ne l'a pas rallumée après un effacement.
+    private static func offState(gate: Gate, store: SyncStateStore) -> SyncState {
+        gate.allowsSync && store.cloudDataWasDeleted ? .cloudDataDeleted : .disabled
+    }
+
+    private func run(_ generation: Int) async {
+        defer { if generation == runGeneration { isStarting = false } }
         subscribeToLocalChanges()
         guard !host.syncLog.isFromNewerVersion else { return setState(.newerVersionElsewhere) }
-        switch await driver.accountStatus() {
+        let status = await driver.accountStatus()
+        // Pendant l'attente : interrupteur coupé, question de compte, quota,
+        // autre démarrage. Rien ne démarre alors.
+        guard isStillWanted(generation) else { return markIdle() }
+        switch status {
         case .available:
             break
         case .noAccount, .restricted, .temporarilyUnavailable:
@@ -138,8 +169,10 @@ final class SyncCoordinator: ObservableObject {
     /// Récupère puis envoie. La première récupération réussie termine la
     /// première synchro : tout ce qu'iCloud ne connaît pas part.
     private func syncRound() async {
+        let generation = runGeneration
         let fetched = await fetch()
-        guard driver.isRunning else { return }
+        // Arrêté ou relancé pendant la récupération : ce tour n'a plus cours.
+        guard driver.isRunning, generation == runGeneration else { return }
         if fetched, !store.firstSyncDone {
             uploadUnknownRecords()
             store.firstSyncDone = true
@@ -147,7 +180,7 @@ final class SyncCoordinator: ObservableObject {
         do {
             try await driver.sendChanges()
         } catch {
-            note(error)
+            if generation == runGeneration { note(error) }
         }
     }
 
@@ -180,6 +213,10 @@ final class SyncCoordinator: ObservableObject {
         case .notAuthenticated?:
             stopEngine()
             setState(.noAccount)
+        case .accountTemporarilyUnavailable?:
+            // Compte à revérifier dans Réglages : le moteur réessaie seul
+            // quand il redevient disponible. Ce n'est pas une erreur de l'app.
+            setState(.noAccount)
         default:
             setState(.error)
         }
@@ -191,6 +228,9 @@ final class SyncCoordinator: ObservableObject {
         // Le moteur rappelle hors du fil principal ; `CloudSyncEngine` repasse
         // sur le fil principal avant d'arriver ici.
         dispatchPrecondition(condition: .onQueue(.main))
+        // Un moteur arrêté peut encore livrer un dernier événement : il
+        // n'écrit plus rien (surtout pas un état après `store.clear()`).
+        guard driver.isRunning else { return }
         switch event {
         case .stateUpdate(let data):
             store.engineState = data
@@ -207,8 +247,8 @@ final class SyncCoordinator: ObservableObject {
             accountSwitched(to: user)
         case .fetchedRecords(let modified, let deletedIDs):
             receive(modified, deletedIDs: deletedIDs)
-        case .zoneDeleted:
-            Task { await zoneWasDeleted() }
+        case .zoneDeleted(let reason):
+            zoneWasDeleted(reason)
         case .sentRecords(let saved, let failed):
             sent(saved: saved, failed: failed)
         case .willFetch, .willSend:
@@ -229,7 +269,7 @@ final class SyncCoordinator: ObservableObject {
         }
         store.saveSystemFields()
         merge(modified.compactMap(RecordCodec.decode))
-        driver.enqueueSaves(deletedIDs)
+        requeue(deletedIDs)
     }
 
     private func merge(_ records: [SyncRecord]) {
@@ -247,7 +287,18 @@ final class SyncCoordinator: ObservableObject {
         }
         // Les fiches dont la version locale gagne repartent, construites sur
         // les champs système du serveur qu'on vient de mettre en cache.
-        driver.enqueueSaves(outcome.staleRemote.map(RecordCodec.recordID(for:)))
+        requeue(outcome.staleRemote.map(RecordCodec.recordID(for:)))
+    }
+
+    /// Remet des fiches dans la file du moteur ; moteur arrêté (quota), dans
+    /// celle de UserDefaults, envoyée au prochain démarrage.
+    private func requeue(_ ids: [CKRecord.ID]) {
+        guard !ids.isEmpty else { return }
+        if driver.isRunning {
+            driver.enqueueSaves(ids)
+        } else {
+            store.addPendingRecordNames(ids.map(\.recordName))
+        }
     }
 
     private func sent(saved: [CKRecord], failed: [FailedRecordSave]) {
@@ -255,6 +306,7 @@ final class SyncCoordinator: ObservableObject {
             store.setSystemFields(RecordCodec.systemFields(of: record), forRecordName: record.recordID.recordName)
         }
         var retry: [CKRecord.ID] = []
+        var refetch: [CKRecord.ID] = []
         var serverRecords: [CKRecord] = []
         var overQuota: [CKRecord.ID] = []
         for failure in failed {
@@ -265,7 +317,9 @@ final class SyncCoordinator: ObservableObject {
                 // comme une fiche reçue, et la nôtre ne repart que si elle
                 // gagne, sur l'étiquette du serveur.
                 guard let server = failure.serverRecord else {
-                    retry.append(failure.recordID)
+                    // Sans la fiche du serveur, renvoyer tout de suite
+                    // échouerait encore (même étiquette) : on récupère d'abord.
+                    refetch.append(failure.recordID)
                     continue
                 }
                 store.setSystemFields(RecordCodec.systemFields(of: server), forRecordName: name)
@@ -286,11 +340,28 @@ final class SyncCoordinator: ObservableObject {
         }
         store.saveSystemFields()
         if !overQuota.isEmpty {
+            // Moteur arrêté : le reste du lot attend avec ces fiches-là.
+            hitQuota()
             store.addPendingRecordNames(overQuota.map(\.recordName))
-            return hitQuota()
         }
         merge(serverRecords.compactMap(RecordCodec.decode))
-        driver.enqueueSaves(retry)
+        requeue(retry)
+        if !refetch.isEmpty { fetchThenResend(refetch) }
+    }
+
+    /// Récupère avant de renvoyer : la récupération met à jour les champs
+    /// système (et fusionne la version du serveur). Les fiches attendent dans
+    /// UserDefaults, elles survivent donc à un arrêt.
+    private func fetchThenResend(_ ids: [CKRecord.ID]) {
+        store.addPendingRecordNames(ids.map(\.recordName))
+        Task { [weak self] in await self?.fetchThenFlushPending() }
+    }
+
+    private func fetchThenFlushPending() async {
+        guard driver.isRunning else { return }
+        let generation = runGeneration
+        guard await fetch(), driver.isRunning, generation == runGeneration else { return }
+        driver.enqueueSaves(store.takePendingRecordNames().map { CKRecord.ID(recordName: $0, zoneID: RecordCodec.zoneID) })
     }
 
     private func hitQuota() {
@@ -311,12 +382,22 @@ final class SyncCoordinator: ObservableObject {
         setState(.accountChanged)
     }
 
-    /// L'utilisateur a effacé les données iCloud de l'app. Rien n'est effacé
-    /// ici : on repart d'une première synchro, qui renvoie tout.
-    private func zoneWasDeleted() async {
+    /// La zone a disparu du serveur. Le moteur s'arrête tout de suite : rien
+    /// de ce qu'il livrerait encore ne compte.
+    /// - `deleted` : on repart d'une première synchro, qui renvoie tout.
+    /// - `purged`, `encryptedDataReset` : l'utilisateur a effacé ces données ;
+    ///   Apple demande de ne pas les renvoyer. La synchro se coupe (comme
+    ///   l'interrupteur) et le dit ; les données de l'appareil restent.
+    private func zoneWasDeleted(_ reason: ZoneDeletionReason) {
         stopEngine()
         store.clear()
-        await start()
+        switch reason {
+        case .deleted:
+            Task { await start() }
+        case .purged, .encryptedDataReset:
+            store.cloudDataWasDeleted = true
+            switchOff()
+        }
     }
 
     private func markUpToDate() {
@@ -327,6 +408,7 @@ final class SyncCoordinator: ObservableObject {
     }
 
     private func stopEngine() {
+        invalidateRun()
         if driver.isRunning { driver.stop() }
     }
 
@@ -417,17 +499,25 @@ final class SyncCoordinator: ObservableObject {
     /// première synchro, sans perte grâce aux pierres tombales.
     func setEnabled(_ enabled: Bool) async {
         guard enabled != isEnabled else { return }
-        isEnabled = enabled
-        store.isEnabled = enabled
         if enabled {
+            isEnabled = true
+            store.isEnabled = true
+            store.cloudDataWasDeleted = false
             await start()
         } else {
-            stopEngine()
-            store.clear()
-            cancellables.removeAll()
-            host.settingsSync.onLocalChange = nil
-            setState(.disabled)
+            switchOff()
         }
+    }
+
+    /// Coupe la synchro : moteur arrêté, état effacé, plus rien de noté.
+    private func switchOff() {
+        isEnabled = false
+        store.isEnabled = false
+        stopEngine()
+        store.clear()
+        cancellables.removeAll()
+        host.settingsSync.onLocalChange = nil
+        setState(Self.offState(gate: gate, store: store))
     }
 
     /// Réponse à « Nouveau compte iCloud. Fusionner vos données avec ce compte ? ».

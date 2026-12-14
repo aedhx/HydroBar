@@ -22,6 +22,7 @@ final class SyncStateStore {
         static let lastSync = "syncLastSync"
         static let accountID = "syncAccountID"
         static let pendingRecordNames = "syncPendingRecordNames"
+        static let cloudDataDeleted = "syncCloudDataDeleted"
     }
 
     let directory: URL
@@ -76,6 +77,14 @@ final class SyncStateStore {
         set { defaults.set(newValue, forKey: Key.accountID) }
     }
 
+    /// Les données iCloud de l'app ont été effacées (Réglages) ou réinitialisées
+    /// pendant que la synchro tournait : elle s'est coupée. Gardé jusqu'à ce
+    /// que l'utilisateur la rallume, pour le dire dans les réglages.
+    var cloudDataWasDeleted: Bool {
+        get { defaults.bool(forKey: Key.cloudDataDeleted) }
+        set { defaults.set(newValue, forKey: Key.cloudDataDeleted) }
+    }
+
     // MARK: - Champs système
 
     func systemFields(forRecordName name: String) -> Data? {
@@ -118,7 +127,7 @@ final class SyncStateStore {
     }
 
     /// Interrupteur coupé, zone supprimée, autre compte : on repart de zéro.
-    /// L'interrupteur et le compte connu restent.
+    /// L'interrupteur, le compte connu et l'avis de données effacées restent.
     func clear() {
         engineState = nil
         systemFieldsByName = [:]

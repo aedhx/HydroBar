@@ -110,5 +110,6 @@ private func freshDefaults() -> UserDefaults {
     #expect(SyncState(debugName: "quotafull", now: t0) == .quotaFull)
     #expect(SyncState(debugName: "uptodate", now: t0) == .upToDate(lastSync: t0.addingTimeInterval(-120)))
     #expect(SyncState(debugName: "newer", now: t0) == .newerVersionElsewhere)
+    #expect(SyncState(debugName: "clouddeleted", now: t0) == .cloudDataDeleted)
     #expect(SyncState(debugName: "bogus", now: t0) == nil)
 }

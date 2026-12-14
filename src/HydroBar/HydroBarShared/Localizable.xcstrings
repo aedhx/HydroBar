@@ -16225,6 +16225,60 @@
           }
         }
       }
+    },
+    "iCloud data deleted — sync turned off" : {
+      "comment" : "Sync status (Task 9): the user deleted the app's iCloud data or reset encrypted data; sync turned itself off, local data kept",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iCloud-Daten gelöscht – Synchronisierung deaktiviert"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Datos de iCloud eliminados: sincronización desactivada"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Données iCloud supprimées — synchro coupée"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dati iCloud eliminati: sincronizzazione disattivata"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iCloudのデータが削除されました — 同期はオフです"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iCloud-gegevens verwijderd – synchronisatie uit"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dados do iCloud apagados — sincronização desativada"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iCloud 数据已删除——同步已关闭"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

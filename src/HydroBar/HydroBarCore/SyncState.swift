@@ -18,6 +18,10 @@ enum SyncState: Equatable {
     case newerVersionElsewhere
     /// Un autre compte iCloud : en pause, en attendant « Fusionner » ou « Garder séparé ».
     case accountChanged
+    /// L'utilisateur a effacé les données iCloud de l'app (Réglages) ou
+    /// réinitialisé ses données chiffrées : la synchro s'est coupée sans rien
+    /// renvoyer. Les données de l'appareil restent.
+    case cloudDataDeleted
     case error
 
     /// `-HBSyncState <nom>` (Debug) : un état pour les captures.
@@ -30,6 +34,7 @@ enum SyncState: Equatable {
         case "quotafull": self = .quotaFull
         case "newer": self = .newerVersionElsewhere
         case "accountchanged": self = .accountChanged
+        case "clouddeleted": self = .cloudDataDeleted
         case "error": self = .error
         default: return nil
         }

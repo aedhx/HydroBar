@@ -1,0 +1,144 @@
+//
+//  SyncTestDoubles.swift
+//  HydroBarTests
+//
+//  Moteur et hôte simulés pour les tests du coordinateur de synchro.
+//
+
+import Foundation
+import Combine
+import CloudKit
+@testable import HydroBar
+
+/// L'instant de départ des tests de synchro.
+let syncTestEpoch = Date(timeIntervalSince1970: 1_790_000_000)
+
+func syncCKRecord(_ record: SyncRecord) -> CKRecord {
+    RecordCodec.encode(record, onto: nil)
+}
+
+@MainActor
+final class SyncFakeDriver: SyncEngineDriving {
+    var onEvent: (@MainActor (SyncEngineEvent) -> Void)?
+    var recordProvider: (@MainActor (CKRecord.ID) -> CKRecord?)?
+    var status: CKAccountStatus = .available
+    /// Ce que le « serveur » livre pendant `fetchChanges`.
+    var onFetch: (@MainActor () -> Void)?
+    private(set) var isRunning = false
+    private(set) var startCount = 0
+    private(set) var zoneRequests = 0
+    private(set) var fetchCount = 0
+    private(set) var sendCount = 0
+    private(set) var pending: [CKRecord.ID] = []
+    /// La vraie implémentation ouvre le conteneur ici : une barrière fermée
+    /// ne doit jamais y arriver.
+    private(set) var statusChecks = 0
+    /// `true` : `accountStatus()` attend `releaseStatus(_:)`, pour agir
+    /// pendant le démarrage.
+    var holdsStatus = false
+    private(set) var heldStatus: CheckedContinuation<CKAccountStatus, Never>?
+    /// Erreur levée par la prochaine récupération.
+    var fetchError: Error?
+
+    func accountStatus() async -> CKAccountStatus {
+        statusChecks += 1
+        guard holdsStatus else { return status }
+        return await withCheckedContinuation { heldStatus = $0 }
+    }
+
+    func releaseStatus(_ status: CKAccountStatus) {
+        let held = heldStatus
+        heldStatus = nil
+        held?.resume(returning: status)
+    }
+
+    func start(stateData: Data?) { isRunning = true; startCount += 1 }
+    func stop() { isRunning = false; pending.removeAll() }
+    func ensureZone() { zoneRequests += 1 }
+    func enqueueSaves(_ ids: [CKRecord.ID]) {
+        for id in ids where !pending.contains(id) { pending.append(id) }
+    }
+    func fetchChanges() async throws {
+        fetchCount += 1
+        if let error = fetchError {
+            fetchError = nil
+            throw error
+        }
+        onFetch?()
+    }
+    func sendChanges() async throws { sendCount += 1 }
+}
+
+/// Laisse tourner les tâches lancées par le coordinateur jusqu'à `condition`
+/// (au plus une seconde).
+@MainActor
+func settleSync(until condition: @MainActor () -> Bool) async {
+    for _ in 0..<100 where !condition() {
+        try? await Task.sleep(for: .milliseconds(10))
+    }
+}
+
+final class SyncFakeHost: SyncHost {
+    var syncLog = IntakeLog()
+    let settingsSync: SettingsSyncStore
+    let changes = PassthroughSubject<HydrationStore.Change, Never>()
+    var journalChanges: AnyPublisher<HydrationStore.Change, Never> { changes.eraseToAnyPublisher() }
+    let defaults: UserDefaults
+    var backupSucceeds = true
+    private(set) var backups = 0
+    private(set) var applied = 0
+    private(set) var settingsReloads = 0
+    /// Chaque appel à l'hôte se fait sur le fil principal (spec § 6.1).
+    private(set) var calledOffMain = false
+
+    init() {
+        let name = "HydroBarTests.host.\(UUID().uuidString)"
+        defaults = UserDefaults(suiteName: name)!
+        defaults.removePersistentDomain(forName: name)
+        settingsSync = SettingsSyncStore(defaults: defaults)
+    }
+
+    func applyRemoteSync(_ outcome: SyncMerge.Outcome) {
+        if !Thread.isMainThread { calledOffMain = true }
+        applied += 1
+        syncLog = outcome.log
+        for update in outcome.settings { settingsSync.applyRemote(update) }
+    }
+
+    func remoteSettingsDidChange() {
+        if !Thread.isMainThread { calledOffMain = true }
+        settingsReloads += 1
+    }
+
+    func writeSyncBackup() -> Bool {
+        backups += 1
+        return backupSucceeds
+    }
+}
+
+final class SyncTestClock {
+    var now = syncTestEpoch
+}
+
+@MainActor
+final class SyncHarness {
+    let host = SyncFakeHost()
+    let driver = SyncFakeDriver()
+    let clock = SyncTestClock()
+    let store: SyncStateStore
+    let coordinator: SyncCoordinator
+
+    init(gate: SyncCoordinator.Gate = SyncCoordinator.Gate(cloudKitAvailable: true, forcedOff: false)) {
+        let name = "HydroBarTests.coordinator.\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: name)!
+        defaults.removePersistentDomain(forName: name)
+        store = SyncStateStore(directory: FileManager.default.temporaryDirectory.appendingPathComponent(name, isDirectory: true),
+                               defaults: defaults)
+        let clock = self.clock
+        coordinator = SyncCoordinator(host: host, driver: driver, store: store, gate: gate, now: { clock.now })
+    }
+
+    func deliver(_ records: [SyncRecord]) {
+        driver.onEvent?(.fetchedRecords(modified: records.map(syncCKRecord), deletedIDs: []))
+    }
+}
