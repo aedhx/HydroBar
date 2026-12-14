@@ -106,6 +106,8 @@ final class SyncFakeHost: SyncHost {
     var backupSucceeds = true
     private(set) var backups = 0
     private(set) var applied = 0
+    /// Les lots reçus, dans l'ordre.
+    private(set) var outcomes: [SyncMerge.Outcome] = []
     private(set) var settingsReloads = 0
     /// Chaque appel à l'hôte se fait sur le fil principal (spec § 6.1).
     private(set) var calledOffMain = false
@@ -120,6 +122,7 @@ final class SyncFakeHost: SyncHost {
     func applyRemoteSync(_ outcome: SyncMerge.Outcome) {
         if !Thread.isMainThread { calledOffMain = true }
         applied += 1
+        outcomes.append(outcome)
         syncLog = outcome.log
         for update in outcome.settings { settingsSync.applyRemote(update) }
     }

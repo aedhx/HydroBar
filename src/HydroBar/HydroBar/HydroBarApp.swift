@@ -221,13 +221,10 @@ class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCenterDele
     func applicationDidFinishLaunching(_ notification: Notification) {
         // L'autorisation des notifications n'est plus demandée ici, au premier
         // lancement, mais quand l'utilisateur active les rappels (onboarding ou
-        // réglages). On vérifie seulement qu'elle n'a pas été retirée depuis.
-        UNUserNotificationCenter.current().getNotificationSettings { settings in
-            guard settings.authorizationStatus == .denied else { return }
-            DispatchQueue.main.async {
-                HydrationManager.shared.notificationsEnabled = false
-            }
-        }
+        // réglages). On vérifie seulement qu'elle n'a pas été retirée depuis :
+        // un refus coupe les rappels de ce Mac, sans toucher au réglage
+        // synchronisé (sinon l'iPhone perdrait les siens).
+        HydrationManager.shared.refreshNotificationAuthorization()
 
         // Initialiser le gestionnaire de raccourcis globaux
         _ = GlobalHotkeyManager.shared
@@ -532,7 +529,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCenterDele
         }
 
         // Pause des rappels (F19)
-        if manager.notificationsEnabled {
+        if manager.remindersActive {
             if let until = manager.remindersSnoozedUntil {
                 let title = String(format: String(localized: "Resume Reminders (paused until %@)",
                                                   comment: "Context menu item; %@ is a time"),

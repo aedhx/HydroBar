@@ -248,3 +248,21 @@ private let t0 = syncTestEpoch
     await h.coordinator.waitForFirstFetch(timeout: .seconds(3))
     #expect(!h.coordinator.isAwaitingFirstFetch)
 }
+
+/// Le lot de la première synchro (ou d'une réactivation) est un import en
+/// bloc : l'hôte le sait, et n'y fête pas l'objectif après coup.
+@MainActor @Test func onlyTheFirstSyncIsMarkedInitial() async {
+    let h = SyncHarness()
+    h.driver.onFetch = { [unowned h] in
+        h.deliver([SyncMapper.record(for: IntakeEvent(date: t0, amountMl: 250))])
+    }
+    await h.coordinator.start()
+    #expect(h.store.firstSyncDone)
+    #expect(h.host.outcomes.map(\.isInitialSync) == [true])
+
+    h.driver.onFetch = { [unowned h] in
+        h.deliver([SyncMapper.record(for: IntakeEvent(date: t0.addingTimeInterval(60), amountMl: 200))])
+    }
+    await h.coordinator.syncNow()
+    #expect(h.host.outcomes.map(\.isInitialSync) == [true, false])
+}

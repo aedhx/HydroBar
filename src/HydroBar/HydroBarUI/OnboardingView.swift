@@ -198,7 +198,7 @@ struct OnboardingView: View {
 
             Toggle(String(localized: "Enable reminders", comment: "Toggle label to enable reminders"),
                    isOn: Binding(
-                    get: { manager.notificationsEnabled },
+                    get: { manager.remindersActive },
                     set: { newValue in
                         manager.setRemindersEnabled(newValue) { granted in
                             remindersDenied = newValue && !granted

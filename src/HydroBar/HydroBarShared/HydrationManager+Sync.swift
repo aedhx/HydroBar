@@ -20,49 +20,10 @@ extension HydrationManager: SyncHost {
     /// s'écrit, ni ici ni vers iCloud (le coordinateur ne démarre pas).
     var isLogReadOnly: Bool { journal.isReadOnly }
 
-    /// Une réception : comme une prise locale pour l'anneau, le journal, le
-    /// widget, l'allure, les rappels et la fête de l'objectif ; sans retour
-    /// haptique, sans son, sans pile d'annulation et sans `intakeAdded`.
+    /// Une réception (spec § 5.4) : la logique est dans `SyncReception`.
     func applyRemoteSync(_ outcome: SyncMerge.Outcome) {
         dispatchPrecondition(condition: .onQueue(.main))
-        guard !isLogReadOnly else { return }
-        rollOverIfNewDay()
-        let previousTotal = journal.todayTotal
-        let previousGoal = targetMl
-
-        var settingsChanged = false
-        // Chaque réglage reçu est écrit ; il suffit d'un seul pour tout relire.
-        for update in outcome.settings where settingsSync.applyRemote(update) {
-            settingsChanged = true
-        }
-        // Tout de suite : la suite (objectif, rappels, fête) lit les valeurs reçues.
-        if settingsChanged { reloadSyncedStorage() }
-        if outcome.logChanged {
-            journal.applyRemote(outcome.log)
-        }
-        // Objectif reçu (par défaut, par jour de semaine ou plan des jours) :
-        // la journée se juge contre lui, comme après un réglage local. Si
-        // l'autre appareil a déjà envoyé l'objectif du jour, rien à noter.
-        let now = Date()
-        if settingsChanged, targetMl != previousGoal,
-           journal.log.goal(on: now, calendar: journal.calendar) != targetMl {
-            journal.setTodayGoal(targetMl)
-        }
-        publishJournal()
-
-        // Les rappels partent de la dernière prise, d'où qu'elle vienne.
-        if let latest = outcome.latestIntakeDate(notAfter: now),
-           getLastWaterAddedDate().map({ latest > $0 }) ?? true {
-            lastWaterAddedDateString = DateFormat.iso8601.string(from: latest)
-        }
-        // Bu sur l'autre appareil : le rappel affiché ici n'a plus lieu d'être.
-        if outcome.addsIntake(sameDayAs: now, calendar: journal.calendar) {
-            showReminderBadge = false
-            clearDeliveredReminders()
-        }
-        scheduleNotifications()
-        celebrateIfGoalJustReached(previousTotal: previousTotal)
-        syncToAppGroup()
+        SyncReception.apply(outcome, to: self)
     }
 
     /// Appelé par le coordinateur juste après `applyRemoteSync` quand le lot
@@ -77,7 +38,7 @@ extension HydrationManager: SyncHost {
         // Unité et touches : les boutons des notifications les affichent.
         refreshNotificationCategories()
         updateCallDetector()
-        if notificationsEnabled {
+        if remindersActive {
             checkReminderStatus()
         } else {
             showReminderBadge = false
@@ -102,62 +63,29 @@ extension HydrationManager: SyncHost {
 
     // MARK: - Réglages reçus
 
-    typealias StorageReload = (key: String, reload: (HydrationManager, UserDefaults) -> Bool)
-
-    /// Chaque réglage synchronisé et la propriété `@AppStorage` qui le lit.
-    /// Un test vérifie que la liste couvre tout le registre.
-    static var syncedStorage: [StorageReload] {
-        [
-            stored("targetMl", \.storedTargetMl),
-            stored("weekdayGoals", \.weekdayGoalsRaw),
-            stored(QuickPresetStorage.key, \.quickPresetsRaw),
-            stored("selectedUnit", \.storedSelectedUnitRaw),
-            stored("dismissedPresetSuggestions", \.dismissedSuggestionsRaw),
-            stored("activeHoursStart", \.activeHoursStart),
-            stored("activeHoursEnd", \.activeHoursEnd),
-            stored("dayPlan", \.dayPlanRaw),
-            stored("bottleModeEnabled", \.bottleModeEnabled),
-            stored("bottleCapacityMl", \.bottleCapacityMl),
-            stored("notificationsEnabled", \.notificationsEnabled),
-            stored("notificationInterval", \.storedNotificationInterval),
-            stored("customNotificationMinutes", \.customNotificationMinutes),
-            stored("adaptiveReminders", \.adaptiveReminders),
-            stored("lastCallEnabled", \.lastCallEnabled),
-            stored("remindersSnoozedUntil", \.snoozedUntilTimestamp),
-            stored("weeklySummaryEnabled", \.weeklySummaryEnabled),
-            stored("hiddenDrinks", \.hiddenDrinksRaw),
-        ]
-    }
-
-    private static func stored<Value: Equatable>(
-        _ key: String, _ path: ReferenceWritableKeyPath<HydrationManager, Value>
-    ) -> StorageReload {
-        (key, { manager, defaults in StoredSettingReload.reload(path, of: manager, fromKey: key, in: defaults) })
-    }
-
-    /// Recharge chaque `@AppStorage` synchronisé depuis UserDefaults. Seules
-    /// les valeurs qui diffèrent sont réécrites (avec leurs `didSet`).
-    private func reloadSyncedStorage() {
-        for entry in Self.syncedStorage {
-            _ = entry.reload(self, .standard)
-        }
+    func reloadSyncedStorage() {
+        SyncedStorage.reload(self, from: .standard)
     }
 }
 
-/// `@AppStorage` hors d'une vue garde en mémoire la dernière valeur qu'il a
-/// écrite : une valeur posée ensuite dans UserDefaults par un autre chemin
-/// (une réception de la synchro) ne se voit pas, et le prochain
-/// enregistrement local l'écraserait. Réaffecter la valeur stockée remet le
-/// `@AppStorage` à jour ; la même valeur réécrite ne tamponne rien
-/// (`SettingsSyncStore` compare au dernier JSON vu).
-enum StoredSettingReload {
-    /// - Returns: `true` si la propriété a changé.
-    @discardableResult
-    static func reload<Root: AnyObject, Value: Equatable>(
-        _ path: ReferenceWritableKeyPath<Root, Value>, of root: Root, fromKey key: String, in defaults: UserDefaults
-    ) -> Bool {
-        guard let fresh = defaults.object(forKey: key) as? Value, root[keyPath: path] != fresh else { return false }
-        root[keyPath: path] = fresh
-        return true
+extension HydrationManager: SyncedSettingsStorage {}
+
+extension HydrationManager: SyncReceptionHost {
+    var lastDrinkDate: Date? {
+        get { getLastWaterAddedDate() }
+        set { lastWaterAddedDateString = newValue.map { DateFormat.iso8601.string(from: $0) } ?? "" }
+    }
+
+    func reminderAnsweredElsewhere() {
+        showReminderBadge = false
+        clearDeliveredReminders()
+    }
+
+    /// Import en bloc de la première synchro : ni notification « Objectif
+    /// atteint ! » ni gerbe de l'iPhone (`GoalCelebrator`) pour ce jour.
+    func skipGoalCelebration(on day: Date) {
+        lastGoalCelebrationDay = IntakeLog.dayKey(for: day, calendar: .current)
+        UserDefaults.standard.set(DailyCelebration.dayKey(for: day, calendar: .current),
+                                  forKey: DailyCelebration.storageKey)
     }
 }

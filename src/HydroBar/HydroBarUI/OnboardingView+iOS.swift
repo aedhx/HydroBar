@@ -425,7 +425,7 @@ extension PhoneOnboardingView {
             reminderPreview
 
             Toggle(isOn: Binding(
-                get: { manager.notificationsEnabled },
+                get: { manager.remindersActive },
                 set: { newValue in
                     manager.setRemindersEnabled(newValue) { granted in
                         remindersDenied = newValue && !granted

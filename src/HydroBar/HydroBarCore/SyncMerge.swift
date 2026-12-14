@@ -29,6 +29,10 @@ enum SyncMerge {
         var staleRemote: [SyncRecordRef] = []
         /// Au moins une fiche vient d'une version plus récente de HydroBar.
         var sawNewerSchema = false
+        /// Lot de la première synchro de l'appareil (ou d'une réactivation) :
+        /// un import en bloc, pas des prises qui viennent d'avoir lieu.
+        /// Posé par le coordinateur.
+        var isInitialSync = false
     }
 
     /// - Parameters:

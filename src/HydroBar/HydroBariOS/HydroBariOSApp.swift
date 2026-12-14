@@ -33,7 +33,10 @@ struct HydroBariOSApp: App {
 /// premier plan et écriture sur disque au départ en arrière-plan.
 struct RootView: View {
     @ObservedObject var manager: HydrationManager
-    @ObservedObject private var sync = AppSync.coordinator
+    /// La question du nouveau compte iCloud. Seul ce drapeau du coordinateur
+    /// est suivi : observer tout le coordinateur redessinerait l'écran à
+    /// chaque changement d'état de la synchro.
+    @State private var asksAboutNewAccount = false
     @Environment(\.scenePhase) private var scenePhase
     @State private var showsOnboarding = false
     /// Le voile de lancement : visible au premier rendu, sauf s'il a déjà
@@ -60,18 +63,19 @@ struct RootView: View {
             }
             .alert(Text("New iCloud account. Merge your data with this account?",
                         comment: "Question when the device signs in to another iCloud account"),
-                   isPresented: Binding(get: { sync.pendingAccountQuestion }, set: { _ in })) {
+                   isPresented: $asksAboutNewAccount) {
                 Button(String(localized: "Merge", comment: "Button: merge local data with the new iCloud account")) {
-                    Task { await sync.resolveNewAccount(merge: true) }
+                    Task { await AppSync.coordinator.resolveNewAccount(merge: true) }
                 }
                 Button(String(localized: "Keep Separate", comment: "Button: do not merge with the new iCloud account"),
                        role: .cancel) {
-                    Task { await sync.resolveNewAccount(merge: false) }
+                    Task { await AppSync.coordinator.resolveNewAccount(merge: false) }
                 }
             } message: {
                 Text("Keep Separate turns iCloud sync off on this device. Your data stays here.",
                      comment: "Explanation of the new iCloud account question")
             }
+            .onReceive(AppSync.coordinator.$pendingAccountQuestion.removeDuplicates()) { asksAboutNewAccount = $0 }
             .onAppear {
                 let needsOnboarding = onboardingIsNeeded()
                 // Premier lancement avec une synchro qui démarre : elle peut
@@ -79,11 +83,11 @@ struct RootView: View {
                 // plus 3 s sous le voile (spec § 7) ; si des données arrivent,
                 // l'accueil est sauté. Synchro coupée (build non signé,
                 // `-HBSync off`) : décision immédiate, comme avant.
-                guard needsOnboarding, Self.debugScreen != "onboarding", sync.isAwaitingFirstFetch else {
+                guard needsOnboarding, Self.debugScreen != "onboarding", AppSync.coordinator.isAwaitingFirstFetch else {
                     return showOnboardingIfNeeded(needsOnboarding)
                 }
                 Task {
-                    await sync.waitForFirstFetch(timeout: .seconds(3))
+                    await AppSync.coordinator.waitForFirstFetch(timeout: .seconds(3))
                     showOnboardingIfNeeded(onboardingIsNeeded())
                 }
             }
@@ -92,7 +96,7 @@ struct RootView: View {
                 case .active:
                     manager.catchUp()
                     // Les prises de l'autre appareil, au plus une fois toutes les 30 s.
-                    sync.requestFetchIfStale()
+                    AppSync.coordinator.requestFetchIfStale()
                 case .background:
                     manager.flushPendingWrites()
                     BackgroundRefresh.schedule()

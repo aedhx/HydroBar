@@ -10,6 +10,7 @@
 import Testing
 import Foundation
 import SwiftUI
+import Combine
 @testable import HydroBar
 
 private let t0 = Date(timeIntervalSince1970: 1_790_000_000) // 2026-09-21 14:13:20 UTC
@@ -106,6 +107,223 @@ private func freshDefaults() -> UserDefaults {
 }
 
 @Test func everySyncedSettingIsReloadedByTheManager() {
-    #expect(Set(HydrationManager.syncedStorage.map(\.key)) == SyncedSettings.keys)
-    #expect(HydrationManager.syncedStorage.count == SyncedSettings.keys.count)
+    #expect(Set(SyncedStorage.entries(for: HydrationManager.self).map(\.key)) == SyncedSettings.keys)
+    #expect(SyncedStorage.entries(for: HydrationManager.self).count == SyncedSettings.keys.count)
+}
+
+// MARK: - Réglages reçus, valeur par valeur
+
+/// Les 18 `@AppStorage` synchronisés du manager, mêmes noms et mêmes clés,
+/// sur un domaine de test. Le manager de l'app (hôte des tests) écrit dans
+/// les vraies préférences : on ne le fait pas tourner ici.
+private final class SyncedStorageModel: SyncedSettingsStorage {
+    @AppStorage var storedTargetMl: Double
+    @AppStorage var weekdayGoalsRaw: String
+    @AppStorage var quickPresetsRaw: String
+    @AppStorage var storedSelectedUnitRaw: String
+    @AppStorage var dismissedSuggestionsRaw: String
+    @AppStorage var activeHoursStart: Int
+    @AppStorage var activeHoursEnd: Int
+    @AppStorage var dayPlanRaw: String
+    @AppStorage var bottleModeEnabled: Bool
+    @AppStorage var bottleCapacityMl: Double
+    @AppStorage var notificationsEnabled: Bool
+    @AppStorage var storedNotificationInterval: String
+    @AppStorage var customNotificationMinutes: Int
+    @AppStorage var adaptiveReminders: Bool
+    @AppStorage var lastCallEnabled: Bool
+    @AppStorage var snoozedUntilTimestamp: Double
+    @AppStorage var weeklySummaryEnabled: Bool
+    @AppStorage var hiddenDrinksRaw: String
+
+    init(store: UserDefaults) {
+        _storedTargetMl = AppStorage(wrappedValue: 2000, "targetMl", store: store)
+        _weekdayGoalsRaw = AppStorage(wrappedValue: "", "weekdayGoals", store: store)
+        _quickPresetsRaw = AppStorage(wrappedValue: "", QuickPresetStorage.key, store: store)
+        _storedSelectedUnitRaw = AppStorage(wrappedValue: "cl", "selectedUnit", store: store)
+        _dismissedSuggestionsRaw = AppStorage(wrappedValue: "", "dismissedPresetSuggestions", store: store)
+        _activeHoursStart = AppStorage(wrappedValue: 8, "activeHoursStart", store: store)
+        _activeHoursEnd = AppStorage(wrappedValue: 22, "activeHoursEnd", store: store)
+        _dayPlanRaw = AppStorage(wrappedValue: "", "dayPlan", store: store)
+        _bottleModeEnabled = AppStorage(wrappedValue: false, "bottleModeEnabled", store: store)
+        _bottleCapacityMl = AppStorage(wrappedValue: 750, "bottleCapacityMl", store: store)
+        _notificationsEnabled = AppStorage(wrappedValue: false, "notificationsEnabled", store: store)
+        _storedNotificationInterval = AppStorage(wrappedValue: "30", "notificationInterval", store: store)
+        _customNotificationMinutes = AppStorage(wrappedValue: 60, "customNotificationMinutes", store: store)
+        _adaptiveReminders = AppStorage(wrappedValue: true, "adaptiveReminders", store: store)
+        _lastCallEnabled = AppStorage(wrappedValue: true, "lastCallEnabled", store: store)
+        _snoozedUntilTimestamp = AppStorage(wrappedValue: 0, "remindersSnoozedUntil", store: store)
+        _weeklySummaryEnabled = AppStorage(wrappedValue: true, "weeklySummaryEnabled", store: store)
+        _hiddenDrinksRaw = AppStorage(wrappedValue: "", "hiddenDrinks", store: store)
+    }
+}
+
+/// `nom de la propriété → clé UserDefaults` de chaque `@AppStorage` d'un
+/// objet, lus par réflexion (sans rien lire ni écrire dans UserDefaults).
+private func appStorageKeys(of object: Any) -> [String: String] {
+    var keys: [String: String] = [:]
+    for child in Mirror(reflecting: object).children {
+        guard let label = child.label, label.hasPrefix("_"),
+              String(describing: type(of: child.value)).hasPrefix("AppStorage<"),
+              let location = Mirror(reflecting: child.value).children.first(where: { $0.label == "location" }),
+              let key = Mirror(reflecting: location.value).children.first(where: { $0.label == "key" })?.value as? String
+        else { continue }
+        keys[String(label.dropFirst())] = key
+    }
+    return keys
+}
+
+@Test func theTestModelReadsTheSameKeysAsTheManager() {
+    let model = appStorageKeys(of: SyncedStorageModel(store: freshDefaults()))
+    let manager = appStorageKeys(of: HydrationManager.shared)
+    #expect(model.count == 18)
+    for (property, key) in model {
+        #expect(manager[property] == key, "\(property)")
+    }
+}
+
+@Test @MainActor func everyReceivedSettingReachesItsPropertyWithItsValue() {
+    let defaults = freshDefaults()
+    let model = SyncedStorageModel(store: defaults)
+    // Écrites par le modèle d'abord : chaque `@AppStorage` garde sa valeur.
+    model.storedTargetMl = 2000
+    model.weekdayGoalsRaw = "w0"
+    model.quickPresetsRaw = "q0"
+    model.storedSelectedUnitRaw = "cl"
+    model.dismissedSuggestionsRaw = "d0"
+    model.activeHoursStart = 8
+    model.activeHoursEnd = 22
+    model.dayPlanRaw = "p0"
+    model.bottleModeEnabled = false
+    model.bottleCapacityMl = 750
+    model.notificationsEnabled = false
+    model.storedNotificationInterval = "30"
+    model.customNotificationMinutes = 60
+    model.adaptiveReminders = true
+    model.lastCallEnabled = true
+    model.snoozedUntilTimestamp = 0
+    model.weeklySummaryEnabled = true
+    model.hiddenDrinksRaw = "h0"
+
+    // Puis reçues, une valeur distincte par clé, sans passer par le modèle.
+    let settings = SettingsSyncStore(defaults: defaults, now: { t0 })
+    settings.startObserving()
+    let received: [String: String] = [
+        "targetMl": "2450", "weekdayGoals": "\"w1\"", "quickPresets": "\"q1\"", "selectedUnit": "\"ml\"",
+        "dismissedPresetSuggestions": "\"d1\"", "activeHoursStart": "7", "activeHoursEnd": "21",
+        "dayPlan": "\"p1\"", "bottleModeEnabled": "true", "bottleCapacityMl": "1000",
+        "notificationsEnabled": "true", "notificationInterval": "\"60\"", "customNotificationMinutes": "45",
+        "adaptiveReminders": "false", "lastCallEnabled": "false", "remindersSnoozedUntil": "1790003600",
+        "weeklySummaryEnabled": "false", "hiddenDrinks": "\"h1\"",
+    ]
+    #expect(Set(received.keys) == SyncedSettings.keys)
+    for (key, json) in received {
+        #expect(settings.applyRemote(.init(key: key, json: json, modifiedAt: t0)), "\(key)")
+    }
+
+    SyncedStorage.reload(model, from: defaults)
+
+    #expect(model.storedTargetMl == 2450)
+    #expect(model.weekdayGoalsRaw == "w1")
+    #expect(model.quickPresetsRaw == "q1")
+    #expect(model.storedSelectedUnitRaw == "ml")
+    #expect(model.dismissedSuggestionsRaw == "d1")
+    #expect(model.activeHoursStart == 7)
+    #expect(model.activeHoursEnd == 21)
+    #expect(model.dayPlanRaw == "p1")
+    #expect(model.bottleModeEnabled)
+    #expect(model.bottleCapacityMl == 1000)
+    #expect(model.notificationsEnabled)
+    #expect(model.storedNotificationInterval == "60")
+    #expect(model.customNotificationMinutes == 45)
+    #expect(!model.adaptiveReminders)
+    #expect(!model.lastCallEnabled)
+    #expect(model.snoozedUntilTimestamp == 1_790_003_600)
+    #expect(!model.weeklySummaryEnabled)
+    #expect(model.hiddenDrinksRaw == "h1")
+}
+
+// MARK: - Une réception dans le journal et ses effets
+
+/// L'hôte d'une réception, sans le manager de l'app : journal réel (sans
+/// fichier), effets notés dans l'ordre.
+private final class ReceptionHost: SyncReceptionHost {
+    let journal: HydrationStore
+    let settingsSync: SettingsSyncStore
+    var targetMl: Double = 2000
+    var lastDrinkDate: Date?
+    private(set) var effects: [String] = []
+
+    init(journal: HydrationStore) {
+        self.journal = journal
+        settingsSync = SettingsSyncStore(defaults: freshDefaults(), now: { t0 })
+    }
+
+    func rollOverIfNewDay() -> Bool { false }
+    func reloadSyncedStorage() { effects.append("reload") }
+    func publishJournal() { effects.append("publish") }
+    func reminderAnsweredElsewhere() { effects.append("answered") }
+    func scheduleNotifications() { effects.append("schedule") }
+    func celebrateIfGoalJustReached(previousTotal: Double) { effects.append("celebrate") }
+    func skipGoalCelebration(on day: Date) { effects.append("skipCelebration") }
+    func syncToAppGroup() { effects.append("widget") }
+}
+
+/// Le journal local (250 ml bus ici) et la prise de 300 ml reçue de l'autre
+/// appareil, fusionnée comme le fait le coordinateur.
+@MainActor
+private func receptionOfAnotherDevicesDrink(goal: Double, initialSync: Bool)
+    -> (host: ReceptionHost, outcome: SyncMerge.Outcome, localChanges: () -> Int) {
+    let journal = HydrationStore(calendar: utc, now: { t0 })
+    let host = ReceptionHost(journal: journal)
+    host.targetMl = goal
+    host.lastDrinkDate = t0.addingTimeInterval(-3600)
+    _ = journal.add(amountMl: 250, goalMl: goal)
+    var changes = 0
+    let subscription = journal.changes.sink { _ in changes += 1 }
+    let drunkElsewhere = IntakeEvent(date: t0.addingTimeInterval(-60), amountMl: 300)
+    var outcome = SyncMerge.apply([SyncMapper.record(for: drunkElsewhere)], to: journal.log,
+                                  settingKeys: SyncedSettings.keys, localSetting: { _ in nil })
+    outcome.isInitialSync = initialSync
+    return (host, outcome, { withExtendedLifetime(subscription) { changes } })
+}
+
+@Test @MainActor func aReceivedDrinkCountsWithoutUndoNorLocalChange() {
+    let (host, outcome, localChanges) = receptionOfAnotherDevicesDrink(goal: 2000, initialSync: false)
+    #expect(host.journal.canUndo)
+
+    SyncReception.apply(outcome, to: host, now: t0)
+
+    #expect(host.journal.todayTotal == 550)
+    #expect(localChanges() == 0)
+    // La pile d'annulation est celle d'avant : « annuler » retire le verre
+    // bu ici, jamais celui de l'autre appareil.
+    #expect(host.journal.undo())
+    #expect(host.journal.todayTotal == 300)
+    #expect(host.lastDrinkDate == t0.addingTimeInterval(-60))
+    #expect(host.effects == ["publish", "answered", "schedule", "celebrate", "widget"])
+}
+
+@Test @MainActor func aFirstSyncThatReachesTheGoalDoesNotCelebrateLate() {
+    let (host, outcome, _) = receptionOfAnotherDevicesDrink(goal: 500, initialSync: true)
+    SyncReception.apply(outcome, to: host, now: t0)
+    #expect(host.journal.todayTotal == 550)
+    #expect(host.effects.contains("skipCelebration"))
+    #expect(!host.effects.contains("celebrate"))
+    // Marqué avant que l'anneau ne bouge : la fête de l'iPhone ne part pas non plus.
+    #expect(host.effects.firstIndex(of: "skipCelebration")! < host.effects.firstIndex(of: "publish")!)
+}
+
+@Test @MainActor func anOrdinaryReceivedDrinkCanStillCelebrate() {
+    let (host, outcome, _) = receptionOfAnotherDevicesDrink(goal: 500, initialSync: false)
+    SyncReception.apply(outcome, to: host, now: t0)
+    #expect(host.effects.contains("celebrate"))
+    #expect(!host.effects.contains("skipCelebration"))
+}
+
+@Test @MainActor func aFirstSyncBelowTheGoalLeavesTheCelebrationForLater() {
+    let (host, outcome, _) = receptionOfAnotherDevicesDrink(goal: 2000, initialSync: true)
+    SyncReception.apply(outcome, to: host, now: t0)
+    #expect(!host.effects.contains("skipCelebration"))
+    #expect(!host.effects.contains("celebrate"))
 }

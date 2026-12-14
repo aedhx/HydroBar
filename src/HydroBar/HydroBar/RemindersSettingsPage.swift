@@ -24,7 +24,7 @@ struct RemindersSettingsPage: View {
                 SchedulePreview(manager: manager)
             }
             scheduleCard
-            if manager.notificationsEnabled {
+            if manager.remindersActive {
                 smartCard
                 quietCard
             }
@@ -32,7 +32,7 @@ struct RemindersSettingsPage: View {
         }
         // Les cartes qui dépendent des rappels arrivent en fondu ; la fenêtre
         // suit leur hauteur.
-        .animation(Theme.motion(Theme.Motion.quick, reduceMotion: reduceMotion), value: manager.notificationsEnabled)
+        .animation(Theme.motion(Theme.Motion.quick, reduceMotion: reduceMotion), value: manager.remindersActive)
     }
 
     // MARK: - Rappels et plage active
@@ -41,11 +41,11 @@ struct RemindersSettingsPage: View {
         SettingsCard {
             LabeledContent {
                 HStack(spacing: 10) {
-                    if manager.notificationsEnabled {
+                    if manager.remindersActive {
                         intervalPicker
                     }
                     Toggle(isOn: Binding(
-                        get: { manager.notificationsEnabled },
+                        get: { manager.remindersActive },
                         set: { newValue in
                             // Le didSet de notificationsEnabled programme ou
                             // annule les rappels.
@@ -65,15 +65,16 @@ struct RemindersSettingsPage: View {
             }
 
             // Refus visible et rattrapable, au lieu d'un interrupteur qui
-            // revient en arrière sans explication.
-            if notificationsDenied {
+            // revient en arrière sans explication. Aussi quand les rappels,
+            // allumés sur l'autre appareil, sont refusés par le système ici.
+            if notificationsDenied || (manager.notificationsEnabled && !manager.notificationsAuthorized) {
                 SettingsLink(title: Text("Notifications are turned off for HydroBar in System Settings.",
                                          comment: "Shown when the user enables reminders but notifications are denied"),
                              isWarning: true,
                              action: { manager.openNotificationSettings() })
             }
 
-            if manager.notificationsEnabled, manager.notificationInterval == .custom {
+            if manager.remindersActive, manager.notificationInterval == .custom {
                 LabeledContent {
                     ValidatedNumberField(
                         value: Double(manager.reminderIntervalMinutes),
@@ -113,7 +114,7 @@ struct RemindersSettingsPage: View {
                 Text("Active hours", comment: "Settings row: active hours")
                 // Rappels allumés, la carte suivante dit ce que la plage
                 // change pour eux ; éteints, il reste le repère de l'anneau.
-                if !manager.notificationsEnabled {
+                if !manager.remindersActive {
                     activeHoursHelp
                 }
             }

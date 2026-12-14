@@ -135,14 +135,14 @@ struct SchedulePreview: View {
                 DayTimelineBar(layout: DayTimeline.layout(
                     startHour: manager.activeHoursStart, endHour: manager.activeHoursEnd,
                     intervalMinutes: manager.reminderIntervalMinutes,
-                    remindersEnabled: manager.notificationsEnabled,
+                    remindersEnabled: manager.remindersActive,
                     lastCallEnabled: manager.lastCallEnabled))
                     .frame(height: Self.barHeight)
                 if plan.enabled {
                     DayTimelineBar(layout: DayTimeline.layout(
                         startHour: plan.offStartHour, endHour: plan.offEndHour,
                         intervalMinutes: plan.offIntervalMinutes,
-                        remindersEnabled: manager.notificationsEnabled && plan.offRemindersEnabled,
+                        remindersEnabled: manager.remindersActive && plan.offRemindersEnabled,
                         lastCallEnabled: manager.lastCallEnabled))
                         .frame(height: Self.barHeight)
                 }

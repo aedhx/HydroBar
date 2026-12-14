@@ -127,7 +127,7 @@ extension HydrationManager {
 
         // Mode Ne pas déranger : la pastille remplace la notification. En
         // appel, les rappels attendent la fin de l'appel.
-        guard notificationsEnabled, !isQuietMode, !isUserAway, !isInCall else {
+        guard remindersActive, !isQuietMode, !isUserAway, !isInCall else {
             nextPlannedReminder = nil
             checkReminderStatus()
             return
@@ -222,11 +222,38 @@ extension HydrationManager {
     /// avec une minute de battement pour raccrocher.
     func callDidEnd() {
         scheduleNotifications()
-        guard notificationsEnabled, !isQuietMode, !isUserAway,
+        guard remindersActive, !isQuietMode, !isUserAway,
               ReminderPlanner.isDue(reminderContext(now: Date()))
         else { return }
         let now = Date()
         add(reminder: String(localized: "Call's over. Time for a glass?", comment: "Reminder sent right after a call"),
             at: now.addingTimeInterval(60), now: now, identifier: NotificationID.afterCall, sound: true)
+    }
+}
+
+// MARK: - Ce que le système impose à l'appareil (ReminderDeviceState.swift)
+
+extension HydrationManager: ReminderPermissionHost, ReminderSnoozeHost {
+    /// Lancement (Mac), retour au premier plan (iPhone) : l'autorisation a pu
+    /// être retirée dans les réglages du système. Un refus coupe les rappels
+    /// de cet appareil sans toucher au réglage synchronisé.
+    func refreshNotificationAuthorization() {
+        UNUserNotificationCenter.current().getNotificationSettings { settings in
+            let authorized = settings.authorizationStatus != .denied
+            DispatchQueue.main.async { self.noteNotificationAuthorization(authorized) }
+        }
+    }
+
+    func reminderAuthorizationDidChange() {
+        // `scheduleNotifications` retire les rappels et réévalue la pastille
+        // quand ils ne sont plus actifs.
+        scheduleNotifications()
+        updateCallDetector()
+    }
+
+    func remindersDidResume() {
+        // `remindersSnoozedUntil` vaut maintenant `nil` : l'affichage suit.
+        objectWillChange.send()
+        scheduleNotifications()
     }
 }

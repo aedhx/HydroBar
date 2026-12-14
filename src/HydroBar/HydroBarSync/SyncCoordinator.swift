@@ -279,8 +279,9 @@ final class SyncCoordinator: ObservableObject {
     private func merge(_ records: [SyncRecord]) {
         guard !records.isEmpty else { return }
         let settings = host.settingsSync
-        let outcome = SyncMerge.apply(records, to: host.syncLog, settingKeys: SyncedSettings.keys,
+        var outcome = SyncMerge.apply(records, to: host.syncLog, settingKeys: SyncedSettings.keys,
                                       localSetting: { settings.syncedValue(forKey: $0) })
+        outcome.isInitialSync = !store.firstSyncDone
         if outcome.sawNewerSchema {
             sawNewerSchema = true
             setState(.newerVersionElsewhere)

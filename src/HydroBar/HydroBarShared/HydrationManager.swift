@@ -57,7 +57,7 @@ class HydrationManager: ObservableObject {
         didSet {
             scheduleNotifications()
             updateCallDetector()
-            if notificationsEnabled {
+            if remindersActive {
                 checkReminderStatus()
             } else {
                 showReminderBadge = false
@@ -130,7 +130,7 @@ class HydrationManager: ObservableObject {
     }
 
     private func quietModeDidChange() {
-        guard notificationsEnabled else { return }
+        guard remindersActive else { return }
         scheduleNotifications()
         checkReminderStatus()
     }
@@ -209,7 +209,8 @@ class HydrationManager: ObservableObject {
         center.getNotificationSettings { settings in
             let finish: (Bool) -> Void = { granted in
                 DispatchQueue.main.async {
-                    self.notificationsEnabled = granted
+                    // Refusé : rien ne s'écrit (ReminderDeviceState.swift).
+                    self.remindersRequestAnswered(granted: granted)
                     completion?(granted)
                 }
             }
@@ -266,11 +267,8 @@ class HydrationManager: ObservableObject {
         scheduleNotifications()
     }
 
-    /// Appelée par le minuteur et au réveil : la pause se termine seule.
-    private func resumeRemindersIfSnoozeEnded() {
-        guard snoozedUntilTimestamp > 0, snoozedUntilTimestamp <= Date().timeIntervalSince1970 else { return }
-        resumeReminders()
-    }
+    /// Fin de pause déjà traitée ici (`resumeRemindersIfSnoozeEnded`).
+    var handledSnoozeEnd: Double = 0
 
     /// Icône de barre de menu en couleur, comme avant la v2. Par défaut,
     /// l'icône est monochrome (« template ») et suit la barre de menu.
@@ -340,6 +338,9 @@ class HydrationManager: ObservableObject {
     /// jamais écrit directement.
     @Published private(set) var historyEntries: [HistoryEntry] = []
     @Published var showReminderBadge: Bool = false
+    /// Notifications permises par le système sur cet appareil : en mémoire,
+    /// jamais synchronisé (ReminderDeviceState.swift).
+    @Published var notificationsAuthorized = true
     
     // MARK: - Session « Hold to Add »
 
@@ -395,11 +396,12 @@ class HydrationManager: ObservableObject {
     func catchUp() {
         // Rappels empilés pendant la suspension : seul le plus récent reste.
         keepOnlyLatestDeliveredReminder()
+        refreshNotificationAuthorization()
         rollOverIfNewDay()
         resumeRemindersIfSnoozeEnded()
         // Des prises appliquées ont déjà reprogrammé les rappels.
         let appliedDrinks = applyPendingWidgetDrinks()
-        if notificationsEnabled, !appliedDrinks { scheduleNotifications() }
+        if remindersActive, !appliedDrinks { scheduleNotifications() }
         checkReminderStatus()
     }
     
@@ -518,7 +520,7 @@ class HydrationManager: ObservableObject {
         set {
             objectWillChange.send()
             storedNotificationInterval = newValue.rawValue
-            if notificationsEnabled {
+            if remindersActive {
                 scheduleNotifications()
                 checkReminderStatus()
             }
@@ -569,7 +571,7 @@ class HydrationManager: ObservableObject {
             updateLastWaterAddedDate()
         }
         
-        if notificationsEnabled {
+        if remindersActive {
             scheduleNotifications()
         }
         setupTimers()
@@ -739,7 +741,7 @@ class HydrationManager: ObservableObject {
     func checkReminderStatus() {
         // La pastille remplace la notification en mode Ne pas déranger : elle
         // suit les mêmes règles que les rappels (plage active, objectif atteint).
-        guard notificationsEnabled, isQuietMode, remindersSnoozedUntil == nil else {
+        guard remindersActive, isQuietMode, remindersSnoozedUntil == nil else {
             showReminderBadge = false
             return
         }
@@ -811,7 +813,7 @@ class HydrationManager: ObservableObject {
 
     /// La détection ne tourne que si elle sert.
     func updateCallDetector() {
-        if notificationsEnabled && holdRemindersDuringCalls {
+        if remindersActive && holdRemindersDuringCalls {
             CallDetector.shared.start()
         } else {
             CallDetector.shared.stop()
@@ -833,7 +835,7 @@ class HydrationManager: ObservableObject {
     /// Appelée par le minuteur : le dernier jour de la semaine, une heure avant
     /// la fin de la plage active, une notification résume la semaine.
     private func sendWeeklySummaryIfDue() {
-        guard notificationsEnabled, weeklySummaryEnabled, !isQuietMode else { return }
+        guard remindersActive, weeklySummaryEnabled, !isQuietMode else { return }
         let now = Date()
         let hour = max(todayRules.endHour - 1, todayRules.startHour)
         guard let key = HydrationStats.weeklySummaryKeyIfDue(now: now, hour: hour,
@@ -860,13 +862,13 @@ class HydrationManager: ObservableObject {
 
     /// Jour de la dernière célébration, pour n'en envoyer qu'une par jour même
     /// si l'utilisateur annule puis repasse la barre.
-    @AppStorage("lastGoalCelebrationDay") private var lastGoalCelebrationDay: String = ""
+    @AppStorage("lastGoalCelebrationDay") var lastGoalCelebrationDay: String = ""
 
     func celebrateIfGoalJustReached(previousTotal: Double) {
         let calendar = Calendar.current
         let now = Date()
         let dayKey = IntakeLog.dayKey(for: now, calendar: calendar)
-        guard notificationsEnabled, !isQuietMode,
+        guard remindersActive, !isQuietMode,
               GoalCelebration.justReached(previousTotalMl: previousTotal,
                                           newTotalMl: journal.todayTotal, goalMl: targetMl),
               lastGoalCelebrationDay != dayKey

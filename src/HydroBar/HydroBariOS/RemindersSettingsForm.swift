@@ -21,7 +21,7 @@ struct RemindersSettingsForm: View {
         Form {
             Section {
                 Toggle(isOn: Binding(
-                    get: { manager.notificationsEnabled },
+                    get: { manager.remindersActive },
                     set: { newValue in
                         // Le didSet de notificationsEnabled programme ou annule les rappels.
                         manager.setRemindersEnabled(newValue) { granted in
@@ -32,8 +32,9 @@ struct RemindersSettingsForm: View {
                     Text("Enable reminders", comment: "Toggle label to enable reminders")
                 }
                 // Refus visible et rattrapable, au lieu d'un interrupteur qui
-                // revient en arrière sans explication.
-                if notificationsDenied {
+                // revient en arrière sans explication. Aussi quand les rappels,
+                // allumés sur l'autre appareil, sont refusés par le système ici.
+                if notificationsDenied || (manager.notificationsEnabled && !manager.notificationsAuthorized) {
                     Button {
                         manager.openNotificationSettings()
                     } label: {
@@ -44,7 +45,7 @@ struct RemindersSettingsForm: View {
                 }
             }
 
-            if manager.notificationsEnabled {
+            if manager.remindersActive {
                 Section {
                     Picker(selection: Binding(
                         get: { manager.notificationInterval },
@@ -101,13 +102,13 @@ struct RemindersSettingsForm: View {
                     Text("Active hours", comment: "Settings row: active hours")
                 }
             } footer: {
-                if !manager.notificationsEnabled {
+                if !manager.remindersActive {
                     Text("Used by the pace marker on the ring: it shows where you should be at this time of day.",
                          comment: "Explanation for the active hours setting")
                 }
             }
 
-            if manager.notificationsEnabled {
+            if manager.remindersActive {
                 Section {
                     Toggle(isOn: Binding(get: { manager.adaptiveReminders }, set: { manager.adaptiveReminders = $0 })) {
                         Text("Adapt to my pace", comment: "Toggle: remind more often when behind schedule")
