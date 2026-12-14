@@ -90,4 +90,17 @@ extension HydrationManager {
             UserDefaults.standard.set(newValue, forKey: DeviceOnlyKeys.challengeSuggestion)
         }
     }
+
+    /// Ce qu'affichent les cartes : le défi en cours ou son bilan, rien
+    /// au-delà. Debug : `-HBChallenge` impose une progression (captures).
+    func cardChallengeProgress(now: Date = Date()) -> ChallengeProgress? {
+        #if DEBUG
+        if let debug = SanteDebug.challengeProgress(arguments: ProcessInfo.processInfo.arguments,
+                                                    now: now, calendar: .current) {
+            return debug
+        }
+        #endif
+        guard let progress = challengeProgress(now: now), progress.phase != .over else { return nil }
+        return progress
+    }
 }

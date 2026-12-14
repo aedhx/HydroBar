@@ -17,6 +17,9 @@ enum SanteRefresh {
         guard !isRunning else { return }
         isRunning = true
         defer { isRunning = false }
+        // Une semaine finie entre dans l'historique au lancement, au retour
+        // au premier plan et en arrière-plan (jamais pendant un rendu).
+        HydrationManager.shared.recordFinishedChallenge()
         HealthWriter.shared.startObserving()
         await HealthWriter.shared.reconcile()
         WorkoutObserver.shared.updateObservation()

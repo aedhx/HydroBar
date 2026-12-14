@@ -1,0 +1,72 @@
+//
+//  ChallengesSettingsForm.swift
+//  HydroBariOS
+//
+//  Réglages › Défis (spec Santé § 6.2–6.3) : les six défis, leur règle et
+//  « Réussi 2 fois » ; un seul défi à la fois. Et la suggestion sur
+//  Aujourd'hui, éteinte par défaut.
+//
+
+import SwiftUI
+
+struct ChallengesSettingsForm: View {
+    @ObservedObject var manager: HydrationManager
+
+    var body: some View {
+        let running = manager.isChallengeRunning()
+        let current = manager.activeChallenge?.id
+        Form {
+            Section {
+                ForEach(ChallengeID.allCases) { id in
+                    row(id, running: running, isCurrent: running && current == id)
+                }
+            } footer: {
+                if running {
+                    Text("Give up the current challenge to choose another.",
+                         comment: "Challenges footer while a challenge runs")
+                } else {
+                    Text("One challenge at a time, for a week: 5 days out of 7 and it's done.",
+                         comment: "Challenges footer")
+                }
+            }
+            Section {
+                Toggle(isOn: Binding(get: { manager.showsChallengeSuggestion },
+                                     set: { manager.showsChallengeSuggestion = $0 })) {
+                    Text("Show a Challenge Suggestion on Today", comment: "Toggle: show a challenge suggestion card")
+                }
+            }
+        }
+        .navigationTitle(Text("Challenges", comment: "Settings section: calm challenges"))
+    }
+
+    private func row(_ id: ChallengeID, running: Bool, isCurrent: Bool) -> some View {
+        HStack(alignment: .center, spacing: 12) {
+            VStack(alignment: .leading, spacing: 3) {
+                Text(verbatim: ChallengeText.name(id))
+                Text(verbatim: ChallengeText.rule(id))
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                if let count = ChallengeText.successCount(manager.challengeSuccessCount(id)) {
+                    Text(verbatim: count)
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                }
+            }
+            Spacer(minLength: 8)
+            if isCurrent {
+                Text("In progress", comment: "Challenge day state, or the challenge being followed")
+                    .foregroundStyle(.secondary)
+            } else {
+                Button { manager.startChallenge(id) } label: {
+                    Text("Start", comment: "Button: start a challenge today")
+                }
+                .buttonStyle(.bordered)
+                .disabled(running)
+            }
+        }
+    }
+}
+
+#Preview {
+    NavigationStack { ChallengesSettingsForm(manager: .shared) }
+}

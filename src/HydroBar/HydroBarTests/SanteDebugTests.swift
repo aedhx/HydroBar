@@ -20,3 +20,31 @@ import Foundation
     #expect(SanteDebug.bonusItem(arguments: ["app", "-HBBonus", "rain"]) == nil)
     #expect(SanteDebug.bonusItem(arguments: ["app"]) == nil)
 }
+
+private let debugParis: Calendar = {
+    var calendar = Calendar(identifier: .gregorian)
+    calendar.timeZone = TimeZone(identifier: "Europe/Paris")!
+    return calendar
+}()
+
+private let debugNow = debugParis.date(from: DateComponents(year: 2026, month: 12, day: 14, hour: 15))!
+
+@Test func santeDebugRunningChallenge() {
+    let progress = SanteDebug.challengeProgress(arguments: ["app", "-HBChallenge", "wakeGlass:3"],
+                                                now: debugNow, calendar: debugParis)
+    #expect(progress?.id == .wakeGlass)
+    #expect(progress?.days == [.done, .done, .open, .future, .future, .future, .future])
+    #expect(progress?.dayNumber == 3)
+    #expect(progress?.start == debugParis.date(from: DateComponents(year: 2026, month: 12, day: 12)))
+}
+
+@Test func santeDebugChallengeSummary() {
+    let progress = SanteDebug.challengeProgress(arguments: ["app", "-HBChallenge", "end:6"],
+                                                now: debugNow, calendar: debugParis)
+    #expect(progress?.phase == .summary)
+    #expect(progress?.validated == 6)
+    #expect(progress?.days.last == .missed)
+    #expect(SanteDebug.challengeProgress(arguments: ["app", "-HBChallenge", "rain:2"], now: debugNow, calendar: debugParis) == nil)
+    #expect(SanteDebug.challengeProgress(arguments: ["app", "-HBChallenge", "spread:9"], now: debugNow, calendar: debugParis) == nil)
+    #expect(SanteDebug.challengeProgress(arguments: ["app"], now: debugNow, calendar: debugParis) == nil)
+}

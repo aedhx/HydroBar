@@ -6,7 +6,8 @@ Usage : python3 -I src/scripts/add-strings.py <catalogue.xcstrings> < entrees.js
 Entrée : une liste d'objets
   {"key": "...", "comment": "...", "de": "...", "es": "...", "fr": "...",
    "it": "...", "ja": "...", "nl": "...", "pt": "...", "zh-Hans": "..."}
-Une clé déjà présente garde ses traductions existantes et reçoit celles qui
+Une entrée peut porter "plurals" (variations de pluriel xcstrings) à la
+place des traductions simples. Une clé déjà présente garde ses traductions existantes et reçoit celles qui
 manquent. Le fichier est réécrit au format d'Xcode.
 """
 import json
@@ -21,6 +22,20 @@ with open(path, encoding="utf-8") as f:
     catalog = json.load(f)
 
 for entry in entries:
+    # Entrée à pluriel : "plurals": {"en": {"one": "...", "other": "..."}, ...}
+    # à la place des traductions simples (en compris, langue source).
+    if "plurals" in entry:
+        item = catalog["strings"].setdefault(entry["key"], {})
+        item.setdefault("comment", entry["comment"])
+        item.setdefault("extractionState", "manual")
+        localizations = item.setdefault("localizations", {})
+        for lang in ["en"] + LANGS:
+            forms = entry["plurals"].get(lang)
+            if not forms or "other" not in forms:
+                sys.exit(f"✗ {entry['key']!r} : pluriel manquant pour {lang}")
+            localizations.setdefault(lang, {"variations": {"plural": {
+                form: {"stringUnit": {"state": "translated", "value": value}} for form, value in forms.items()}}})
+        continue
     missing = [lang for lang in LANGS if not entry.get(lang)]
     if missing:
         sys.exit(f"✗ {entry['key']!r} : traductions manquantes {missing}")

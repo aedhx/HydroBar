@@ -21,6 +21,7 @@ struct HydrationSettingsPage: View {
             presetsCard
             weekdayGoalsCard
             bottleCard
+            ChallengesSettingsCard(manager: manager)
         }
     }
 

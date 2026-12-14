@@ -156,6 +156,10 @@ struct TodayView: View {
                         TodayLogPreview(manager: manager) { showsLog = true }
                             .id(Self.logAnchor)
                         PresetSuggestionBanner(manager: manager)
+                        // Dernière de la vitre : juste au-dessus des touches.
+                        ChallengeCard(manager: manager)
+                            .equatable()
+                            .id(Self.challengeAnchor)
                     }
                     .padding(.horizontal, 20)
                     .padding(.top, 22)
@@ -320,16 +324,23 @@ struct TodayView: View {
         }
     }
 
-    /// Identifiant de l'aperçu du journal dans le défilement de la vitre.
+    /// Identifiants de l'aperçu du journal et de la carte Défi dans le
+    /// défilement de la vitre.
     private static let logAnchor = "todayLog"
+    private static let challengeAnchor = "todayChallenge"
 
     #if DEBUG
-    /// Debug : `-HBTodayAnchor log` fait défiler la vitre jusqu'à l'aperçu
-    /// du journal (captures de recette aux grandes tailles de texte).
+    /// Debug : `-HBTodayAnchor log|challenge` fait défiler la vitre jusqu'à
+    /// l'aperçu du journal ou la carte Défi (captures de recette).
     private func debugScroll(_ reader: ScrollViewProxy) async {
-        guard UserDefaults.standard.string(forKey: "HBTodayAnchor") == "log" else { return }
+        let anchor: String
+        switch UserDefaults.standard.string(forKey: "HBTodayAnchor") {
+        case "log": anchor = Self.logAnchor
+        case "challenge": anchor = Self.challengeAnchor
+        default: return
+        }
         try? await Task.sleep(for: .seconds(1.5))
-        reader.scrollTo(Self.logAnchor, anchor: .bottom)
+        reader.scrollTo(anchor, anchor: .bottom)
     }
     #endif
 

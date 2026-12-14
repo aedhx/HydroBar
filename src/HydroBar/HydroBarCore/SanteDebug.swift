@@ -19,3 +19,27 @@ enum SanteDebug {
         }
     }
 }
+
+extension SanteDebug {
+    /// `-HBChallenge <id>:<jour>` : défi en cours au jour 1 à 7, les jours
+    /// précédents validés. `-HBChallenge end:<n>` : bilan de « Un verre au
+    /// réveil » avec `n` jours validés sur 7, les autres neutres.
+    static func challengeProgress(arguments: [String], now: Date, calendar: Calendar) -> ChallengeProgress? {
+        guard let value = DashboardDebug.value(after: "-HBChallenge", in: arguments) else { return nil }
+        let parts = value.split(separator: ":").map(String.init)
+        guard parts.count == 2, let number = Int(parts[1]) else { return nil }
+        let today = calendar.startOfDay(for: now)
+        if parts[0] == "end" {
+            guard (0...Challenge.length).contains(number),
+                  let start = calendar.date(byAdding: .day, value: -Challenge.length, to: today) else { return nil }
+            let days = (0..<Challenge.length).map { $0 < number ? ChallengeDayState.done : .missed }
+            return ChallengeProgress(id: .wakeGlass, start: start, days: days, phase: .summary)
+        }
+        guard let id = ChallengeID(rawValue: parts[0]), (1...Challenge.length).contains(number),
+              let start = calendar.date(byAdding: .day, value: 1 - number, to: today) else { return nil }
+        let days = (0..<Challenge.length).map { index -> ChallengeDayState in
+            index < number - 1 ? .done : (index == number - 1 ? .open : .future)
+        }
+        return ChallengeProgress(id: id, start: start, days: days, phase: .running(dayIndex: number - 1))
+    }
+}

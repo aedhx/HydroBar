@@ -13,6 +13,7 @@ enum SantePage: String, CaseIterable, Hashable, Identifiable {
     case health
     case adaptive
     case programs
+    case challenges
 
     var id: String { rawValue }
 
@@ -26,6 +27,8 @@ enum SantePage: String, CaseIterable, Hashable, Identifiable {
                 icon: { Image(systemName: "chart.line.uptrend.xyaxis") }
         case .programs:
             Label { Text("Programs", comment: "Settings section: reminder programs") } icon: { Image(systemName: "alarm.fill") }
+        case .challenges:
+            Label { Text("Challenges", comment: "Settings section: calm challenges") } icon: { Image(systemName: "flag.fill") }
         }
     }
 
@@ -35,6 +38,7 @@ enum SantePage: String, CaseIterable, Hashable, Identifiable {
         case .health: HealthSettingsForm()
         case .adaptive: AdaptiveGoalSettingsForm(manager: manager)
         case .programs: ProgramsSettingsForm(manager: manager)
+        case .challenges: ChallengesSettingsForm(manager: manager)
         }
     }
 }

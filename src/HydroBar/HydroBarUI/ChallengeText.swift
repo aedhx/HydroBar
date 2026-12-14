@@ -1,0 +1,97 @@
+//
+//  ChallengeText.swift
+//  HydroBar
+//
+//  Les textes des défis calmes (spec Santé § 6), communs à l'iPhone et au
+//  Mac. Le bilan ne dit jamais « échec » ; les nombres qui changent
+//  l'accord (jours, fois) passent par les variations de pluriel du catalogue.
+//
+
+import Foundation
+
+enum ChallengeText {
+    static func name(_ id: ChallengeID) -> String {
+        switch id {
+        case .wakeGlass: String(localized: "A Glass When You Wake Up", comment: "Challenge name")
+        case .waterFirst: String(localized: "Water First", comment: "Challenge name")
+        case .spread: String(localized: "Spread It Over the Day", comment: "Challenge name")
+        case .noEveningCatchUp: String(localized: "No Evening Catch-Up", comment: "Challenge name")
+        case .lessAfternoonCoffee: String(localized: "Less Afternoon Coffee", comment: "Challenge name")
+        case .regularDays: String(localized: "5 Steady Days", comment: "Challenge name")
+        }
+    }
+
+    /// Ce qui valide un jour.
+    static func rule(_ id: ChallengeID) -> String {
+        switch id {
+        case .wakeGlass:
+            String(localized: "A drink within an hour of the start of your active hours.", comment: "Challenge rule")
+        case .waterFirst:
+            String(localized: "Your first drink of the day is water or sparkling water.", comment: "Challenge rule")
+        case .spread:
+            String(localized: "At least one drink in each third of your active hours.", comment: "Challenge rule")
+        case .noEveningCatchUp:
+            String(format: String(localized: "Less than %1$@ of the day's volume after %2$@, with at least one drink during the day.",
+                                  comment: "Challenge rule; %1$@ is a percentage (40%), %2$@ an hour (6 PM)"),
+                   Challenge.eveningShareLimit.formatted(.percent), hourText(Challenge.eveningHour))
+        case .lessAfternoonCoffee:
+            String(format: String(localized: "No coffee or tea after %@, with at least one drink during the day.",
+                                  comment: "Challenge rule; %@ is an hour (2 PM)"),
+                   hourText(Challenge.afternoonHour))
+        case .regularDays:
+            String(localized: "At least half of the day's goal.", comment: "Challenge rule")
+        }
+    }
+
+    /// Le bilan doux du lendemain du 7e jour.
+    static func summary(validated: Int) -> String {
+        switch validated {
+        case Challenge.successDays...:
+            String(localized: "Challenge completed · \(validated) days out of 7",
+                   comment: "Challenge summary, 5 days or more; the number is the days completed")
+        case 1...:
+            String(localized: "\(validated) days out of 7 · another week?",
+                   comment: "Challenge summary, 1 to 4 days; the number is the days completed")
+        default:
+            String(localized: "Another week?", comment: "Challenge summary, no day")
+        }
+    }
+
+    /// Sous les pastilles : « Jour 4 sur 7 », ou le bilan.
+    static func status(_ progress: ChallengeProgress) -> String {
+        guard let day = progress.dayNumber else { return summary(validated: progress.validated) }
+        return String(localized: "Day \(day) of 7", comment: "Challenge card: current day; the number is 1 to 7")
+    }
+
+    /// « Défi Un verre au réveil, jours validés : 3 sur 7, jour 4 en cours ».
+    static func accessibility(_ progress: ChallengeProgress) -> String {
+        guard let day = progress.dayNumber else {
+            return String(format: String(localized: "Challenge %@, %@",
+                                         comment: "VoiceOver: challenge card after the week; first %@ is the name, second the summary"),
+                          name(progress.id), summary(validated: progress.validated))
+        }
+        return String(format: String(localized: "Challenge %@, days completed: %lld of 7, day %lld in progress",
+                                     comment: "VoiceOver: challenge card; %@ is the name, then completed days, then current day"),
+                      name(progress.id), progress.validated, day)
+    }
+
+    static func dayState(_ state: ChallengeDayState) -> String {
+        switch state {
+        case .done: String(localized: "Completed", comment: "Challenge day state")
+        case .open: String(localized: "In progress", comment: "Challenge day state, or the challenge being followed")
+        case .future: String(localized: "Upcoming", comment: "Challenge day state")
+        case .missed: String(localized: "Not counted", comment: "Challenge day state: a past day not completed, shown neutral")
+        }
+    }
+
+    /// « Réussi 2 fois » dans Réglages › Défis ; rien avant la première réussite.
+    static func successCount(_ count: Int) -> String? {
+        count > 0 ? String(localized: "Completed \(count) times", comment: "Challenge completed; the number is how many times (1 reads once)") : nil
+    }
+
+    /// « 18 h », « 6 PM » : l'heure dans le format de l'appareil.
+    private static func hourText(_ hour: Int) -> String {
+        let date = Calendar.current.date(bySettingHour: hour, minute: 0, second: 0, of: Date()) ?? Date()
+        return date.formatted(.dateTime.hour())
+    }
+}

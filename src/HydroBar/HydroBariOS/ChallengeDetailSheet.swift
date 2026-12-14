@@ -1,0 +1,94 @@
+//
+//  ChallengeDetailSheet.swift
+//  HydroBariOS
+//
+//  Le détail du défi (spec Santé § 6.2–6.3) : sa règle, ses 7 jours,
+//  « Abandonner » avec une confirmation légère ; après la semaine, le bilan
+//  avec « Recommencer », « En choisir un autre » et « Fermer ».
+//
+
+import SwiftUI
+
+struct ChallengeDetailSheet: View {
+    @ObservedObject var manager: HydrationManager
+    @Environment(\.dismiss) private var dismiss
+    @State private var confirmsGiveUp = false
+    @State private var showsChooser = false
+
+    var body: some View {
+        NavigationStack {
+            Group {
+                if let progress = manager.cardChallengeProgress() {
+                    form(progress)
+                } else {
+                    Color.clear
+                }
+            }
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) {
+                    Button { dismiss() } label: { Text("Done", comment: "Button to close a sheet") }
+                }
+            }
+            .navigationDestination(isPresented: $showsChooser) { ChallengesSettingsForm(manager: manager) }
+        }
+        .presentationDetents([.medium, .large])
+    }
+
+    private func form(_ progress: ChallengeProgress) -> some View {
+        Form {
+            Section {
+                Text(verbatim: ChallengeText.rule(progress.id))
+                ChallengeDots(days: progress.days, size: 16)
+                    .padding(.vertical, 4)
+                Text(verbatim: ChallengeText.status(progress))
+                    .foregroundStyle(.secondary)
+            }
+            Section {
+                ForEach(Array(progress.days.enumerated()), id: \.offset) { index, state in
+                    LabeledContent {
+                        Text(verbatim: ChallengeText.dayState(state))
+                    } label: {
+                        Text(dayDate(index, from: progress.start), format: .dateTime.weekday(.wide).day().month())
+                    }
+                }
+            }
+            Section {
+                if progress.phase == .summary {
+                    Button { manager.startChallenge(progress.id) } label: {
+                        Text("Do It Again", comment: "Button: restart the same challenge")
+                    }
+                    Button { showsChooser = true } label: {
+                        Text("Choose Another", comment: "Button: pick another challenge")
+                    }
+                    Button {
+                        manager.closeChallengeSummary()
+                        dismiss()
+                    } label: {
+                        Text("Close", comment: "Button: close the challenge summary")
+                    }
+                } else {
+                    Button(role: .destructive) { confirmsGiveUp = true } label: {
+                        Text("Give Up", comment: "Button: give up the current challenge")
+                    }
+                }
+            }
+        }
+        .navigationTitle(Text(verbatim: ChallengeText.name(progress.id)))
+        .confirmationDialog(Text("Give up this challenge?", comment: "Confirmation title before giving up a challenge"),
+                            isPresented: $confirmsGiveUp, titleVisibility: .visible) {
+            Button(role: .destructive) {
+                manager.abandonChallenge()
+                dismiss()
+            } label: {
+                Text("Give Up", comment: "Button: give up the current challenge")
+            }
+        } message: {
+            Text("Nothing from this try is kept.", comment: "Confirmation message before giving up a challenge")
+        }
+    }
+
+    private func dayDate(_ index: Int, from start: Date) -> Date {
+        Calendar.current.date(byAdding: .day, value: index, to: start) ?? start
+    }
+}

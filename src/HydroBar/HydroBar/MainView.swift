@@ -179,6 +179,8 @@ struct MainView: View {
             // Vue demandée par un deep link `hydrobar://open/...`.
             if let request, request.view != .settings { currentView = request.view }
         }
+        // Une semaine finie entre dans l'historique à l'ouverture du popover.
+        .onAppear { manager.recordFinishedChallenge() }
     }
     
     private var titleForCurrentView: String {
@@ -222,6 +224,9 @@ struct MainContentView: View {
             // Bonus d'objectif accepté sur l'iPhone (synchronisé).
             GoalBonusMention(manager: manager)
                 .padding(.top, -12)
+
+            // Défi calme en cours, ou sa suggestion (spec Santé § 6.3).
+            ChallengeCardMac(manager: manager)
 
             // Type de journée, quand les jours off ont leurs propres réglages.
             if manager.dayPlan.enabled {
