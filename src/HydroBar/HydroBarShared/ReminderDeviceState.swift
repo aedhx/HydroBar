@@ -10,35 +10,67 @@
 //
 
 import Foundation
+import UserNotifications
 
 // MARK: - Autorisation des notifications
+
+/// Ce que le système permet sur cet appareil. Seule une autorisation donnée
+/// laisse partir les rappels ; « pas encore demandée » ne suffit pas.
+enum NotificationPermission: Equatable {
+    case authorized, denied, notDetermined
+
+    init(_ status: UNAuthorizationStatus) {
+        switch status {
+        case .denied: self = .denied
+        case .notDetermined: self = .notDetermined
+        default: self = .authorized // .authorized, .provisional, .ephemeral
+        }
+    }
+}
 
 protocol ReminderPermissionHost: AnyObject {
     /// Le réglage « Rappels », synchronisé.
     var notificationsEnabled: Bool { get set }
     /// Ce que le système permet sur cet appareil. Jamais persisté ni synchronisé.
-    var notificationsAuthorized: Bool { get set }
+    var notificationPermission: NotificationPermission { get set }
+    /// La demande automatique a déjà été faite pendant ce lancement.
+    var hasRequestedNotificationPermission: Bool { get set }
+    /// Demande au système ; la réponse arrive sur le fil principal.
+    func requestNotificationPermission(completion: @escaping (Bool) -> Void)
     /// Rappels à reprogrammer (ou à retirer) et pastille à réévaluer.
     func reminderAuthorizationDidChange()
 }
 
 extension ReminderPermissionHost {
+    var notificationsAuthorized: Bool { notificationPermission == .authorized }
+
     /// Les rappels tournent sur cet appareil : réglés, et permis par le système.
     var remindersActive: Bool { notificationsEnabled && notificationsAuthorized }
 
     /// Résultat d'une vérification de l'autorisation (lancement, retour au
-    /// premier plan). Le réglage synchronisé n'est pas touché.
-    func noteNotificationAuthorization(_ authorized: Bool) {
-        guard authorized != notificationsAuthorized else { return }
-        notificationsAuthorized = authorized
-        reminderAuthorizationDidChange()
+    /// premier plan, popover). Le réglage synchronisé n'est pas touché.
+    /// Des rappels allumés par l'autre appareil sur un appareil jamais
+    /// interrogé (accueil sauté) déclenchent une seule demande ; après un
+    /// refus, le système répond `.denied` et l'on ne redemande plus.
+    func noteNotificationPermission(_ permission: NotificationPermission) {
+        if permission != notificationPermission {
+            notificationPermission = permission
+            reminderAuthorizationDidChange()
+        }
+        guard permission == .notDetermined, notificationsEnabled,
+              !hasRequestedNotificationPermission else { return }
+        hasRequestedNotificationPermission = true
+        requestNotificationPermission { [weak self] granted in
+            self?.noteNotificationPermission(granted ? .authorized : .denied)
+        }
     }
 
     /// Réponse du système quand l'utilisateur allume les rappels. Accepté,
     /// c'est son choix : il s'écrit et se synchronise. Refusé, rien ne
     /// s'écrit ; l'interrupteur reste éteint par l'autorisation.
     func remindersRequestAnswered(granted: Bool) {
-        noteNotificationAuthorization(granted)
+        hasRequestedNotificationPermission = true
+        noteNotificationPermission(granted ? .authorized : .denied)
         if granted { notificationsEnabled = true }
     }
 }

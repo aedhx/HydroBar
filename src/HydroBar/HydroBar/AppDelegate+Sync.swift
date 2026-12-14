@@ -25,6 +25,14 @@ extension AppDelegate {
             .receive(on: DispatchQueue.main)
             .sink { [weak self] _ in self?.askAboutNewICloudAccount() }
             .store(in: &syncObservers)
+        // Rappels allumés par l'iPhone sur un Mac jamais interrogé : la
+        // demande d'autorisation suit la première récupération.
+        if sync.isAwaitingFirstFetch {
+            Task {
+                await sync.waitForFirstFetch(timeout: .seconds(30))
+                HydrationManager.shared.refreshNotificationAuthorization()
+            }
+        }
     }
 
     /// Spec § 5.3, point 5 : rien n'est fusionné sans accord.

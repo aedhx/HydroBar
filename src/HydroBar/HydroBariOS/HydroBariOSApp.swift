@@ -115,6 +115,9 @@ struct RootView: View {
             withTransaction(instant) { showsOnboarding = true }
         } else {
             showsOnboarding = needsOnboarding
+            // Accueil sauté (données venues du Mac) : rappels synchronisés
+            // sur un iPhone jamais interrogé, la demande se fait ici.
+            if !needsOnboarding { manager.refreshNotificationAuthorization() }
         }
         liftLaunchVeil()
     }

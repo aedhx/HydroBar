@@ -34,7 +34,7 @@ struct RemindersSettingsForm: View {
                 // Refus visible et rattrapable, au lieu d'un interrupteur qui
                 // revient en arrière sans explication. Aussi quand les rappels,
                 // allumés sur l'autre appareil, sont refusés par le système ici.
-                if notificationsDenied || (manager.notificationsEnabled && !manager.notificationsAuthorized) {
+                if notificationsDenied || (manager.notificationsEnabled && manager.notificationPermission == .denied) {
                     Button {
                         manager.openNotificationSettings()
                     } label: {

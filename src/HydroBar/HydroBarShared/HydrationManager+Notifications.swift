@@ -234,13 +234,21 @@ extension HydrationManager {
 // MARK: - Ce que le système impose à l'appareil (ReminderDeviceState.swift)
 
 extension HydrationManager: ReminderPermissionHost, ReminderSnoozeHost {
-    /// Lancement (Mac), retour au premier plan (iPhone) : l'autorisation a pu
-    /// être retirée dans les réglages du système. Un refus coupe les rappels
-    /// de cet appareil sans toucher au réglage synchronisé.
+    /// Lancement et popover (Mac), Aujourd'hui et retour au premier plan
+    /// (iPhone) : l'autorisation a pu changer dans les réglages du système.
+    /// Un refus coupe les rappels de cet appareil sans toucher au réglage
+    /// synchronisé ; jamais demandée alors que la synchro les a allumés, elle
+    /// est demandée une fois.
     func refreshNotificationAuthorization() {
         UNUserNotificationCenter.current().getNotificationSettings { settings in
-            let authorized = settings.authorizationStatus != .denied
-            DispatchQueue.main.async { self.noteNotificationAuthorization(authorized) }
+            let permission = NotificationPermission(settings.authorizationStatus)
+            DispatchQueue.main.async { self.noteNotificationPermission(permission) }
+        }
+    }
+
+    func requestNotificationPermission(completion: @escaping (Bool) -> Void) {
+        UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound]) { granted, _ in
+            DispatchQueue.main.async { completion(granted) }
         }
     }
 

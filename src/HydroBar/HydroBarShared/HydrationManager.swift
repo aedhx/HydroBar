@@ -340,7 +340,8 @@ class HydrationManager: ObservableObject {
     @Published var showReminderBadge: Bool = false
     /// Notifications permises par le système sur cet appareil : en mémoire,
     /// jamais synchronisé (ReminderDeviceState.swift).
-    @Published var notificationsAuthorized = true
+    @Published var notificationPermission: NotificationPermission = .authorized
+    var hasRequestedNotificationPermission = false
     
     // MARK: - Session « Hold to Add »
 

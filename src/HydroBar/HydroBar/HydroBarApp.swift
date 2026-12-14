@@ -468,6 +468,9 @@ class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCenterDele
             // À l'ouverture : les prises de l'iPhone, au plus une fois toutes
             // les 30 s. Le popover s'ouvre toujours sur le fil principal.
             MainActor.assumeIsolated { _ = AppSync.coordinator.requestFetchIfStale() }
+            // Autorisation donnée depuis dans Réglages Système : effet sans
+            // relancer ; jamais demandée avec des rappels synchronisés : demandée.
+            HydrationManager.shared.refreshNotificationAuthorization()
             popover.show(relativeTo: centerRect, of: sender, preferredEdge: .minY)
         }
     }

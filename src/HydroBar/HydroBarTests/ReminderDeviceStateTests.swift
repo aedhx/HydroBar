@@ -10,6 +10,7 @@
 import Testing
 import Foundation
 import SwiftUI
+import UserNotifications
 @testable import HydroBar
 
 private let t0 = Date(timeIntervalSince1970: 1_790_000_000)
@@ -26,8 +27,12 @@ private func freshDefaults() -> UserDefaults {
 private final class ReminderDevice: ReminderPermissionHost, ReminderSnoozeHost {
     @AppStorage var notificationsEnabled: Bool
     @AppStorage var snoozedUntilTimestamp: Double
-    var notificationsAuthorized = true
+    var notificationPermission: NotificationPermission = .authorized
+    var hasRequestedNotificationPermission = false
     var handledSnoozeEnd: Double = 0
+    /// Demandes d'autorisation adressées au système, en attente de réponse.
+    private(set) var permissionRequests = 0
+    private var pendingAnswer: ((Bool) -> Void)?
     let settings: SettingsSyncStore
     private(set) var localChanges: [String] = []
     /// Programmations demandées alors que les rappels étaient actifs, ou non.
@@ -54,13 +59,25 @@ private final class ReminderDevice: ReminderPermissionHost, ReminderSnoozeHost {
     }
 
     func remindersDidResume() { resumes += 1 }
+
+    func requestNotificationPermission(completion: @escaping (Bool) -> Void) {
+        permissionRequests += 1
+        pendingAnswer = completion
+    }
+
+    /// L'utilisateur répond à l'invite du système.
+    func answerPermissionRequest(_ granted: Bool) {
+        let answer = pendingAnswer
+        pendingAnswer = nil
+        answer?(granted)
+    }
 }
 
 // MARK: - Autorisation des notifications
 
 @Test @MainActor func aDeniedPermissionNeverTouchesTheSyncedSetting() {
     let device = ReminderDevice(enabled: true)
-    device.noteNotificationAuthorization(false)
+    device.noteNotificationPermission(.denied)
 
     #expect(device.storedEnabled == "true")
     #expect(device.settings.stamp(forKey: "notificationsEnabled") == nil)
@@ -71,14 +88,14 @@ private final class ReminderDevice: ReminderPermissionHost, ReminderSnoozeHost {
     #expect(device.scheduledActive == 0)
 
     // Une vérification identique ne refait rien.
-    device.noteNotificationAuthorization(false)
+    device.noteNotificationPermission(.denied)
     #expect(device.scheduledInactive == 1)
 }
 
 @Test @MainActor func aPermissionGrantedAgainBringsTheSyncedRemindersBack() {
     let device = ReminderDevice(enabled: true)
-    device.noteNotificationAuthorization(false)
-    device.noteNotificationAuthorization(true)
+    device.noteNotificationPermission(.denied)
+    device.noteNotificationPermission(.authorized)
     #expect(device.remindersActive)
     #expect(device.scheduledActive == 1)
     #expect(device.localChanges.isEmpty)
@@ -89,7 +106,7 @@ private final class ReminderDevice: ReminderPermissionHost, ReminderSnoozeHost {
     refused.remindersRequestAnswered(granted: false)
     #expect(refused.storedEnabled == "false")
     #expect(refused.localChanges.isEmpty)
-    #expect(!refused.notificationsAuthorized)
+    #expect(refused.notificationPermission == .denied)
 
     // Le choix de l'utilisateur, accepté par le système, se synchronise.
     let granted = ReminderDevice(enabled: false)
@@ -97,6 +114,55 @@ private final class ReminderDevice: ReminderPermissionHost, ReminderSnoozeHost {
     #expect(granted.storedEnabled == "true")
     #expect(granted.localChanges == ["notificationsEnabled"])
     #expect(granted.remindersActive)
+}
+
+// MARK: - Jamais demandée sur cet appareil
+
+/// Accueil sauté (les données du Mac sont arrivées) : les rappels sont
+/// allumés par la synchro, mais le système n'a jamais été interrogé ici.
+@Test @MainActor func syncedRemindersAskForPermissionOnceThenRun() {
+    let device = ReminderDevice(enabled: true)
+    device.noteNotificationPermission(.notDetermined)
+    #expect(!device.remindersActive)
+    #expect(device.permissionRequests == 1)
+
+    device.answerPermissionRequest(true)
+    #expect(device.notificationPermission == .authorized)
+    #expect(device.remindersActive)
+    #expect(device.scheduledActive == 1)
+    #expect(device.localChanges.isEmpty)
+}
+
+@Test @MainActor func aRefusedRequestWritesNothingAndIsNeverRepeated() {
+    let device = ReminderDevice(enabled: true)
+    device.noteNotificationPermission(.notDetermined)
+    device.answerPermissionRequest(false)
+
+    #expect(device.notificationPermission == .denied)
+    #expect(!device.remindersActive)
+    #expect(device.scheduledActive == 0)
+    #expect(device.storedEnabled == "true")
+    #expect(device.settings.stamp(forKey: "notificationsEnabled") == nil)
+    #expect(device.localChanges.isEmpty)
+
+    // Vérifications suivantes (premier plan, popover) : plus de demande.
+    device.noteNotificationPermission(.denied)
+    device.noteNotificationPermission(.notDetermined)
+    #expect(device.permissionRequests == 1)
+}
+
+@Test @MainActor func remindersOffNeverAskForPermission() {
+    let device = ReminderDevice(enabled: false)
+    device.noteNotificationPermission(.notDetermined)
+    #expect(device.permissionRequests == 0)
+    #expect(!device.remindersActive)
+}
+
+@Test func onlyAnAnsweredYesAllowsReminders() {
+    #expect(NotificationPermission(.authorized) == .authorized)
+    #expect(NotificationPermission(.provisional) == .authorized)
+    #expect(NotificationPermission(.denied) == .denied)
+    #expect(NotificationPermission(.notDetermined) == .notDetermined)
 }
 
 // MARK: - Fin d'une pause
