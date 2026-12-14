@@ -18,7 +18,7 @@ struct HourlyPatternView: View {
     private static let minimumDays = 3
     private static let windowDays = 30
 
-    private var pattern: (averages: [Double], dayCount: Int) {
+    private var pattern: HydrationStats.HourlyPattern {
         HydrationStats.hourlyAverages(events: manager.log.events,
                                       days: Self.windowDays,
                                       today: Date())

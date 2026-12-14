@@ -27,7 +27,12 @@ enum DrinkBreakdown {
     static func slices(events: [IntakeEvent], days: Int = windowDays, now: Date, calendar: Calendar) -> [Slice] {
         guard let start = calendar.date(byAdding: .day, value: -(days - 1), to: calendar.startOfDay(for: now))
         else { return [] }
-        let window = events.filter { $0.date >= start && $0.date <= now }
+        return slices(of: events.filter { $0.date >= start && $0.date <= now })
+    }
+
+    /// Répartition de prises déjà choisies (période et filtres du tableau de
+    /// bord). Vide si seule l'eau apparaît.
+    static func slices(of window: [IntakeEvent]) -> [Slice] {
         guard window.contains(where: { $0.drinkID != nil }) else { return [] }
         let byDrink = Dictionary(grouping: window) { $0.drinkID ?? DrinkCatalog.waterID }.mapValues(\.totalHydratedMl)
         let total = byDrink.values.reduce(0, +)

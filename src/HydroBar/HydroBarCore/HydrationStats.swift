@@ -61,31 +61,51 @@ enum HydrationStats {
 
     // MARK: - Par heure (rendu possible par le journal, F5)
 
-    /// Quantité moyenne bue à chaque heure (24 valeurs), sur les `days` jours
-    /// complets qui précèdent `today`.
-    ///
-    /// La moyenne se fait sur les jours où au moins une prise a été notée :
-    /// un jour sans l'app (vacances, Mac éteint) ne doit pas faire croire que
-    /// l'on boit moins à toutes les heures. Les totaux repris de la v1, sans
-    /// heure réelle, sont ignorés.
+    /// Moyenne par heure (24 valeurs) et nombre de jours qui l'ont nourrie.
+    struct HourlyPattern: Equatable {
+        let averages: [Double]
+        let dayCount: Int
+
+        static let empty = HourlyPattern(averages: Array(repeating: 0, count: 24), dayCount: 0)
+    }
+
+    /// Accumule les prises heure par heure. La moyenne se fait sur les jours
+    /// où au moins une prise réelle a été notée : un jour sans l'app
+    /// (vacances, Mac éteint) ne doit pas faire croire que l'on boit moins à
+    /// toutes les heures. Les totaux repris de la v1, sans heure réelle, sont
+    /// ignorés. Partagé par `hourlyAverages` et le tableau de bord.
+    struct HourlyAccumulator {
+        private var sums = Array(repeating: 0.0, count: 24)
+        private var activeDays = Set<Date>()
+
+        mutating func add(_ event: IntakeEvent, dayStart: Date, calendar: Calendar) {
+            guard !event.isAggregate else { return }
+            sums[calendar.component(.hour, from: event.date)] += event.hydratedMl
+            activeDays.insert(dayStart)
+        }
+
+        var pattern: HourlyPattern {
+            guard !activeDays.isEmpty else { return HourlyPattern(averages: sums, dayCount: 0) }
+            let count = Double(activeDays.count)
+            return HourlyPattern(averages: sums.map { $0 / count }, dayCount: activeDays.count)
+        }
+    }
+
+    /// Quantité moyenne bue à chaque heure, sur les `days` jours complets qui
+    /// précèdent `today`.
     static func hourlyAverages(events: [IntakeEvent],
                                days: Int,
                                today: Date,
-                               calendar: Calendar = .current) -> (averages: [Double], dayCount: Int) {
+                               calendar: Calendar = .current) -> HourlyPattern {
         let todayStart = calendar.startOfDay(for: today)
         guard days > 0, let windowStart = calendar.date(byAdding: .day, value: -days, to: todayStart) else {
-            return (Array(repeating: 0, count: 24), 0)
+            return .empty
         }
-
-        var sums = Array(repeating: 0.0, count: 24)
-        var activeDays = Set<Date>()
-        for event in events where !event.isAggregate && event.date >= windowStart && event.date < todayStart {
-            sums[calendar.component(.hour, from: event.date)] += event.hydratedMl
-            activeDays.insert(calendar.startOfDay(for: event.date))
+        var accumulator = HourlyAccumulator()
+        for event in events where event.date >= windowStart && event.date < todayStart {
+            accumulator.add(event, dayStart: calendar.startOfDay(for: event.date), calendar: calendar)
         }
-        guard !activeDays.isEmpty else { return (sums, 0) }
-        let count = Double(activeDays.count)
-        return (sums.map { $0 / count }, activeDays.count)
+        return accumulator.pattern
     }
 
     /// Plus longue suite d'heures creuses dans la plage active, au moins deux
