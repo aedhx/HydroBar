@@ -10,12 +10,10 @@
 
 import Combine
 import HealthKit
-import os
 
 @MainActor
 final class HealthWriter {
     static let shared = HealthWriter()
-    private static let logger = Logger(subsystem: "com.adxcool.HydroBar", category: "health")
 
     private let engine = HealthWriteEngine(store: HealthKitSampleStore())
     private var observation: AnyCancellable?
@@ -62,8 +60,8 @@ final class HealthWriter {
 
     func reconcile() async {
         guard HealthAccess.isAvailable else { return }
-        await engine.reconcile { activation in
-            HealthReconciler.wanted(from: HydrationManager.shared.log, since: activation)
+        await engine.reconcile { activation, registered in
+            HealthReconciler.wanted(from: HydrationManager.shared.log, since: activation, registered: registered)
         }
     }
 
@@ -73,9 +71,7 @@ final class HealthWriter {
     func removeAllFromHealth() async -> Bool {
         guard HealthAccess.isAvailable else { return false }
         pending?.cancel()
-        let done = await engine.removeAll()
-        if !done { Self.logger.error("Retrait de Santé : échec") }
-        return done
+        return await engine.removeAll()
     }
 }
 

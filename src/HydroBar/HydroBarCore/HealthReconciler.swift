@@ -37,11 +37,13 @@ enum HealthReconciler {
         1 + (event.restoredAt.map { Int($0.timeIntervalSince1970.rounded(.down)) } ?? 0)
     }
 
-    /// Les prises à refléter dans Santé : réelles, datées de l'activation ou
-    /// après, avec une part comptée.
-    static func wanted(from log: IntakeLog, since activation: Date) -> [Sample] {
+    /// Les prises à refléter dans Santé : réelles, avec une part comptée,
+    /// datées de l'activation ou après, ou déjà écrites (`registered`, pour
+    /// les suivre après une pause : modifiées ou supprimées avec leur prise).
+    static func wanted(from log: IntakeLog, since activation: Date, registered: Set<String> = []) -> [Sample] {
         log.events.compactMap { event in
-            guard !event.isAggregate, event.date >= activation, event.hydratedMl > 0 else { return nil }
+            guard !event.isAggregate, event.hydratedMl > 0,
+                  event.date >= activation || registered.contains(event.id.uuidString) else { return nil }
             return Sample(id: event.id, version: version(of: event), date: event.date,
                           ml: event.hydratedMl, drinkID: event.drinkID)
         }

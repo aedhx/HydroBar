@@ -11,6 +11,7 @@
 //
 
 import Foundation
+import os
 
 @MainActor
 protocol HealthSampleStore {
@@ -23,6 +24,7 @@ protocol HealthSampleStore {
 @MainActor
 final class HealthWriteEngine {
     private let store: HealthSampleStore
+    private static let logger = Logger(subsystem: "com.adxcool.HydroBar", category: "health")
     private let defaults: UserDefaults
     private var generation = 0
     private var running: Task<Void, Never>?
@@ -38,12 +40,11 @@ final class HealthWriteEngine {
     private var activationDate: Date? { defaults.object(forKey: DeviceOnlyKeys.healthActivatedAt) as? Date }
 
     /// Active l'écriture à partir de `now` : seules les prises notées à partir
-    /// de maintenant sont écrites. Le registre repart de zéro (les anciens
-    /// échantillons restent dans Santé, jusqu'à « Retirer »).
+    /// de maintenant sont ajoutées. Le registre est gardé : ce qui a déjà été
+    /// écrit reste suivi (modifié ou supprimé avec sa prise).
     func activate(now: Date = Date()) {
         generation += 1
         defaults.set(now, forKey: DeviceOnlyKeys.healthActivatedAt)
-        defaults.removeObject(forKey: DeviceOnlyKeys.healthWritten)
         defaults.set(true, forKey: DeviceOnlyKeys.healthWriteEnabled)
     }
 
@@ -55,7 +56,7 @@ final class HealthWriteEngine {
     }
 
     /// `wanted` est relu à chaque passage : le journal a pu changer.
-    func reconcile(wanted: @escaping @MainActor (Date) -> [HealthReconciler.Sample]) async {
+    func reconcile(wanted: @escaping @MainActor (_ activation: Date, _ registered: Set<String>) -> [HealthReconciler.Sample]) async {
         guard isEnabled, activationDate != nil else { return }
         if let running {
             needsAnotherPass = true
@@ -66,12 +67,14 @@ final class HealthWriteEngine {
             repeat {
                 needsAnotherPass = false
                 guard isEnabled, let activation = activationDate else { break }
-                await pass(generation: generation, wanted: wanted(activation))
+                let registry = HealthReconciler.decodeRegistry(defaults.string(forKey: DeviceOnlyKeys.healthWritten))
+                await pass(generation: generation, wanted: wanted(activation, Set(registry.keys)))
             } while needsAnotherPass && isEnabled
+            // Sans suspension entre le dernier test et ici : aucune demande ne se perd.
+            running = nil
         }
         running = task
         await task.value
-        running = nil
     }
 
     /// Coupe l'écriture, attend la fin du passage en cours, supprime tout,
@@ -82,6 +85,7 @@ final class HealthWriteEngine {
         do {
             try await store.deleteAllWritten()
         } catch {
+            Self.logger.error("Retrait de Santé : \(error.localizedDescription, privacy: .public)")
             return false
         }
         defaults.removeObject(forKey: DeviceOnlyKeys.healthWritten)
@@ -90,16 +94,16 @@ final class HealthWriteEngine {
     }
 
     private func pass(generation startedAt: Int, wanted: [HealthReconciler.Sample]) async {
-        var written = HealthReconciler.decodeRegistry(defaults.string(forKey: DeviceOnlyKeys.healthWritten))
-        let diff = HealthReconciler.diff(wanted: wanted, written: written)
+        let diff = HealthReconciler.diff(wanted: wanted,
+                                         written: HealthReconciler.decodeRegistry(defaults.string(forKey: DeviceOnlyKeys.healthWritten)))
         // Un échec d'écriture n'empêche pas les suppressions (et inversement).
         for batch in HealthReconciler.batches(diff.toWrite) {
             guard generation == startedAt else { return }
             do {
                 try await store.save(batch)
-                for item in batch { written[item.id.uuidString] = item.version }
-                saveRegistry(written)
+                updateRegistry { registry in for item in batch { registry[item.id.uuidString] = item.version } }
             } catch {
+                Self.logger.error("Écriture dans Santé : \(error.localizedDescription, privacy: .public)")
                 break
             }
         }
@@ -107,15 +111,20 @@ final class HealthWriteEngine {
             guard generation == startedAt else { return }
             do {
                 try await store.delete(ids: batch)
-                for id in batch { written[id.uuidString] = nil }
-                saveRegistry(written)
+                updateRegistry { registry in for id in batch { registry[id.uuidString] = nil } }
             } catch {
+                Self.logger.error("Suppression dans Santé : \(error.localizedDescription, privacy: .public)")
                 return
             }
         }
     }
 
-    private func saveRegistry(_ registry: [String: Int]) {
+    /// Relit le registre avant d'y écrire : jamais une copie périmée. Un lot
+    /// déjà parti est inscrit même si l'écriture vient d'être coupée, pour que
+    /// Santé et le registre restent d'accord.
+    private func updateRegistry(_ change: (inout [String: Int]) -> Void) {
+        var registry = HealthReconciler.decodeRegistry(defaults.string(forKey: DeviceOnlyKeys.healthWritten))
+        change(&registry)
         defaults.set(HealthReconciler.encodeRegistry(registry), forKey: DeviceOnlyKeys.healthWritten)
     }
 }
