@@ -1,0 +1,194 @@
+//
+//  DashboardVolumeChart.swift
+//  HydroBar
+//
+//  Carte Volume du tableau de bord (spec § 4.3) : moyenne quotidienne par
+//  jour, semaine ou mois. Elle remplace « Cette semaine » (7 jours) et
+//  « Votre année » (1 an).
+//
+
+import SwiftUI
+import Charts
+
+struct DashboardVolumeChart: View {
+    @ObservedObject var manager: HydrationManager
+    let snapshot: DashboardSnapshot
+    let onOpenDay: (Date) -> Void
+
+    /// Barre dont la bulle est affichée (séries par semaine ou par mois, et
+    /// survol sur Mac).
+    @State private var selected: DashboardBucket?
+
+    private let calendar = Calendar.current
+    // Libellés internes des axes : des String, pas des clés à traduire.
+    private static let xLabel = "start"
+    private static let yLabel = "average"
+    private static let goalLabel = "goal"
+
+    private var granularity: DashboardPeriod.Granularity { snapshot.query.period.granularity }
+
+    var body: some View {
+        chart
+            .frame(height: 150)
+            .overlay(alignment: .topLeading) {
+                if let selected {
+                    bubble(for: selected)
+                        .allowsHitTesting(false)
+                }
+            }
+            .onChange(of: snapshot.query) { selected = nil }
+    }
+
+    private var chart: some View {
+        Chart {
+            ForEach(snapshot.buckets.filter { $0.dayCount > 0 }) { bucket in
+                BarMark(x: .value(Self.xLabel, bucket.start, unit: granularity.component),
+                        y: .value(Self.yLabel, manager.selectedUnit.fromMl(bucket.averageMl)))
+                    .foregroundStyle(barColor(bucket))
+                    .opacity(bucket.isPartial ? 0.45 : 1)
+                    .cornerRadius(snapshot.buckets.count > 14 ? 2 : 4)
+                    .accessibilityLabel(Text(verbatim: label(of: bucket)))
+                    .accessibilityValue(Text(verbatim: value(of: bucket)))
+            }
+            if snapshot.goalMetricsAvailable, snapshot.totals.averageGoalMl > 0 {
+                RuleMark(y: .value(Self.goalLabel, manager.selectedUnit.fromMl(snapshot.totals.averageGoalMl)))
+                    .lineStyle(StrokeStyle(lineWidth: 1, dash: [4, 3]))
+                    .foregroundStyle(goalColor.opacity(0.8))
+            }
+        }
+        .chartXAxis {
+            AxisMarks(values: .stride(by: axisStride.component, count: axisStride.count)) { _ in
+                AxisValueLabel(format: axisFormat)
+            }
+        }
+        .chartYAxis {
+            AxisMarks(position: .leading, values: .automatic(desiredCount: 3)) { _ in
+                AxisGridLine().foregroundStyle(Color.secondary.opacity(0.2))
+                AxisValueLabel()
+            }
+        }
+        .chartOverlay { proxy in
+            GeometryReader { geometry in
+                Rectangle()
+                    .fill(Color.clear)
+                    .contentShape(Rectangle())
+                    .onTapGesture { location in
+                        tap(bucket(at: location, proxy: proxy, geometry: geometry))
+                    }
+                    #if os(macOS)
+                    .onContinuousHover { phase in
+                        switch phase {
+                        case .active(let location):
+                            selected = bucket(at: location, proxy: proxy, geometry: geometry)
+                        case .ended:
+                            selected = nil
+                        }
+                    }
+                    #endif
+            }
+        }
+    }
+
+    // MARK: Sélection
+
+    private func bucket(at location: CGPoint, proxy: ChartProxy, geometry: GeometryProxy) -> DashboardBucket? {
+        guard let plotFrame = proxy.plotFrame else { return nil }
+        let x = location.x - geometry[plotFrame].origin.x
+        guard let date: Date = proxy.value(atX: x) else { return nil }
+        // Les groupes d'avant la première prise n'ont pas de barre ni de cible.
+        return snapshot.bucket(at: date, calendar: calendar).flatMap { $0.dayCount > 0 ? $0 : nil }
+    }
+
+    /// Série par jour : ouvre le jour. Par semaine ou par mois : affiche ou
+    /// retire la bulle, sans navigation.
+    private func tap(_ bucket: DashboardBucket?) {
+        guard let bucket else {
+            selected = nil
+            return
+        }
+        if granularity == .day {
+            onOpenDay(bucket.start)
+        } else {
+            selected = selected == bucket ? nil : bucket
+        }
+    }
+
+    private func bubble(for bucket: DashboardBucket) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(verbatim: value(of: bucket))
+                #if os(iOS)
+                .font(StatsFont.calloutEmphasis)
+                #else
+                .font(Theme.Font.calloutEmphasis)
+                #endif
+            Text(verbatim: label(of: bucket))
+                #if os(iOS)
+                .font(StatsFont.footnote)
+                #else
+                .font(Theme.Font.footnote)
+                #endif
+                .foregroundColor(.secondary)
+        }
+        .statsTooltip()
+    }
+
+    // MARK: Textes
+
+    private func label(of bucket: DashboardBucket) -> String {
+        switch granularity {
+        case .day:
+            return bucket.start.formatted(.dateTime.weekday(.wide).day().month(.wide))
+        case .week:
+            return String(format: String(localized: "Week of %@",
+                                         comment: "Dashboard volume bar for a week; %@ is its first day"),
+                          bucket.start.formatted(.dateTime.day().month(.abbreviated)))
+        case .month:
+            return bucket.start.formatted(.dateTime.month(.wide).year())
+        }
+    }
+
+    private func value(of bucket: DashboardBucket) -> String {
+        guard bucket.averageMl > 0 else {
+            return String(localized: "Nothing logged", comment: "Dashboard bar or day without any intake")
+        }
+        return DashboardText.dayValue(
+            hydrated: manager.displayValue(for: bucket.averageMl),
+            goal: snapshot.goalMetricsAvailable ? manager.displayValue(for: bucket.goalMl) : nil)
+    }
+
+    // MARK: Axes et couleurs
+
+    private var axisStride: (component: Calendar.Component, count: Int) {
+        switch snapshot.query.period {
+        case .week: return (.day, 1)
+        case .month: return (.day, 7)
+        case .quarter, .half: return (.month, 1)
+        case .year: return (.month, 2)
+        }
+    }
+
+    private var axisFormat: Date.FormatStyle {
+        switch snapshot.query.period {
+        case .week: return .dateTime.weekday(.narrow)
+        case .month: return .dateTime.day().month(.abbreviated)
+        case .quarter, .half, .year: return .dateTime.month(.abbreviated)
+        }
+    }
+
+    private func barColor(_ bucket: DashboardBucket) -> Color {
+        let reached = snapshot.goalMetricsAvailable && bucket.goalMl > 0 && bucket.averageMl >= bucket.goalMl
+        #if os(iOS)
+        return reached ? Brand.goal : Brand.waterLight
+        #else
+        return reached ? Theme.goal : Theme.water
+        #endif
+    }
+
+    private var goalColor: Color {
+        #if os(iOS)
+        Brand.goal
+        #else
+        Theme.goal
+        #endif
+    }
+}

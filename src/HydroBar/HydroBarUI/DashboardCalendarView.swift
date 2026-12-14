@@ -1,0 +1,226 @@
+//
+//  DashboardCalendarView.swift
+//  HydroBar
+//
+//  Carte Calendrier du tableau de bord (spec § 4.4) : une case par jour de
+//  la période, pour voir la régularité. Elle généralise l'ancienne carte
+//  Régularité (30 jours). Toucher une case ouvre le jour.
+//
+
+import SwiftUI
+
+struct DashboardCalendarView: View {
+    @ObservedObject var manager: HydrationManager
+    let snapshot: DashboardSnapshot
+    let onOpenDay: (Date) -> Void
+
+    @Environment(\.colorScheme) private var colorScheme
+    /// Largeur mesurée de la carte : 280 pt dans le popover Mac.
+    @State private var width: CGFloat = 0
+
+    private let calendar = Calendar.current
+
+    var body: some View {
+        let maxMl = snapshot.allDays.map(\.hydratedMl).max() ?? 0
+        VStack(alignment: .leading, spacing: Theme.Spacing.title) {
+            switch snapshot.query.period {
+            case .week:
+                weekRow(maxMl: maxMl)
+            case .month:
+                monthGrid(maxMl: maxMl)
+            case .quarter, .half, .year:
+                compactGrid(maxMl: maxMl)
+            }
+            legend
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .onGeometryChange(for: CGFloat.self, of: { $0.size.width }) { width = $0 }
+    }
+
+    // MARK: 7 jours
+
+    private func weekRow(maxMl: Double) -> some View {
+        HStack(spacing: Theme.Spacing.cell) {
+            ForEach(snapshot.allDays) { day in
+                VStack(spacing: 4) {
+                    cell(day, maxMl: maxMl)
+                    weekdayText(day.date.formatted(.dateTime.weekday(.narrow)))
+                        .accessibilityHidden(true)
+                }
+                .frame(maxWidth: .infinity)
+            }
+        }
+    }
+
+    // MARK: 30 jours
+
+    private func monthGrid(maxMl: Double) -> some View {
+        let weeks = DashboardCalendarLayout.weeks(of: snapshot.allDays, calendar: calendar)
+        let symbols = calendar.veryShortWeekdaySymbols
+        return VStack(spacing: Theme.Spacing.cell) {
+            HStack(spacing: Theme.Spacing.cell) {
+                ForEach(DashboardText.orderedWeekdays(calendar), id: \.self) { weekday in
+                    weekdayText(symbols[weekday - 1])
+                        .frame(maxWidth: .infinity)
+                }
+            }
+            .accessibilityHidden(true)
+            ForEach(weeks.indices, id: \.self) { row in
+                HStack(spacing: Theme.Spacing.cell) {
+                    ForEach(0..<7, id: \.self) { column in
+                        if let day = weeks[row][column] {
+                            cell(day, maxMl: maxMl)
+                        } else {
+                            placeholderCell
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    // MARK: 3, 6 et 12 mois
+
+    private func compactGrid(maxMl: Double) -> some View {
+        let weeks = DashboardCalendarLayout.weeks(of: snapshot.allDays, calendar: calendar)
+        let spacing: CGFloat = weeks.count > 30 ? 2 : 3
+        let side = DashboardCalendarLayout.cellSide(width: width, columns: weeks.count,
+                                                    spacing: spacing, maximum: 16)
+        let labels = DashboardCalendarLayout.monthLabels(for: weeks, calendar: calendar, minimumGap: 3)
+        return VStack(alignment: .leading, spacing: 4) {
+            ZStack(alignment: .topLeading) {
+                ForEach(labels, id: \.column) { label in
+                    weekdayText(label.month.formatted(.dateTime.month(.abbreviated)))
+                        .fixedSize()
+                        .offset(x: CGFloat(label.column) * (side + spacing))
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .accessibilityHidden(true)
+            HStack(alignment: .top, spacing: spacing) {
+                ForEach(weeks.indices, id: \.self) { column in
+                    VStack(spacing: spacing) {
+                        ForEach(0..<7, id: \.self) { row in
+                            if let day = weeks[column][row] {
+                                cell(day, maxMl: maxMl, side: side)
+                            } else {
+                                Color.clear.frame(width: side, height: side)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    // MARK: Cases
+
+    private func cell(_ day: DashboardDay, maxMl: Double, side: CGFloat? = nil) -> some View {
+        let fill = DashboardCalendarLayout.fill(for: day, goalMetricsAvailable: snapshot.goalMetricsAvailable,
+                                                maxMl: maxMl)
+        let radius: CGFloat = side.map { min(Theme.Radius.row, $0 / 4) } ?? Theme.Radius.row
+        return Button { onOpenDay(day.date) } label: {
+            RoundedRectangle(cornerRadius: radius)
+                .fill(color(fill))
+                .aspectRatio(1, contentMode: .fit)
+                .frame(width: side, height: side)
+                .frame(maxWidth: side == nil ? .infinity : nil)
+                .shadow(color: fill == .beyond ? goalGlow : .clear, radius: 2)
+                .overlay {
+                    if day.date == snapshot.today {
+                        RoundedRectangle(cornerRadius: radius)
+                            .strokeBorder(Color.primary.opacity(0.7), lineWidth: side.map { $0 < 8 ? 0.75 : 1.5 } ?? 1.5)
+                    }
+                }
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .help(Text(day.date, format: .dateTime.day().month(.abbreviated).year()) + Text(verbatim: " · ")
+              + Text(verbatim: value(of: day)))
+        .accessibilityLabel(Text(day.date, format: .dateTime.weekday(.wide).day().month(.wide)))
+        .accessibilityValue(Text(verbatim: value(of: day)))
+    }
+
+    private func value(of day: DashboardDay) -> String {
+        guard day.isIncluded else {
+            return String(localized: "Not in the filter", comment: "Dashboard calendar: day left out by the day filter")
+        }
+        guard day.intakeCount > 0 else {
+            return String(localized: "Nothing logged", comment: "Dashboard bar or day without any intake")
+        }
+        return DashboardText.dayValue(
+            hydrated: manager.displayValue(for: day.hydratedMl),
+            goal: snapshot.goalMetricsAvailable ? manager.displayValue(for: day.goalMl) : nil)
+    }
+
+    /// Case hors période (grille de 30 jours) : contour en pointillés.
+    private var placeholderCell: some View {
+        RoundedRectangle(cornerRadius: Theme.Radius.row)
+            .strokeBorder(Color.secondary.opacity(0.3), style: StrokeStyle(lineWidth: 1, dash: [3, 3]))
+            .aspectRatio(1, contentMode: .fit)
+            .frame(maxWidth: .infinity)
+            .accessibilityHidden(true)
+    }
+
+    private func weekdayText(_ text: String) -> some View {
+        Text(verbatim: text)
+            #if os(iOS)
+            .font(StatsFont.footnote)
+            #else
+            .font(Theme.Font.footnote)
+            #endif
+            .foregroundColor(.secondary)
+    }
+
+    // MARK: Légende
+
+    private var legend: some View {
+        let samples: [DashboardCellFill] = snapshot.goalMetricsAvailable
+            ? [.empty, .partial(0.25), .partial(0.75), .goal, .beyond]
+            : [.empty, .partial(0.25), .partial(0.6), .partial(1)]
+        return HStack(spacing: Theme.Spacing.title) {
+            weekdayText(String(localized: "Less", comment: "Legend label for less activity"))
+            HStack(spacing: 4) {
+                ForEach(samples.indices, id: \.self) { index in
+                    RoundedRectangle(cornerRadius: 3)
+                        .fill(color(samples[index]))
+                        .frame(width: 12, height: 12)
+                }
+            }
+            weekdayText(String(localized: "More", comment: "Legend label for more activity"))
+        }
+        .frame(maxWidth: .infinity, alignment: .trailing)
+        .accessibilityHidden(true)
+    }
+
+    // MARK: Couleurs
+
+    private var goalGlow: Color {
+        #if os(iOS)
+        Brand.goal.opacity(0.5)
+        #else
+        Theme.goal.opacity(0.5)
+        #endif
+    }
+
+    /// iPhone : la rampe du site (ancienne `MonthlyHeatmapView.siteColor`).
+    /// Mac : la même logique en couleurs système.
+    private func color(_ fill: DashboardCellFill) -> Color {
+        #if os(iOS)
+        switch fill {
+        case .excluded: return Brand.emptyCell.opacity(0.35)
+        case .empty: return Brand.emptyCell
+        case .partial(let share): return Brand.waterLight.opacity(0.25 + 0.6 * share)
+        case .goal: return Brand.goal
+        case .beyond: return Brand.goalLight
+        }
+        #else
+        switch fill {
+        case .excluded: return Color.primary.opacity(0.03)
+        case .empty: return colorScheme == .dark ? Color(white: 0.1) : Color(white: 0.85)
+        case .partial(let share): return Theme.water.opacity(0.25 + 0.6 * share)
+        case .goal, .beyond: return Theme.goal
+        }
+        #endif
+    }
+}
