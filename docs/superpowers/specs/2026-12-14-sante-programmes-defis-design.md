@@ -204,6 +204,7 @@ Six défis d'une semaine, chacun réussi **5 jours sur 7** :
 ### 6.3 Interface
 
 - **iPhone, Aujourd'hui.** Une carte discrète sous les touches rapides, sur une vitre : nom du défi et 7 pastilles. Les états `done`, `open`, `future` et `missed` se distinguent par le remplissage et le contour, jamais par du rouge. Toucher la carte ouvre le détail : la règle du défi, les jours, « Abandonner ».
+  *Note de recette (15 décembre) :* la carte, cachée sous le journal, devient une **pastille compacte juste sous la légende de l'anneau** : petit anneau des jours validés sur 7 (vert au bilan réussi), nom, « Jour 3 sur 7 », « Commence demain » ou le bilan, chevron ; nom et état passent sur deux lignes s'ils ne tiennent pas. La suggestion devient une pastille « Choisir un défi » (drapeau, chevron ; la phrase d'accroche passe en indication VoiceOver). Le libellé VoiceOver et l'actualisation de 400 ms ne changent pas.
 - **Mac, popover.** La même carte, en version native compacte, sous l'anneau. Un clic ouvre le détail dans le popover.
 - **Sans défi actif, rien n'apparaît.** Réglages › Défis propose « Afficher une suggestion de défi sur Aujourd'hui » (éteint par défaut). Sinon, les défis restent découverts par les Réglages.
 - **Accessibilité.** La carte se lit : « Défi Un verre au réveil, 3 jours validés sur 7, jour 4 en cours ».

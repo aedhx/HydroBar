@@ -2,15 +2,17 @@
 //  ChallengeCard.swift
 //  HydroBariOS
 //
-//  Sur Aujourd'hui, la carte discrète du défi en cours (spec Santé § 6.3) :
-//  son nom, 7 pastilles et le jour en cours, ou le bilan. Toucher ouvre le
-//  détail. Sans défi, rien, sauf si la suggestion est demandée dans
-//  Réglages › Défis. Dernière de la vitre : juste au-dessus des touches.
+//  Sur Aujourd'hui, la pastille compacte du défi (spec Santé § 6.3, revue
+//  en recette) : juste sous la légende de l'anneau, toujours visible sans
+//  défiler. Un petit anneau de progression (jours validés sur 7), le nom,
+//  « Jour 3 sur 7 » (ou « Commence demain », ou le bilan), un chevron ;
+//  toucher ouvre le détail. Sans défi, rien, sauf si la suggestion est
+//  demandée dans Réglages › Défis : une pastille « Choisir un défi ».
 //
-//  Le manager publie 20 fois par seconde pendant l'ajout maintenu : la carte
-//  ne l'observe pas (`.equatable()` sur le manager seul). Elle garde sa
-//  progression en état et la relit une fois le manager calmé, au retour au
-//  premier plan et à l'apparition.
+//  Le manager publie 20 fois par seconde pendant l'ajout maintenu : la
+//  pastille ne l'observe pas (`.equatable()` sur le manager seul). Elle garde
+//  sa progression en état et la relit une fois le manager calmé, au retour
+//  au premier plan et à l'apparition.
 //
 
 import SwiftUI
@@ -23,6 +25,8 @@ struct ChallengeCard: View, Equatable {
     @State private var showsDetail = false
     @State private var showsChooser = false
     @Environment(\.scenePhase) private var scenePhase
+    @ScaledMetric(relativeTo: .footnote) private var ringSize: CGFloat = 18
+    @ScaledMetric(relativeTo: .footnote) private var chevronSize: CGFloat = 12
 
     nonisolated static func == (lhs: ChallengeCard, rhs: ChallengeCard) -> Bool {
         lhs.manager === rhs.manager
@@ -31,14 +35,16 @@ struct ChallengeCard: View, Equatable {
     var body: some View {
         Group {
             if let progress {
-                Button { showsDetail = true } label: { card(progress) }
-                    .buttonStyle(.plain)
+                Button { showsDetail = true } label: { pill(progress) }
+                    .buttonStyle(PressableStyle())
                     .accessibilityElement(children: .ignore)
                     .accessibilityLabel(Text(verbatim: ChallengeText.accessibility(progress)))
                     .accessibilityAddTraits(.isButton)
             } else if showsSuggestion {
                 Button { showsChooser = true } label: { suggestion }
-                    .buttonStyle(.plain)
+                    .buttonStyle(PressableStyle())
+                    .accessibilityHint(Text("A calm one-week challenge, whenever you like.",
+                                            comment: "Challenge suggestion card on Today"))
             }
         }
         .task { refresh() }
@@ -67,46 +73,85 @@ struct ChallengeCard: View, Equatable {
         if suggestion != showsSuggestion { showsSuggestion = suggestion }
     }
 
-    private func card(_ progress: ChallengeProgress) -> some View {
-        VStack(alignment: .leading, spacing: 10) {
-            HStack(spacing: 8) {
-                Text(verbatim: ChallengeText.name(progress.id))
-                    .font(BrandFonts.text(15, weight: .semibold, relativeTo: .subheadline))
-                    .foregroundStyle(Brand.labelOnDark)
-                Spacer(minLength: 8)
-                Image(systemName: "chevron.right")
-                    .font(BrandFonts.text(13, weight: .semibold, relativeTo: .footnote))
-                    .foregroundStyle(Brand.labelOnDark2)
+    /// Nom et état côte à côte ; l'un sous l'autre si la ligne ne tient pas
+    /// (nom long, bilan, Dynamic Type).
+    private func pill(_ progress: ChallengeProgress) -> some View {
+        let name = Text(verbatim: ChallengeText.name(progress.id))
+            .font(BrandFonts.text(14, weight: .semibold, relativeTo: .footnote))
+            .foregroundStyle(Brand.labelOnDark)
+        let status = Text(verbatim: ChallengeText.status(progress))
+            .font(BrandFonts.text(14, weight: .medium, relativeTo: .footnote))
+            .foregroundStyle(Brand.labelOnDark2)
+            .monospacedDigit()
+        return PillSurface(chevronSize: chevronSize) {
+            ProgressRing(progress: progress)
+                .frame(width: ringSize, height: ringSize)
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 6) {
+                    name.lineLimit(1)
+                    Text(verbatim: "·").foregroundStyle(Brand.labelOnDark2)
+                    status.lineLimit(1)
+                }
+                VStack(alignment: .leading, spacing: 1) {
+                    name
+                    status
+                }
+                .multilineTextAlignment(.leading)
             }
-            ChallengeDots(days: progress.days)
-            Text(verbatim: ChallengeText.status(progress))
-                .font(BrandFonts.text(13, weight: .medium, relativeTo: .footnote))
-                .foregroundStyle(Brand.labelOnDark2)
         }
-        .modifier(ChallengeCardSurface())
     }
 
     private var suggestion: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Label { Text("Choose a Challenge", comment: "Button: pick a calm challenge") }
-                icon: { Image(systemName: "flag.fill") }
-                .font(BrandFonts.text(15, weight: .semibold, relativeTo: .subheadline))
+        PillSurface(chevronSize: chevronSize) {
+            Image(systemName: "flag.fill")
+                .font(BrandFonts.text(14, weight: .semibold, relativeTo: .footnote))
+                .foregroundStyle(Brand.waterLight)
+            Text("Choose a Challenge", comment: "Button: pick a calm challenge")
+                .font(BrandFonts.text(14, weight: .semibold, relativeTo: .footnote))
                 .foregroundStyle(Brand.labelOnDark)
-            Text("A calm one-week challenge, whenever you like.", comment: "Challenge suggestion card on Today")
-                .font(BrandFonts.text(13, weight: .medium, relativeTo: .footnote))
-                .foregroundStyle(Brand.labelOnDark2)
         }
-        .modifier(ChallengeCardSurface())
     }
 }
 
-/// La vitre intérieure, comme la gourde.
-private struct ChallengeCardSurface: ViewModifier {
-    func body(content: Content) -> some View {
-        content
-            .padding(14)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(Brand.inset))
-            .contentShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+/// La capsule en verre, comme la pastille du type de jour, avec son chevron.
+private struct PillSurface<Content: View>: View {
+    let chevronSize: CGFloat
+    @ViewBuilder let content: Content
+
+    var body: some View {
+        HStack(spacing: 8) {
+            content
+            Image(systemName: "chevron.right")
+                .font(.system(size: chevronSize, weight: .semibold))
+                .foregroundStyle(Brand.labelOnDark2)
+                .accessibilityHidden(true)
+        }
+        .padding(.leading, 12)
+        .padding(.trailing, 14)
+        .padding(.vertical, 6)
+        .frame(minHeight: 44)
+        .background(Capsule().fill(Brand.glassControl))
+        .overlay(Capsule().strokeBorder(Brand.keyRim, lineWidth: 1))
+        .contentShape(Capsule())
+    }
+}
+
+/// Jours validés sur 7, en petit anneau. Vide avant le départ ; vert au
+/// bilan d'une semaine réussie. Jamais de rouge.
+private struct ProgressRing: View {
+    let progress: ChallengeProgress
+
+    var body: some View {
+        let fraction = Double(progress.validated) / Double(Challenge.length)
+        let accent = progress.isFinished && progress.succeeded ? Brand.goal : Brand.waterLight
+        ZStack {
+            Circle().stroke(Brand.labelOnDark2.opacity(0.3), lineWidth: 3)
+            Circle()
+                .trim(from: 0, to: fraction)
+                .stroke(accent, style: StrokeStyle(lineWidth: 3, lineCap: .round))
+                .rotationEffect(.degrees(-90))
+        }
+        .padding(1.5)
+        .accessibilityHidden(true)
     }
 }

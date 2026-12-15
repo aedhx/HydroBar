@@ -234,9 +234,11 @@ les builds non signés et la CI ignorent Santé et Météo) :
   « Ajouter » relève l'objectif sans ouvrir l'app. Une seule notification par
   séance, même après relance. Une notification déjà livrée quand « Retirer » vient
   du Mac garde son action, qui ne fait alors rien.
-- **Défis** : en commencer un dans Réglages › Défis ; la carte apparaît en bas
-  de la vitre d'Aujourd'hui, sans quitter les réglages, et sous l'anneau du popover
-  Mac ; VoiceOver lit « Défi …, jours validés : 3 sur 7, jour 4 en cours ». Toucher :
+- **Défis** : en commencer un dans Réglages › Défis ; la pastille apparaît juste
+  sous la légende de l'anneau d'Aujourd'hui (petit anneau des jours validés, nom,
+  « Jour 3 sur 7 », chevron), visible sans défiler, sans quitter les réglages, et la
+  carte sous l'anneau du popover Mac ; nom long ou grandes tailles de texte : nom et
+  état sur deux lignes dans la pastille. VoiceOver lit « Défi …, jours validés : 3 sur 7, jour 4 en cours ». Toucher :
   détail, « Abandonner » avec confirmation. Un jour manqué reste gris, jamais rouge.
   Le lendemain du 7e jour : bilan (pluriels : 0, 1, 2 à 4, 5 jours et plus),
   « Recommencer », « En choisir un autre », « Fermer » ; une réussite affiche
@@ -287,7 +289,9 @@ accepte ces arguments de `xcrun simctl launch` :
 - `-HBChallenge <id>:<jour>` (par exemple `wakeGlass:3`) : carte Défi au jour 3, les
   jours précédents validés ; jour 0 (`wakeGlass:0`) : défi prévu, « Commence
   demain » ; `-HBChallenge end:<n>` : bilan avec n jours validés ;
-- `-HBTodayAnchor challenge` : fait défiler Aujourd'hui jusqu'à la carte Défi.
+- `-HBTodayAnchor log` : fait défiler Aujourd'hui jusqu'à l'aperçu du journal ;
+- `-challengeSuggestionShown YES` : sans défi actif, montre la pastille « Choisir un
+  défi » sous l'anneau.
 
 ## Hors phase 1
 

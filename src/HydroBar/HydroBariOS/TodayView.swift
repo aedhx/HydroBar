@@ -5,10 +5,10 @@
 //  L'écran Aujourd'hui dans le monde du site (spec § 4.1, direction A) : le
 //  fond d'écran derrière tout, deux boutons ronds en verre et le titre en
 //  haut, puis une seule vitre sombre jusqu'en bas. Dans la vitre, l'anneau
-//  d'eau, sa légende, le journal en lignes fines ; en bas, à portée du
-//  pouce, les presets et « Maintenir pour ajouter ». Réglages et journal
-//  complet s'ouvrent en feuilles ; Statistiques fait glisser le pager vers
-//  le tableau de bord.
+//  d'eau, sa légende, la pastille du défi, le journal en lignes fines ; en
+//  bas, à portée du pouce, les presets et « Maintenir pour ajouter ».
+//  Réglages et journal complet s'ouvrent en feuilles ; Statistiques fait
+//  glisser le pager vers le tableau de bord.
 //
 
 import SwiftUI
@@ -134,6 +134,10 @@ struct TodayView: View {
                         ring
                         caption
                         GoalBonusMention(manager: manager)
+                        // Sous la légende (et sa mention de bonus), visible
+                        // sans défiler : la pastille du défi.
+                        ChallengeCard(manager: manager)
+                            .equatable()
                         if let proposal = bonusCenter.proposal {
                             GoalBonusPlate(item: proposal, format: manager.displayValue(for:),
                                            onAdd: { bonusCenter.accept(proposal) },
@@ -156,10 +160,6 @@ struct TodayView: View {
                         TodayLogPreview(manager: manager) { showsLog = true }
                             .id(Self.logAnchor)
                         PresetSuggestionBanner(manager: manager)
-                        // Dernière de la vitre : juste au-dessus des touches.
-                        ChallengeCard(manager: manager)
-                            .equatable()
-                            .id(Self.challengeAnchor)
                     }
                     .padding(.horizontal, 20)
                     .padding(.top, 22)
@@ -324,23 +324,17 @@ struct TodayView: View {
         }
     }
 
-    /// Identifiants de l'aperçu du journal et de la carte Défi dans le
-    /// défilement de la vitre.
+    /// Identifiant de l'aperçu du journal dans le défilement de la vitre.
     private static let logAnchor = "todayLog"
-    private static let challengeAnchor = "todayChallenge"
 
     #if DEBUG
-    /// Debug : `-HBTodayAnchor log|challenge` fait défiler la vitre jusqu'à
-    /// l'aperçu du journal ou la carte Défi (captures de recette).
+    /// Debug : `-HBTodayAnchor log` fait défiler la vitre jusqu'à l'aperçu
+    /// du journal (captures de recette). La pastille du défi, sous
+    /// l'anneau, n'a plus besoin de défilement.
     private func debugScroll(_ reader: ScrollViewProxy) async {
-        let anchor: String
-        switch UserDefaults.standard.string(forKey: "HBTodayAnchor") {
-        case "log": anchor = Self.logAnchor
-        case "challenge": anchor = Self.challengeAnchor
-        default: return
-        }
+        guard UserDefaults.standard.string(forKey: "HBTodayAnchor") == "log" else { return }
         try? await Task.sleep(for: .seconds(1.5))
-        reader.scrollTo(anchor, anchor: .bottom)
+        reader.scrollTo(Self.logAnchor, anchor: .bottom)
     }
     #endif
 
