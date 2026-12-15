@@ -62,7 +62,8 @@ struct DashboardQueryBar: View {
             Section(String(localized: "Drinks", comment: "Settings section and statistics card: drink types")) {
                 Toggle(isOn: Binding(get: { !query.hasDrinkFilter },
                                      set: { _ in query = query.withAllDrinks() })) {
-                    Text("All Drinks", comment: "Dashboard filter: no drink filter")
+                    Label(String(localized: "All Drinks", comment: "Dashboard filter: no drink filter"),
+                          systemImage: "square.grid.2x2")
                 }
                 ForEach(drinks) { drink in
                     Toggle(isOn: Binding(get: { query.drinkIDs.contains(drink.id) },
