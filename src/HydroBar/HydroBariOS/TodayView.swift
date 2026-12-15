@@ -202,18 +202,17 @@ struct TodayView: View {
                 }
                 .scrollIndicators(.hidden)
                 .scrollBounceBehavior(.basedOnSize)
-                // « +20 cl · Annuler » après un ajout fait ici : posée sur le
-                // bas de la zone qui défile, juste au-dessus des touches. Elle
-                // reste donc visible, quel que soit le défilement, et ne pousse
-                // pas le journal pendant ses cinq secondes.
-                .overlay(alignment: .bottom) {
-                    AddUndoPlate(undo: addUndo, manager: manager)
-                        .padding(.bottom, 8)
-                }
                 #if DEBUG
                 .task { await debugScroll(reader) }
                 #endif
             }
+
+            // « +20 cl · Annuler » après un ajout fait ici : la plaque a sa
+            // propre place entre le défilement et les touches (la zone qui
+            // défile rétrécit d'autant) au lieu de couvrir le contenu. Visible
+            // à tout défilement, sans pousser le journal dans le contenu.
+            AddUndoPlate(undo: addUndo, manager: manager)
+                .padding(.vertical, addUndo.event == nil ? 0 : 6)
 
             controls
         }
