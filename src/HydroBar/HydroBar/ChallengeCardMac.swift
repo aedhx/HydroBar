@@ -61,6 +61,10 @@ struct ChallengeCardMac: View, Equatable {
                 Button(role: .destructive) { manager.abandonChallenge() } label: {
                     Text("Give Up", comment: "Button: give up the current challenge")
                 }
+                // Explicite, comme sur l'iPhone : jamais « Abandonner » seul.
+                Button(role: .cancel) {} label: {
+                    Text("Cancel", comment: "Cancel button")
+                }
             } message: {
                 Text("Nothing from this try is kept.", comment: "Confirmation message before giving up a challenge")
             }

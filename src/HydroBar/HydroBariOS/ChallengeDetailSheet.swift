@@ -75,8 +75,14 @@ struct ChallengeDetailSheet: View {
             }
         }
         .navigationTitle(Text(verbatim: ChallengeText.name(progress.id)))
-        .confirmationDialog(Text("Give up this challenge?", comment: "Confirmation title before giving up a challenge"),
-                            isPresented: $confirmsGiveUp, titleVisibility: .visible) {
+        // Une alerte et non une feuille d'actions : rattachée au bouton, la
+        // feuille d'actions d'iOS masque son bouton Annuler (recette : seul
+        // « Abandonner » s'affichait). L'alerte montre toujours les deux.
+        .alert(Text("Give up this challenge?", comment: "Confirmation title before giving up a challenge"),
+               isPresented: $confirmsGiveUp) {
+            Button(role: .cancel) {} label: {
+                Text("Cancel", comment: "Cancel button")
+            }
             Button(role: .destructive) {
                 manager.abandonChallenge()
                 dismiss()
