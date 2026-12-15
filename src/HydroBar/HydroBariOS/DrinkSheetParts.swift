@@ -17,8 +17,12 @@ import UIKit
 /// et le jeton qui périme un minuteur dépassé.
 @MainActor
 final class DrinkDeletionUndo: ObservableObject {
+    /// Ce que la plaque propose de rendre : une prise, ou toute la journée.
+    enum Kind { case drink, day }
+
     @Published private(set) var isShown: Bool
     @Published private(set) var removedAmountMl: Double?
+    @Published private(set) var kind: Kind = .drink
     private var token = 0
 
     /// `isShown` : plaque visible d'emblée (capture de recette `-HBLog undo`).
@@ -28,15 +32,30 @@ final class DrinkDeletionUndo: ObservableObject {
 
     /// Supprime la prise et propose de l'annuler.
     func remove(_ event: IntakeEvent, from manager: HydrationManager) {
+        kind = .drink
         removedAmountMl = event.amountMl
         manager.removeEvent(id: event.id)
         offer(message: message(manager))
     }
 
-    /// « Drink deleted · 20 cl » : la quantité reprend la mise en forme du journal.
+    /// « Réinitialiser ma journée » (spec Personnalisation § 5) : retire les
+    /// prises du jour par le chemin du Mac (`resetDay` : pierres tombales
+    /// synchronisées, échantillons Santé retirés) et propose de les rendre
+    /// toutes. La plaque montre la part comptée retirée.
+    func resetDay(_ manager: HydrationManager) {
+        guard !manager.todayEvents.isEmpty else { return }
+        kind = .day
+        removedAmountMl = manager.currentMl
+        manager.resetDay()
+        offer(message: message(manager))
+    }
+
+    /// « Drink deleted · 20 cl » ou « Day reset · 1,2 L » : la quantité
+    /// reprend la mise en forme du journal.
     func message(_ manager: HydrationManager) -> String {
-        let base = String(localized: "Drink deleted",
-                          comment: "Undo plate message after deleting a drink in today's log")
+        let base = kind == .day
+            ? String(localized: "Day reset", comment: "Undo plate message after resetting the day in today's log")
+            : String(localized: "Drink deleted", comment: "Undo plate message after deleting a drink in today's log")
         guard let ml = removedAmountMl else { return base }
         return base + " · " + manager.displayValue(for: ml)
     }

@@ -3,8 +3,9 @@
 //  HydroBariOS
 //
 //  Journal complet du jour : balayer pour supprimer, plaque « Annuler »
-//  pour restaurer, prise oubliée en bas. Fond d'écran du site, vitre
-//  profonde, lignes fines.
+//  pour restaurer, prise oubliée en bas, puis « Réinitialiser ma journée »
+//  (spec Personnalisation § 5) avec sa confirmation. Fond d'écran du site,
+//  vitre profonde, lignes fines.
 //
 
 import SwiftUI
@@ -13,15 +14,18 @@ struct TodayLogSheet: View {
     @ObservedObject var manager: HydrationManager
     @StateObject private var undo = DrinkDeletionUndo()
     @State private var addsPastDrink = false
+    /// La confirmation de « Réinitialiser ma journée ».
+    @State private var confirmsReset = false
 
     init(manager: HydrationManager) {
         self.manager = manager
         #if DEBUG
-        // Captures de recette : `-HBLog form|undo` ouvre le formulaire ou
-        // affiche la plaque Annuler.
+        // Captures de recette : `-HBLog form|undo|reset` ouvre le formulaire,
+        // affiche la plaque Annuler ou la confirmation de réinitialisation.
         let debug = UserDefaults.standard.string(forKey: "HBLog")
         _addsPastDrink = State(initialValue: debug == "form")
         _undo = StateObject(wrappedValue: DrinkDeletionUndo(isShown: debug == "undo"))
+        _confirmsReset = State(initialValue: debug == "reset")
         #endif
     }
 
@@ -51,6 +55,12 @@ struct TodayLogSheet: View {
                 }
                 PastDrinkSection(manager: manager, isAdding: $addsPastDrink)
                     .rowStyle(separator: false)
+                // En bas, comme « Reset my day » sur le Mac ; seulement s'il y a
+                // quelque chose à retirer.
+                if !events.isEmpty && !manager.isLogReadOnly {
+                    resetButton
+                        .rowStyle(separator: false)
+                }
             }
             .listStyle(.plain)
             .scrollContentBackground(.hidden)
@@ -63,6 +73,16 @@ struct TodayLogSheet: View {
         .padding(.top, 20)
         .padding(.bottom, 12)
         .drinkUndoPlate(undo, manager: manager, isAddingPastDrink: addsPastDrink)
+        .confirmationDialog(Text("Reset your day?", comment: "Confirmation title before removing all of today's drinks"),
+                            isPresented: $confirmsReset, titleVisibility: .visible) {
+            Button(String(localized: "Reset my day", comment: "Button to reset daily progress"), role: .destructive) {
+                undo.resetDay(manager)
+            }
+            Button(String(localized: "Cancel", comment: "Cancel button"), role: .cancel) {}
+        } message: {
+            Text("The \(events.count) drinks logged today will be removed. You can undo right after.",
+                 comment: "Confirmation message before resetting the day; %lld is the number of drinks")
+        }
         .presentationBackground { WallpaperView() }
         .preferredColorScheme(.dark)
     }
@@ -77,5 +97,18 @@ struct TodayLogSheet: View {
             SheetDoneButton()
         }
         .padding(.horizontal, 4)
+    }
+
+    /// Discret, sous la prise oubliée : le geste est rare et se confirme.
+    private var resetButton: some View {
+        Button { confirmsReset = true } label: {
+            Label(String(localized: "Reset my day", comment: "Button to reset daily progress"),
+                  systemImage: "arrow.counterclockwise")
+                .font(BrandFonts.text(15, weight: .medium, relativeTo: .subheadline))
+                .foregroundStyle(Brand.labelOnDark2)
+                .frame(maxWidth: .infinity, minHeight: 44)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.borderless)
     }
 }
