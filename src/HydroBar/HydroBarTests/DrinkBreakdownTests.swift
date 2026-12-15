@@ -84,11 +84,34 @@ private func parts(_ events: [IntakeEvent]) -> [DrinkBreakdown.SharePart] {
     #expect(thirds.map(\.percent) == [34, 33, 33])
     let odd = parts([slice("water", 667), slice("coffee", 167), slice("tea", 166)])
     #expect(odd.map(\.percent).reduce(0, +) == 100)
-    // Une part qui s'arrondit à 0 % n'est pas affichée.
+    // Une part non nulle arrondie à 0 % reste (affichée « < 1 % ») et compte 0.
     let tiny = parts([slice("water", 996), slice("coffee", 3), slice("tea", 1)])
-    #expect(tiny.isEmpty)
+    #expect(tiny == [.init(drinkID: "water", percent: 100), .init(drinkID: "coffee", percent: 0),
+                     .init(drinkID: "tea", percent: 0)])
     let small = parts([slice("water", 990), slice("coffee", 9), slice("tea", 1)])
-    #expect(small == [.init(drinkID: "water", percent: 99), .init(drinkID: "coffee", percent: 1)])
+    #expect(small == [.init(drinkID: "water", percent: 99), .init(drinkID: "coffee", percent: 1),
+                      .init(drinkID: "tea", percent: 0)])
+}
+
+@Test func drinksCardAndShareLineRoundTheSameWay() {
+    // Recette : la carte Boissons lisait « Eau gazeuse 16 % », la ligne de
+    // partage « 15 % » pour les mêmes prises (arrondi par part / plus fort
+    // reste sur des groupes différents).
+    let slices = DrinkBreakdown.slices(of: [slice("water", 9_000), slice("sparkling", 3_630), slice("kombucha", 2_970),
+                                            slice("juice", 2_904), slice("tea", 2_475), slice("coffee", 2_200)])
+    let card = DrinkBreakdown.percents(of: slices)
+    #expect(card.reduce(0, +) == 100)
+    let line = DrinkBreakdown.shareParts(slices)
+    #expect(line.prefix(3).map(\.percent) == Array(card.prefix(3)))
+    #expect(line.last == .init(drinkID: nil, percent: card.dropFirst(3).reduce(0, +)))
+    #expect(line.map(\.percent).reduce(0, +) == 100)
+}
+
+@Test func percentTextShowsTracesAsLessThanOnePercent() {
+    let trace = DrinkBreakdown.percentText(0)
+    #expect(trace != DrinkBreakdown.percentText(1))
+    #expect(trace.contains("1") && trace.contains("<"))
+    #expect(DrinkBreakdown.percentText(15) == 15.formatted(.percent))
 }
 
 @Test func monthEventsStayInTheirMonth() {

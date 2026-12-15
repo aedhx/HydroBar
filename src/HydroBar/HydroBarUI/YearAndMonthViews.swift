@@ -77,7 +77,7 @@ struct MonthlyRecapView: View {
             let name = part.drinkID.map { manager.drinkName(manager.drink(withID: $0)) }
                 ?? String(localized: "Others", comment: "Monthly recap drinks line: the drinks beyond the first three")
             // Nom puis part, dans toutes les langues : « Café 15 % ».
-            return name + " " + (Double(part.percent) / 100).formatted(.percent)
+            return name + " " + DrinkBreakdown.percentText(part.percent)
         }
         .joined(separator: " · ")
     }

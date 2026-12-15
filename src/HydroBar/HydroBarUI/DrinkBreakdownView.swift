@@ -36,7 +36,9 @@ struct DrinkBreakdownView: View, Equatable {
             .clipShape(Capsule())
             .accessibilityHidden(true)
 
-            ForEach(slices) { slice in
+            // Mêmes pourcentages que la ligne de la carte de partage.
+            let percents = DrinkBreakdown.percents(of: slices)
+            ForEach(Array(zip(slices, percents)), id: \.0.id) { slice, percent in
                 let drink = drink(of: slice)
                 HStack(spacing: 8) {
                     DrinkIcon(drink: drink, textStyle: .callout)
@@ -48,7 +50,7 @@ struct DrinkBreakdownView: View, Equatable {
                     Text(verbatim: unit.format(ml: slice.hydratedMl))
                         .monospacedDigit()
                         .foregroundStyle(primaryLabel)
-                    Text(verbatim: slice.share.formatted(.percent.precision(.fractionLength(0))))
+                    Text(verbatim: DrinkBreakdown.percentText(percent))
                         .monospacedDigit()
                         .foregroundStyle(secondaryLabel)
                         .frame(minWidth: 40, alignment: .trailing)
