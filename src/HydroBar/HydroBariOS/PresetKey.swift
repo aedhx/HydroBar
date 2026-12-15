@@ -16,6 +16,9 @@ import SwiftUI
 /// la boisson choisie, compté par son coefficient. VoiceOver y accède par
 /// des actions personnalisées.
 ///
+/// En mode Modifier (spec Personnalisation § 3.2), la touche porte un
+/// crayon : la toucher ouvre son éditeur, sans rien ajouter, sans menu.
+///
 /// `onAdd` reçoit le centre de la touche dans l'espace de coordonnées nommé
 /// `"today"` (posé par TodayView), d'où part la goutte.
 struct PresetKey: View {
@@ -25,6 +28,8 @@ struct PresetKey: View {
     /// alors la place de la pastille, pour aligner les volumes. Une rangée
     /// d'eau seule garde les touches d'avant, à l'identique.
     let reservesBadgeRow: Bool
+    let isEditing: Bool
+    let onEdit: () -> Void
     /// La prise ajoutée (toucher ou menu) : l'écran propose « Annuler ».
     let onAdded: (IntakeEvent) -> Void
     let onAdd: (CGPoint) -> Void
@@ -38,50 +43,69 @@ struct PresetKey: View {
     @State private var center: CGPoint = .zero
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
+    private static let shape = RoundedRectangle(cornerRadius: 14, style: .continuous)
+
     init(manager: HydrationManager, preset: QuickPreset, reservesBadgeRow: Bool = false,
+         isEditing: Bool = false, onEdit: @escaping () -> Void = {},
          onAdded: @escaping (IntakeEvent) -> Void = { _ in },
          onAdd: @escaping (CGPoint) -> Void) {
         self.manager = manager
         self.preset = preset
         self.reservesBadgeRow = reservesBadgeRow
+        self.isEditing = isEditing
+        self.onEdit = onEdit
         self.onAdded = onAdded
         self.onAdd = onAdd
     }
 
     var body: some View {
-        let shape = RoundedRectangle(cornerRadius: 14, style: .continuous)
+        if isEditing {
+            editingKey
+        } else {
+            liveKey
+        }
+    }
+
+    // MARK: - Touche
+
+    /// Le dessus de la touche : pastille de la boisson (hors eau) et volume.
+    private func face(fill: Color) -> some View {
+        VStack(spacing: 2) {
+            // L'eau reste sans icône. Une touche typée porte la pastille
+            // de sa boisson au-dessus du volume (spec § 3.4), lisible
+            // aussi sur le flash bleu.
+            if !preset.isWater {
+                DrinkBadge(drink: manager.drink(withID: preset.drinkID), diameter: badgeSize)
+            } else if reservesBadgeRow {
+                Color.clear.frame(width: badgeSize, height: badgeSize)
+            }
+            Text(verbatim: manager.displayValue(for: preset.ml))
+                .font(BrandFonts.text(18, weight: .bold, relativeTo: .headline))
+                .monospacedDigit()
+                .foregroundStyle(Brand.labelOnDark)
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+        }
+        .padding(.horizontal, 6)
+        .padding(.vertical, reservesBadgeRow ? 7 : 0)
+        // Même hauteur pour toutes les touches de la rangée (la rangée
+        // fige sa hauteur sur la plus haute).
+        .frame(maxWidth: .infinity, minHeight: 52, maxHeight: .infinity)
+        .background(Self.shape.fill(fill))
+        .overlay(Self.shape.strokeBorder(Brand.keyRim, lineWidth: 1))
+        .contentShape(Self.shape)
+    }
+
+    private var liveKey: some View {
         let amount = manager.displayValue(for: preset.ml)
-        Button {
+        return Button {
             add(manager.drink(withID: preset.drinkID))
         } label: {
-            VStack(spacing: 2) {
-                // L'eau reste sans icône. Une touche typée porte la pastille
-                // de sa boisson au-dessus du volume (spec § 3.4), lisible
-                // aussi sur le flash bleu.
-                if !preset.isWater {
-                    DrinkBadge(drink: manager.drink(withID: preset.drinkID), diameter: badgeSize)
-                } else if reservesBadgeRow {
-                    Color.clear.frame(width: badgeSize, height: badgeSize)
-                }
-                Text(verbatim: amount)
-                    .font(BrandFonts.text(18, weight: .bold, relativeTo: .headline))
-                    .monospacedDigit()
-                    .foregroundStyle(Brand.labelOnDark)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.7)
-            }
-            .padding(.horizontal, 6)
-            .padding(.vertical, reservesBadgeRow ? 7 : 0)
-            // Même hauteur pour toutes les touches de la rangée (TodayView
-            // fige la hauteur de la rangée sur la plus haute).
-            .frame(maxWidth: .infinity, minHeight: 52, maxHeight: .infinity)
-            .background(shape.fill(flash ? Brand.action : Brand.waterTint))
-            .overlay(shape.strokeBorder(Brand.keyRim, lineWidth: 1))
-            .contentShape(shape)
+            face(fill: flash ? Brand.action : Brand.waterTint)
         }
         .buttonStyle(PressableStyle())
         // L'aperçu de l'appui long suit les coins arrondis de la touche.
-        .contentShape(.contextMenuPreview, shape)
+        .contentShape(.contextMenuPreview, Self.shape)
         .contextMenu {
             Section(amount) {
                 ForEach(manager.visibleDrinks) { drink in
@@ -114,9 +138,32 @@ struct PresetKey: View {
         }
     }
 
+    /// En mode Modifier : le même dessus, un crayon, et l'éditeur au toucher.
+    private var editingKey: some View {
+        Button(action: onEdit) {
+            face(fill: Brand.waterTint)
+                .overlay(alignment: .topTrailing) {
+                    Image(systemName: "pencil.circle.fill")
+                        .font(.system(size: 18, weight: .semibold))
+                        .symbolRenderingMode(.palette)
+                        .foregroundStyle(.white, Brand.action)
+                        .offset(x: 6, y: -6)
+                        .accessibilityHidden(true)
+                }
+        }
+        .buttonStyle(PressableStyle())
+        .accessibilityLabel(String(format: String(localized: "Edit Key %@",
+                                                  comment: "Edit mode of Today: VoiceOver label of a key; %@ is the key (amount, drink)"),
+                                   manager.presetTitle(preset)))
+    }
+
+    // MARK: - Ajout
+
     /// Le tap (boisson de la touche) et le menu (boisson choisie) passent par
     /// l'ajout typé du manager.
     private func add(_ drink: DrinkKind) {
+        // Défense en profondeur : en mode Modifier, aucun chemin n'ajoute.
+        guard !isEditing else { return }
         if let event = manager.addDrink(amount: preset.ml, drink: drink) { onAdded(event) }
         flash = true
         taps += 1

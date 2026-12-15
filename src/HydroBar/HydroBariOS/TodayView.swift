@@ -53,6 +53,8 @@ struct TodayView: View {
     @AppStorage(TodayLayout.key) private var layoutRaw = ""
     /// Le mode Modifier (spec Personnalisation § 4).
     @State private var isEditing = false
+    /// La touche dont l'éditeur est ouvert (mode Modifier).
+    @State private var editedKey: EditedKey?
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -70,7 +72,9 @@ struct TodayView: View {
         if debug == "undo" {
             _addUndo = StateObject(wrappedValue: TodayAddUndo(event: manager.todayEvents.first))
         }
-        _isEditing = State(initialValue: debug == "edit")
+        _isEditing = State(initialValue: debug == "edit" || debug == "editkey")
+        // `-HBToday editkey` ouvre aussi l'éditeur de la première touche.
+        if debug == "editkey" { _editedKey = State(initialValue: EditedKey(index: 0)) }
         #endif
     }
 
@@ -118,6 +122,7 @@ struct TodayView: View {
         .coordinateSpace(.named("today"))
         .sheet(isPresented: $showsSettings) { SettingsSheet(manager: manager) }
         .sheet(isPresented: $showsLog) { TodayLogSheet(manager: manager) }
+        .sheet(item: $editedKey) { PresetKeyEditor(manager: manager, index: $0.index) }
         .task { openInitialSheet() }
     }
 
@@ -398,20 +403,14 @@ struct TodayView: View {
         }
     }
 
-    /// Les touches, sur une rangée. En mode Modifier, elles n'ajoutent rien.
+    /// Les touches, sur une ou deux rangées. En mode Modifier, toucher une
+    /// touche ouvre son éditeur (jamais d'ajout, y compris par VoiceOver) ;
+    /// « + » en ajoute une.
     private var keyRow: some View {
-        HStack(spacing: 10) {
-            let hasTypedKey = manager.quickPresets.contains { !$0.isWater }
-            ForEach(Array(manager.quickPresets.enumerated()), id: \.offset) { _, preset in
-                PresetKey(manager: manager, preset: preset, reservesBadgeRow: hasTypedKey,
-                          onAdded: { addUndo.offer($0, manager: manager) }) { origin in
-                    launchDrop(from: origin)
-                }
-            }
-        }
-        // Touches d'eau et touches typées à la même hauteur.
-        .fixedSize(horizontal: false, vertical: true)
-        .allowsHitTesting(!isEditing)
+        PresetKeyRows(manager: manager, isEditing: isEditing,
+                      onAdded: { addUndo.offer($0, manager: manager) },
+                      onEdit: { editedKey = EditedKey(index: $0) },
+                      onAdd: { launchDrop(from: $0) })
     }
 
     // MARK: - Actions

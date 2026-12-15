@@ -33,6 +33,10 @@ struct TodayEditPanel: View {
                 .font(BrandFonts.text(13, relativeTo: .footnote))
                 .foregroundStyle(Brand.labelOnDark2)
             holdDrinkPicker
+            Text("Touch a key below to change it, or + to add one.",
+                 comment: "Edit mode of Today: how to edit the quick keys")
+                .font(BrandFonts.text(13, relativeTo: .footnote))
+                .foregroundStyle(Brand.labelOnDark2)
             Button { layoutRaw = "" } label: {
                 Text("Restore Default Layout",
                      comment: "Edit mode of Today: put the blocks back in their default order, all shown")
