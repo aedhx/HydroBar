@@ -18,6 +18,17 @@ enum SanteDebug {
         default: nil
         }
     }
+
+    /// `-HBHeat <°C>` (par exemple `31` ou `33.5`) : remplace la maximale du
+    /// jour lue par WeatherKit, pour essayer la plaque Chaleur sur un vrai
+    /// iPhone (31 °C : +25 cl ; 33 °C : +50 cl). Lu au lancement par
+    /// `xcrun devicectl device process launch … -- -HBHeat 31`.
+    static func heatCelsius(arguments: [String]) -> Double? {
+        guard let raw = DashboardDebug.value(after: "-HBHeat", in: arguments),
+              let celsius = Double(raw.replacingOccurrences(of: ",", with: ".")), celsius.isFinite
+        else { return nil }
+        return celsius
+    }
 }
 
 extension SanteDebug {

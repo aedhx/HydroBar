@@ -56,3 +56,17 @@ private let debugNow = debugParis.date(from: DateComponents(year: 2026, month: 1
     #expect(progress?.days == Array(repeating: .future, count: Challenge.length))
     #expect(progress?.start == debugParis.date(from: DateComponents(year: 2026, month: 12, day: 15)))
 }
+
+@Test func santeDebugHeatOverridesTheDailyMaximum() {
+    #expect(SanteDebug.heatCelsius(arguments: ["app", "-HBHeat", "31"]) == 31)
+    #expect(SanteDebug.heatCelsius(arguments: ["app", "-HBHeat", "33.5"]) == 33.5)
+    #expect(SanteDebug.heatCelsius(arguments: ["app", "-HBHeat", "33,5"]) == 33.5)
+    #expect(SanteDebug.heatCelsius(arguments: ["app", "-HBHeat", "hot"]) == nil)
+    #expect(SanteDebug.heatCelsius(arguments: ["app"]) == nil)
+    // 31 °C propose +25 cl, 33 °C +50 cl.
+    let settings = GoalBonus.Settings(sport: false, heat: true, isMedical: false)
+    #expect(GoalBonus.compute(workouts: [], temperatureMaxC: SanteDebug.heatCelsius(arguments: ["app", "-HBHeat", "31"]),
+                              settings: settings).map(\.amountMl) == [250])
+    #expect(GoalBonus.compute(workouts: [], temperatureMaxC: SanteDebug.heatCelsius(arguments: ["app", "-HBHeat", "33"]),
+                              settings: settings).map(\.amountMl) == [500])
+}

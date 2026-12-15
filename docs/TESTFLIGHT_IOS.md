@@ -219,6 +219,13 @@ les builds non signés et la CI ignorent Santé et Météo) :
   texte « Météo Apple » vers `weatherkit.apple.com/legal-attribution.html` la
   remplace. Position refusée : message dans Réglages › Objectif adaptatif. Vrais
   appels WeatherKit, invite de position, autorisation des entraînements.
+  **Simuler la chaleur** (build Debug, jamais en Release ni App Store) : Chaleur
+  allumée dans Réglages › Objectif adaptatif, lancer l'app avec
+  `xcrun devicectl device process launch --device <id> com.adxcool.HydroBar -- -HBHeat 31`
+  (ou `-HBHeat 33`). La maximale du jour vaut alors 31 °C (+25 cl) ou 33 °C
+  (+50 cl), sans WeatherKit ni position et sans rien écrire dans le cache. La plaque
+  n'apparaît qu'entre le début des heures actives et deux heures avant leur fin, et
+  pas si « Non merci » ou « Retirer » a déjà servi aujourd'hui.
 - **Profil médical** (« raison médicale » à l'accueil) : aucune plaque, rappel
   « Suivez l'objectif de votre médecin » dans les réglages.
 - **Garde de fin de journée** : aucune proposition dans les deux dernières heures
@@ -289,6 +296,11 @@ accepte ces arguments de `xcrun simctl launch` :
   fige l'état affiché dans Réglages › Données, pour les captures ;
 - `-HBBonus workout|heat` : montre la plaque d'objectif adaptatif (séance de 45 min,
   ou 31 °C) ;
+- `-HBHeat <°C>` (par exemple `31`, `33` ou `33.5`) : remplace la maximale du jour
+  lue par WeatherKit (plaque Chaleur réelle : 28 à 31 °C → +25 cl, 32 °C et plus →
+  +50 cl), sans position ni cache ; avec Chaleur allumée. Sur un vrai iPhone :
+  `xcrun devicectl device process launch --device <id> com.adxcool.HydroBar -- -HBHeat 31`
+  (voir § 8) ;
 - `-HBSettings health|adaptive|programs|challenges` : ouvre une page de réglages Santé ;
 - `-HBChallenge <id>:<jour>` (par exemple `wakeGlass:3`) : carte Défi au jour 3, les
   jours précédents validés ; jour 0 (`wakeGlass:0`) : défi prévu, « Commence

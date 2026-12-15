@@ -6,7 +6,8 @@
 //  WeatherKit par jour, à la position approximative du moment, lue au
 //  moment de la requête et jamais stockée. Seule la température est gardée
 //  (HeatCache), et jamais synchronisée. Une erreur supprime le bonus
-//  Chaleur du jour, sans message.
+//  Chaleur du jour, sans message. Debug : `-HBHeat <°C>` remplace la
+//  maximale (SanteDebug.heatCelsius), toujours absent en Release.
 //
 
 import CoreLocation
@@ -47,6 +48,10 @@ final class HeatService: NSObject, ObservableObject, CLLocationManagerDelegate {
     /// La maximale du jour en °C : le cache du jour, sinon une requête si la
     /// journée a commencé ; `nil` sans autorisation, sans réseau ou en erreur.
     func todayMaxCelsius(now: Date, window: ActiveWindow) async -> Double? {
+        #if DEBUG
+        // `-HBHeat <°C>` : ni WeatherKit, ni position, ni cache (rien d'écrit).
+        if let simulated = SanteDebug.heatCelsius(arguments: ProcessInfo.processInfo.arguments) { return simulated }
+        #endif
         let calendar = Calendar.current
         let raw = UserDefaults.standard.string(forKey: HeatCache.key)
         if let cached = HeatCache.today(raw, now: now, calendar: calendar) { return cached.celsius }
