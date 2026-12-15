@@ -20,6 +20,7 @@ struct MonthlyRecapView: View {
         if let month = manager.monthlySummaries.last, month.trackedDays > 0 {
             let card = MonthlyRecapCard(summary: month,
                                         streak: manager.currentStreak,
+                                        drinks: drinkLine(month: month.month),
                                         format: manager.displayValue(for:))
             VStack(alignment: .leading, spacing: Theme.Spacing.title) {
                 card
@@ -66,6 +67,21 @@ struct MonthlyRecapView: View {
         }
     }
 
+    /// « Eau 80 % · Café 15 % · Thé 5 % » en part comptée, `nil` si le mois
+    /// n'a vu que de l'eau (même règle que la carte « Boissons »).
+    private func drinkLine(month: Date) -> String? {
+        let slices = DrinkBreakdown.slices(month: month, events: manager.log.events, calendar: .current)
+        let parts = DrinkBreakdown.shareParts(slices)
+        guard !parts.isEmpty else { return nil }
+        return parts.map { part in
+            let name = part.drinkID.map { manager.drinkName(manager.drink(withID: $0)) }
+                ?? String(localized: "Others", comment: "Monthly recap drinks line: the drinks beyond the first three")
+            // Nom puis part, dans toutes les langues : « Café 15 % ».
+            return name + " " + (Double(part.percent) / 100).formatted(.percent)
+        }
+        .joined(separator: " · ")
+    }
+
     /// Rendu en image, à deux fois la résolution pour un partage net.
     #if os(macOS)
     @MainActor
@@ -88,6 +104,8 @@ struct MonthlyRecapView: View {
 struct MonthlyRecapCard: View {
     let summary: HydrationStats.MonthSummary
     let streak: Int
+    /// La ligne des boissons, seulement si le mois n'est pas que de l'eau.
+    var drinks: String?
     let format: (Double) -> String
 
     var body: some View {
@@ -134,6 +152,10 @@ struct MonthlyRecapCard: View {
                                                comment: "Monthly recap; %1$@ is a date, %2$@ an amount"),
                                 best.date.formatted(.dateTime.day().month(.abbreviated)),
                                 format(best.amountMl)))
+                }
+                if let drinks {
+                    Text(verbatim: drinks)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
                 if streak > 1 {
                     Text(String(localized: "Current streak: \(streak) days.",

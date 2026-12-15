@@ -43,6 +43,49 @@ enum DrinkBreakdown {
     }
 }
 
+// MARK: - Carte de partage « Ce mois-ci »
+
+extension DrinkBreakdown {
+    /// Une part de la ligne des boissons : une boisson, ou « autres » (`nil`).
+    struct SharePart: Equatable {
+        let drinkID: String?
+        /// Pourcentage arrondi ; les parts d'une ligne somment à 100.
+        let percent: Int
+    }
+
+    static let shareLimit = 3
+
+    /// Les prises du mois de `month`, réparties comme la carte « Boissons ».
+    static func slices(month: Date, events: [IntakeEvent], calendar: Calendar) -> [Slice] {
+        slices(of: events.filter { calendar.isDate($0.date, equalTo: month, toGranularity: .month) })
+    }
+
+    /// « Eau 80 % · Café 15 % · Thé 5 % » : les `limit` premières boissons,
+    /// puis « autres » s'il en reste. Arrondi au plus fort reste : la ligne
+    /// fait toujours 100. Une part arrondie à 0 % n'est pas montrée ; vide
+    /// sans autre boisson que l'eau (même règle que la carte « Boissons »).
+    static func shareParts(_ slices: [Slice], limit: Int = shareLimit) -> [SharePart] {
+        guard slices.contains(where: { $0.drinkID != DrinkCatalog.waterID }) else { return [] }
+        var groups: [(drinkID: String?, share: Double)] = slices.prefix(limit).map { ($0.drinkID, $0.share) }
+        if slices.count > limit {
+            groups.append((nil, slices.dropFirst(limit).map(\.share).reduce(0, +)))
+        }
+        let exact = groups.map { $0.share * 100 }
+        var percents = exact.map { Int($0.rounded(.down)) }
+        let missing = 100 - percents.reduce(0, +)
+        // Le reste va aux plus grandes décimales ; à égalité, dans l'ordre.
+        let byRemainder = exact.indices.sorted { lhs, rhs in
+            let (left, right) = (exact[lhs] - Double(percents[lhs]), exact[rhs] - Double(percents[rhs]))
+            return left == right ? lhs < rhs : left > right
+        }
+        for index in byRemainder.prefix(max(missing, 0)) { percents[index] += 1 }
+        let parts = zip(groups, percents)
+            .filter { $0.1 > 0 }
+            .map { SharePart(drinkID: $0.0.drinkID, percent: $0.1) }
+        return parts.contains { $0.drinkID != DrinkCatalog.waterID } ? parts : []
+    }
+}
+
 enum DrinkDemo {
     /// Une boisson perso de démonstration, d'identifiant fixe.
     static let kombucha = DrinkKind(id: "6D1F0C2E-0000-4000-8000-000000000001", name: "Kombucha",

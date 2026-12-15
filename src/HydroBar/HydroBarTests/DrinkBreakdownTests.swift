@@ -48,3 +48,57 @@ private func daysAgo(_ days: Int, _ ml: Double, _ drinkID: String? = nil, factor
     #expect(log.customDrinks.count == 1)
     #expect(!DrinkBreakdown.slices(events: log.events, now: now, calendar: utc).isEmpty)
 }
+
+// MARK: - Ligne des boissons de la carte de partage « Ce mois-ci »
+
+private func slice(_ drinkID: String, _ ml: Double) -> IntakeEvent {
+    IntakeEvent(date: now, amountMl: ml, drinkID: drinkID == "water" ? nil : drinkID)
+}
+
+private func parts(_ events: [IntakeEvent]) -> [DrinkBreakdown.SharePart] {
+    DrinkBreakdown.shareParts(DrinkBreakdown.slices(of: events))
+}
+
+@Test func sharePartsAreEmptyForWaterOnly() {
+    #expect(parts([slice("water", 500), slice("water", 250)]).isEmpty)
+    #expect(parts([]).isEmpty)
+}
+
+@Test func sharePartsListUpToThreeDrinks() {
+    let line = parts([slice("water", 800), slice("coffee", 150), slice("tea", 50)])
+    #expect(line == [.init(drinkID: "water", percent: 80), .init(drinkID: "coffee", percent: 15),
+                     .init(drinkID: "tea", percent: 5)])
+}
+
+@Test func sharePartsGroupTheRestAsOthers() {
+    let line = parts([slice("water", 500), slice("coffee", 200), slice("tea", 150), slice("juice", 100),
+                      slice("sparkling", 50)])
+    #expect(line == [.init(drinkID: "water", percent: 50), .init(drinkID: "coffee", percent: 20),
+                     .init(drinkID: "tea", percent: 15), .init(drinkID: nil, percent: 15)])
+}
+
+@Test func sharePartsRoundToExactlyOneHundred() {
+    // Trois tiers : 33,3 % chacun, le reste d'arrondi va au premier.
+    let thirds = parts([slice("water", 300), slice("coffee", 300), slice("tea", 300)])
+    #expect(thirds.map(\.percent).reduce(0, +) == 100)
+    #expect(thirds.map(\.percent) == [34, 33, 33])
+    let odd = parts([slice("water", 667), slice("coffee", 167), slice("tea", 166)])
+    #expect(odd.map(\.percent).reduce(0, +) == 100)
+    // Une part qui s'arrondit à 0 % n'est pas affichée.
+    let tiny = parts([slice("water", 996), slice("coffee", 3), slice("tea", 1)])
+    #expect(tiny.isEmpty)
+    let small = parts([slice("water", 990), slice("coffee", 9), slice("tea", 1)])
+    #expect(small == [.init(drinkID: "water", percent: 99), .init(drinkID: "coffee", percent: 1)])
+}
+
+@Test func monthEventsStayInTheirMonth() {
+    let september = utc.date(from: DateComponents(year: 2026, month: 9, day: 1))!
+    let events = [IntakeEvent(date: utc.date(from: DateComponents(year: 2026, month: 8, day: 31, hour: 23))!,
+                              amountMl: 500, drinkID: "coffee"),
+                  IntakeEvent(date: utc.date(from: DateComponents(year: 2026, month: 9, day: 1, hour: 8))!, amountMl: 500),
+                  IntakeEvent(date: utc.date(from: DateComponents(year: 2026, month: 9, day: 30, hour: 23))!,
+                              amountMl: 500, drinkID: "tea")]
+    let month = DrinkBreakdown.slices(month: september, events: events, calendar: utc)
+    #expect(month.map(\.drinkID) == ["tea", "water"] || month.map(\.drinkID) == ["water", "tea"])
+    #expect(DrinkBreakdown.shareParts(month).map(\.percent) == [50, 50])
+}

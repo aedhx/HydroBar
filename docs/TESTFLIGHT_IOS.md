@@ -258,6 +258,10 @@ les builds non signés et la CI ignorent Santé et Météo) :
   en français, hauteur du popover agrandie ; la mention du bonus à côté de la
   pastille du type de jour (marge de -12) ; confirmation d'abandon présentée en
   feuille.
+- **Carte de partage « Ce mois-ci »** : avec un café ou un thé dans le mois, une
+  ligne « Eau 80 % · Café 15 % · Thé 5 % » (part comptée, 3 boissons au plus puis
+  « Autres », total 100 %), aussi dans l'image partagée ; un mois d'eau seule n'a
+  pas de ligne. iPhone et Mac.
 - **Synchro** : programmes et défi changés sur un appareil, retrouvés sur l'autre ;
   aucune donnée de Santé ni de météo dans iCloud.
 
