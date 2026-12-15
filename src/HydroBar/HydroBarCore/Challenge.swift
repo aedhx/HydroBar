@@ -151,7 +151,6 @@ enum Challenge {
     /// Premier jour d'un défi lancé à `now` : aujourd'hui si le jour peut
     /// encore être réussi, demain sinon (recette : « Un verre au réveil »
     /// lancé à 11 h 49 ne doit pas commencer par un jour déjà joué).
-    // swiftlint:disable:next function_parameter_count
     static func startDay(for id: ChallengeID, log: IntakeLog, now: Date,
                          activeHours: (Date) -> Day, calendar: Calendar) -> Date {
         let today = calendar.startOfDay(for: now)
