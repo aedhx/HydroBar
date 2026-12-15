@@ -30,7 +30,9 @@ extension HydrationManager {
     }
 
     /// Nombre de presets proposés en boutons : au-delà, le menu des actions
-    /// devient une liste qu'on ne lit plus.
+    /// devient une liste qu'on ne lit plus. Les touches 4 à 6 (spec
+    /// Personnalisation § 3.4) n'ont pas de bouton ; avec « Après le sport »,
+    /// une notification garde au plus 7 actions.
     private static let presetActionCount = 3
 
     // MARK: - Catégories

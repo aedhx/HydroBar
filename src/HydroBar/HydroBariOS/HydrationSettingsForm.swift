@@ -63,6 +63,18 @@ struct HydrationSettingsForm: View {
                         }
                     }
                 }
+                // De 3 à 6 touches (spec Personnalisation § 3.2) : balayer pour retirer.
+                .onDelete { offsets in
+                    if let index = offsets.first { manager.removeQuickPreset(at: index) }
+                }
+                .deleteDisabled(!manager.canRemoveQuickPreset)
+                Button {
+                    manager.appendQuickPreset()
+                } label: {
+                    Label(String(localized: "Add a Key", comment: "Button: add a quick key (from 3 to 6)"),
+                          systemImage: "plus.circle")
+                }
+                .disabled(!manager.canAddQuickPreset)
             } header: {
                 Text("Your usual glasses", comment: "Onboarding step title")
             } footer: {

@@ -317,7 +317,7 @@ class HydrationManager: ObservableObject {
     private func refreshDerivedState() {
         let calendar = Calendar.current
         historyEntries = log.dailyEntries(calendar: calendar, defaultGoal: targetMl)
-        currentMl = log.total(on: Date(), calendar: calendar) + (holdSessionTotal ?? 0)
+        currentMl = log.total(on: Date(), calendar: calendar) + (holdSessionTotal ?? 0) * holdDrink.factor
     }
 
     /// Recopie le journal du store dans la propriété publiée, ce qui
@@ -353,8 +353,13 @@ class HydrationManager: ObservableObject {
 
     /// Total de l'appui en cours, affiché sur le bouton pendant l'appui.
     @Published private(set) var holdTotalMl: Double = 0
+    /// La boisson de l'appui en cours (iPhone, spec Personnalisation § 4.3).
+    private var holdDrink = DrinkCatalog.water
 
-    func beginHoldSession() {
+    /// `drink` : la boisson du geste ; l'anneau suit sa part comptée pendant
+    /// l'appui. L'eau par défaut (Mac).
+    func beginHoldSession(drink: DrinkKind = DrinkCatalog.water) {
+        holdDrink = drink
         holdSessionTotal = 0
         holdTotalMl = 0
     }
@@ -370,16 +375,21 @@ class HydrationManager: ObservableObject {
 
     /// Clôt l'appui : une seule prise dans le journal, une seule entrée
     /// d'annulation, une seule reprogrammation des notifications.
-    func endHoldSession() {
-        guard let total = holdSessionTotal else { return }
+    /// - Returns: la prise ajoutée, `nil` si l'appui n'a rien ajouté.
+    @discardableResult
+    func endHoldSession() -> IntakeEvent? {
+        guard let total = holdSessionTotal else { return nil }
         holdSessionTotal = nil
         holdTotalMl = 0
+        var event: IntakeEvent?
         if total > 0 {
-            addWater(amount: total)
+            event = addDrink(amount: total, drink: holdDrink)
         } else {
             refreshDerivedState()
         }
+        holdDrink = DrinkCatalog.water
         flushPendingWrites()
+        return event
     }
 
     // MARK: - Minuteurs
@@ -901,18 +911,21 @@ class HydrationManager: ObservableObject {
     // MARK: - Public Methods
     
     /// Ajoute de l'eau, en ml. `bottle` : numéro de la gourde du jour, en mode gourde.
-    func addWater(amount: Double, bottle: Int? = nil) {
+    @discardableResult
+    func addWater(amount: Double, bottle: Int? = nil) -> IntakeEvent? {
         addDrink(amount: amount, drink: DrinkCatalog.water, bottle: bottle)
     }
 
     /// Ajoute une prise de `drink`, en ml de volume bu.
-    func addDrink(amount: Double, drink: DrinkKind, bottle: Int? = nil) {
+    /// - Returns: la prise ajoutée (l'écran Aujourd'hui propose de l'annuler).
+    @discardableResult
+    func addDrink(amount: Double, drink: DrinkKind, bottle: Int? = nil) -> IntakeEvent? {
         // Un verre bu après minuit appartient à la nouvelle journée.
         rollOverIfNewDay()
         // Total du journal, sans l'appui « Hold to Add » en cours que
         // `currentMl` inclut (AUDIT § R3-15).
         let previousTotal = journal.todayTotal
-        guard journal.add(amountMl: amount, bottle: bottle, drink: drink, goalMl: targetMl) != nil else { return }
+        guard let event = journal.add(amountMl: amount, bottle: bottle, drink: drink, goalMl: targetMl) else { return nil }
         publishJournal()
 
         updateLastWaterAddedDate()
@@ -923,6 +936,7 @@ class HydrationManager: ObservableObject {
         celebrateIfGoalJustReached(previousTotal: previousTotal)
         syncToAppGroup()
         intakeAdded.send(amount)
+        return event
     }
 
     /// Ajoute une prise oubliée, à une date passée (« j'ai oublié de noter

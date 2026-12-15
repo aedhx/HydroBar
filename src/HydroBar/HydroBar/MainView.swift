@@ -243,32 +243,16 @@ struct MainContentView: View {
 
             if manager.isLogReadOnly { ReadOnlyNotice().padding(.horizontal, 20) }
 
-            // Grille Presets
-            LazyVGrid(columns: [
-                GridItem(.flexible(), spacing: 12),
-                GridItem(.flexible(), spacing: 12),
-                GridItem(.flexible(), spacing: 12)
-            ], spacing: 12) {
-                ForEach(Array(manager.quickPresets.enumerated()), id: \.offset) { _, preset in
-                    Button(action: {
-                        manager.add(preset)
-                    }) {
-                        HStack(spacing: 4) {
-                            if !preset.isWater {
-                                DrinkIcon(drink: manager.drink(withID: preset.drinkID), textStyle: .callout)
-                            }
-                            Text(verbatim: manager.displayValue(for: preset.ml))
+            // Touches : de 3 à 6, sur une ou deux rangées (spec Personnalisation § 3.3).
+            VStack(spacing: 12) {
+                let presets = manager.quickPresets
+                ForEach(QuickPresetLayout.rows(count: presets.count, maxPerRow: QuickPresetLayout.macMaxPerRow),
+                        id: \.lowerBound) { row in
+                    HStack(spacing: 12) {
+                        ForEach(row, id: \.self) { index in
+                            presetButton(presets[index])
                         }
-                            .font(Theme.Font.bodyMedium)
-                            .foregroundColor(.primary)
-                            .frame(maxWidth: .infinity)
-                            .padding(.vertical, 10)
-                            .modifier(PresetSurface())
                     }
-                    .buttonStyle(.plain)
-                    // « Ajouter 25 cl » plutôt que « 25 cl » seul.
-                    .accessibilityLabel(String(format: String(localized: "Add %@", comment: "Context menu item; %@ is an amount"),
-                                               manager.presetTitle(preset)))
                 }
             }
             .padding(.horizontal, 20)
@@ -311,6 +295,29 @@ struct MainContentView: View {
         }
     }
     
+    /// Une touche du popover : volume, et l'icône de la boisson hors eau.
+    private func presetButton(_ preset: QuickPreset) -> some View {
+        Button(action: {
+            manager.add(preset)
+        }) {
+            HStack(spacing: 4) {
+                if !preset.isWater {
+                    DrinkIcon(drink: manager.drink(withID: preset.drinkID), textStyle: .callout)
+                }
+                Text(verbatim: manager.displayValue(for: preset.ml))
+            }
+                .font(Theme.Font.bodyMedium)
+                .foregroundColor(.primary)
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 10)
+                .modifier(PresetSurface())
+        }
+        .buttonStyle(.plain)
+        // « Ajouter 25 cl » plutôt que « 25 cl » seul.
+        .accessibilityLabel(String(format: String(localized: "Add %@", comment: "Context menu item; %@ is an amount"),
+                                   manager.presetTitle(preset)))
+    }
+
     private func startHolding() {
         isHolding = true
         manager.beginHoldSession()

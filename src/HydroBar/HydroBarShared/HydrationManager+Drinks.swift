@@ -79,7 +79,8 @@ extension HydrationManager {
     // MARK: - Touches typées
 
     /// Ajoute la boisson d'une touche.
-    func add(_ preset: QuickPreset) {
+    @discardableResult
+    func add(_ preset: QuickPreset) -> IntakeEvent? {
         addDrink(amount: preset.ml, drink: drink(withID: preset.drinkID))
     }
 

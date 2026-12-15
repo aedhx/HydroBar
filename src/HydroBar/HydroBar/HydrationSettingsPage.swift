@@ -69,40 +69,72 @@ struct HydrationSettingsPage: View {
 
     // MARK: - Presets
 
-    /// Les trois touches du popover, éditées sur place.
+    /// Les touches du popover (3 à 6), éditées sur place, sur une ou deux
+    /// rangées (spec Personnalisation § 3.3).
     private var presetsCard: some View {
         SettingsCard(title: Text("Your usual glasses", comment: "Onboarding step title"),
                      footer: Text("One click on a preset logs it. Set them to the glasses and bottles you actually use.",
                                   comment: "Onboarding step subtitle")) {
-            HStack(spacing: 12) {
-                ForEach(Array(manager.presetVolumesMl.enumerated()), id: \.offset) { index, preset in
-                    VStack(spacing: 6) {
-                        AmountField(manager: manager, valueMl: preset, rangeMl: HydrationLimits.single,
-                                    fieldWidth: 54, isBordered: false) {
-                            updatePreset(at: index, ml: $0)
+            VStack(alignment: .leading, spacing: 12) {
+                let volumes = manager.presetVolumesMl
+                ForEach(QuickPresetLayout.rows(count: volumes.count, maxPerRow: QuickPresetLayout.macMaxPerRow),
+                        id: \.lowerBound) { row in
+                    HStack(alignment: .top, spacing: 12) {
+                        ForEach(row, id: \.self) { index in
+                            presetCell(index: index, ml: volumes[index])
                         }
-                        .font(Theme.Font.bodyMedium)
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 8)
-                        .modifier(PresetSurface())
-                        .accessibilityLabel(Text(verbatim: HotkeyAction.preset(index).localizedName))
-
-                        // Menu « Boisson » de la touche (spec § 3.4).
-                        Picker(selection: Binding(get: { manager.presetDrinkID(at: index) },
-                                                  set: { manager.setPresetDrink($0, at: index) })) {
-                            ForEach(manager.selectableDrinks) { drink in
-                                Text(verbatim: manager.drinkName(drink)).tag(drink.id)
-                            }
-                        } label: {
-                            Text("Drink", comment: "Label: the drink type of a preset")
-                        }
-                        .labelsHidden()
-                        .controlSize(.small)
                     }
                 }
+                Button {
+                    manager.appendQuickPreset()
+                } label: {
+                    Label(String(localized: "Add a Key", comment: "Button: add a quick key (from 3 to 6)"),
+                          systemImage: "plus")
+                }
+                .disabled(!manager.canAddQuickPreset)
             }
             .padding(.vertical, 5)
         }
+    }
+
+    /// Une touche : volume, boisson et « − » (désactivé à 3 touches).
+    private func presetCell(index: Int, ml: Double) -> some View {
+        VStack(spacing: 6) {
+            AmountField(manager: manager, valueMl: ml, rangeMl: HydrationLimits.single,
+                        fieldWidth: 54, isBordered: false) {
+                updatePreset(at: index, ml: $0)
+            }
+            .font(Theme.Font.bodyMedium)
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, 8)
+            .modifier(PresetSurface())
+            .accessibilityLabel(Text(verbatim: HotkeyAction.preset(index).localizedName))
+
+            HStack(spacing: 4) {
+                // Menu « Boisson » de la touche (spec § 3.4).
+                Picker(selection: Binding(get: { manager.presetDrinkID(at: index) },
+                                          set: { manager.setPresetDrink($0, at: index) })) {
+                    ForEach(manager.selectableDrinks) { drink in
+                        Text(verbatim: manager.drinkName(drink)).tag(drink.id)
+                    }
+                } label: {
+                    Text("Drink", comment: "Label: the drink type of a preset")
+                }
+                .labelsHidden()
+                .controlSize(.small)
+
+                Button {
+                    manager.removeQuickPreset(at: index)
+                } label: {
+                    Image(systemName: "minus.circle")
+                }
+                .buttonStyle(.borderless)
+                .disabled(!manager.canRemoveQuickPreset)
+                .help(String(localized: "Remove This Key", comment: "Button: remove a quick key (at least 3 stay)"))
+                .accessibilityLabel(String(localized: "Remove This Key", comment: "Button: remove a quick key (at least 3 stay)"))
+            }
+        }
+        .frame(maxWidth: .infinity)
     }
 
     private func updatePreset(at index: Int, ml: Double) {
