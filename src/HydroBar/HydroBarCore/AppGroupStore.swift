@@ -133,10 +133,16 @@ struct HydrationSnapshot: Codable {
         return stored.isEmpty ? Self.defaultPresetsMl : Array(stored.prefix(3))
     }
 
-    /// Les trois touches du widget, avec leur boisson.
-    var widgetPresets: [SnapshotPreset] {
+    /// Les trois touches du widget Mac et du Centre de contrôle, avec leur boisson.
+    var widgetPresets: [SnapshotPreset] { widgetPresets(limit: 3) }
+
+    /// Les `limit` premières touches de l'app (spec Personnalisation § 6) :
+    /// les touches typées, sinon les anciens volumes, sinon les valeurs par défaut.
+    func widgetPresets(limit: Int) -> [SnapshotPreset] {
         let typed = (presets ?? []).filter { $0.ml > 0 }
-        return typed.isEmpty ? widgetPresetsMl.map(SnapshotPreset.water) : Array(typed.prefix(3))
+        let volumes = (presetsMl ?? []).filter { $0 > 0 }
+        let keys = typed.isEmpty ? (volumes.isEmpty ? Self.defaultPresetsMl : volumes).map(SnapshotPreset.water) : typed
+        return Array(keys.prefix(max(limit, 0)))
     }
 
     /// L'instantané tel qu'il doit s'afficher à `date`. Passé minuit, le total
@@ -213,6 +219,59 @@ struct SnapshotPreset: Codable, Equatable {
 
     static func water(_ ml: Double) -> SnapshotPreset {
         SnapshotPreset(ml: ml, drinkID: waterID, name: "", symbol: "drop.fill", tintHex: 0x0a84ff, factor: 1)
+    }
+}
+
+// MARK: - Boutons du widget configurable (spec Personnalisation § 6)
+
+/// Le réglage d'un bouton dans « Modifier le widget » (iPhone). Un champ
+/// vide reprend celui de la touche de l'app au même rang.
+struct WidgetKeyChoice: Equatable {
+    var ml: Double?
+    var drinkID: String?
+}
+
+enum WidgetKeys {
+    /// Boutons par taille : une seule rangée, la place du libellé de série
+    /// (branche gamification) reste libre.
+    static let smallCount = 2
+    static let mediumCount = 4
+
+    /// Les boutons du widget, rang par rang. Un rang sans quantité choisie
+    /// ni touche de l'app n'a pas de bouton. Une boisson inconnue du widget
+    /// garde son identifiant : l'app la résout (inconnue : l'eau).
+    static func resolve(_ choices: [WidgetKeyChoice], snapshot: HydrationSnapshot, count: Int) -> [SnapshotPreset] {
+        let appKeys = snapshot.widgetPresets(limit: count)
+        return (0..<max(count, 0)).compactMap { index in
+            let choice = choices.indices.contains(index) ? choices[index] : WidgetKeyChoice()
+            let appKey = appKeys.indices.contains(index) ? appKeys[index] : nil
+            let chosenMl = choice.ml.flatMap { $0.isFinite && $0 > 0 ? $0 : nil }
+            guard let ml = chosenMl ?? appKey?.ml else { return nil }
+            guard let drinkID = choice.drinkID else {
+                guard let appKey else { return .water(ml) }
+                return SnapshotPreset(ml: ml, drinkID: appKey.drinkID, name: appKey.name, symbol: appKey.symbol,
+                                      tintHex: appKey.tintHex, factor: appKey.factor)
+            }
+            guard drinkID != SnapshotPreset.waterID,
+                  let drink = SnapshotDrink.lookup([drinkID], in: snapshot.drinks).first else { return .water(ml) }
+            return SnapshotPreset(ml: ml, drinkID: drink.id, name: drink.name, symbol: drink.symbol,
+                                  tintHex: drink.tintHex, factor: drink.factor)
+        }
+    }
+
+    /// Quantités proposées : 10 cl à 1 L (ml, cl, L) ou 4 à 32 oz, plus les
+    /// volumes des touches de l'app (gardés exacts), triés, sans doublon au
+    /// millilitre près.
+    static func amountChoicesMl(unit: AppUnit, appKeys: [Double]) -> [Double] {
+        let base: [Double] = unit == .oz || unit == .ozUK
+            ? [4, 6, 8, 10, 12, 16, 20, 24, 32].map(unit.toMl)
+            : [100, 150, 200, 250, 330, 400, 500, 750, 1_000]
+        var seen = Set<Int>()
+        var result: [Double] = []
+        for ml in appKeys + base where ml.isFinite && ml > 0 && seen.insert(Int(ml.rounded())).inserted {
+            result.append(ml)
+        }
+        return result.sorted()
     }
 }
 

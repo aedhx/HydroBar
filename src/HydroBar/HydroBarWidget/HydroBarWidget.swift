@@ -10,6 +10,9 @@ import AppIntents
 struct HydrationEntry: TimelineEntry {
     let date: Date
     let snapshot: HydrationSnapshot
+    /// Boutons résolus par la configuration du widget (iPhone) ; `nil` :
+    /// les premières touches de l'app.
+    var keys: [SnapshotPreset]?
 }
 
 // MARK: - Timeline Provider
@@ -320,6 +323,23 @@ private struct WidgetPresetButton: View {
     }
 }
 
+/// La rangée de boutons du widget : une seule ligne, quelle que soit la
+/// configuration (le libellé de série de la gamification garde sa place).
+private struct WidgetKeyRow: View {
+    let keys: [SnapshotPreset]
+    let unit: String
+    let fontSize: CGFloat
+    let height: CGFloat
+
+    var body: some View {
+        HStack(spacing: 6) {
+            ForEach(Array(keys.enumerated()), id: \.offset) { _, preset in
+                WidgetPresetButton(preset: preset, unit: unit, fontSize: fontSize, height: height)
+            }
+        }
+    }
+}
+
 extension SmallWidgetView {
     /// Mesures pour un widget de 158 pt : marges par défaut 16, vitre 6, soit
     /// 114 pt utiles ; la touche en prend 32 et l'espacement 6, l'anneau ~76 pt.
@@ -328,10 +348,9 @@ extension SmallWidgetView {
         return VStack(spacing: 6) {
             WidgetRing(snapshot: snapshot, showsAmount: true)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
-            // Une seule touche : la première. Medium et Centre de contrôle donnent le reste.
-            if let preset = snapshot.widgetPresets.first {
-                WidgetPresetButton(preset: preset, unit: snapshot.unit, fontSize: 12, height: 32)
-            }
+            // Deux boutons sur une rangée (spec Personnalisation § 6.3).
+            WidgetKeyRow(keys: entry.keys ?? snapshot.widgetPresets(limit: WidgetKeys.smallCount),
+                         unit: snapshot.unit, fontSize: 12, height: 32)
         }
         .padding(6)
         .modifier(WidgetGlass())
@@ -396,11 +415,9 @@ extension MediumWidgetView {
                         .minimumScaleFactor(0.7)
                 }
                 weekStrip
-                HStack(spacing: 6) {
-                    ForEach(Array(snapshot.widgetPresets.enumerated()), id: \.offset) { _, preset in
-                        WidgetPresetButton(preset: preset, unit: snapshot.unit, fontSize: 12, height: 28)
-                    }
-                }
+                // Jusqu'à quatre boutons, sur une seule rangée.
+                WidgetKeyRow(keys: entry.keys ?? snapshot.widgetPresets(limit: WidgetKeys.mediumCount),
+                             unit: snapshot.unit, fontSize: 11, height: 28)
             }
         }
         .padding(10)
@@ -442,15 +459,22 @@ struct HydroBarWidgetEntryView: View {
 struct HydroBarWidget: Widget {
     let kind = "HydroBarWidget"
 
+    /// iPhone : configurable (« Modifier le widget »), même `kind` pour
+    /// garder les widgets déjà posés. Mac : inchangé.
     var body: some WidgetConfiguration {
+        #if os(iOS)
+        AppIntentConfiguration(kind: kind, intent: WidgetKeysIntent.self, provider: HydroBarKeysProvider()) { entry in
+            HydroBarWidgetEntryView(entry: entry)
+        }
+        .configurationDisplayName("HydroBar")
+        .description("Track your daily hydration.")
+        .supportedFamilies([.systemSmall, .systemMedium, .accessoryCircular, .accessoryRectangular, .accessoryInline])
+        #else
         StaticConfiguration(kind: kind, provider: HydroBarTimelineProvider()) { entry in
             HydroBarWidgetEntryView(entry: entry)
         }
         .configurationDisplayName("HydroBar")
         .description("Track your daily hydration.")
-        #if os(iOS)
-        .supportedFamilies([.systemSmall, .systemMedium, .accessoryCircular, .accessoryRectangular, .accessoryInline])
-        #else
         .supportedFamilies([.systemSmall, .systemMedium])
         #endif
     }
