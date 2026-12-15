@@ -11,7 +11,10 @@ import SwiftUI
 /// intérieur blanc à 14 %, chiffres en Instrument Sans gras ; une touche
 /// typée porte en plus la pastille de sa boisson au-dessus du volume. Au
 /// tap, elle s'allume en bleu action 0,35 s, ajoute la quantité et lance une
-/// goutte vers l'anneau.
+/// goutte vers l'anneau. Un appui long ouvre le menu des boissons visibles
+/// (celles des pastilles du formulaire, eau comprise) : le même volume, dans
+/// la boisson choisie, compté par son coefficient. VoiceOver y accède par
+/// des actions personnalisées.
 ///
 /// `onAdd` reçoit le centre de la touche dans l'espace de coordonnées nommé
 /// `"today"` (posé par TodayView), d'où part la goutte.
@@ -45,10 +48,7 @@ struct PresetKey: View {
         let shape = RoundedRectangle(cornerRadius: 14, style: .continuous)
         let amount = manager.displayValue(for: preset.ml)
         Button {
-            manager.add(preset)
-            flash = true
-            taps += 1
-            onAdd(center)
+            add(manager.drink(withID: preset.drinkID))
         } label: {
             VStack(spacing: 2) {
                 // L'eau reste sans icône. Une touche typée porte la pastille
@@ -76,6 +76,17 @@ struct PresetKey: View {
             .contentShape(shape)
         }
         .buttonStyle(PressableStyle())
+        .contextMenu {
+            Section(amount) {
+                ForEach(manager.visibleDrinks) { drink in
+                    Button { add(drink) } label: {
+                        // DrinkBadge ne se dessine pas dans un menu système :
+                        // le symbole de la boisson le remplace.
+                        Label(manager.drinkName(drink), systemImage: drink.symbol)
+                    }
+                }
+            }
+        }
         .animation(reduceMotion ? nil : Brand.uiCurve(0.2), value: flash)
         .onGeometryChange(for: CGPoint.self) { proxy in
             let frame = proxy.frame(in: .named("today"))
@@ -90,5 +101,26 @@ struct PresetKey: View {
         .sensoryFeedback(.impact(weight: .light), trigger: taps)
         .accessibilityLabel(String(format: String(localized: "Add %@", comment: "Context menu item; %@ is an amount"),
                                    manager.presetTitle(preset)))
+        .accessibilityActions {
+            ForEach(manager.visibleDrinks) { drink in
+                Button(drinkActionTitle(drink, amount: amount)) { add(drink) }
+            }
+        }
+    }
+
+    /// Le tap (boisson de la touche) et le menu (boisson choisie) passent par
+    /// l'ajout typé du manager.
+    private func add(_ drink: DrinkKind) {
+        manager.addDrink(amount: preset.ml, drink: drink)
+        flash = true
+        taps += 1
+        onAdd(center)
+    }
+
+    /// « Ajouter 20 cl · Café » : les formats de la touche typée.
+    private func drinkActionTitle(_ drink: DrinkKind, amount: String) -> String {
+        let title = String(format: String(localized: "%1$@ · %2$@", comment: "A key: the amount, then the drink name"),
+                           amount, manager.drinkName(drink))
+        return String(format: String(localized: "Add %@", comment: "Context menu item; %@ is an amount"), title)
     }
 }
