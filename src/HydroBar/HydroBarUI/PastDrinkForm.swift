@@ -2,9 +2,9 @@
 //  PastDrinkForm.swift
 //  HydroBar
 //
-//  Ajout d'une prise oubliée, à une date et une heure passées. Formulaire en
-//  ligne dans le journal du jour : une feuille modale s'accorde mal d'un
-//  popover de barre de menu.
+//  Ajout d'une prise oubliée, ou d'une boisson typée bue à l'instant (l'heure
+//  vaut maintenant par défaut). Formulaire en ligne dans le journal du jour :
+//  une feuille modale s'accorde mal d'un popover de barre de menu.
 //
 
 import SwiftUI
@@ -29,9 +29,10 @@ struct PastDrinkForm: View {
         self.manager = manager
         self.day = day
         self.onDone = onDone
+        // Maintenant par défaut (sur l'iPhone, c'est aussi le chemin d'une
+        // boisson typée bue à l'instant) ; midi pour un jour passé.
         let now = Date()
-        _date = State(initialValue: day.map { DayDetail.defaultEntryDate(for: $0, now: now, calendar: .current) }
-                      ?? now.addingTimeInterval(-3600))
+        _date = State(initialValue: day.map { DayDetail.defaultEntryDate(for: $0, now: now, calendar: .current) } ?? now)
     }
 
     /// Un an en arrière suffit : au-delà, c'est une restauration (F4). Pour

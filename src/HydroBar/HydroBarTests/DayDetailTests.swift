@@ -89,12 +89,13 @@ private func at(_ back: Int, _ hour: Int) -> Date {
     #expect(past.lowerBound == day(3))
     #expect(past.upperBound == day(2).addingTimeInterval(-1))
     #expect(DayDetail.defaultEntryDate(for: day(3), now: now, calendar: utc) == at(3, 12))
-    // Aujourd'hui : jusqu'à maintenant, une heure plus tôt par défaut.
+    // Aujourd'hui : jusqu'à maintenant, et maintenant par défaut (recette :
+    // c'est le chemin du café ajouté depuis le journal de l'iPhone).
     let today = try #require(DayDetail.allowedDates(for: now, now: now, calendar: utc))
     #expect(today == day(0)...now)
-    #expect(DayDetail.defaultEntryDate(for: day(0), now: now, calendar: utc) == at(0, 17))
+    #expect(DayDetail.defaultEntryDate(for: day(0), now: now, calendar: utc) == now)
     let justAfterMidnight = day(0).addingTimeInterval(20 * 60)
-    #expect(DayDetail.defaultEntryDate(for: day(0), now: justAfterMidnight, calendar: utc) == day(0))
+    #expect(DayDetail.defaultEntryDate(for: day(0), now: justAfterMidnight, calendar: utc) == justAfterMidnight)
     // Demain : rien à ajouter.
     #expect(DayDetail.allowedDates(for: day(-1), now: now, calendar: utc) == nil)
 }

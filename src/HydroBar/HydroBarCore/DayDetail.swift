@@ -67,13 +67,12 @@ struct DayDetail: Equatable {
         return start...min(next.addingTimeInterval(-1), now)
     }
 
-    /// Heure proposée : midi pour un jour passé ; pour aujourd'hui, une heure
-    /// plus tôt (comme le formulaire du journal), pas avant minuit.
+    /// Heure proposée : midi pour un jour passé ; pour aujourd'hui,
+    /// maintenant (comme le formulaire du journal) : sur l'iPhone, c'est
+    /// aussi le chemin d'un café bu à l'instant.
     static func defaultEntryDate(for day: Date, now: Date, calendar: Calendar) -> Date {
         guard let range = allowedDates(for: day, now: now, calendar: calendar) else { return now }
-        if calendar.isDate(range.lowerBound, inSameDayAs: now) {
-            return max(range.lowerBound, now.addingTimeInterval(-3600))
-        }
+        if calendar.isDate(range.lowerBound, inSameDayAs: now) { return now }
         // `bySettingHour` et non « + 12 h » : un jour de changement d'heure.
         let noon = calendar.date(bySettingHour: 12, minute: 0, second: 0, of: range.lowerBound) ?? range.lowerBound
         return min(max(noon, range.lowerBound), range.upperBound)
