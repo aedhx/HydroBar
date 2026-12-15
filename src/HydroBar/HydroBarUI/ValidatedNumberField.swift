@@ -62,6 +62,10 @@ struct ValidatedNumberField: View {
                         if !focused { commit() }
                     }
                     .onAppear { text = currentText }
+                    // Fermeture de la feuille pendant la saisie : la valeur
+                    // valide est gardée (`commit` ignore un texte inchangé et
+                    // rétablit un texte hors bornes).
+                    .onDisappear(perform: commit)
                     .onChange(of: value) { _, _ in
                         // Ne pas écraser ce que l'utilisateur est en train de taper.
                         if !isFocused { text = currentText }

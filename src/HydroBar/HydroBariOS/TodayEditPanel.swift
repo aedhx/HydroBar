@@ -17,6 +17,17 @@ struct TodayEditPanel: View {
     @AppStorage(TodayLayout.key) private var layoutRaw = ""
     @AppStorage(TodayLayout.holdDrinkKey) private var holdDrinkRaw = ""
 
+    /// Sans touche « + » (six touches), le conseil ne la mentionne pas.
+    @ViewBuilder private var keysHint: some View {
+        if manager.canAddQuickPreset {
+            Text("Touch a key below to change it, or + to add one.",
+                 comment: "Edit mode of Today: how to edit the quick keys")
+        } else {
+            Text("Touch a key below to change it.",
+                 comment: "Edit mode of Today: how to edit the quick keys when all six keys are used")
+        }
+    }
+
     var body: some View {
         let layout = TodayLayout.decode(layoutRaw)
         VStack(alignment: .leading, spacing: 14) {
@@ -33,8 +44,7 @@ struct TodayEditPanel: View {
                 .font(BrandFonts.text(13, relativeTo: .footnote))
                 .foregroundStyle(Brand.labelOnDark2)
             holdDrinkPicker
-            Text("Touch a key below to change it, or + to add one.",
-                 comment: "Edit mode of Today: how to edit the quick keys")
+            keysHint
                 .font(BrandFonts.text(13, relativeTo: .footnote))
                 .foregroundStyle(Brand.labelOnDark2)
             Button { layoutRaw = "" } label: {

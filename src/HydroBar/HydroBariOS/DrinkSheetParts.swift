@@ -60,7 +60,8 @@ final class DrinkDeletionUndo: ObservableObject {
         return base + " · " + manager.displayValue(for: ml)
     }
 
-    /// Le bouton de la plaque : rend la prise supprimée.
+    /// Le bouton de la plaque : rend la prise supprimée, ou toute la journée
+    /// après une réinitialisation.
     func undo(_ manager: HydrationManager) {
         _ = manager.undo()
         isShown = false

@@ -85,7 +85,7 @@ L'appui long sur une touche appartient au menu des boissons. Le mode Modifier s'
 Ordre par défaut : défi, bonus, journal ; tout est visible. C'est exactement l'écran d'aujourd'hui.
 
 **Ce qui reste hors édition, à sa place :**
-- en tête : l'anneau, sa légende, la plaque « Annuler » (§ 7) et la mention de bonus (`GoalBonusMention`, collée à la légende) ;
+- en tête : l'anneau, sa légende et la mention de bonus (`GoalBonusMention`, collée à la légende) ; la plaque « Annuler » (§ 7) a son propre emplacement, entre le contenu défilant et la rangée des touches ;
 - l'état du jour, `DayKindChip` et `BottleView` : toujours juste avant l'aperçu du journal, où qu'il soit ;
 - les bannières ponctuelles (`PresetSuggestionBanner`) : en fin de vitre ;
 - en bas : la rangée des touches.
@@ -121,7 +121,7 @@ Réordonner se fait par flèches, pas par glisser-déposer : c'est accessible à
 ## 5. Réinitialiser ma journée (C, iPhone)
 
 - En bas du Journal du jour (`TodayLogSheet`), sous « Ajouter une boisson oubliée… » : « Réinitialiser ma journée » (symbole flèche circulaire), discret. Visible seulement s'il y a des prises aujourd'hui et que le journal n'est pas en lecture seule.
-- Confirmation (`confirmationDialog`) : « Réinitialiser votre journée ? », « Les 5 boissons notées aujourd'hui seront retirées. Vous pourrez annuler juste après. » (pluriel xcstrings), un bouton destructif « Réinitialiser ma journée » et un **« Annuler » explicite**.
+- Confirmation (`.alert`, qui montre toujours les deux boutons) : « Réinitialiser votre journée ? », « Les 5 boissons notées aujourd'hui seront retirées. Vous pourrez annuler juste après. » (pluriel xcstrings), un bouton destructif « Réinitialiser ma journée » et un **« Annuler » explicite**.
 - La réinitialisation passe par `HydrationManager.resetDay()` : `HydrationStore.resetToday()` pose une pierre tombale par prise (synchro), et la réconciliation Santé retire les échantillons.
 - Puis la plaque du journal (`DrinkDeletionUndo`) : « Journée réinitialisée · 1,2 L » (part comptée du jour) et « Annuler », 5 s (10 s avec VoiceOver), annoncée. Annuler appelle `manager.undo()`, qui rend toutes les prises (`restoredAt`, la synchro et Santé suivent).
 - Le Mac garde son bouton sans confirmation.
@@ -154,7 +154,7 @@ Les quantités proposées dépendent de l'unité : 10, 15, 20, 25, 33, 40, 50, 7
 ## 7. Plaque « Annuler » après un ajout (D, iPhone)
 
 - **Déclencheurs** : toucher une touche, choisir une boisson dans le menu d'appui long, relâcher « Maintenir pour ajouter ». Jamais pour le widget, une notification, Raccourcis, la synchro ni le journal.
-- **Forme** : une capsule de verre sous la légende de l'anneau, « +20 cl » (« +20 cl · Café » hors eau) et le bouton « Annuler ». Elle apparaît en fondu (sans animation avec « Réduire les animations »).
+- **Forme** : une capsule de verre dans son propre emplacement, entre le contenu défilant et la rangée des touches (elle ne recouvre ni la légende, ni la pastille du défi, ni la puce de série), « +20 cl » (« +20 cl · Café » hors eau) et le bouton « Annuler ». Elle apparaît en fondu (sans animation avec « Réduire les animations »).
 - **Durée** : 5 s, 10 s avec VoiceOver (même règle que la plaque du journal, partagée : `UndoPlateTiming`). Un nouvel ajout remplace la plaque et relance la durée.
 - **Annuler** supprime cette prise par `removeEvent(id:)` : le chemin normal de suppression (pierre tombale synchronisée, échantillon Santé retiré). Une prise déjà supprimée entre-temps ne fait rien.
 - **Retrait** : la plaque disparaît quand une feuille, l'accueil ou le tableau de bord couvre l'écran, et à l'entrée du mode Modifier.
@@ -217,7 +217,7 @@ Les quantités proposées dépendent de l'unité : 10, 15, 20, 25, 33, 40, 50, 7
 
 ## 12. Notes de fusion (gamification)
 
-La branche `aedhx/ios-gamification` (puis `ios-onboarding-why`) ajoute à Aujourd'hui la puce de série `StreakChip`, sous la légende de l'anneau, et au widget le libellé `WidgetStreakLabel`. Ce code n'existe pas sur cette branche ; ce sous-projet prépare seulement la fusion.
+La branche `aedhx/ios-gamification` (puis `ios-onboarding-why`) ajoute à Aujourd'hui la puce de série `StreakChip`, sous la légende de l'anneau (la plaque « Annuler » est au-dessus de la rangée des touches : le bloc « Série » ou `StreakChip` n'est pas recouvert), et au widget le libellé `WidgetStreakLabel`. Ce code n'existe pas sur cette branche ; ce sous-projet prépare seulement la fusion.
 
 - **Bloc Série.** À la fusion, `TodayBlock` reçoit `case streak`, masquable et déplaçable, placé par défaut **juste avant la pastille du défi** : `movableDefaultOrder = [.streak, .challenge, .bonus, .log]`. La lecture tolérante (§ 4.4) l'insère juste avant `challenge` dans les dispositions déjà enregistrées, et l'ignore tant qu'elle ne le connaît pas. `TodayView.blockView` gagne `case .streak` (le `switch` exhaustif le réclame) : la puce s'affiche si le bloc est visible **et** si le réglage de la gamification qui la montre (`manager.showStreak`) est allumé. `TodayEditPanel` ajoute son nom et son symbole.
 - **Hors édition.** La carte ponctuelle « Pourquoi » (`UsageReasonPrompt`, branche `ios-onboarding-why`) reste hors de l'édition, comme `PresetSuggestionBanner` : en fin de vitre, une seule invitation à la fois, comme sur sa branche.

@@ -2,9 +2,10 @@
 //  AddUndoPlate.swift
 //  HydroBariOS
 //
-//  « +20 cl · Annuler » sous la légende de l'anneau, après un ajout fait
-//  sur Aujourd'hui (spec Personnalisation § 7) : toucher une touche, choisir
-//  une boisson dans son menu, relâcher « Maintenir pour ajouter ». Jamais
+//  « +20 cl · Annuler » dans son propre emplacement, entre le contenu
+//  défilant et la rangée des touches, après un ajout fait sur Aujourd'hui
+//  (spec Personnalisation § 7) : toucher une touche, choisir une boisson
+//  dans son menu, relâcher « Maintenir pour ajouter ». Jamais
 //  pour le widget, une notification ou Raccourcis. Annuler supprime la prise
 //  par le chemin normal (`removeEvent`, pierre tombale, Santé) : pas par
 //  `undo()`, qui viserait la dernière action de la pile, peut-être une autre.

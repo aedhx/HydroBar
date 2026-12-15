@@ -10,6 +10,7 @@
 //
 
 import SwiftUI
+import UIKit
 
 /// La touche en cours d'édition, pour `.sheet(item:)`.
 struct EditedKey: Identifiable {
@@ -21,6 +22,17 @@ struct PresetKeyEditor: View {
     @ObservedObject var manager: HydrationManager
     let index: Int
     @Environment(\.dismiss) private var dismiss
+    /// Posé avant de retirer la touche : une saisie tardive du champ (perte du
+    /// focus, disparition de la feuille) ne doit plus écrire, car l'indice
+    /// désignerait alors la touche suivante.
+    @State private var isRemoving = false
+
+    /// Abandonne le focus (le champ valide sa saisie), puis agit au tour
+    /// suivant : la quantité tapée est écrite avant la fermeture.
+    private func endEditing(then action: @escaping () -> Void) {
+        UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
+        DispatchQueue.main.async(execute: action)
+    }
 
     var body: some View {
         NavigationStack {
@@ -30,6 +42,7 @@ struct PresetKeyEditor: View {
                     Section {
                         AmountRow(manager: manager, title: Text("Amount", comment: "Past drink form: amount"),
                                   valueMl: manager.quickPresets[index].ml, rangeMl: HydrationLimits.single) {
+                            guard !isRemoving else { return }
                             manager.setPresetVolume($0, at: index)
                         }
                         Picker(selection: Binding(get: { manager.presetDrinkID(at: index) },
@@ -43,6 +56,8 @@ struct PresetKeyEditor: View {
                     }
                     Section {
                         Button(role: .destructive) {
+                            // Sans validation : la saisie va à une touche qui disparaît.
+                            isRemoving = true
                             manager.removeQuickPreset(at: index)
                             dismiss()
                         } label: {
@@ -62,7 +77,7 @@ struct PresetKeyEditor: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
-                    Button { dismiss() } label: {
+                    Button { endEditing { dismiss() } } label: {
                         Text("Done", comment: "Onboarding navigation")
                     }
                 }

@@ -303,7 +303,9 @@ manuelle côté Apple. À contrôler sur l'iPhone et le Mac :
   deux rangées de 3 avec 6), en retirer jusqu'à 3. Toucher « + » ajoute une touche et
   ouvre son éditeur. Retirer une touche quand il y en a 4 ou plus. Saisir une
   quantité dans l'éditeur puis toucher « Terminé » sans passer par « OK » du clavier :
-  la quantité est conservée. Le Mac reçoit les touches : popover sur deux rangées,
+  la quantité est conservée (idem en glissant la feuille vers le bas). Saisir une
+  quantité puis « Retirer cette touche » sur une touche qui n'est pas la dernière : les
+  autres touches gardent leurs quantités. Le Mac reçoit les touches : popover sur deux rangées,
   Réglages › Hydratation avec « − » et « Ajouter une touche ». Les notifications ne
   proposent que les 3 premières touches.
 - **Boisson du maintien** : choisir Café ; le bouton dit « Maintenir pour ajouter ·
