@@ -73,12 +73,15 @@ struct TodayLogSheet: View {
         .padding(.top, 20)
         .padding(.bottom, 12)
         .drinkUndoPlate(undo, manager: manager, isAddingPastDrink: addsPastDrink)
-        .confirmationDialog(Text("Reset your day?", comment: "Confirmation title before removing all of today's drinks"),
-                            isPresented: $confirmsReset, titleVisibility: .visible) {
+        // Une alerte et non une feuille d'actions : sur iPhone, la feuille
+        // rattachée à la vue masque son bouton Annuler (même choix que
+        // l'abandon d'un défi). L'alerte montre toujours les deux boutons.
+        .alert(Text("Reset your day?", comment: "Confirmation title before removing all of today's drinks"),
+               isPresented: $confirmsReset) {
+            Button(String(localized: "Cancel", comment: "Cancel button"), role: .cancel) {}
             Button(String(localized: "Reset my day", comment: "Button to reset daily progress"), role: .destructive) {
                 undo.resetDay(manager)
             }
-            Button(String(localized: "Cancel", comment: "Cancel button"), role: .cancel) {}
         } message: {
             Text("The \(events.count) drinks logged today will be removed. You can undo right after.",
                  comment: "Confirmation message before resetting the day; %lld is the number of drinks")
