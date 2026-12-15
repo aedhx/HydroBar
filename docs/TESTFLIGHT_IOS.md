@@ -272,6 +272,55 @@ les builds non signés et la CI ignorent Santé et Météo) :
 - **Synchro** : programmes et défi changés sur un appareil, retrouvés sur l'autre ;
   aucune donnée de Santé ni de météo dans iCloud.
 
+## 9. Personnalisation et retour arrière (sous-projet 5)
+
+Spec : `docs/superpowers/specs/2026-12-15-personnalisation-design.md`. Aucune étape
+manuelle côté Apple. À contrôler sur l'iPhone et le Mac :
+
+- **Annuler un ajout** : toucher une touche, puis « Annuler » sur la plaque dans les
+  5 s : la prise disparaît du journal, du Mac (synchro) et de Santé. Idem après un
+  choix dans le menu d'appui long et après « Maintenir pour ajouter ». VoiceOver
+  annonce « Ajouté : … » et laisse 10 s. Aucune plaque après un ajout par le widget,
+  une notification ou Raccourcis.
+- **Place de la plaque** : elle occupe son propre emplacement, entre le contenu qui
+  défile et la rangée de touches, au-dessus des touches. Elle apparaît et disparaît
+  sans redimensionnement brusque de la vitre. Elle reste lisible sur l'écran vert
+  « objectif atteint ». « Journal du jour (n) » n'est jamais coupé par la rangée de
+  touches, y compris sur un petit iPhone.
+- **Réinitialiser ma journée** : en bas du Journal du jour, confirmation avec
+  « Annuler » ; « Réinitialiser » vide la journée sur l'iPhone et le Mac et retire les
+  échantillons de Santé. La plaque « Journée réinitialisée » propose « Annuler », qui
+  rend tout, partout (elle peut afficher « · 0 cl » si la journée ne comptait rien).
+- **Mode Modifier** : « Modifier Aujourd'hui » en bas de la vitre ; masquer, montrer,
+  monter et descendre chaque bloc ; journal masqué : la ligne « Journal du jour »
+  reste ; « Rétablir la disposition par défaut » ; « Terminé », ou glisser vers le
+  tableau de bord, ferme le mode. L'appui long sur une touche n'ouvre aucun menu en
+  mode Modifier, et ouvre toujours le menu des boissons en dehors.
+- **VoiceOver en mode Modifier** : activer une touche ouvre son éditeur et n'ajoute
+  jamais de boisson.
+- **Touches** : en mode Modifier, modifier une touche (quantité, boisson), en ajouter
+  jusqu'à 6 (de 4 à 6 touches : une rangée jusqu'à 4, puis 3 + 2 avec 5 touches et
+  deux rangées de 3 avec 6), en retirer jusqu'à 3. Toucher « + » ajoute une touche et
+  ouvre son éditeur. Retirer une touche quand il y en a 4 ou plus. Saisir une
+  quantité dans l'éditeur puis toucher « Terminé » sans passer par « OK » du clavier :
+  la quantité est conservée. Le Mac reçoit les touches : popover sur deux rangées,
+  Réglages › Hydratation avec « − » et « Ajouter une touche ». Les notifications ne
+  proposent que les 3 premières touches.
+- **Boisson du maintien** : choisir Café ; le bouton dit « Maintenir pour ajouter ·
+  Café », l'anneau monte de la part comptée, la prise est un café.
+- **Widget** : petit (2 boutons) et moyen (4 boutons, ou 3 avec 3 touches) suivent
+  les touches de l'app ; un widget déjà posé avant la mise à jour reste en place et
+  continue de fonctionner. Écran « Modifier le widget » : les champs sont masqués tant
+  que « Touches de l'app » est allumé ; sinon 2 paires (quantité, boisson) sur le
+  petit et 4 sur le moyen ; aucun champ sur les widgets de l'écran verrouillé ; les
+  quantités sont dans l'unité de l'app ; un champ vide reprend la touche de l'app.
+  Sur le moyen, 4 boutons aux libellés longs (+1000 ml, +33,8 oz) ne se tronquent pas
+  mal. L'ajout par un bouton configuré arrive dans l'app avec sa boisson ; si la
+  boisson a été supprimée, le toucher du widget ajoute de l'eau. Aucune plaque
+  « Annuler » après un ajout par le widget.
+- **Dynamic Type** (tailles d'accessibilité) : panneau du mode Modifier, éditeur de
+  touche, deux rangées de touches, plaque « Annuler ».
+
 ## Arguments de lancement de débogage
 
 Pour les captures de QA au simulateur, le build Debug (`#if DEBUG`, absent de Release)
@@ -286,8 +335,11 @@ accepte ces arguments de `xcrun simctl launch` :
 - `-HBDayDetail -N` : ouvre le détail du jour d'il y a N jours ;
 - `-HBTilt <radians>` : fixe l'inclinaison de l'eau, sans gyroscope ;
 - `-HBOnboardingStep N` : ouvre l'accueil à l'étape N ;
-- `-HBLog form|undo` : dans le journal, ouvre le formulaire de boisson oubliée ou
-  montre la plaque d'annulation ;
+- `-HBLog form|undo|reset` : dans le journal, ouvre le formulaire de boisson oubliée,
+  montre la plaque d'annulation ou la confirmation de « Réinitialiser ma journée » ;
+- `-HBToday undo|edit|editkey` : sur Aujourd'hui, `undo` montre la plaque « Annuler »
+  sur la dernière prise du jour, `edit` ouvre le mode Modifier, `editkey` ouvre le
+  mode Modifier avec l'éditeur de la première touche ;
 - `-HBStatsAnchor calendar|always` : fait défiler le tableau de bord jusqu'au calendrier ou à « Toujours » ;
 - `-HBDrinks demo|year` : remplit le journal de deux semaines (ou d'un an) de boissons variées (non
   enregistré tant qu'aucune prise n'est ajoutée : simulateur seulement) ;
@@ -305,7 +357,15 @@ accepte ces arguments de `xcrun simctl launch` :
 - `-HBChallenge <id>:<jour>` (par exemple `wakeGlass:3`) : carte Défi au jour 3, les
   jours précédents validés ; jour 0 (`wakeGlass:0`) : défi prévu, « Commence
   demain » ; `-HBChallenge end:<n>` : bilan avec n jours validés ;
-- `-HBTodayAnchor log` : fait défiler Aujourd'hui jusqu'à l'aperçu du journal ;
+- `-HBTodayAnchor log|end` : fait défiler Aujourd'hui jusqu'à l'aperçu du journal (`log`) ou jusqu'au bas de la vitre (`end`) ;
+- Disposition et touches pour les captures : `-todayLayout '<json>'` et
+  `-quickPresets '<json>'` ne s'appliquent **pas** au simulateur. Écrire plutôt les
+  valeurs (des chaînes JSON) dans le domaine de l'app, puis relancer l'app :
+  `xcrun simctl spawn <sim> defaults write com.adxcool.HydroBar todayLayout -string '{"hidden":["holdButton"],"order":["log","bonus","challenge"]}'`
+  (de même `quickPresets -string '<json>'` et `holdDrinkID -string coffee`) ;
+  les retirer ensuite avec
+  `xcrun simctl spawn <sim> defaults delete com.adxcool.HydroBar todayLayout`
+  (idem `quickPresets`, `holdDrinkID`) ;
 - `-challengeSuggestionShown YES` : sans défi actif, montre la pastille « Choisir un
   défi » sous l'anneau.
 
