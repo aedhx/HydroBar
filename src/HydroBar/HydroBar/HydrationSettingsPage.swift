@@ -14,6 +14,10 @@ struct HydrationSettingsPage: View {
     /// Un des objectifs par jour vient d'être refusé : les bornes s'affichent
     /// une fois, sous la rangée.
     @State private var weekdayGoalRejected = false
+    /// Change à chaque retrait de touche. Une case garde l'index qu'elle avait
+    /// à son dernier affichage : un enregistrement parti avant un retrait
+    /// (perte du focus, fermeture de la case) viserait la touche suivante.
+    @State private var presetRemovals = 0
 
     var body: some View {
         SettingsPage {
@@ -81,7 +85,11 @@ struct HydrationSettingsPage: View {
                         id: \.lowerBound) { row in
                     HStack(alignment: .top, spacing: 12) {
                         ForEach(row, id: \.self) { index in
+                            // Nouvelles cases après un retrait : une case qui
+                            // glisse sur la touche suivante ne garde pas la
+                            // saisie de l'ancienne.
                             presetCell(index: index, ml: volumes[index])
+                                .id(presetRemovals)
                         }
                     }
                 }
@@ -99,9 +107,13 @@ struct HydrationSettingsPage: View {
 
     /// Une touche : volume, boisson et « − » (désactivé à 3 touches).
     private func presetCell(index: Int, ml: Double) -> some View {
-        VStack(spacing: 6) {
+        let removals = presetRemovals
+        return VStack(spacing: 6) {
             AmountField(manager: manager, valueMl: ml, rangeMl: HydrationLimits.single,
                         fieldWidth: 54, isBordered: false) {
+                // Une touche a été retirée depuis : cet index ne désigne plus
+                // la même touche.
+                guard removals == presetRemovals else { return }
                 updatePreset(at: index, ml: $0)
             }
             .font(Theme.Font.bodyMedium)
@@ -124,7 +136,7 @@ struct HydrationSettingsPage: View {
                 .controlSize(.small)
 
                 Button {
-                    manager.removeQuickPreset(at: index)
+                    removePreset(at: index)
                 } label: {
                     Image(systemName: "minus.circle")
                 }
@@ -139,6 +151,15 @@ struct HydrationSettingsPage: View {
 
     private func updatePreset(at index: Int, ml: Double) {
         manager.setPresetVolume(ml, at: index)
+    }
+
+    /// Le « − » sans bordure ne prend pas le focus : la saisie en cours est d'abord
+    /// terminée. Si elle ne s'enregistre pas avant le retrait, elle est
+    /// abandonnée, jamais écrite sur la touche qui prend sa place.
+    private func removePreset(at index: Int) {
+        NSApp.keyWindow?.makeFirstResponder(nil)
+        presetRemovals += 1
+        manager.removeQuickPreset(at: index)
     }
 
     // MARK: - Objectif par jour de la semaine

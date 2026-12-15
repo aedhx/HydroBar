@@ -306,8 +306,11 @@ manuelle côté Apple. À contrôler sur l'iPhone et le Mac :
   la quantité est conservée (idem en glissant la feuille vers le bas). Saisir une
   quantité puis « Retirer cette touche » sur une touche qui n'est pas la dernière : les
   autres touches gardent leurs quantités. Le Mac reçoit les touches : popover sur deux rangées,
-  Réglages › Hydratation avec « − » et « Ajouter une touche ». Les notifications ne
-  proposent que les 3 premières touches.
+  Réglages › Hydratation avec « − » et « Ajouter une touche ». Sur le Mac, avec 5 touches,
+  taper une quantité dans la 4ᵉ sans Entrée puis « − » sur la 1ʳᵉ : la 5ᵉ garde sa
+  quantité (la saisie est enregistrée sur sa touche ou abandonnée, jamais déplacée) ;
+  même contrôle dans les Réglages de l'iPhone en balayant une touche. Les notifications
+  ne proposent que les 3 premières touches.
 - **Boisson du maintien** : choisir Café ; le bouton dit « Maintenir pour ajouter ·
   Café », l'anneau monte de la part comptée, la prise est un café.
 - **Widget** : petit (2 boutons) et moyen (4 boutons, ou 3 avec 3 touches) suivent

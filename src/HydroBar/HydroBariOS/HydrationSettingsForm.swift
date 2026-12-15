@@ -9,6 +9,9 @@ import SwiftUI
 
 struct HydrationSettingsForm: View {
     @ObservedObject var manager: HydrationManager
+    /// Change à chaque retrait de touche : un enregistrement parti avant le
+    /// retrait viserait la touche suivante (voir `removePreset`).
+    @State private var presetRemovals = 0
 
     var body: some View {
         Form {
@@ -46,10 +49,14 @@ struct HydrationSettingsForm: View {
 
             Section {
                 ForEach(manager.presetVolumesMl.indices, id: \.self) { index in
+                    let removals = presetRemovals
                     Group {
                         AmountRow(manager: manager,
                                   title: Text(String(format: String(localized: "Preset %lld", comment: "Preset label with index"), index + 1)),
                                   valueMl: manager.presetVolumesMl[index], rangeMl: HydrationLimits.single) {
+                            // Une touche a été retirée depuis : cet index ne
+                            // désigne plus la même touche.
+                            guard removals == presetRemovals else { return }
                             updatePreset(at: index, ml: $0)
                         }
                         // La boisson de la touche : la liste complète, masquées comprises.
@@ -62,10 +69,13 @@ struct HydrationSettingsForm: View {
                             Text("Drink", comment: "Label: the drink type of a preset")
                         }
                     }
+                    // Nouvelles rangées après un retrait : une rangée qui glisse
+                    // sur la touche suivante ne garde pas la saisie de l'ancienne.
+                    .id(presetRemovals)
                 }
                 // De 3 à 6 touches (spec Personnalisation § 3.2) : balayer pour retirer.
                 .onDelete { offsets in
-                    if let index = offsets.first { manager.removeQuickPreset(at: index) }
+                    if let index = offsets.first { removePreset(at: index) }
                 }
                 .deleteDisabled(!manager.canRemoveQuickPreset)
                 Button {
@@ -108,6 +118,15 @@ struct HydrationSettingsForm: View {
 
     private func updatePreset(at index: Int, ml: Double) {
         manager.setPresetVolume(ml, at: index)
+    }
+
+    /// Retirer une touche pendant la saisie d'une autre : la saisie en cours est d'abord
+    /// terminée. Si elle ne s'enregistre pas avant le retrait, elle est
+    /// abandonnée, jamais écrite sur la touche qui prend sa place.
+    private func removePreset(at index: Int) {
+        UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
+        presetRemovals += 1
+        manager.removeQuickPreset(at: index)
     }
 
     private func setWeekdayGoal(_ goal: Double?, on weekday: Int) {
