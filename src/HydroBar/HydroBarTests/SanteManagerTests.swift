@@ -37,6 +37,33 @@ private func withKeys(_ keys: [String], _ body: () -> Void) {
     }
 }
 
+@Test @MainActor func challengeStartedTooLateWaitsForTomorrow() {
+    withKeys([ActiveChallenge.key, ChallengeHistory.key]) {
+        // Un soir sans aucune prise (2030) : après 18 h, toute prise serait
+        // du soir, « Pas de rattrapage le soir » commence le lendemain.
+        let calendar = Calendar.current
+        let now = calendar.date(from: DateComponents(year: 2030, month: 6, day: 3, hour: 23, minute: 30))!
+        let tomorrow = calendar.date(byAdding: .day, value: 1, to: calendar.startOfDay(for: now))!
+        UserDefaults.standard.set("", forKey: ActiveChallenge.key)
+        let manager = HydrationManager.shared
+
+        manager.startChallenge(.noEveningCatchUp, now: now)
+
+        #expect(manager.activeChallenge == ActiveChallenge(id: .noEveningCatchUp, start: tomorrow, calendar: calendar))
+        #expect(manager.cardChallengeProgress(now: now)?.phase == .scheduled)
+        #expect(manager.isChallengeScheduled(now: now))
+        // Prévu compte comme en cours : pas d'autre défi, rien dans l'historique.
+        #expect(manager.isChallengeRunning(now: now))
+        manager.startChallenge(.regularDays, now: now)
+        #expect(manager.activeChallenge?.id == .noEveningCatchUp)
+        let history = manager.challengeHistory
+        manager.recordFinishedChallenge(now: now)
+        #expect(manager.challengeHistory == history)
+        // Le lendemain, c'est le jour 1.
+        #expect(manager.challengeProgress(now: tomorrow.addingTimeInterval(3_600))?.dayNumber == 1)
+    }
+}
+
 @Test @MainActor func plannedGoalCarriesTodaysBonusOnly() {
     withKeys([GoalBonusState.key]) {
         let manager = HydrationManager.shared

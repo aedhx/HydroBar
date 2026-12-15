@@ -48,3 +48,11 @@ private let debugNow = debugParis.date(from: DateComponents(year: 2026, month: 1
     #expect(SanteDebug.challengeProgress(arguments: ["app", "-HBChallenge", "spread:9"], now: debugNow, calendar: debugParis) == nil)
     #expect(SanteDebug.challengeProgress(arguments: ["app"], now: debugNow, calendar: debugParis) == nil)
 }
+
+@Test func santeDebugScheduledChallenge() {
+    let progress = SanteDebug.challengeProgress(arguments: ["app", "-HBChallenge", "wakeGlass:0"],
+                                                now: debugNow, calendar: debugParis)
+    #expect(progress?.phase == .scheduled)
+    #expect(progress?.days == Array(repeating: .future, count: Challenge.length))
+    #expect(progress?.start == debugParis.date(from: DateComponents(year: 2026, month: 12, day: 15)))
+}

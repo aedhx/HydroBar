@@ -22,8 +22,9 @@ enum SanteDebug {
 
 extension SanteDebug {
     /// `-HBChallenge <id>:<jour>` : défi en cours au jour 1 à 7, les jours
-    /// précédents validés. `-HBChallenge end:<n>` : bilan de « Un verre au
-    /// réveil » avec `n` jours validés sur 7, les autres neutres.
+    /// précédents validés ; jour 0 : prévu, il commence demain.
+    /// `-HBChallenge end:<n>` : bilan de « Un verre au réveil » avec `n`
+    /// jours validés sur 7, les autres neutres.
     static func challengeProgress(arguments: [String], now: Date, calendar: Calendar) -> ChallengeProgress? {
         guard let value = DashboardDebug.value(after: "-HBChallenge", in: arguments) else { return nil }
         let parts = value.split(separator: ":").map(String.init)
@@ -35,8 +36,13 @@ extension SanteDebug {
             let days = (0..<Challenge.length).map { $0 < number ? ChallengeDayState.done : .missed }
             return ChallengeProgress(id: .wakeGlass, start: start, days: days, phase: .summary)
         }
-        guard let id = ChallengeID(rawValue: parts[0]), (1...Challenge.length).contains(number),
-              let start = calendar.date(byAdding: .day, value: 1 - number, to: today) else { return nil }
+        guard let id = ChallengeID(rawValue: parts[0]), (0...Challenge.length).contains(number) else { return nil }
+        if number == 0 {
+            guard let tomorrow = calendar.date(byAdding: .day, value: 1, to: today) else { return nil }
+            return ChallengeProgress(id: id, start: tomorrow, days: Array(repeating: .future, count: Challenge.length),
+                                     phase: .scheduled)
+        }
+        guard let start = calendar.date(byAdding: .day, value: 1 - number, to: today) else { return nil }
         let days = (0..<Challenge.length).map { index -> ChallengeDayState in
             index < number - 1 ? .done : (index == number - 1 ? .open : .future)
         }

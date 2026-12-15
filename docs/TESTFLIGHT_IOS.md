@@ -243,6 +243,11 @@ les builds non signés et la CI ignorent Santé et Météo) :
   « Réussi une fois » dans les réglages des deux appareils. La feuille de choix
   n'est pas fermée par l'actualisation de 400 ms. Boutons « Commencer » : titres sur
   une ligne.
+- **Défi lancé trop tard** : « Un verre au réveil » lancé après la première heure
+  active (ou « Pas de rattrapage le soir » après 18 h sans prise) commence le
+  lendemain : carte, détail et popover Mac affichent « Commence demain », Réglages ›
+  Défis aussi, sur les deux appareils ; le lendemain, « Jour 1 sur 7 ». Lancé avant,
+  il commence le jour même. Abandon : alerte avec « Annuler » et « Abandonner ».
 - **Mac (pas de capture : l'app Debug partage les vraies données)** : carte
   Programmes de Réglages › Rappels (réveil, coucher, moment) ; carte Défis de
   Réglages › Hydratation ; carte Défi du popover, dépliée au clic, menu « Choisir
@@ -280,7 +285,8 @@ accepte ces arguments de `xcrun simctl launch` :
   ou 31 °C) ;
 - `-HBSettings health|adaptive|programs|challenges` : ouvre une page de réglages Santé ;
 - `-HBChallenge <id>:<jour>` (par exemple `wakeGlass:3`) : carte Défi au jour 3, les
-  jours précédents validés ; `-HBChallenge end:<n>` : bilan avec n jours validés ;
+  jours précédents validés ; jour 0 (`wakeGlass:0`) : défi prévu, « Commence
+  demain » ; `-HBChallenge end:<n>` : bilan avec n jours validés ;
 - `-HBTodayAnchor challenge` : fait défiler Aujourd'hui jusqu'à la carte Défi.
 
 ## Hors phase 1

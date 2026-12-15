@@ -32,3 +32,15 @@ import Foundation
     #expect(texts[3].replacingOccurrences(of: "3", with: "4") == texts[4])
     #expect(texts.allSatisfy { !$0.localizedCaseInsensitiveContains("fail") && !$0.localizedCaseInsensitiveContains("échec") })
 }
+
+@Test func challengeTextScheduledSaysItStartsTomorrow() {
+    let start = Date(timeIntervalSince1970: 1_800_000_000)
+    let scheduled = ChallengeProgress(id: .wakeGlass, start: start,
+                                      days: Array(repeating: .future, count: Challenge.length), phase: .scheduled)
+    // Ni « Jour 1 sur 7 » ni un bilan : la clé « commence demain ».
+    #expect(ChallengeText.status(scheduled) == ChallengeText.startsTomorrow)
+    #expect(ChallengeText.status(scheduled) != ChallengeText.summary(validated: 0))
+    #expect(!ChallengeText.status(scheduled).contains("1"))
+    let spoken = ChallengeText.accessibility(scheduled)
+    #expect(spoken.contains(ChallengeText.name(.wakeGlass)) && spoken.contains(ChallengeText.startsTomorrow))
+}

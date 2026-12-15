@@ -55,8 +55,14 @@ struct ChallengesSettingsForm: View {
             }
             Spacer(minLength: 8)
             if isCurrent {
-                Text("In progress", comment: "Challenge day state, or the challenge being followed")
-                    .foregroundStyle(.secondary)
+                Group {
+                    if manager.isChallengeScheduled() {
+                        Text(verbatim: ChallengeText.startsTomorrow)
+                    } else {
+                        Text("In progress", comment: "Challenge day state, or the challenge being followed")
+                    }
+                }
+                .foregroundStyle(.secondary)
             } else {
                 Button { manager.startChallenge(id) } label: {
                     Text("Start", comment: "Button: start a challenge today")

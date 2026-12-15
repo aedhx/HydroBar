@@ -29,6 +29,9 @@ enum ChallengeDayState: Equatable {
 }
 
 enum ChallengePhase: Equatable {
+    /// Lancé quand le jour ne pouvait plus être réussi : il commence le
+    /// lendemain (`Challenge.startDay`). Aucun jour en cours d'ici là.
+    case scheduled
     /// Jour 1 à 7 (`dayIndex` 0 à 6).
     case running(dayIndex: Int)
     /// Le lendemain du 7e jour : bilan doux.
@@ -46,11 +49,14 @@ struct ChallengeProgress: Equatable {
     var validated: Int { days.filter { $0 == .done }.count }
     var succeeded: Bool { validated >= Challenge.successDays }
 
-    /// Numéro du jour en cours (1 à 7), `nil` après la semaine.
+    /// Numéro du jour en cours (1 à 7), `nil` avant le départ et après la semaine.
     var dayNumber: Int? {
         guard case .running(let index) = phase else { return nil }
         return index + 1
     }
+
+    /// Bilan ou au-delà : la semaine est jouée.
+    var isFinished: Bool { phase == .summary || phase == .over }
 }
 
 enum Challenge {
@@ -140,13 +146,68 @@ enum Challenge {
         }
     }
 
+    // MARK: - Départ
+
+    /// Premier jour d'un défi lancé à `now` : aujourd'hui si le jour peut
+    /// encore être réussi, demain sinon (recette : « Un verre au réveil »
+    /// lancé à 11 h 49 ne doit pas commencer par un jour déjà joué).
+    // swiftlint:disable:next function_parameter_count
+    static func startDay(for id: ChallengeID, log: IntakeLog, now: Date,
+                         activeHours: (Date) -> Day, calendar: Calendar) -> Date {
+        let today = calendar.startOfDay(for: now)
+        let rules = activeHours(today)
+        let window = ActiveWindow.resolved(on: today, startHour: rules.startHour, endHour: rules.endHour, calendar: calendar)
+        let events = log.events(on: today, calendar: calendar).filter { !$0.isAggregate && $0.date <= now }
+        let context = DayContext(day: today, window: window, goalMl: rules.goalMl, calendar: calendar)
+        guard !canStillSucceed(id, events: events, context: context, now: now) else { return today }
+        return calendar.date(byAdding: .day, value: 1, to: today) ?? today
+    }
+
+    /// Vrai si le jour est déjà réussi, ou si une prise à venir (entre
+    /// maintenant et minuit) peut encore le réussir. Défi par défi :
+    /// - wakeGlass : jusqu'à la fin de la première heure active ;
+    /// - waterFirst : tant que la première prise du jour est de l'eau, ou
+    ///   qu'il n'y en a pas encore ;
+    /// - spread : tant qu'aucun tiers terminé n'est resté sans prise ;
+    /// - noEveningCatchUp : avant 18 h ; après, seulement si la part du soir
+    ///   est déjà sous 40 % (toute prise nouvelle est du soir) ;
+    /// - lessAfternoonCoffee : tant qu'aucun café ni thé n'a été bu après
+    ///   14 h (une prise d'eau suffit ensuite) ;
+    /// - regularDays : toujours, la moitié de l'objectif reste possible.
+    static func canStillSucceed(_ id: ChallengeID, events: [IntakeEvent], context: DayContext, now: Date) -> Bool {
+        if isMet(id, events: events, context: context) && !waitsForEndOfDay(id) { return true }
+        let (day, window, calendar) = (context.day, context.window, context.calendar)
+        switch id {
+        case .wakeGlass:
+            return now < window.start.addingTimeInterval(wakeWindow)
+        case .waterFirst:
+            return events.isEmpty
+        case .spread:
+            let third = window.duration / 3
+            return (0..<3).allSatisfy { part in
+                let from = window.start.addingTimeInterval(third * Double(part))
+                let until = from.addingTimeInterval(third)
+                return until > now || events.contains { $0.date >= from && $0.date < until }
+            }
+        case .noEveningCatchUp:
+            guard let evening = ActiveWindow.wallClock(hour: eveningHour, on: day, calendar: calendar) else { return true }
+            return now < evening || isMet(id, events: events, context: context)
+        case .lessAfternoonCoffee:
+            guard let afternoon = ActiveWindow.wallClock(hour: afternoonHour, on: day, calendar: calendar) else { return true }
+            return !events.contains { $0.date >= afternoon && caffeinatedDrinks.contains($0.drinkID ?? "") }
+        case .regularDays:
+            return true
+        }
+    }
+
     // MARK: - Cycle de vie
 
     static func phase(start: Date, now: Date, calendar: Calendar) -> ChallengePhase {
         let index = calendar.dateComponents([.day], from: calendar.startOfDay(for: start),
                                             to: calendar.startOfDay(for: now)).day ?? 0
         switch index {
-        case ..<length: return .running(dayIndex: max(index, 0))
+        case ..<0: return .scheduled
+        case ..<length: return .running(dayIndex: index)
         case length: return .summary
         default: return .over
         }
@@ -164,8 +225,7 @@ enum Challenge {
     /// La ligne d'historique d'une semaine terminée et réussie ; `nil` sinon.
     /// Un essai abandonné ou en dessous de 5 jours ne laisse rien.
     static func record(for progress: ChallengeProgress, calendar: Calendar) -> ChallengeRecord? {
-        if case .running = progress.phase { return nil }
-        guard progress.succeeded,
+        guard progress.isFinished, progress.succeeded,
               let last = calendar.date(byAdding: .day, value: length - 1, to: calendar.startOfDay(for: progress.start))
         else { return nil }
         return ChallengeRecord(id: progress.id.rawValue, end: IntakeLog.dayKey(for: last, calendar: calendar),

@@ -34,18 +34,26 @@ extension HydrationManager {
         return Challenge.progress(of: active, log: log, now: now, activeHours: challengeDay(on:), calendar: .current)
     }
 
+    /// Un défi en cours, ou prévu pour demain : on n'en commence pas d'autre.
     func isChallengeRunning(now: Date = Date()) -> Bool {
-        guard case .running? = challengeProgress(now: now)?.phase else { return false }
-        return true
+        guard let progress = challengeProgress(now: now) else { return false }
+        return !progress.isFinished
     }
 
-    /// Commence aujourd'hui. Refusé tant qu'un défi est en cours ; depuis un
-    /// bilan, la semaine finie est d'abord rangée dans l'historique.
+    /// Le défi actif attend son premier jour (lancé trop tard la veille).
+    func isChallengeScheduled(now: Date = Date()) -> Bool {
+        challengeProgress(now: now)?.phase == .scheduled
+    }
+
+    /// Commence aujourd'hui, ou demain si le jour ne peut plus être réussi
+    /// (`Challenge.startDay`). Refusé tant qu'un défi est en cours ; depuis
+    /// un bilan, la semaine finie est d'abord rangée dans l'historique.
     func startChallenge(_ id: ChallengeID, now: Date = Date()) {
         recordFinishedChallenge(now: now)
         guard !isChallengeRunning(now: now) else { return }
+        let start = Challenge.startDay(for: id, log: log, now: now, activeHours: challengeDay(on:), calendar: .current)
         objectWillChange.send()
-        UserDefaults.standard.set(ActiveChallenge(id: id, start: now, calendar: .current).encoded(), forKey: ActiveChallenge.key)
+        UserDefaults.standard.set(ActiveChallenge(id: id, start: start, calendar: .current).encoded(), forKey: ActiveChallenge.key)
     }
 
     /// Abandon libre : rien n'est gardé de l'essai.
@@ -68,8 +76,7 @@ extension HydrationManager {
     /// fermeture du bilan, au retour au premier plan (iPhone) et à
     /// l'ouverture du popover (Mac).
     func recordFinishedChallenge(now: Date = Date()) {
-        guard let progress = challengeProgress(now: now) else { return }
-        if case .running = progress.phase { return }
+        guard let progress = challengeProgress(now: now), progress.isFinished else { return }
         if let record = Challenge.record(for: progress, calendar: .current) {
             let history = challengeHistory
             let updated = ChallengeHistory.appending(record, to: history)
@@ -93,8 +100,8 @@ extension HydrationManager {
         }
     }
 
-    /// Ce qu'affichent les cartes : le défi en cours ou son bilan, rien
-    /// au-delà. Debug : `-HBChallenge` impose une progression (captures).
+    /// Ce qu'affichent les cartes : le défi prévu, en cours ou son bilan,
+    /// rien au-delà. Debug : `-HBChallenge` impose une progression (captures).
     func cardChallengeProgress(now: Date = Date()) -> ChallengeProgress? {
         #if DEBUG
         if let debug = SanteDebug.challengeProgress(arguments: ProcessInfo.processInfo.arguments,

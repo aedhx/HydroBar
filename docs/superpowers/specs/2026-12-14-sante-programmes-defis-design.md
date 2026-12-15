@@ -192,6 +192,7 @@ Six défis d'une semaine, chacun réussi **5 jours sur 7** :
 ### 6.2 Cycle de vie
 
 - **Choisir.** Depuis Réglages › Défis, ou depuis la carte vide « Choisir un défi », qui n'apparaît que si l'utilisateur l'a demandée (§ 6.3). Le défi commence **aujourd'hui** et dure 7 jours calendaires.
+  *Note de recette (15 décembre) :* si le jour ne peut plus être réussi au moment du lancement, le défi commence **demain** (`Challenge.startDay`, Core) et s'affiche « Commence demain » d'ici là (phase `scheduled`). Défi par défi : `wakeGlass` après la première heure active ; `waterFirst` si la première prise du jour n'est pas de l'eau ; `spread` si un tiers terminé est resté sans prise ; `noEveningCatchUp` après 18 h si la part du soir atteint déjà 40 % (ou sans aucune prise) ; `lessAfternoonCoffee` après un café ou un thé bu après 14 h ; `regularDays` jamais (la moitié de l'objectif reste possible jusqu'à minuit). Un jour déjà validé compte toujours.
 - **Fin.** Après le 7e jour, la carte affiche un bilan doux pendant la journée suivante :
   - à 5 jours ou plus : « Défi réussi · 6 jours sur 7 » ;
   - en dessous : « 4 jours sur 7 · une autre semaine ? ». Jamais « échec ».

@@ -57,18 +57,25 @@ enum ChallengeText {
         }
     }
 
-    /// Sous les pastilles : « Jour 4 sur 7 », ou le bilan.
+    /// Un défi lancé trop tard pour le jour même (`Challenge.startDay`).
+    static var startsTomorrow: String {
+        String(localized: "Starts tomorrow", comment: "Challenge card: the challenge was started too late for today")
+    }
+
+    /// Sous les pastilles : « Commence demain », « Jour 4 sur 7 », ou le bilan.
     static func status(_ progress: ChallengeProgress) -> String {
+        if progress.phase == .scheduled { return startsTomorrow }
         guard let day = progress.dayNumber else { return summary(validated: progress.validated) }
         return String(localized: "Day \(day) of 7", comment: "Challenge card: current day; the number is 1 to 7")
     }
 
     /// « Défi Un verre au réveil, jours validés : 3 sur 7, jour 4 en cours ».
+    /// Avant le départ : « Défi Un verre au réveil, commence demain ».
     static func accessibility(_ progress: ChallengeProgress) -> String {
         guard let day = progress.dayNumber else {
             return String(format: String(localized: "Challenge %@, %@",
                                          comment: "VoiceOver: challenge card after the week; first %@ is the name, second the summary"),
-                          name(progress.id), summary(validated: progress.validated))
+                          name(progress.id), status(progress))
         }
         return String(format: String(localized: "Challenge %@, days completed: %lld of 7, day %lld in progress",
                                      comment: "VoiceOver: challenge card; %@ is the name, then completed days, then current day"),
