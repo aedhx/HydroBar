@@ -76,6 +76,8 @@ struct PresetKey: View {
             .contentShape(shape)
         }
         .buttonStyle(PressableStyle())
+        // L'aperçu de l'appui long suit les coins arrondis de la touche.
+        .contentShape(.contextMenuPreview, shape)
         .contextMenu {
             Section(amount) {
                 ForEach(manager.visibleDrinks) { drink in
