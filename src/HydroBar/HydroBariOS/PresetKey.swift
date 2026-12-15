@@ -25,6 +25,8 @@ struct PresetKey: View {
     /// alors la place de la pastille, pour aligner les volumes. Une rangée
     /// d'eau seule garde les touches d'avant, à l'identique.
     let reservesBadgeRow: Bool
+    /// La prise ajoutée (toucher ou menu) : l'écran propose « Annuler ».
+    let onAdded: (IntakeEvent) -> Void
     let onAdd: (CGPoint) -> Void
     /// La pastille de la boisson suit la taille du texte (Dynamic Type).
     @ScaledMetric(relativeTo: .headline) private var badgeSize: CGFloat = 18
@@ -37,10 +39,12 @@ struct PresetKey: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     init(manager: HydrationManager, preset: QuickPreset, reservesBadgeRow: Bool = false,
+         onAdded: @escaping (IntakeEvent) -> Void = { _ in },
          onAdd: @escaping (CGPoint) -> Void) {
         self.manager = manager
         self.preset = preset
         self.reservesBadgeRow = reservesBadgeRow
+        self.onAdded = onAdded
         self.onAdd = onAdd
     }
 
@@ -113,7 +117,7 @@ struct PresetKey: View {
     /// Le tap (boisson de la touche) et le menu (boisson choisie) passent par
     /// l'ajout typé du manager.
     private func add(_ drink: DrinkKind) {
-        manager.addDrink(amount: preset.ml, drink: drink)
+        if let event = manager.addDrink(amount: preset.ml, drink: drink) { onAdded(event) }
         flash = true
         taps += 1
         onAdd(center)

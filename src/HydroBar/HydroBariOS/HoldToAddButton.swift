@@ -6,6 +6,10 @@
 //  remplit comme un verre, un retour haptique marque chaque palier. Une seule
 //  prise, une seule entrée d'annulation à la fin (endHoldSession).
 //
+//  La boisson du geste se règle dans le mode Modifier (spec Personnalisation
+//  § 4.3, réglage local `holdDrinkID`) : « Maintenir pour ajouter · Café »
+//  au repos, « +20 cl · Café » pendant l'appui. L'eau ne se nomme pas.
+//
 //  Habillage du site : bleu action (plus sombre pendant l'appui), coins de
 //  14 pt, libellé blanc en Instrument Sans gras. Le remplissage est un voile
 //  blanc qui monte, liseré d'eau claire : le libellé blanc reste lisible.
@@ -19,6 +23,9 @@ struct HoldToAddButton: View {
     /// bulles dans l'anneau). Un rappel plutôt qu'un Binding : l'état reste
     /// la propriété du bouton, l'écran ne fait que l'écouter.
     var onHoldChange: (Bool) -> Void = { _ in }
+    /// La prise ajoutée à la fin de l'appui : l'écran propose « Annuler ».
+    var onAdded: (IntakeEvent) -> Void = { _ in }
+    @AppStorage(TodayLayout.holdDrinkKey) private var holdDrinkRaw = ""
     @State private var isHolding = false
     @State private var timer: Timer?
     @State private var lastTotal: Double = 0
@@ -29,10 +36,22 @@ struct HoldToAddButton: View {
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
+    private var drink: DrinkKind { manager.holdDrink(raw: holdDrinkRaw) }
+
     private var label: String {
-        isHolding
-            ? "+" + manager.displayValue(for: manager.holdTotalMl)
-            : String(localized: "Hold to Add", comment: "Button to add water continuously while pressed")
+        let isWater = drink.id == DrinkCatalog.waterID
+        if isHolding {
+            let amount = "+" + manager.displayValue(for: manager.holdTotalMl)
+            guard !isWater else { return amount }
+            return String(format: String(localized: "%1$@ · %2$@", comment: "A key: the amount, then the drink name"),
+                          amount, manager.drinkName(drink))
+        }
+        guard !isWater else {
+            return String(localized: "Hold to Add", comment: "Button to add water continuously while pressed")
+        }
+        return String(format: String(localized: "Hold to Add · %@",
+                                     comment: "Hold to Add button when it logs another drink than water; %@ is the drink name"),
+                      manager.drinkName(drink))
     }
 
     var body: some View {
@@ -106,7 +125,7 @@ struct HoldToAddButton: View {
         sessionID += 1
         isHolding = true
         lastTotal = 0
-        manager.beginHoldSession()
+        manager.beginHoldSession(drink: drink)
         timer = Timer.scheduledTimer(withTimeInterval: HoldToAdd.tickInterval, repeats: true) { _ in
             guard isHolding else { return }
             manager.addHeldWater(HoldToAdd.gulpMl)
@@ -121,6 +140,6 @@ struct HoldToAddButton: View {
         isHolding = false
         timer?.invalidate()
         timer = nil
-        manager.endHoldSession()
+        if let event = manager.endHoldSession() { onAdded(event) }
     }
 }

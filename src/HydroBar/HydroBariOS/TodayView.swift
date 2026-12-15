@@ -41,6 +41,8 @@ struct TodayView: View {
     @StateObject private var celebrator = GoalCelebrator()
     /// La proposition d'objectif adaptatif (spec Santé § 4.2).
     @ObservedObject private var bonusCenter: GoalBonusCenter
+    /// La plaque « Annuler » après un ajout fait ici (spec Personnalisation § 7).
+    @StateObject private var addUndo = TodayAddUndo()
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -51,6 +53,13 @@ struct TodayView: View {
         self.isCovered = isCovered
         self.onShowDashboard = onShowDashboard
         _bonusCenter = ObservedObject(wrappedValue: GoalBonusCenter.shared)
+        #if DEBUG
+        // Captures de recette : `-HBToday undo` montre la plaque « Annuler »
+        // sur la dernière prise du jour.
+        if UserDefaults.standard.string(forKey: "HBToday") == "undo" {
+            _addUndo = StateObject(wrappedValue: TodayAddUndo(event: manager.todayEvents.first))
+        }
+        #endif
     }
 
     private var isGoalReached: Bool {
@@ -82,7 +91,11 @@ struct TodayView: View {
         }
         .onChange(of: celebrator.burstID) { playPendingBurst(after: 0) }
         // Après une feuille, on attend la fin de sa descente.
-        .onChange(of: isHidden) { playPendingBurst(after: 0.35) }
+        .onChange(of: isHidden) {
+            playPendingBurst(after: 0.35)
+            // Une feuille ou une autre page couvre l'écran : la plaque s'en va.
+            if isHidden { addUndo.withdraw() }
+        }
         .coordinateSpace(.named("today"))
         .sheet(isPresented: $showsSettings) { SettingsSheet(manager: manager) }
         .sheet(isPresented: $showsLog) { TodayLogSheet(manager: manager) }
@@ -133,6 +146,8 @@ struct TodayView: View {
                     VStack(spacing: 18) {
                         ring
                         caption
+                        // Juste sous la légende : « +20 cl · Annuler » après un ajout fait ici.
+                        AddUndoPlate(undo: addUndo, manager: manager)
                         GoalBonusMention(manager: manager)
                         // Sous la légende (et sa mention de bonus), visible
                         // sans défiler : la pastille du défi.
@@ -280,14 +295,17 @@ struct TodayView: View {
             HStack(spacing: 10) {
                 let hasTypedKey = manager.quickPresets.contains { !$0.isWater }
                 ForEach(Array(manager.quickPresets.enumerated()), id: \.offset) { _, preset in
-                    PresetKey(manager: manager, preset: preset, reservesBadgeRow: hasTypedKey) { origin in
+                    PresetKey(manager: manager, preset: preset, reservesBadgeRow: hasTypedKey,
+                              onAdded: { addUndo.offer($0, manager: manager) }) { origin in
                         launchDrop(from: origin)
                     }
                 }
             }
             // Touches d'eau et touches typées à la même hauteur.
             .fixedSize(horizontal: false, vertical: true)
-            HoldToAddButton(manager: manager) { isHolding = $0 }
+            HoldToAddButton(manager: manager,
+                            onHoldChange: { isHolding = $0 },
+                            onAdded: { addUndo.offer($0, manager: manager) })
         }
         .padding(.horizontal, 16)
         .padding(.top, 14)

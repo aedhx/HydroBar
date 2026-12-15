@@ -60,7 +60,7 @@ final class DrinkDeletionUndo: ObservableObject {
         AccessibilityNotification.Announcement(message).post()
         token += 1
         let current = token
-        let delay: TimeInterval = UIAccessibility.isVoiceOverRunning ? 10 : 5
+        let delay = UndoPlateTiming.duration(voiceOverRunning: UIAccessibility.isVoiceOverRunning)
         DispatchQueue.main.asyncAfter(deadline: .now() + delay) { [weak self] in
             guard let self, current == self.token else { return }
             self.isShown = false
