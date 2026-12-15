@@ -1,0 +1,182 @@
+//
+//  TodayEditPanel.swift
+//  HydroBariOS
+//
+//  Le mode Modifier de l'écran Aujourd'hui (spec Personnalisation § 4.2) :
+//  à la place des blocs, la liste des blocs (montrer, masquer, monter,
+//  descendre), la boisson de « Maintenir pour ajouter » et « Rétablir la
+//  disposition par défaut ». Réglages locaux à l'iPhone, jamais
+//  synchronisés. On réordonne par flèches, accessibles à VoiceOver sans
+//  geste particulier.
+//
+
+import SwiftUI
+
+struct TodayEditPanel: View {
+    @ObservedObject var manager: HydrationManager
+    @AppStorage(TodayLayout.key) private var layoutRaw = ""
+    @AppStorage(TodayLayout.holdDrinkKey) private var holdDrinkRaw = ""
+
+    var body: some View {
+        let layout = TodayLayout.decode(layoutRaw)
+        VStack(alignment: .leading, spacing: 14) {
+            VStack(alignment: .leading, spacing: 0) {
+                heading(Text("Blocks on Today", comment: "Edit mode of Today: title of the list of blocks"))
+                ForEach(layout.order, id: \.self) { block in
+                    row(block, layout: layout)
+                    hairline
+                }
+                row(.holdButton, layout: layout)
+            }
+            Text("The log row always stays, to open the full log.",
+                 comment: "Edit mode of Today: what hiding the log preview keeps")
+                .font(BrandFonts.text(13, relativeTo: .footnote))
+                .foregroundStyle(Brand.labelOnDark2)
+            holdDrinkPicker
+            Button { layoutRaw = "" } label: {
+                Text("Restore Default Layout",
+                     comment: "Edit mode of Today: put the blocks back in their default order, all shown")
+                    .font(BrandFonts.text(16, weight: .semibold, relativeTo: .subheadline))
+                    .foregroundStyle(Brand.labelOnDark)
+                    .frame(maxWidth: .infinity, minHeight: 44)
+                    .background(Capsule().fill(Brand.glassControl))
+                    .overlay(Capsule().strokeBorder(Brand.glassControlRim, lineWidth: 1))
+                    .contentShape(Capsule())
+            }
+            .buttonStyle(PressableStyle())
+            .disabled(layout.isStandard)
+            .opacity(layout.isStandard ? 0.45 : 1)
+        }
+        .padding(16)
+        .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(Brand.inset))
+    }
+
+    // MARK: - Blocs
+
+    private func row(_ block: TodayBlock, layout: TodayLayout) -> some View {
+        HStack(spacing: 8) {
+            Image(systemName: Self.symbol(block))
+                .frame(width: 24)
+                .foregroundStyle(Brand.labelOnDark2)
+                .accessibilityHidden(true)
+            Toggle(isOn: Binding(get: { layout.isVisible(block) },
+                                 set: { save(layout.setting(block, visible: $0)) })) {
+                Text(verbatim: Self.name(block))
+            }
+            .tint(Brand.action)
+            if block.isMovable {
+                moveButton(block, by: -1, layout: layout)
+                moveButton(block, by: 1, layout: layout)
+            }
+        }
+        .font(BrandFonts.text(16, weight: .medium, relativeTo: .subheadline))
+        .foregroundStyle(Brand.labelOnDark)
+        .frame(minHeight: 48)
+    }
+
+    private func moveButton(_ block: TodayBlock, by offset: Int, layout: TodayLayout) -> some View {
+        let enabled = layout.canMove(block, by: offset)
+        let title = offset < 0
+            ? String(localized: "Move Up: %@", comment: "Edit mode of Today: VoiceOver label; %@ is a block name")
+            : String(localized: "Move Down: %@", comment: "Edit mode of Today: VoiceOver label; %@ is a block name")
+        return Button { save(layout.moving(block, by: offset)) } label: {
+            Image(systemName: offset < 0 ? "chevron.up" : "chevron.down")
+                .font(.system(size: 14, weight: .semibold))
+                .frame(width: 36, height: 44)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(PressableStyle())
+        .disabled(!enabled)
+        .opacity(enabled ? 1 : 0.3)
+        .accessibilityLabel(String(format: title, Self.name(block)))
+    }
+
+    private func save(_ layout: TodayLayout) {
+        layoutRaw = layout.encoded()
+    }
+
+    static func name(_ block: TodayBlock) -> String {
+        switch block {
+        case .challenge: String(localized: "Challenge Pill", comment: "Edit mode of Today: block name")
+        case .bonus: String(localized: "Goal Bonus Plates", comment: "Edit mode of Today: block name")
+        case .log: String(localized: "Log Preview", comment: "Edit mode of Today: block name")
+        case .holdButton: String(localized: "Hold to Add", comment: "Button to add water continuously while pressed")
+        }
+    }
+
+    static func symbol(_ block: TodayBlock) -> String {
+        switch block {
+        case .challenge: "flag.fill"
+        case .bonus: "plus.circle.fill"
+        case .log: "list.bullet"
+        case .holdButton: "hand.tap.fill"
+        }
+    }
+
+    // MARK: - Boisson du maintien
+
+    /// Les boissons visibles (eau comprise), plus la boisson actuelle si elle est masquée.
+    private var holdDrinkPicker: some View {
+        let current = manager.holdDrink(raw: holdDrinkRaw)
+        let visible = manager.visibleDrinks
+        let choices = visible.contains { $0.id == current.id } ? visible : visible + [current]
+        return VStack(alignment: .leading, spacing: 0) {
+            heading(Text("Hold to Add", comment: "Button to add water continuously while pressed"))
+            LabeledContent {
+                Picker(selection: Binding(get: { current.id },
+                                          set: { holdDrinkRaw = $0 == DrinkCatalog.waterID ? "" : $0 })) {
+                    ForEach(choices) { drink in
+                        Label(manager.drinkName(drink), systemImage: drink.symbol).tag(drink.id)
+                    }
+                } label: {
+                    Text("Drink", comment: "Label: the drink type of a preset")
+                }
+                .labelsHidden()
+                .pickerStyle(.menu)
+                .tint(Brand.waterLight)
+            } label: {
+                Text("Drink", comment: "Label: the drink type of a preset")
+            }
+            .font(BrandFonts.text(16, weight: .medium, relativeTo: .subheadline))
+            .foregroundStyle(Brand.labelOnDark)
+            .frame(minHeight: 44)
+        }
+    }
+
+    // MARK: - Habillage
+
+    private func heading(_ text: Text) -> some View {
+        text
+            .font(BrandFonts.text(13, weight: .semibold, relativeTo: .footnote))
+            .foregroundStyle(Brand.labelOnDark2)
+            .textCase(.uppercase)
+            .accessibilityAddTraits(.isHeader)
+            .padding(.bottom, 4)
+    }
+
+    private var hairline: some View {
+        Rectangle().fill(Brand.hairline).frame(height: 1)
+    }
+}
+
+/// « Terminé » en capsule de verre : ferme le mode Modifier (même habillage
+/// que `SheetDoneButton`, sans `dismiss`).
+struct EditDoneButton: View {
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            Text("Done", comment: "Onboarding navigation")
+                .font(BrandFonts.text(16, weight: .semibold, relativeTo: .subheadline))
+                .foregroundStyle(Brand.labelOnDark)
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+                .padding(.horizontal, 18)
+                .frame(minHeight: 44)
+                .background(Capsule().fill(Brand.glassControl))
+                .overlay(Capsule().strokeBorder(Brand.glassControlRim, lineWidth: 1))
+                .contentShape(Capsule())
+        }
+        .buttonStyle(PressableStyle())
+    }
+}

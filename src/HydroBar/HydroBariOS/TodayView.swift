@@ -5,10 +5,16 @@
 //  L'écran Aujourd'hui dans le monde du site (spec § 4.1, direction A) : le
 //  fond d'écran derrière tout, deux boutons ronds en verre et le titre en
 //  haut, puis une seule vitre sombre jusqu'en bas. Dans la vitre, l'anneau
-//  d'eau, sa légende, la pastille du défi, le journal en lignes fines ; en
-//  bas, à portée du pouce, les presets et « Maintenir pour ajouter ».
-//  Réglages et journal complet s'ouvrent en feuilles ; Statistiques fait
-//  glisser le pager vers le tableau de bord.
+//  d'eau et sa légende, puis les blocs dans l'ordre de `TodayLayout`
+//  (pastille du défi, plaque de bonus, journal), réglés dans le mode
+//  Modifier (spec Personnalisation § 4) ; en bas, à portée du pouce, les
+//  touches et « Maintenir pour ajouter ». Réglages et journal complet
+//  s'ouvrent en feuilles ; Statistiques fait glisser le pager vers le
+//  tableau de bord.
+//
+//  Le mode Modifier s'ouvre par « Modifier Aujourd'hui » en bas de la vitre,
+//  jamais par un appui long (réservé au menu des boissons d'une touche), et
+//  se ferme par « Terminé » ou en quittant l'écran.
 //
 
 import SwiftUI
@@ -43,6 +49,10 @@ struct TodayView: View {
     @ObservedObject private var bonusCenter: GoalBonusCenter
     /// La plaque « Annuler » après un ajout fait ici (spec Personnalisation § 7).
     @StateObject private var addUndo = TodayAddUndo()
+    /// Ordre et visibilité des blocs : réglage local à l'iPhone.
+    @AppStorage(TodayLayout.key) private var layoutRaw = ""
+    /// Le mode Modifier (spec Personnalisation § 4).
+    @State private var isEditing = false
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -55,10 +65,12 @@ struct TodayView: View {
         _bonusCenter = ObservedObject(wrappedValue: GoalBonusCenter.shared)
         #if DEBUG
         // Captures de recette : `-HBToday undo` montre la plaque « Annuler »
-        // sur la dernière prise du jour.
-        if UserDefaults.standard.string(forKey: "HBToday") == "undo" {
+        // sur la dernière prise du jour ; `-HBToday edit` ouvre le mode Modifier.
+        let debug = UserDefaults.standard.string(forKey: "HBToday")
+        if debug == "undo" {
             _addUndo = StateObject(wrappedValue: TodayAddUndo(event: manager.todayEvents.first))
         }
+        _isEditing = State(initialValue: debug == "edit")
         #endif
     }
 
@@ -69,6 +81,11 @@ struct TodayView: View {
     /// Une feuille, l'accueil ou la page du tableau de bord cache l'écran Aujourd'hui.
     private var isHidden: Bool {
         isCovered || showsSettings || showsLog
+    }
+
+    /// La disposition enregistrée, lue de façon tolérante (défaut si illisible).
+    private var currentLayout: TodayLayout {
+        TodayLayout.decode(layoutRaw)
     }
 
     var body: some View {
@@ -96,6 +113,8 @@ struct TodayView: View {
             // Une feuille ou une autre page couvre l'écran : la plaque s'en va.
             if isHidden { addUndo.withdraw() }
         }
+        // Quitter l'écran (tableau de bord, accueil) ferme le mode Modifier.
+        .onChange(of: isCovered) { if isCovered { isEditing = false } }
         .coordinateSpace(.named("today"))
         .sheet(isPresented: $showsSettings) { SettingsSheet(manager: manager) }
         .sheet(isPresented: $showsLog) { TodayLogSheet(manager: manager) }
@@ -106,16 +125,27 @@ struct TodayView: View {
 
     private var header: some View {
         HStack(alignment: .center, spacing: 12) {
-            GlassIconButton(systemImage: "chart.bar.fill",
-                            label: String(localized: "Statistics", comment: "Title for statistics view")) {
-                onShowDashboard()
+            if isEditing {
+                // Garde le titre au centre : la place du bouton Statistiques.
+                Color.clear.frame(width: 44, height: 44).accessibilityHidden(true)
+            } else {
+                GlassIconButton(systemImage: "chart.bar.fill",
+                                label: String(localized: "Statistics", comment: "Title for statistics view")) {
+                    onShowDashboard()
+                }
             }
             Spacer(minLength: 0)
             VStack(spacing: 1) {
-                Text("Today", comment: "Title for today's view")
-                    .font(BrandFonts.display(22, relativeTo: .title2))
-                    .foregroundStyle(Brand.labelOnDark)
-                    .accessibilityAddTraits(.isHeader)
+                Group {
+                    if isEditing {
+                        Text("Edit Today", comment: "Title of Today in edit mode, and the button that opens it")
+                    } else {
+                        Text("Today", comment: "Title for today's view")
+                    }
+                }
+                .font(BrandFonts.display(22, relativeTo: .title2))
+                .foregroundStyle(Brand.labelOnDark)
+                .accessibilityAddTraits(.isHeader)
                 Text(Date.now, format: .dateTime.weekday(.wide).day().month(.wide))
                     .font(BrandFonts.text(14, weight: .medium, relativeTo: .subheadline))
                     .foregroundStyle(Brand.labelOnDark2)
@@ -128,9 +158,13 @@ struct TodayView: View {
             // hauteur de l'anneau et du journal (qui, eux, défilent).
             .dynamicTypeSize(...DynamicTypeSize.accessibility2)
             Spacer(minLength: 0)
-            GlassIconButton(systemImage: "gearshape.fill",
-                            label: String(localized: "Settings", comment: "Title for settings view")) {
-                showsSettings = true
+            if isEditing {
+                EditDoneButton { setEditing(false) }
+            } else {
+                GlassIconButton(systemImage: "gearshape.fill",
+                                label: String(localized: "Settings", comment: "Title for settings view")) {
+                    showsSettings = true
+                }
             }
         }
         .padding(.horizontal, 4)
@@ -146,42 +180,36 @@ struct TodayView: View {
                     VStack(spacing: 18) {
                         ring
                         caption
-                        // Juste sous la légende : « +20 cl · Annuler » après un ajout fait ici.
-                        AddUndoPlate(undo: addUndo, manager: manager)
                         GoalBonusMention(manager: manager)
-                        // Sous la légende (et sa mention de bonus), visible
-                        // sans défiler : la pastille du défi.
-                        ChallengeCard(manager: manager)
-                            .equatable()
-                        if let proposal = bonusCenter.proposal {
-                            GoalBonusPlate(item: proposal, format: manager.displayValue(for:),
-                                           onAdd: { bonusCenter.accept(proposal) },
-                                           onDismiss: { bonusCenter.dismiss(proposal) })
+                        if isEditing {
+                            TodayEditPanel(manager: manager)
+                        } else {
+                            let layout = currentLayout
+                            ForEach(layout.order, id: \.self) { block in
+                                blockView(block, layout: layout)
+                            }
+                            // Les bannières ponctuelles restent hors de l'édition, en fin de vitre.
+                            PresetSuggestionBanner(manager: manager)
+                            editButton
                         }
-                        if manager.dayPlan.enabled {
-                            DayKindChip(manager: manager)
-                                .padding(.horizontal, 12)
-                                .padding(.vertical, 7)
-                                .background(Capsule().fill(Brand.glassControl))
-                                .overlay(Capsule().strokeBorder(Brand.keyRim, lineWidth: 1))
-                        }
-                        if manager.bottleModeEnabled {
-                            BottleView(manager: manager)
-                                .padding(14)
-                                .frame(maxWidth: .infinity, alignment: .leading)
-                                .background(RoundedRectangle(cornerRadius: 18, style: .continuous)
-                                    .fill(Brand.inset))
-                        }
-                        TodayLogPreview(manager: manager) { showsLog = true }
-                            .id(Self.logAnchor)
-                        PresetSuggestionBanner(manager: manager)
+                        Color.clear.frame(height: 0).id(Self.endAnchor)
                     }
                     .padding(.horizontal, 20)
                     .padding(.top, 22)
-                    .padding(.bottom, 12)
+                    // Assez de marge pour que « Journal du jour (n) » finisse
+                    // entièrement au-dessus de la barre de touches.
+                    .padding(.bottom, 28)
                 }
                 .scrollIndicators(.hidden)
                 .scrollBounceBehavior(.basedOnSize)
+                // « +20 cl · Annuler » après un ajout fait ici : posée sur le
+                // bas de la zone qui défile, juste au-dessus des touches. Elle
+                // reste donc visible, quel que soit le défilement, et ne pousse
+                // pas le journal pendant ses cinq secondes.
+                .overlay(alignment: .bottom) {
+                    AddUndoPlate(undo: addUndo, manager: manager)
+                        .padding(.bottom, 8)
+                }
                 #if DEBUG
                 .task { await debugScroll(reader) }
                 #endif
@@ -196,6 +224,66 @@ struct TodayView: View {
         .task { bonusCenter.update() }
         // « Retirer » (ici ou sur le Mac) ferme les propositions du jour.
         .onChange(of: manager.todayGoalBonusMl) { _, _ in bonusCenter.update() }
+    }
+
+    /// Un bloc de la vitre. L'état du jour (type de journée, gourde) suit
+    /// toujours le journal, qui garde sa ligne même masqué.
+    @ViewBuilder
+    private func blockView(_ block: TodayBlock, layout: TodayLayout) -> some View {
+        switch block {
+        case .challenge:
+            if layout.isVisible(.challenge) {
+                ChallengeCard(manager: manager)
+                    .equatable()
+            }
+        case .bonus:
+            if layout.isVisible(.bonus), let proposal = bonusCenter.proposal {
+                GoalBonusPlate(item: proposal, format: manager.displayValue(for:),
+                               onAdd: { bonusCenter.accept(proposal) },
+                               onDismiss: { bonusCenter.dismiss(proposal) })
+            }
+        case .log:
+            dayState
+            TodayLogPreview(manager: manager, showsRows: layout.isVisible(.log)) { showsLog = true }
+                .id(Self.logAnchor)
+        case .holdButton:
+            // Sous les touches, dans `controls`.
+            EmptyView()
+        }
+    }
+
+    /// Type de journée et gourde : hors édition, juste avant le journal.
+    @ViewBuilder
+    private var dayState: some View {
+        if manager.dayPlan.enabled {
+            DayKindChip(manager: manager)
+                .padding(.horizontal, 12)
+                .padding(.vertical, 7)
+                .background(Capsule().fill(Brand.glassControl))
+                .overlay(Capsule().strokeBorder(Brand.keyRim, lineWidth: 1))
+        }
+        if manager.bottleModeEnabled {
+            BottleView(manager: manager)
+                .padding(14)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(RoundedRectangle(cornerRadius: 18, style: .continuous)
+                    .fill(Brand.inset))
+        }
+    }
+
+    /// « Modifier Aujourd'hui », en bas de la vitre.
+    private var editButton: some View {
+        Button { setEditing(true) } label: {
+            Label(String(localized: "Edit Today", comment: "Title of Today in edit mode, and the button that opens it"),
+                  systemImage: "slider.horizontal.3")
+                .font(BrandFonts.text(16, weight: .semibold, relativeTo: .subheadline))
+                .foregroundStyle(Brand.labelOnDark)
+                .frame(maxWidth: .infinity, minHeight: 44)
+                .background(Capsule().fill(Brand.glassControl))
+                .overlay(Capsule().strokeBorder(Brand.glassControlRim, lineWidth: 1))
+                .contentShape(Capsule())
+        }
+        .buttonStyle(PressableStyle())
     }
 
     private var ring: some View {
@@ -292,20 +380,16 @@ struct TodayView: View {
     private var controls: some View {
         VStack(spacing: 12) {
             if manager.isLogReadOnly { ReadOnlyNotice() }
-            HStack(spacing: 10) {
-                let hasTypedKey = manager.quickPresets.contains { !$0.isWater }
-                ForEach(Array(manager.quickPresets.enumerated()), id: \.offset) { _, preset in
-                    PresetKey(manager: manager, preset: preset, reservesBadgeRow: hasTypedKey,
-                              onAdded: { addUndo.offer($0, manager: manager) }) { origin in
-                        launchDrop(from: origin)
-                    }
-                }
+            keyRow
+            if currentLayout.isVisible(.holdButton) {
+                HoldToAddButton(manager: manager,
+                                onHoldChange: { isHolding = $0 },
+                                onAdded: { addUndo.offer($0, manager: manager) })
+                    // En mode Modifier, le bouton se montre sans agir.
+                    .allowsHitTesting(!isEditing)
+                    .opacity(isEditing ? 0.45 : 1)
+                    .accessibilityHidden(isEditing)
             }
-            // Touches d'eau et touches typées à la même hauteur.
-            .fixedSize(horizontal: false, vertical: true)
-            HoldToAddButton(manager: manager,
-                            onHoldChange: { isHolding = $0 },
-                            onAdded: { addUndo.offer($0, manager: manager) })
         }
         .padding(.horizontal, 16)
         .padding(.top, 14)
@@ -315,7 +399,29 @@ struct TodayView: View {
         }
     }
 
+    /// Les touches, sur une rangée. En mode Modifier, elles n'ajoutent rien.
+    private var keyRow: some View {
+        HStack(spacing: 10) {
+            let hasTypedKey = manager.quickPresets.contains { !$0.isWater }
+            ForEach(Array(manager.quickPresets.enumerated()), id: \.offset) { _, preset in
+                PresetKey(manager: manager, preset: preset, reservesBadgeRow: hasTypedKey,
+                          onAdded: { addUndo.offer($0, manager: manager) }) { origin in
+                    launchDrop(from: origin)
+                }
+            }
+        }
+        // Touches d'eau et touches typées à la même hauteur.
+        .fixedSize(horizontal: false, vertical: true)
+        .allowsHitTesting(!isEditing)
+    }
+
     // MARK: - Actions
+
+    /// Entre dans le mode Modifier ou en sort ; la plaque « Annuler » s'en va.
+    private func setEditing(_ editing: Bool) {
+        addUndo.withdraw()
+        withAnimation(reduceMotion ? nil : Brand.uiCurve(0.45)) { isEditing = editing }
+    }
 
     /// Une goutte de la touche vers l'anneau, retirée une fois tombée.
     private func launchDrop(from origin: CGPoint) {
@@ -344,15 +450,18 @@ struct TodayView: View {
 
     /// Identifiant de l'aperçu du journal dans le défilement de la vitre.
     private static let logAnchor = "todayLog"
+    /// Fin du défilement de la vitre (capture de recette `-HBTodayAnchor end`).
+    private static let endAnchor = "todayEnd"
 
     #if DEBUG
     /// Debug : `-HBTodayAnchor log` fait défiler la vitre jusqu'à l'aperçu
     /// du journal (captures de recette). La pastille du défi, sous
     /// l'anneau, n'a plus besoin de défilement.
     private func debugScroll(_ reader: ScrollViewProxy) async {
-        guard UserDefaults.standard.string(forKey: "HBTodayAnchor") == "log" else { return }
+        let anchor = UserDefaults.standard.string(forKey: "HBTodayAnchor")
+        guard anchor == "log" || anchor == "end" else { return }
         try? await Task.sleep(for: .seconds(1.5))
-        reader.scrollTo(Self.logAnchor, anchor: .bottom)
+        reader.scrollTo(anchor == "end" ? Self.endAnchor : Self.logAnchor, anchor: .bottom)
     }
     #endif
 
@@ -370,95 +479,4 @@ struct TodayView: View {
 /// Boîte de référence : la modifier n'invalide pas la vue qui la garde.
 private final class PointBox {
     var value: CGPoint = .zero
-}
-
-/// Une prise du journal : heure (ou « Plus tôt » pour un total repris de la
-/// v1) en chiffres tabulaires, quantité. Partagée par l'aperçu et la feuille
-/// du journal.
-struct LogEventRow: View {
-    @ObservedObject var manager: HydrationManager
-    let event: IntakeEvent
-
-    var body: some View {
-        let drink = manager.drink(withID: event.drinkID)
-        HStack {
-            Group {
-                if event.isAggregate {
-                    Text("Earlier", comment: "Time label for a total imported from the previous version")
-                } else {
-                    Text(event.date, style: .time)
-                }
-            }
-            .foregroundStyle(Brand.labelOnDark2)
-            Spacer()
-            // Icône de la boisson, puis « +25 cl · compte 20 cl » hors eau.
-            DrinkIcon(drink: drink, textStyle: .subheadline, label: manager.drinkName(drink))
-            Text(verbatim: manager.logAmountText(for: event))
-                .font(BrandFonts.text(16, weight: .semibold, relativeTo: .subheadline))
-                .foregroundStyle(Brand.labelOnDark)
-        }
-        .font(BrandFonts.text(16, weight: .medium, relativeTo: .subheadline))
-        .monospacedDigit()
-    }
-}
-
-/// Les trois dernières prises du jour en lignes fines (filets blancs à
-/// 12 %), puis l'accès au journal complet.
-private struct TodayLogPreview: View {
-    @ObservedObject var manager: HydrationManager
-    let onShowAll: () -> Void
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @ScaledMetric(relativeTo: .subheadline) private var chevronSize = 13.0
-
-    /// Une nouvelle prise glisse depuis le haut ; celle qui sort du top 3
-    /// s'en va par le bas, poussée.
-    private static let rowTransition = AnyTransition.asymmetric(
-        insertion: .move(edge: .top).combined(with: .opacity),
-        removal: .move(edge: .bottom).combined(with: .opacity))
-
-    var body: some View {
-        let events = manager.todayEvents
-        let shown = Array(events.prefix(3))
-        VStack(spacing: 0) {
-            if events.isEmpty {
-                Text("Nothing logged yet today.", comment: "Empty state of today's log")
-                    .font(BrandFonts.text(15, relativeTo: .subheadline))
-                    .foregroundStyle(Brand.labelOnDark2)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(.vertical, 12)
-                hairline
-            }
-            ForEach(shown) { event in
-                LogEventRow(manager: manager, event: event)
-                    .padding(.vertical, 12)
-                    .transition(Self.rowTransition)
-                hairline
-            }
-            Button(action: onShowAll) {
-                HStack {
-                    Text(String(format: String(localized: "Today's log (%lld)",
-                                               comment: "Disclosure title for today's intake list; %lld is the number of entries"),
-                                events.count))
-                        .monospacedDigit()
-                    Spacer()
-                    Image(systemName: "chevron.right")
-                        .font(.system(size: chevronSize, weight: .semibold))
-                        .foregroundStyle(Brand.labelOnDark2)
-                        .accessibilityHidden(true)
-                }
-                .font(BrandFonts.text(16, weight: .semibold, relativeTo: .subheadline))
-                .foregroundStyle(Brand.labelOnDark)
-                .padding(.vertical, 12)
-                .contentShape(Rectangle())
-            }
-            .buttonStyle(PressableStyle())
-        }
-        // Seules les trois lignes affichées comptent : la clé reste de trois
-        // identifiants, quelle que soit la longueur du journal.
-        .animation(reduceMotion ? nil : Brand.uiCurve(0.45), value: shown.map(\.id))
-    }
-
-    private var hairline: some View {
-        Rectangle().fill(Brand.hairline).frame(height: 1)
-    }
 }

@@ -85,6 +85,9 @@ struct AddUndoPlate: View {
                 }
                 .padding(.leading, 16)
                 .padding(.trailing, 4)
+                // Posée sur le journal : un fond plein sous le verre, pour que
+                // les lignes ne se lisent pas à travers.
+                .background(Capsule().fill(Color(red: 0.10, green: 0.14, blue: 0.19)))
                 .background(Capsule().fill(Brand.glassControl))
                 .overlay(Capsule().strokeBorder(Brand.glassControlRim, lineWidth: 1))
                 .transition(.opacity.combined(with: .scale(scale: 0.95)))
