@@ -74,7 +74,7 @@ enum ChallengeText {
     static func accessibility(_ progress: ChallengeProgress) -> String {
         guard let day = progress.dayNumber else {
             return String(format: String(localized: "Challenge %@, %@",
-                                         comment: "VoiceOver: challenge card after the week; first %@ is the name, second the summary"),
+                                         comment: "VoiceOver: challenge not running (starts tomorrow, or summary); first %@ is the name, second the status"),
                           name(progress.id), status(progress))
         }
         return String(format: String(localized: "Challenge %@, days completed: %lld of 7, day %lld in progress",

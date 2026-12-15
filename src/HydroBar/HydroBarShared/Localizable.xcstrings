@@ -22213,7 +22213,7 @@
       }
     },
     "Challenge %@, %@" : {
-      "comment" : "VoiceOver: challenge card after the week; first %@ is the name, second the summary",
+      "comment" : "VoiceOver: challenge not running (starts tomorrow, or summary); first %@ is the name, second the status",
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
