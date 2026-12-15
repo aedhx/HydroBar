@@ -1,0 +1,140 @@
+//
+//  TodayLayout.swift
+//  HydroBarCore
+//
+//  Disposition de l'écran Aujourd'hui sur l'iPhone (spec Personnalisation
+//  § 4) : ordre et visibilité des blocs, boisson de « Maintenir pour
+//  ajouter ». Réglages locaux à l'appareil, jamais synchronisés.
+//
+//  La lecture est tolérante (spec § 4.4 et § 12) : un bloc inconnu (version
+//  plus récente, bloc « Série » d'une branche pas encore fusionnée) est
+//  ignoré, un bloc nouveau absent d'une disposition enregistrée reprend sa
+//  place par défaut. Rien ne se perd, rien n'échoue.
+//
+
+import Foundation
+
+/// Un bloc de l'écran Aujourd'hui que l'on peut montrer ou masquer.
+enum TodayBlock: String, CaseIterable, Codable {
+    case challenge
+    case bonus
+    case log
+    case holdButton
+
+    /// Les blocs de la vitre qui défile, dans l'ordre par défaut. « Maintenir
+    /// pour ajouter » reste sous les touches : on le masque, on ne le
+    /// déplace pas.
+    static let movableDefaultOrder: [TodayBlock] = [.challenge, .bonus, .log]
+
+    var isMovable: Bool { Self.movableDefaultOrder.contains(self) }
+}
+
+struct TodayLayout: Equatable {
+    /// Chaîne JSON `{"hidden":[…],"order":[…]}`, vide pour la disposition par défaut.
+    static let key = "todayLayout"
+    /// Identifiant de la boisson du maintien, vide pour l'eau.
+    static let holdDrinkKey = "holdDrinkID"
+
+    /// Les blocs déplaçables, dans l'ordre affiché (masqués compris).
+    let order: [TodayBlock]
+    let hidden: Set<TodayBlock>
+
+    static let standard = TodayLayout(order: TodayBlock.movableDefaultOrder, hidden: [])
+
+    init(order: [TodayBlock], hidden: Set<TodayBlock>) {
+        self.init(rawOrder: order.map(\.rawValue), hidden: hidden)
+    }
+
+    private init(rawOrder: [String], hidden: Set<TodayBlock>) {
+        self.order = Self.normalized(rawOrder)
+        self.hidden = hidden
+    }
+
+    var isStandard: Bool { self == .standard }
+
+    func isVisible(_ block: TodayBlock) -> Bool { !hidden.contains(block) }
+
+    var visibleOrder: [TodayBlock] { order.filter(isVisible) }
+
+    // MARK: - Modifier
+
+    func setting(_ block: TodayBlock, visible: Bool) -> TodayLayout {
+        var hidden = hidden
+        if visible { hidden.remove(block) } else { hidden.insert(block) }
+        return TodayLayout(order: order, hidden: hidden)
+    }
+
+    func canMove(_ block: TodayBlock, by offset: Int) -> Bool {
+        guard offset != 0, let index = order.firstIndex(of: block) else { return false }
+        return order.indices.contains(index + offset)
+    }
+
+    /// Le bloc monté (`offset` négatif) ou descendu ; inchangé hors bornes.
+    func moving(_ block: TodayBlock, by offset: Int) -> TodayLayout {
+        guard canMove(block, by: offset), let index = order.firstIndex(of: block) else { return self }
+        var order = order
+        order.remove(at: index)
+        order.insert(block, at: index + offset)
+        return TodayLayout(order: order, hidden: hidden)
+    }
+
+    // MARK: - Stockage
+
+    /// Champs facultatifs : une valeur partielle se lit encore.
+    private struct Stored: Codable {
+        var order: [String]?
+        var hidden: [String]?
+    }
+
+    /// Valeur absente ou illisible : la disposition par défaut.
+    static func decode(_ raw: String?) -> TodayLayout {
+        guard let data = raw?.data(using: .utf8), !data.isEmpty,
+              let stored = try? JSONDecoder().decode(Stored.self, from: data) else { return .standard }
+        return TodayLayout(rawOrder: stored.order ?? [],
+                           hidden: Set((stored.hidden ?? []).compactMap(TodayBlock.init(rawValue:))))
+    }
+
+    /// `""` pour la disposition par défaut : la clé garde sa valeur initiale.
+    /// Clés et blocs masqués triés, pour une valeur stable.
+    func encoded() -> String {
+        guard !isStandard else { return "" }
+        let stored = Stored(order: order.map(\.rawValue), hidden: hidden.map(\.rawValue).sorted())
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.sortedKeys]
+        guard let data = try? encoder.encode(stored), let raw = String(data: data, encoding: .utf8) else { return "" }
+        return raw
+    }
+
+    /// L'ordre lu : blocs inconnus, doublons et blocs non déplaçables
+    /// ignorés ; un bloc manquant est inséré juste avant le premier bloc qui
+    /// le suit dans l'ordre par défaut et qui est présent, sinon à la fin.
+    static func normalized(_ raw: [String],
+                           defaultOrder: [TodayBlock] = TodayBlock.movableDefaultOrder) -> [TodayBlock] {
+        var result: [TodayBlock] = []
+        for value in raw {
+            guard let block = TodayBlock(rawValue: value), defaultOrder.contains(block),
+                  !result.contains(block) else { continue }
+            result.append(block)
+        }
+        for (position, block) in defaultOrder.enumerated() where !result.contains(block) {
+            let next = defaultOrder[(position + 1)...].first { result.contains($0) }
+            if let next, let index = result.firstIndex(of: next) {
+                result.insert(block, at: index)
+            } else {
+                result.append(block)
+            }
+        }
+        return result
+    }
+
+    // MARK: - Boisson du maintien
+
+    /// La boisson de « Maintenir pour ajouter » : l'eau par défaut, et l'eau
+    /// si la boisson perso choisie est archivée ou inconnue (même règle que
+    /// les touches, `QuickPresetStorage.resolvingArchived`).
+    static func holdDrinkID(_ raw: String?, custom: [DrinkKind]) -> String {
+        guard let raw, !raw.isEmpty else { return DrinkCatalog.waterID }
+        return QuickPresetStorage.resolvingArchived([QuickPreset(ml: 1, drinkID: raw)], custom: custom)
+            .first?.drinkID ?? DrinkCatalog.waterID
+    }
+}

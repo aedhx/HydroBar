@@ -1,0 +1,86 @@
+//
+//  TodayLayoutTests.swift
+//  HydroBarTests
+//
+//  Disposition de l'écran Aujourd'hui (spec Personnalisation § 4) : ordre
+//  et visibilité des blocs, lecture tolérante (notes de fusion, § 12),
+//  boisson du maintien, clés locales.
+//
+
+import Testing
+import Foundation
+@testable import HydroBar
+
+@Test func todayLayoutStandardIsTodaysScreen() {
+    let layout = TodayLayout.decode(nil)
+    #expect(layout == .standard)
+    #expect(layout.order == [.challenge, .bonus, .log])
+    #expect(TodayBlock.allCases.allSatisfy(layout.isVisible))
+    #expect(layout.isStandard)
+    #expect(!TodayBlock.holdButton.isMovable)
+}
+
+@Test func todayLayoutRoundTripsThroughItsString() {
+    let layout = TodayLayout.standard.moving(.log, by: -2).setting(.challenge, visible: false)
+    #expect(layout.order == [.log, .challenge, .bonus])
+    #expect(TodayLayout.decode(layout.encoded()) == layout)
+}
+
+@Test func todayLayoutIgnoresUnknownBlocksAndInsertsMissingOnes() {
+    // Un bloc d'une autre version (« streak ») est ignoré ; « bonus », absent,
+    // revient juste avant le premier bloc qui le suit par défaut (« log »).
+    let raw = #"{"hidden":["streak","log"],"order":["streak","log","challenge"]}"#
+    let layout = TodayLayout.decode(raw)
+    #expect(layout.order == [.bonus, .log, .challenge])
+    #expect(layout.hidden == [.log])
+    // Un bloc manquant en tête reprend sa place devant son suivant.
+    #expect(TodayLayout.normalized(["bonus", "log"]) == [.challenge, .bonus, .log])
+}
+
+@Test func todayLayoutUnreadableValueFallsBackToStandard() {
+    #expect(TodayLayout.decode("") == .standard)
+    #expect(TodayLayout.decode("pas du JSON") == .standard)
+    #expect(TodayLayout.decode(#"{"order":["log","log","holdButton"]}"#) == .standard)
+}
+
+@Test func todayLayoutMovesWithinBounds() {
+    let standard = TodayLayout.standard
+    #expect(standard.moving(.log, by: -1).order == [.challenge, .log, .bonus])
+    #expect(standard.moving(.challenge, by: 1).order == [.bonus, .challenge, .log])
+    #expect(!standard.canMove(.challenge, by: -1))
+    #expect(!standard.canMove(.log, by: 1))
+    #expect(standard.moving(.challenge, by: -1) == standard)
+    #expect(standard.moving(.holdButton, by: 1) == standard)
+}
+
+@Test func todayLayoutHidesAndShowsBlocks() {
+    let hidden = TodayLayout.standard.setting(.holdButton, visible: false).setting(.bonus, visible: false)
+    #expect(!hidden.isVisible(.holdButton))
+    #expect(hidden.visibleOrder == [.challenge, .log])
+    #expect(!hidden.isStandard)
+    #expect(hidden.setting(.holdButton, visible: true).setting(.bonus, visible: true).isStandard)
+}
+
+@Test func todayLayoutStandardEncodesAsEmptyString() {
+    #expect(TodayLayout.standard.encoded().isEmpty)
+    let layout = TodayLayout.standard.setting(.holdButton, visible: false)
+    #expect(layout.encoded() == #"{"hidden":["holdButton"],"order":["challenge","bonus","log"]}"#)
+}
+
+@Test func todayLayoutHoldDrinkFallsBackToWater() throws {
+    var kombucha = try #require(DrinkCatalog.newCustom(name: "Kombucha", symbol: "leaf.fill",
+                                                      tint: DrinkPalette.violet, factor: 0.9, now: .now))
+    #expect(TodayLayout.holdDrinkID(nil, custom: []) == DrinkCatalog.waterID)
+    #expect(TodayLayout.holdDrinkID("", custom: []) == DrinkCatalog.waterID)
+    #expect(TodayLayout.holdDrinkID("coffee", custom: []) == "coffee")
+    #expect(TodayLayout.holdDrinkID(kombucha.id, custom: [kombucha]) == kombucha.id)
+    kombucha.archived = true
+    #expect(TodayLayout.holdDrinkID(kombucha.id, custom: [kombucha]) == DrinkCatalog.waterID)
+    #expect(TodayLayout.holdDrinkID("gone", custom: []) == DrinkCatalog.waterID)
+}
+
+@Test func todayLayoutKeysStayOnTheDevice() {
+    #expect(TodayLayout.key == "todayLayout")
+    #expect(TodayLayout.holdDrinkKey == "holdDrinkID")
+    #expect(SyncedSettings.keys.isDisjoint(with: [TodayLayout.key, TodayLayout.holdDrinkKey]))
+}
