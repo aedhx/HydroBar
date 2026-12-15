@@ -20,8 +20,8 @@ struct ProgramsSettingsCard: View {
                                 comment: "Programs footer when reminders are off")) {
             Toggle(isOn: Binding(get: { programs.wake }, set: { manager.setWakeProgram($0) })) {
                 Text("When you wake up", comment: "Program toggle: reminder at the start of active hours")
-                Text("A glass of water at the start of your active hours, unless you've already had a drink.",
-                     comment: "Explanation of the wake-up program")
+                Text("A glass of water at the start of your active hours, unless you've already had a drink. Active hours are set in Reminders.",
+                     comment: "Explanation of the wake-up program, with where to change its time")
             }
             Toggle(isOn: Binding(get: { programs.bedtime }, set: { manager.setBedtimeProgram($0) })) {
                 Text("Before bed", comment: "Program toggle: reminder before the end of active hours")

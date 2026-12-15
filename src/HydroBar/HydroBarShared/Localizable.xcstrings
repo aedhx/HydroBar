@@ -20760,60 +20760,6 @@
         }
       }
     },
-    "A glass of water at the start of your active hours, unless you've already had a drink." : {
-      "comment" : "Explanation of the wake-up program",
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ein Glas Wasser zu Beginn deiner aktiven Stunden, außer du hast schon etwas getrunken."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Un vaso de agua al empezar tus horas activas, salvo que ya hayas bebido."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Un verre d'eau au début de vos heures actives, sauf si vous avez déjà bu."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Un bicchiere d'acqua all'inizio delle tue ore attive, a meno che tu non abbia già bevuto."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "アクティブな時間の始まりに水を一杯。すでに飲んでいれば通知しません。"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Een glas water aan het begin van je actieve uren, tenzij je al iets gedronken hebt."
-          }
-        },
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Um copo de água no início das suas horas ativas, a menos que você já tenha bebido."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "在活跃时段开始时提醒喝一杯水，如果你已经喝过则不提醒。"
-          }
-        }
-      }
-    },
     "Before bed" : {
       "comment" : "Program toggle: reminder before the end of active hours",
       "extractionState" : "manual",
@@ -20918,60 +20864,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "在一天结束前提醒最后一杯，如果已达成目标则不提醒。"
-          }
-        }
-      }
-    },
-    "%@ before the end of the day" : {
-      "comment" : "Bedtime program lead choice; %@ is a duration (45 min)",
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ vor Tagesende"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ antes del final del día"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ avant la fin de la journée"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ prima della fine della giornata"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "1日の終わりの%@前"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ voor het einde van de dag"
-          }
-        },
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ antes do fim do dia"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "一天结束前 %@"
           }
         }
       }
@@ -23498,6 +23390,114 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "明天开始"
+          }
+        }
+      }
+    },
+    "%@ before" : {
+      "comment" : "Bedtime program lead choice, short; %@ is a duration (45 min, 1 h)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ vorher"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ antes"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ avant"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ prima"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@前"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ ervoor"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ antes"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "提前 %@"
+          }
+        }
+      }
+    },
+    "A glass of water at the start of your active hours, unless you've already had a drink. Active hours are set in Reminders." : {
+      "comment" : "Explanation of the wake-up program, with where to change its time",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ein Glas Wasser zu Beginn deiner aktiven Stunden, außer du hast schon etwas getrunken. Die aktive Zeit stellst du in Erinnerungen ein."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un vaso de agua al empezar tus horas activas, salvo que ya hayas bebido. Las horas activas se ajustan en Recordatorios."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un verre d'eau au début de vos heures actives, sauf si vous avez déjà bu. La plage active se règle dans Rappels."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un bicchiere d'acqua all'inizio delle tue ore attive, a meno che tu non abbia già bevuto. Le ore attive si impostano in Promemoria."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "アクティブな時間の始まりに水を一杯。すでに飲んでいれば通知しません。アクティブな時間は「リマインダー」で設定します。"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Een glas water aan het begin van je actieve uren, tenzij je al iets gedronken hebt. Je stelt de actieve uren in bij Herinneringen."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Um copo de água no início das suas horas ativas, a menos que você já tenha bebido. As horas ativas são definidas em Lembretes."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在活跃时段开始时提醒喝一杯水，如果你已经喝过则不提醒。活跃时段可在“提醒”中设置。"
           }
         }
       }
