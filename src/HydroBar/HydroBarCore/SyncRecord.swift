@@ -43,7 +43,9 @@ enum SyncRecordKind: String, CaseIterable {
         switch self {
         case .intake: return ["date", "amountMl", "isAggregate", "bottle", "drinkID", "factor", "restoredAt", "deletedAt"]
         case .goal: return ["ml", "setAt"]
-        case .drink: return ["name", "symbol", "tint", "factor", "archived", "modifiedAt"]
+        // `traits` (défis « sans X ») : une version précédente ne le lit pas
+        // et ne l'envoie pas, il reste donc sur le serveur.
+        case .drink: return ["name", "symbol", "tint", "factor", "archived", "modifiedAt", "traits"]
         case .setting: return ["value", "modifiedAt"]
         }
     }

@@ -35,14 +35,17 @@ enum SyncMapper {
     }
 
     static func record(for drink: DrinkKind) -> SyncRecord {
-        SyncRecord(kind: .drink, name: drink.id, fields: [
+        var fields: [String: SyncValue] = [
             "name": .string(drink.name),
             "symbol": .string(drink.symbol),
             "tint": .number(Double(drink.tint)),
             "factor": .number(drink.factor),
             "archived": .number(drink.archived ? 1 : 0),
             "modifiedAt": .date(drink.modifiedAt),
-        ])
+        ]
+        // Sans trait, pas de champ : la fiche reste celle des versions précédentes.
+        if !drink.traits.isEmpty { fields["traits"] = .number(Double(drink.traits.rawValue)) }
+        return SyncRecord(kind: .drink, name: drink.id, fields: fields)
     }
 
     static func settingRecord(key: String, json: String, modifiedAt: Date) -> SyncRecord {
@@ -88,9 +91,12 @@ enum SyncMapper {
                   let modifiedAt = fields["modifiedAt"]?.date
             else { return .malformed }
             let tintIndex = Int(exactly: tint).flatMap { DrinkPalette.tints.indices.contains($0) ? $0 : nil }
+            // Absent (version précédente) ou illisible : aucun trait, la boisson reste.
+            let rawTraits = fields["traits"]?.number.flatMap { Int(exactly: $0) } ?? 0
             return .drink(DrinkKind(id: record.name, name: name, symbol: symbol,
                                     tint: tintIndex ?? DrinkPalette.water, factor: factor,
-                                    archived: archived != 0, modifiedAt: modifiedAt))
+                                    archived: archived != 0, modifiedAt: modifiedAt,
+                                    traits: rawTraits > 0 ? DrinkTraits(rawValue: rawTraits) : []))
         case .setting:
             guard let json = fields["value"]?.string, let modifiedAt = fields["modifiedAt"]?.date
             else { return .malformed }

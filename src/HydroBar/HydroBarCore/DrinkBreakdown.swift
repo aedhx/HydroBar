@@ -107,10 +107,13 @@ extension DrinkBreakdown {
 }
 
 enum DrinkDemo {
-    /// Une boisson perso de démonstration, d'identifiant fixe.
+    /// Une boisson perso de démonstration, d'identifiant fixe. Caféinée (thé
+    /// fermenté) : Réglages › Boissons montre un trait sur une perso, et
+    /// l'aller-retour `CKRecord` des tests couvre le champ `traits`.
     static let kombucha = DrinkKind(id: "6D1F0C2E-0000-4000-8000-000000000001", name: "Kombucha",
                                     symbol: "leaf.fill", tint: DrinkPalette.violet, factor: 0.9,
-                                    archived: false, modifiedAt: Date(timeIntervalSince1970: 0))
+                                    archived: false, modifiedAt: Date(timeIntervalSince1970: 0),
+                                    traits: .caffeinated)
 
     /// Quatorze jours de prises variées, jamais dans le futur, objectif 2 L.
     /// Aujourd'hui, les prises se répartissent entre minuit et maintenant :
