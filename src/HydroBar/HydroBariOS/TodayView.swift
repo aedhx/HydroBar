@@ -6,7 +6,8 @@
 //  fond d'écran derrière tout, deux boutons ronds en verre et le titre en
 //  haut, puis une seule vitre sombre jusqu'en bas. Dans la vitre, l'anneau
 //  d'eau et sa légende, puis les blocs dans l'ordre de `TodayLayout`
-//  (boissons du jour, pastille du défi, plaque de bonus, journal), réglés dans le mode
+//  (boissons du jour, pastille du défi, plaque de bonus, journal),
+//  une seule plaque ponctuelle à la fois (spec Boissons sous l'anneau § 4), réglés dans le mode
 //  Modifier (spec Personnalisation § 4) ; en bas, à portée du pouce, les
 //  touches et « Maintenir pour ajouter ». Réglages et journal complet
 //  s'ouvrent en feuilles ; Statistiques fait glisser le pager vers le
@@ -51,7 +52,7 @@ struct TodayView: View {
     @State private var challengeDoneToday = false
     @StateObject private var celebrator = GoalCelebrator()
     /// La proposition d'objectif adaptatif (spec Santé § 4.2).
-    @ObservedObject private var bonusCenter: GoalBonusCenter
+    @ObservedObject var bonusCenter: GoalBonusCenter
     /// La plaque « Annuler » après un ajout fait ici (spec Personnalisation § 7).
     @StateObject var addUndo = TodayAddUndo()
     /// Ordre et visibilité des blocs : réglage local à l'iPhone.
@@ -63,6 +64,10 @@ struct TodayView: View {
     /// Le défilement de la vitre : garde le bas visible quand la plaque
     /// « Annuler » prend sa place (spec Correctifs perso § 5).
     @State var paneScroll = ScrollPosition(edge: .top)
+    /// La plaque ponctuelle montrée : une seule à la fois, les autres
+    /// attendent (spec Boissons sous l'anneau § 4).
+    @State var shownPlate: TodayPlate?
+    @Environment(\.scenePhase) private var scenePhase
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.accessibilityReduceMotion) var reduceMotion
 
@@ -99,7 +104,7 @@ struct TodayView: View {
     }
 
     /// La disposition enregistrée, lue de façon tolérante (défaut si illisible).
-    private var currentLayout: TodayLayout {
+    var currentLayout: TodayLayout {
         TodayLayout.decode(layoutRaw)
     }
 
@@ -128,7 +133,8 @@ struct TodayView: View {
         .onChange(of: isHidden) {
             playPendingBurst(after: 0.35)
             // Une feuille ou une autre page couvre l'écran : la plaque s'en va.
-            if isHidden { addUndo.withdraw() }
+            // Au retour, la priorité des plaques ponctuelles reprend.
+            if isHidden { addUndo.withdraw() } else { updateShownPlate(fresh: true) }
         }
         // Quitter l'écran (tableau de bord, accueil) ferme le mode Modifier.
         .onChange(of: isCovered) { if isCovered { isEditing = false } }
@@ -219,8 +225,11 @@ struct TodayView: View {
                             ForEach(layout.order, id: \.self) { block in
                                 blockView(block, layout: layout)
                             }
-                            // Les bannières ponctuelles restent hors de l'édition, en fin de vitre.
-                            PresetSuggestionBanner(manager: manager)
+                            // Les bannières ponctuelles restent hors de l'édition, en fin de
+                            // vitre ; une seule plaque à la fois (spec Boissons sous l'anneau § 4).
+                            if shownPlate == .presetSuggestion {
+                                PresetSuggestionBanner(manager: manager)
+                            }
                             editButton
                         }
                         Color.clear.frame(height: 0).id(Self.endAnchor)
@@ -275,6 +284,10 @@ struct TodayView: View {
         .task { bonusCenter.update() }
         // « Retirer » (ici ou sur le Mac) ferme les propositions du jour.
         .onChange(of: manager.todayGoalBonusMl) { _, _ in bonusCenter.update() }
+        // Une seule plaque ponctuelle à la fois ; au retour au premier plan,
+        // la priorité reprend (spec Boissons sous l'anneau § 4).
+        .onChange(of: plateCandidates, initial: true) { updateShownPlate() }
+        .onChange(of: scenePhase) { if scenePhase == .active { updateShownPlate(fresh: true) } }
     }
 
     /// Un bloc de la vitre. L'état du jour (type de journée, gourde) suit
@@ -289,7 +302,7 @@ struct TodayView: View {
                     .equatable()
             }
         case .bonus:
-            if layout.isVisible(.bonus), let proposal = bonusCenter.proposal {
+            if layout.isVisible(.bonus), shownPlate == .goalBonus, let proposal = bonusCenter.proposal {
                 GoalBonusPlate(item: proposal, format: manager.displayValue(for:),
                                onAdd: { bonusCenter.accept(proposal) },
                                onDismiss: { bonusCenter.dismiss(proposal) })
@@ -301,25 +314,6 @@ struct TodayView: View {
         case .holdButton:
             // Sous les touches, dans `controls`.
             EmptyView()
-        }
-    }
-
-    /// Type de journée et gourde : hors édition, juste avant le journal.
-    @ViewBuilder
-    private var dayState: some View {
-        if manager.dayPlan.enabled {
-            DayKindChip(manager: manager)
-                .padding(.horizontal, 12)
-                .padding(.vertical, 7)
-                .background(Capsule().fill(Brand.glassControl))
-                .overlay(Capsule().strokeBorder(Brand.keyRim, lineWidth: 1))
-        }
-        if manager.bottleModeEnabled {
-            BottleView(manager: manager)
-                .padding(14)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .background(RoundedRectangle(cornerRadius: 18, style: .continuous)
-                    .fill(Brand.inset))
         }
     }
 

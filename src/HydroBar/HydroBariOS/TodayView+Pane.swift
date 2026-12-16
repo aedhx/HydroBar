@@ -2,8 +2,9 @@
 //  TodayView+Pane.swift
 //  HydroBariOS
 //
-//  La plaque « Annuler » et la vitre d'Aujourd'hui (spec Correctifs perso
-//  § 5), à part pour garder `TodayView` sous la limite de longueur du lint.
+//  La plaque « Annuler » et la vitre d'Aujourd'hui (spec Correctifs perso § 5),
+//  une seule plaque ponctuelle à la fois (spec Boissons sous l'anneau § 4), à
+//  part pour garder `TodayView` sous la limite de longueur du lint.
 //
 
 import SwiftUI
@@ -51,6 +52,49 @@ extension TodayView {
             .equatable()
             .transition(.opacity)
         }
+    }
+
+    /// Type de journée et gourde : hors édition, juste avant le journal.
+    @ViewBuilder
+    var dayState: some View {
+        if manager.dayPlan.enabled {
+            DayKindChip(manager: manager)
+                .padding(.horizontal, 12)
+                .padding(.vertical, 7)
+                .background(Capsule().fill(Brand.glassControl))
+                .overlay(Capsule().strokeBorder(Brand.keyRim, lineWidth: 1))
+        }
+        if manager.bottleModeEnabled {
+            BottleView(manager: manager)
+                .padding(14)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(RoundedRectangle(cornerRadius: 18, style: .continuous)
+                    .fill(Brand.inset))
+        }
+    }
+
+    // MARK: - Une plaque à la fois (spec Boissons sous l'anneau § 4)
+
+    /// Les plaques ponctuelles qui attendent leur tour. Un bloc « Plaques de
+    /// bonus » masqué ne propose rien : il ne retient pas la suggestion.
+    var plateCandidates: Set<TodayPlate> {
+        var candidates: Set<TodayPlate> = []
+        if currentLayout.isVisible(.bonus), bonusCenter.proposal != nil { candidates.insert(.goalBonus) }
+        if let suggestion = manager.presetSuggestion,
+           manager.quickPresets.indices.contains(suggestion.replacingIndex) {
+            candidates.insert(.presetSuggestion)
+        }
+        return candidates
+    }
+
+    /// Choisit la plaque montrée. Sans `fresh`, celle à l'écran garde sa place
+    /// tant qu'elle attend encore ; `fresh` (retour au premier plan, feuille
+    /// refermée) réapplique la priorité. Même courbe que la plaque « Annuler »,
+    /// rien avec « Réduire les animations ».
+    func updateShownPlate(fresh: Bool = false) {
+        let next = TodayPlates.shown(current: fresh ? nil : shownPlate, candidates: plateCandidates)
+        guard next != shownPlate else { return }
+        withAnimation(reduceMotion ? nil : Self.plateCurve) { shownPlate = next }
     }
 
     #if DEBUG

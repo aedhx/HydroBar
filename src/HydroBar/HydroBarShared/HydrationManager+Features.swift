@@ -42,8 +42,17 @@ extension HydrationManager {
     }
 
     var presetSuggestion: (preset: QuickPreset, replacingIndex: Int)? {
-        PresetSuggestion.suggest(events: log.events, presets: quickPresets, now: Date(),
-                                 dismissed: dismissedSuggestions, allowedDrinkIDs: allowedPresetDrinkIDs)
+        #if DEBUG
+        // `-HBSuggestion on` : « 33 cl d'eau » à la place de la dernière
+        // touche, tant qu'il n'est pas refusé (captures et recette, spec
+        // Boissons sous l'anneau § 5).
+        if UserDefaults.standard.string(forKey: "HBSuggestion") == "on",
+           !dismissedSuggestions.contains(PresetSuggestion.token(drinkID: DrinkCatalog.waterID, ml: 330)) {
+            return (QuickPreset.water(330), max(quickPresets.count - 1, 0))
+        }
+        #endif
+        return PresetSuggestion.suggest(events: log.events, presets: quickPresets, now: Date(),
+                                        dismissed: dismissedSuggestions, allowedDrinkIDs: allowedPresetDrinkIDs)
     }
 
     func acceptPresetSuggestion() {
