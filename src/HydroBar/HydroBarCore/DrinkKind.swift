@@ -106,6 +106,10 @@ struct DrinkKind: Codable, Identifiable, Hashable {
     /// passées gardent son nom et son icône.
     var archived: Bool
     var modifiedAt: Date
+    /// Caféine, sucre, alcool (`DrinkTraits`) : fixes pour une intégrée,
+    /// choisis dans l'éditeur pour une perso. Absents des fichiers et des
+    /// fiches d'avant les défis « sans X » : aucun trait.
+    var traits: DrinkTraits = []
 
     var isBuiltIn: Bool { DrinkCatalog.builtInIDs.contains(id) }
 }
@@ -148,7 +152,7 @@ enum DrinkCatalog {
     private static func builtIn(_ id: String, _ name: String, _ symbol: String,
                                 _ tint: Int, _ factor: Double) -> DrinkKind {
         DrinkKind(id: id, name: name, symbol: symbol, tint: tint, factor: factor,
-                  archived: false, modifiedAt: builtInDate)
+                  archived: false, modifiedAt: builtInDate, traits: builtInTraits[id] ?? [])
     }
 
     static func builtIn(_ id: String) -> DrinkKind? {
@@ -241,5 +245,44 @@ enum DrinkCatalog {
     /// La liste complète (« Toutes… ») : masquées comprises, archivées exclues.
     static func selectable(custom: [DrinkKind]) -> [DrinkKind] {
         builtIns + custom.filter { !$0.archived }
+    }
+}
+
+// MARK: - Codage
+
+extension DrinkKind {
+    private enum CodingKeys: String, CodingKey {
+        case id, name, symbol, tint, factor, archived, modifiedAt, traits
+    }
+
+    /// `traits` manque dans les fichiers d'avant les défis « sans X » : aucun
+    /// trait. Une valeur illisible (texte, négative) n'en donne aucun non
+    /// plus, et ne fait jamais perdre la boisson.
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        let rawTraits = (try? container.decodeIfPresent(Int.self, forKey: .traits)) ?? 0
+        self.init(id: try container.decode(String.self, forKey: .id),
+                  name: try container.decode(String.self, forKey: .name),
+                  symbol: try container.decode(String.self, forKey: .symbol),
+                  tint: try container.decode(Int.self, forKey: .tint),
+                  factor: try container.decode(Double.self, forKey: .factor),
+                  archived: try container.decode(Bool.self, forKey: .archived),
+                  modifiedAt: try container.decode(Date.self, forKey: .modifiedAt),
+                  traits: rawTraits > 0 ? DrinkTraits(rawValue: rawTraits) : [])
+    }
+
+    /// Sans trait, rien n'est écrit : le fichier d'une boisson sans trait
+    /// reste octet pour octet celui d'avant. Une version précédente ignore
+    /// la clé (décodage synthétisé).
+    func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(id, forKey: .id)
+        try container.encode(name, forKey: .name)
+        try container.encode(symbol, forKey: .symbol)
+        try container.encode(tint, forKey: .tint)
+        try container.encode(factor, forKey: .factor)
+        try container.encode(archived, forKey: .archived)
+        try container.encode(modifiedAt, forKey: .modifiedAt)
+        if !traits.isEmpty { try container.encode(traits.rawValue, forKey: .traits) }
     }
 }

@@ -438,8 +438,11 @@ struct IntakeLog: Codable, Equatable {
         return .tookIncoming
     }
 
+    /// Les traits n'y entrent que s'il y en a : la clé d'une boisson sans
+    /// trait reste celle des versions précédentes (même départage partout).
     private static func tieKey(_ drink: DrinkKind) -> String {
-        "\(drink.archived)|\(drink.name)|\(drink.symbol)|\(drink.tint)|\(drink.factor)"
+        let traits = drink.traits.isEmpty ? "" : "|\(drink.traits.rawValue)"
+        return "\(drink.archived)|\(drink.name)|\(drink.symbol)|\(drink.tint)|\(drink.factor)" + traits
     }
 
     /// Fusionne une sauvegarde : prises, pierres tombales, objectifs (le plus

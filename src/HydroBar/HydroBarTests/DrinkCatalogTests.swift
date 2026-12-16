@@ -41,7 +41,7 @@ import AppKit
     let url = URL(fileURLWithPath: "/System/Library/CoreServices/CoreGlyphs.bundle/Contents/Resources/name_availability.plist")
     let plist = try #require(NSDictionary(contentsOf: url) as? [String: Any])
     let years = try #require(plist["symbols"] as? [String: Any])
-    let symbols = Set(DrinkCatalog.builtIns.map(\.symbol) + DrinkCatalog.customSymbols)
+    let symbols = Set(DrinkCatalog.builtIns.map(\.symbol) + DrinkCatalog.customSymbols + DrinkTraits.all.map(\.symbol))
     for symbol in symbols.sorted() {
         #expect(NSImage(systemSymbolName: symbol, accessibilityDescription: nil) != nil, "\(symbol) absent")
         let year = Double("\(years[symbol] ?? "9999")") ?? 9999
