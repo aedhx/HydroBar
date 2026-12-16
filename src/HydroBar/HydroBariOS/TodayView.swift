@@ -19,6 +19,8 @@ struct TodayView: View {
 
     @ObservedObject var manager: HydrationManager
     let initialSheet: InitialSheet
+    /// Page des Réglages à pousser à l'ouverture (debug `-HBScreen appearance|support`).
+    let settingsDestination: SettingsDestination?
     /// Vrai quand l'accueil (fullScreenCover de RootView) couvre l'écran :
     /// gyroscope coupé et fête retenue, comme sous une feuille.
     let isCovered: Bool
@@ -43,10 +45,12 @@ struct TodayView: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    init(manager: HydrationManager, initialSheet: InitialSheet = .none, isCovered: Bool = false) {
+    init(manager: HydrationManager, initialSheet: InitialSheet = .none,
+         settingsDestination: SettingsDestination? = nil, isCovered: Bool = false) {
         self.manager = manager
         self.milestones = manager.milestones
         self.initialSheet = initialSheet
+        self.settingsDestination = settingsDestination
         self.isCovered = isCovered
     }
 
@@ -113,7 +117,7 @@ struct TodayView: View {
         .onChange(of: isHidden) { playPendingBurst(after: 0.35) }
         .coordinateSpace(.named("today"))
         .sheet(isPresented: $showsStatistics) { StatisticsSheet(manager: manager) }
-        .sheet(isPresented: $showsSettings) { SettingsSheet(manager: manager) }
+        .sheet(isPresented: $showsSettings) { SettingsSheet(manager: manager, initialDestination: settingsDestination) }
         .sheet(isPresented: $showsLog) { TodayLogSheet(manager: manager) }
         .sheet(isPresented: $showsStreak) { StreakSheet(manager: manager) }
         .task { openInitialSheet() }

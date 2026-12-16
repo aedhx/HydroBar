@@ -91,14 +91,25 @@ private struct SystemStyleObserver: UIViewRepresentable {
     }
 }
 
+/// Pages des Réglages qu'on peut ouvrir directement (captures de recette).
+enum SettingsDestination: Hashable {
+    case appearance, support
+}
+
 struct SettingsSheet: View {
     @ObservedObject var manager: HydrationManager
+    @State private var path: [SettingsDestination]
     @Environment(\.dismiss) private var dismiss
     @Environment(\.scenePhase) private var scenePhase
     @StateObject private var system = SystemScheme()
 
+    init(manager: HydrationManager, initialDestination: SettingsDestination? = nil) {
+        self.manager = manager
+        _path = State(initialValue: initialDestination.map { [$0] } ?? [])
+    }
+
     var body: some View {
-        NavigationStack {
+        NavigationStack(path: $path) {
             Form {
                 Section {
                     NavigationLink { HydrationSettingsForm(manager: manager) } label: {
@@ -117,6 +128,14 @@ struct SettingsSheet: View {
                         Label { Text("Data", comment: "Settings section title for data export and import") }
                             icon: { Image(systemName: "externaldrive.fill") }
                     }
+                    NavigationLink(value: SettingsDestination.appearance) {
+                        Label { Text("Appearance", comment: "Settings section: ring colour, wallpaper and app icon") }
+                            icon: { Image(systemName: "paintpalette.fill") }
+                    }
+                    NavigationLink(value: SettingsDestination.support) {
+                        Label { Text("Support HydroBar", comment: "Settings section: the optional support pack") }
+                            icon: { Image(systemName: "heart.fill") }
+                    }
                 }
                 Section {
                     LabeledContent {
@@ -124,6 +143,12 @@ struct SettingsSheet: View {
                     } label: {
                         Text("Version", comment: "Label for current app version")
                     }
+                }
+            }
+            .navigationDestination(for: SettingsDestination.self) { destination in
+                switch destination {
+                case .appearance: AppearanceSettingsForm(manager: manager)
+                case .support: SupportSettingsForm(manager: manager)
                 }
             }
             .navigationTitle(Text("Settings", comment: "Title for settings view"))

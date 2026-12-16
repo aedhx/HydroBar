@@ -26,6 +26,8 @@ final class SupportStore: ObservableObject {
 
     /// Les trois paliers, du moins cher au plus cher.
     @Published private(set) var products: [Product] = []
+    /// Le chargement des produits est terminé, réussi ou non : distingue « en cours » de « indisponible ».
+    @Published private(set) var productsLoaded = false
     /// Un des trois produits figure dans les droits actuels, vérifié et non remboursé.
     @Published private(set) var hasPurchase = false
     /// Copie achetée du temps où l'app était payante (spec § 4).
@@ -138,6 +140,7 @@ final class SupportStore: ObservableObject {
     private func loadProducts() async {
         products = (try? await Product.products(for: SupportPack.productIDs))?
             .sorted { $0.price < $1.price } ?? []
+        productsLoaded = true
     }
 
     private func refreshEntitlements() async {

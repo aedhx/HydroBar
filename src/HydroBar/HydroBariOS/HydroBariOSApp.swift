@@ -60,7 +60,8 @@ struct RootView: View {
 
     var body: some View {
         // Vitre sombre partout (spec § 2), quel que soit le réglage du système.
-        TodayView(manager: manager, initialSheet: Self.debugInitialSheet, isCovered: showsOnboarding)
+        TodayView(manager: manager, initialSheet: Self.debugInitialSheet,
+                  settingsDestination: Self.debugSettingsDestination, isCovered: showsOnboarding)
             .preferredColorScheme(.dark)
             // Teinte de l'anneau et de l'eau (pack Soutien) ; les feuilles et l'accueil en héritent.
             .ringTheme(manager.effectiveRingTheme)
@@ -112,7 +113,7 @@ struct RootView: View {
         withAnimation(Brand.uiCurve(0.4)) { showsLaunchVeil = false }
     }
 
-    /// Debug : l'argument de lancement `-HBScreen today|log|stats|settings|streak|onboarding`
+    /// Debug : l'argument de lancement `-HBScreen today|log|stats|settings|streak|appearance|support|onboarding`
     /// (domaine des arguments de UserDefaults) ouvre directement un écran,
     /// pour les captures au simulateur. Toujours nil en Release.
     private static var debugScreen: String? {
@@ -123,11 +124,19 @@ struct RootView: View {
         #endif
     }
 
+    private static var debugSettingsDestination: SettingsDestination? {
+        switch debugScreen {
+        case "appearance": .appearance
+        case "support": .support
+        default: nil
+        }
+    }
+
     private static var debugInitialSheet: TodayView.InitialSheet {
         switch debugScreen {
         case "log": .log
         case "stats": .statistics
-        case "settings": .settings
+        case "settings", "appearance", "support": .settings
         case "streak": .streak
         default: .none
         }
