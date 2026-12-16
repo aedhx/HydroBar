@@ -24,10 +24,10 @@ struct WallpaperView: View {
             let mid = CGPoint(x: size.width / 2, y: size.height / 2)
             context.fill(path, with: .linearGradient(
                 Gradient(stops: [
-                    .init(color: Color(hex: colors.stops[0]), location: 0),
-                    .init(color: Color(hex: colors.stops[1]), location: 0.30),
-                    .init(color: Color(hex: colors.stops[2]), location: 0.65),
-                    .init(color: Color(hex: colors.stops[3]), location: 1)
+                    .init(color: Color(ringHex: colors.stops[0]), location: 0),
+                    .init(color: Color(ringHex: colors.stops[1]), location: 0.30),
+                    .init(color: Color(ringHex: colors.stops[2]), location: 0.65),
+                    .init(color: Color(ringHex: colors.stops[3]), location: 1)
                 ]),
                 startPoint: CGPoint(x: mid.x - dx * half, y: mid.y - dy * half),
                 endPoint: CGPoint(x: mid.x + dx * half, y: mid.y + dy * half)))
@@ -42,8 +42,8 @@ struct WallpaperView: View {
                     ]),
                     center: center, startRadius: 0, endRadius: radius))
             }
-            blob(Color(hex: colors.blobs[0]).opacity(0.85), at: CGPoint(x: size.width * 0.1, y: size.height * 0.05))
-            blob(Color(hex: colors.blobs[1]).opacity(0.8), at: CGPoint(x: size.width * 0.2, y: size.height * 0.85))
+            blob(Color(ringHex: colors.blobs[0]).opacity(0.85), at: CGPoint(x: size.width * 0.1, y: size.height * 0.05))
+            blob(Color(ringHex: colors.blobs[1]).opacity(0.8), at: CGPoint(x: size.width * 0.2, y: size.height * 0.85))
 
             // Formes colorées du site, floutées : rubans teal et bleu clair,
             // grande tache marine en bas à droite. Une seule couche floue.
@@ -68,17 +68,17 @@ struct WallpaperView: View {
                     layer.fill(path, with: .color(color))
                 }
 
-                ribbon(0.20, rise: 0.12, thick: 0.08, phase: 2.0, color: Color(hex: colors.ribbons[0]).opacity(0.70)) // crête teal-bleu en haut
-                ribbon(0.42, rise: 0.16, thick: 0.12, phase: 0.4, color: Color(hex: colors.ribbons[1]).opacity(0.85)) // bleu franc
-                ribbon(0.50, rise: 0.08, thick: 0.06, phase: 1.5, color: Color(hex: colors.ribbons[2]).opacity(0.75)) // teal à gauche
-                ribbon(0.62, rise: 0.14, thick: 0.08, phase: 0.2, color: Color(hex: colors.ribbons[3]).opacity(0.95)) // ruban bleu clair
-                ribbon(0.82, rise: 0.05, thick: 0.05, phase: 2.4, color: Color(hex: colors.ribbons[4]).opacity(0.6))  // teal bas
+                ribbon(0.20, rise: 0.12, thick: 0.08, phase: 2.0, color: Color(ringHex: colors.ribbons[0]).opacity(0.70)) // crête teal-bleu en haut
+                ribbon(0.42, rise: 0.16, thick: 0.12, phase: 0.4, color: Color(ringHex: colors.ribbons[1]).opacity(0.85)) // bleu franc
+                ribbon(0.50, rise: 0.08, thick: 0.06, phase: 1.5, color: Color(ringHex: colors.ribbons[2]).opacity(0.75)) // teal à gauche
+                ribbon(0.62, rise: 0.14, thick: 0.08, phase: 0.2, color: Color(ringHex: colors.ribbons[3]).opacity(0.95)) // ruban bleu clair
+                ribbon(0.82, rise: 0.05, thick: 0.05, phase: 2.4, color: Color(ringHex: colors.ribbons[4]).opacity(0.6))  // teal bas
 
                 // Tache marine, en bas à droite, étirée et inclinée.
                 var blobPath = Path(ellipseIn: CGRect(x: -w * 0.45, y: -h * 0.04, width: w * 0.95, height: h * 0.15))
                 blobPath = blobPath.applying(CGAffineTransform(rotationAngle: -0.22))
                     .applying(CGAffineTransform(translationX: w * 0.85, y: h * 0.68))
-                layer.fill(blobPath, with: .color(Color(hex: colors.navy).opacity(0.9)))
+                layer.fill(blobPath, with: .color(Color(ringHex: colors.navy).opacity(0.9)))
             }
         }
         .accessibilityHidden(true)
@@ -117,13 +117,5 @@ extension WallpaperView {
                            ribbons: [0x3fa6a4, 0x2a86b0, 0x4fc0a6, 0x6ad0d0, 0x4fc0a6],
                            navy: 0x16406e)
         }
-    }
-}
-
-private extension Color {
-    init(hex: UInt32) {
-        self.init(red: Double((hex >> 16) & 0xff) / 255,
-                  green: Double((hex >> 8) & 0xff) / 255,
-                  blue: Double(hex & 0xff) / 255)
     }
 }

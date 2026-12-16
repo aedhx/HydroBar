@@ -144,6 +144,13 @@ fonds d'écran, icônes d'app, styles de barre de menus sur Mac). Voir la
    compte. Debug › StoreKit › Manage Transactions permet de rembourser ou de supprimer un
    achat.
 
+**État par défaut en test :** une copie lancée depuis Xcode, TestFlight ou la sandbox
+(comme celle de l'App Review) n'est jamais « ancien acheteur ». Elle s'ouvre donc
+verrouillée, avec les trois paliers. Pour voir le remerciement des anciens acheteurs
+(« Merci d'avoir acheté HydroBar »), lancez en debug avec `-HBSupport legacy`. Une build
+de test plus ancienne a pu enregistrer « ancien acheteur » : il se corrige au lancement
+suivant si `AppTransaction` répond ; sinon, réinstallez l'app.
+
 ### Arguments de lancement de débogage
 
 - `-HBSupport locked|unlocked|legacy` : force l'état du pack (verrouillé, débloqué,
@@ -159,9 +166,11 @@ fonds d'écran, icônes d'app, styles de barre de menus sur Mac). Voir la
       sable : « Merci pour votre soutien ! » apparaît, les cadenas disparaissent.
 - [ ] **Restauration :** réinstallez l'app, puis « Restaurer mes achats » : le pack revient.
 - [ ] **Partage familial :** un membre de la famille a le pack sans acheter.
-- [ ] **Remboursement en bac à sable :** le thème retombe sur Océan (et le fond sur Origine),
-      mais le choix enregistré est gardé : un nouvel achat le retrouve. L'icône choisie reste
-      en place, sans nouvelle sélection possible dans le pack.
+- [ ] **État de départ :** sans `-HBSupport`, la page Soutenir affiche les cadenas et les
+      trois prix (jamais le remerciement d'ancien acheteur en TestFlight ou en sandbox).
+- [ ] **Remboursement en bac à sable :** les couleurs reviennent à Océan et le fond à
+      Origine. Le choix enregistré est gardé et revient après un nouvel achat. L'icône d'app
+      n'est pas changée : elle reste cochée dans Apparence, avec un cadenas.
 - [ ] **Changement d'icône :** les quatre icônes alternatives (Nuit, Lagon, Ambre, Corail)
       s'appliquent, l'icône par défaut reste gratuite.
 - [ ] **Widget :** il prend la couleur du thème choisi (fond Origine inchangé).
@@ -170,7 +179,8 @@ fonds d'écran, icônes d'app, styles de barre de menus sur Mac). Voir la
 - [ ] **Mac (App Store) :** l'icône colorée de la barre de menus suit chaque thème, avec les
       styles Goutte et Jauge ; un élément verrouillé affiche « Pack Soutien : à débloquer
       dans Soutenir ». Sur le DMG, tout est libre et l'onglet Soutenir renvoie vers GitHub
-      Sponsors et le Mac App Store.
+      Sponsors et le Mac App Store. **Première build Mac en TestFlight :** vérifiez que les
+      prix s'affichent dans Soutenir (StoreKit sans l'entitlement `network.client`).
 
 ## Hors phase 1
 

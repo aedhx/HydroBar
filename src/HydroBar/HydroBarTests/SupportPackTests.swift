@@ -80,12 +80,23 @@ struct SupportPackTests {
         let before = end.addingTimeInterval(-1)
         let after = end.addingTimeInterval(1)
         // Pas de date de fin : l'app est encore payante, toute copie vérifiée a été achetée.
-        #expect(SupportPack.isLegacyBuyer(originalPurchaseDate: before, paidEraEnd: nil))
-        #expect(SupportPack.isLegacyBuyer(originalPurchaseDate: before, paidEraEnd: end))
-        #expect(!SupportPack.isLegacyBuyer(originalPurchaseDate: after, paidEraEnd: end))
-        #expect(!SupportPack.isLegacyBuyer(originalPurchaseDate: end, paidEraEnd: end))
+        #expect(SupportPack.isLegacyBuyer(originalPurchaseDate: before, paidEraEnd: nil, isProduction: true))
+        #expect(SupportPack.isLegacyBuyer(originalPurchaseDate: before, paidEraEnd: end, isProduction: true))
+        #expect(!SupportPack.isLegacyBuyer(originalPurchaseDate: after, paidEraEnd: end, isProduction: true))
+        #expect(!SupportPack.isLegacyBuyer(originalPurchaseDate: end, paidEraEnd: end, isProduction: true))
         // Pas de transaction vérifiée : on ne conclut rien.
-        #expect(!SupportPack.isLegacyBuyer(originalPurchaseDate: nil, paidEraEnd: nil))
+        #expect(!SupportPack.isLegacyBuyer(originalPurchaseDate: nil, paidEraEnd: nil, isProduction: true))
+    }
+
+    /// Sandbox, TestFlight, Xcode, App Review : jamais anciens acheteurs, sinon
+    /// les boutons d'achat ne s'affichent pour personne avant la production.
+    @Test func nonProductionCopyIsNeverALegacyBuyer() {
+        let end = Date(timeIntervalSince1970: 2_000_000_000)
+        let before = end.addingTimeInterval(-1)
+        #expect(!SupportPack.isLegacyBuyer(originalPurchaseDate: before, paidEraEnd: nil, isProduction: false))
+        #expect(!SupportPack.isLegacyBuyer(originalPurchaseDate: before, paidEraEnd: end, isProduction: false))
+        #expect(!SupportPack.isLegacyBuyer(originalPurchaseDate: end.addingTimeInterval(1), paidEraEnd: end,
+                                           isProduction: false))
     }
 
     @Test func lockedChoiceShowsDefaultButStaysStored() {

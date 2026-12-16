@@ -7,7 +7,7 @@
 **Architecture:**
 - **Core** holds pure data and rules: `RingTheme`, `WallpaperStyle`, `AppIconChoice`, `SupportPack` and `SupportNudge`. Everything there is unit-tested.
 - **Shared** holds the only StoreKit importer, `SupportStore`, an `ObservableObject` injected into both apps.
-- **iOS theming** flows through the SwiftUI environment value `\.ringPalette`, read by `WaterRingView`, and a `WallpaperView(style:)` parameter. The iPhone widget reads the theme from `HydrationSnapshot.ringTheme`.
+- **iOS theming** flows through the SwiftUI environment value `@Environment(\.ringColors)` (`RingColors`, set with `.ringTheme(_:)`, both in HydroBarBrand), read by `WaterRingView`, and a `WallpaperView(style:)` parameter. The iPhone widget reads the theme from `HydrationSnapshot.ringTheme`.
 - **Mac theming** goes through `Theme.palette(for:)`.
 
 **Tech Stack:** Swift 5, SwiftUI (iOS 18, macOS 15.1), StoreKit 2, Swift Testing.

@@ -265,11 +265,18 @@ avec un pack Soutien cosmétique optionnel). Détail dans la
   - `com.adxcool.HydroBar.support.small` à 2,99 € ;
   - `com.adxcool.HydroBar.support.medium` à 4,99 € ;
   - `com.adxcool.HydroBar.support.large` à 9,99 €.
-- [ ] **Le jour du lancement de l'iPhone :** passer le prix de la fiche à 0 €.
-- [ ] **Le même jour :** régler `SupportPack.paidEraEnd` sur ce jour dans
-      `src/HydroBar/HydroBarCore/SupportPack.swift`, puis publier une build. Tant que la
-      date reste `nil`, toute copie App Store vérifiée compte comme un ancien acheteur : on
-      ne retire jamais le pack, on l'offre seulement trop largement.
+- [ ] **Choisir le jour du lancement, J** (iPhone et passage au gratuit du Mac).
+- [ ] **Avant J, dans la build soumise à l'App Review :** régler `SupportPack.paidEraEnd`
+      sur J dans `src/HydroBar/HydroBarCore/SupportPack.swift`. La build doit être validée
+      et prête à sortir avant J (l'App Review prend 1 à 3 jours).
+- [ ] **Programmer dans App Store Connect le passage du prix à 0 € pour J** (Prix et
+      disponibilité › changement de prix planifié), et publier la build datée le même jour.
+- **Pourquoi cet ordre :** si le prix passe à 0 € avant que la build datée soit en ligne,
+  les copies téléchargées gratuitement entre-temps tournent avec `paidEraEnd == nil`. Elles
+  comptent comme anciens acheteurs (mis en cache), puis perdent le pack quand la build
+  datée arrive : le contraire de la règle « on ne retire jamais le pack ». Avec la date
+  déjà dans la build en ligne à J, personne ne reçoit le pack par erreur. Les copies de
+  revue, TestFlight et sandbox ne sont jamais anciens acheteurs, quelle que soit la date.
 - [ ] **Mettre à jour le README** : prix, « gratuit, avec un pack Soutien optionnel ».
 - [ ] **Vérifier l'inscription au programme Small Business d'Apple** (commission de 15 %).
 - [ ] **Avant de publier un DMG** qui renvoie vers GitHub Sponsors : ouvrir GitHub Sponsors

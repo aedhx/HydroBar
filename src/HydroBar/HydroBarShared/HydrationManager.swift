@@ -383,7 +383,7 @@ class HydrationManager: ObservableObject {
     /// Pack Soutien débloqué, recopié depuis SupportStore par l'app (le manager
     /// n'importe pas StoreKit) via `applySupportState(unlocked:)`. Réécrit le
     /// cliché du widget avec le bon thème.
-    @Published var supportUnlocked = false {
+    @Published private(set) var supportUnlocked = false {
         didSet { if supportUnlocked != oldValue { writeWidgetSnapshot() } }
     }
 

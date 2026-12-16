@@ -42,6 +42,19 @@ struct SupportStoreTests {
         #expect(store.isUnlocked)
     }
 
+    /// Un acheteur retrouve son thème dès le lancement, sans attendre StoreKit.
+    @Test func cachedPurchaseUnlocksAndResolvesAtLaunch() {
+        let suite = "SupportStoreTests-\(UUID())"
+        let cache = UserDefaults(suiteName: suite)!
+        defer { cache.removePersistentDomain(forName: suite) }
+        cache.set(true, forKey: SupportPack.purchaseCacheKey)
+        let store = SupportStore(flavour: .appStore, legacyCache: cache)
+        #expect(store.hasPurchase)
+        #expect(store.isUnlocked)
+        #expect(store.isResolved)
+        #expect(!store.isLegacyBuyer)
+    }
+
     // MARK: État établi ou pas encore su
 
     @Test func appStoreStateIsUnknownUntilStoreKitAnswers() {

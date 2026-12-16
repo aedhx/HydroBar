@@ -38,9 +38,9 @@ Décisions d'Antoine, prises le 16 décembre 2026. Il a choisi chaque fois l'opt
 
 Le Mac App Store vend HydroBar 1,99 € depuis le 4 novembre 2026. La fiche passera en gratuit quand l'iPhone sortira.
 
-- **La règle :** sur une version App Store, la copie compte comme « ancien acheteur » si `AppTransaction.shared` (vérifiée) a une `originalPurchaseDate` antérieure à la constante `SupportPack.paidEraEnd: Date?`.
+- **La règle :** sur une version App Store, la copie compte comme « ancien acheteur » si `AppTransaction.shared` (vérifiée) a une `originalPurchaseDate` antérieure à la constante `SupportPack.paidEraEnd: Date?`, et seulement si son `environment` vaut `.production`. Une copie sandbox, TestFlight, Xcode ou App Review n'est jamais un ancien acheteur : sinon les boutons d'achat seraient invisibles pour les testeurs et pour l'App Review (le thank-you se voit avec `-HBSupport legacy` en debug).
 - **`paidEraEnd == nil`** veut dire que l'app est encore payante. Tant que la fiche n'est pas passée en gratuit, toute copie App Store vérifiée est donc un ancien acheteur. Oublier de régler la date ne fait qu'offrir le pack, sans jamais le retirer à un acheteur.
-- **Au lancement**, Antoine règle `paidEraEnd` sur le jour où le prix passe à 0. C'est une étape de la checklist de `docs/PUBLICATION_MAC_APP_STORE.md`.
+- **Au lancement**, Antoine choisit le jour J où le prix passe à 0, règle `paidEraEnd = J` dans le build soumis à l'App Review avant J, et programme le passage à 0 € pour J. C'est une étape de la checklist de `docs/PUBLICATION_MAC_APP_STORE.md`.
 - **Un ancien acheteur a le pack d'office**, avec le même remerciement qu'un acheteur du pack.
 - **Si `AppTransaction` échoue** (hors ligne, environnement inconnu), on ne conclut rien. On garde la dernière valeur connue, mise en cache localement sous la clé `supportLegacyCache`, puis on réessaie au prochain lancement.
 
@@ -60,7 +60,7 @@ Un `enum RingTheme: String` dans Core contient des données pures, des couleurs 
 | `coral`, « Corail » | pack | 0xff6b5a | 0xffb199 | 0xffd60a | 0xffe680 |
 | `violet`, « Violet » | pack | 0x8e5cf6 | 0xc4a7ff | 0xff7ad9 | 0xffc2ec |
 
-- **Sur iPhone,** `WaterRingView` lit la palette dans une valeur d'environnement `\.ringPalette`, dont la valeur par défaut est `.ocean`. Les constantes `Brand.water*` et `Brand.goal*` restent la palette Océan.
+- **Sur iPhone,** `WaterRingView` lit ses couleurs dans la valeur d'environnement `@Environment(\.ringColors)` (`RingColors`, HydroBarBrand), dont la valeur par défaut est `RingColors(.ocean)`. Les écrans posent le thème avec le modificateur `.ringTheme(_:)`. Les constantes `Brand.water*` et `Brand.goal*` restent la palette Océan.
 - **Sur Mac, la palette Océan garde les couleurs système actuelles** (`.blue`, `.cyan`, `.green`, `.mint`), pour que rien ne change visuellement par défaut. Les autres thèmes utilisent les valeurs hexadécimales.
 - **Ce qui suit le thème choisi sur Mac :** `ProgressRingView`, l'icône colorée de la barre de menus (`MenuBarIconView`, `createPercentageImage`) et l'aperçu des Réglages.
 - **Le widget iPhone** lit le thème dans le cliché de l'App Group, via un nouveau champ optionnel `ringTheme: String?` de `HydrationSnapshot`. Un ancien cliché reste lisible.
@@ -137,7 +137,7 @@ La géométrie ne change pas.
   - `SupportPack`, qui contient :
     - les identifiants produits ;
     - `paidEraEnd` ;
-    - `isLegacyBuyer(originalPurchaseDate:paidEraEnd:)` ;
+    - `isLegacyBuyer(originalPurchaseDate:paidEraEnd:isProduction:)` ;
     - `isUnlocked(flavour:hasPurchase:isLegacy:)` ;
     - `effectiveTheme(stored:unlocked:)` et ses équivalents pour le fond et le style de barre de menus ;
   - `SupportNudge.isDue(…)`.
@@ -146,7 +146,7 @@ La géométrie ne change pas.
   - Il démarre `Transaction.updates` au lancement.
   - Il est injecté comme `environmentObject` sur iPhone et Mac.
   - La version (`flavour`) vient de `#if APP_STORE` sur Mac, et vaut `.appStore` sur iOS.
-- **UI :** l'environnement `\.ringPalette` et la conversion d'un `RingPalette` en `Color` (et `NSColor` sur Mac) vivent dans HydroBarUI. `WaterRingView` (HydroBarBrand) lit l'environnement. Les écrans racine injectent la palette effective.
+- **UI :** sur iPhone et dans le widget, `RingColors`, l'environnement `\.ringColors`, le modificateur `.ringTheme(_:)` et la conversion `Color(ringHex:)` vivent dans HydroBarBrand (`RingPaletteEnvironment.swift`). `WaterRingView` lit `@Environment(\.ringColors)` ; les écrans racine appliquent `.ringTheme(manager.effectiveRingTheme)`. Sur Mac, qui ne compile pas HydroBarBrand, `Theme.ringColors(_:)` et `Theme.NS.ringColors(_:)` (HydroBarUI) donnent les couleurs SwiftUI et AppKit.
 - **Widget :** `HydrationSnapshot.ringTheme`, écrit par `HydrationManager` avec le thème effectif, et lu par le widget pour injecter la palette.
 - **Aucune donnée ne sort de l'appareil :** StoreKit est géré par Apple. Les étiquettes de confidentialité restent « Données non collectées ».
 
@@ -166,7 +166,7 @@ La géométrie ne change pas.
 ## 9. Démarches pour Antoine (hors code)
 
 1. **App Store Connect :** créer les trois achats intégrés non consommables, avec Partage familial, une capture d'écran de revue et une description.
-2. **Au lancement de l'iPhone :** passer la fiche à 0 €, régler `SupportPack.paidEraEnd` sur ce jour, et mettre à jour le README (« gratuit, avec un pack Soutien optionnel »).
+2. **Au lancement de l'iPhone :** choisir le jour J, régler `SupportPack.paidEraEnd = J` dans le build soumis avant J, programmer le passage de la fiche à 0 € pour J, et mettre à jour le README (« gratuit, avec un pack Soutien optionnel »).
 3. **Ouvrir GitHub Sponsors** pour `aedhx` (idée B-45 du backlog) avant de publier un DMG qui y renvoie.
 4. **Vérifier l'inscription au programme Small Business d'Apple** (15 % de commission).
 
@@ -175,4 +175,4 @@ La géométrie ne change pas.
 - Les icônes d'app Mac (le Dock), le fond de l'app Mac et les thèmes du widget autres que l'anneau.
 - La synchronisation des choix d'apparence entre appareils.
 - Tout abonnement, tout « HydroBar+ » fonctionnel, la publicité.
-- La fusion avec la pile damselfish (personnalisation, sensations) : à leur rebase, `WaterRingView` et les Réglages devront lire `\.ringPalette` et accueillir les nouvelles entrées.
+- La fusion avec la pile damselfish (personnalisation, sensations) : à leur rebase, `WaterRingView`, la vue du verre et les Réglages devront remplacer `Brand.water`, `Brand.waterLight`, `Brand.goal`, `Brand.goalLight` (et les tours 2) par `ring.water`, `ring.waterLight`, `ring.goal`, etc., lus via `@Environment(\.ringColors) private var ring`, et accueillir les nouvelles entrées. La valeur par défaut est identique à `Brand` : le changement est sans effet pour Océan.

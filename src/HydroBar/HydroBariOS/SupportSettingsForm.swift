@@ -27,6 +27,11 @@ struct SupportSettingsForm: View {
                 Button(String(localized: "Restore purchases", comment: "Support page: restore previous purchases")) {
                     Task { await support.restore() }
                 }
+            } footer: {
+                // Verrouillé, l'échec s'affiche déjà sous les prix.
+                if support.isUnlocked, case .failed(let message) = support.state {
+                    Text(verbatim: message)
+                }
             }
         }
         .navigationTitle(Text("Support HydroBar", comment: "Settings section: the optional support pack"))
@@ -90,5 +95,7 @@ struct SupportSettingsForm: View {
                 Text("All three unlock the same things.", comment: "Support page: footer under the three price buttons")
             }
         }
+        // Prix absents (lancement hors ligne) : nouvel essai à chaque ouverture.
+        .task { await support.loadProductsIfNeeded() }
     }
 }

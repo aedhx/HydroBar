@@ -86,9 +86,10 @@ struct GeneralSettingsPage: View {
         return name + " " + String(localized: "(Support pack)", comment: "Suffix on a locked style or colour in a picker")
     }
 
-    /// Un choix verrouillé est ignoré et affiche l'aide à la place.
+    /// Affiche ce qui est réellement utilisé (le défaut après un remboursement) ;
+    /// un choix verrouillé est ignoré et affiche l'aide à la place.
     private func packBinding<Item: PackItem>(get: @escaping () -> Item, set: @escaping (Item) -> Void) -> Binding<Item> {
-        Binding(get: get, set: { value in
+        Binding(get: { SupportPack.effective(get(), unlocked: manager.supportUnlocked) }, set: { value in
             if SupportPack.canSelect(value, unlocked: support.isUnlocked) {
                 lockedHint = false
                 set(value)

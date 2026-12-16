@@ -55,14 +55,20 @@ enum SupportPack {
 
     /// Jour où la fiche App Store passe de 1,99 € à gratuit. `nil` : l'app est
     /// encore payante, donc toute copie App Store vérifiée a été achetée.
-    /// À régler au lancement de l'iPhone (docs/PUBLICATION_MAC_APP_STORE.md).
+    /// À régler dans le build soumis avant le lancement de l'iPhone
+    /// (docs/PUBLICATION_MAC_APP_STORE.md).
     static let paidEraEnd: Date? = nil
 
     /// Clé du cache local du statut d'ancien acheteur (quand AppTransaction échoue).
     static let legacyCacheKey = "supportLegacyCache"
+    /// Clé du cache local de l'achat du pack : un acheteur retrouve son thème
+    /// dès le lancement, avant la lecture des droits StoreKit qui le confirme.
+    static let purchaseCacheKey = "supportPurchaseCache"
 
-    static func isLegacyBuyer(originalPurchaseDate: Date?, paidEraEnd: Date?) -> Bool {
-        guard let original = originalPurchaseDate else { return false }
+    /// Seule une copie de production a pu être achetée du temps où l'app était
+    /// payante : sandbox, TestFlight, Xcode et l'App Review ne le sont jamais.
+    static func isLegacyBuyer(originalPurchaseDate: Date?, paidEraEnd: Date?, isProduction: Bool) -> Bool {
+        guard isProduction, let original = originalPurchaseDate else { return false }
         guard let end = paidEraEnd else { return true }
         return original < end
     }

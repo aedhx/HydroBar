@@ -33,15 +33,18 @@ final class SupportStore: ObservableObject {
     /// Copie achetée du temps où l'app était payante (spec § 4).
     @Published private(set) var isLegacyBuyer: Bool
     @Published private(set) var state: State = .idle
-    /// L'état de déblocage est établi : DMG, forçage de debug, ancien acheteur
-    /// en cache, ou premier passage sur les droits StoreKit terminé. Avant,
-    /// `isUnlocked == false` veut dire « pas encore su », pas « verrouillé ».
+    /// L'état de déblocage est établi : DMG, forçage de debug, achat ou ancien
+    /// acheteur en cache, ou premier passage sur les droits StoreKit et
+    /// AppTransaction terminé. Avant, `isUnlocked == false` veut dire « pas
+    /// encore su », pas « verrouillé ».
     @Published private(set) var isResolved: Bool
 
+    /// Cache local de l'achat et du statut d'ancien acheteur.
     private let legacyCache: UserDefaults
     private let forced: DebugOverride?
     private var updatesTask: Task<Void, Never>?
     private var started = false
+    private var loadingProducts = false
 
     init(flavour: SupportFlavour, legacyCache: UserDefaults = .standard) {
         self.flavour = flavour
@@ -49,8 +52,10 @@ final class SupportStore: ObservableObject {
         let override = Self.activeDebugOverride
         self.forced = override
         let cachedLegacy = legacyCache.bool(forKey: SupportPack.legacyCacheKey)
+        let cachedPurchase = legacyCache.bool(forKey: SupportPack.purchaseCacheKey)
         self.isLegacyBuyer = Self.applying(override, toLegacy: cachedLegacy)
-        self.isResolved = flavour == .direct || override != nil || cachedLegacy
+        self.hasPurchase = Self.applying(override, toPurchase: cachedPurchase)
+        self.isResolved = flavour == .direct || override != nil || cachedLegacy || cachedPurchase
     }
 
     deinit {
@@ -96,10 +101,14 @@ final class SupportStore: ObservableObject {
             }
         }
 
+        // Droits (locaux) puis ancien acheteur, avant de déclarer l'état
+        // établi : un ancien acheteur sans cache n'est pas annoncé verrouillé.
+        // Les prix (réseau) viennent après et ne retardent rien.
         Task {
-            await loadProducts()
             await refreshEntitlements()
             await refreshLegacy()
+            if !isResolved { isResolved = true }
+            await loadProductsIfNeeded()
         }
     }
 
@@ -128,20 +137,34 @@ final class SupportStore: ObservableObject {
         }
     }
 
-    /// « Restaurer mes achats » (exigé par Apple).
+    /// « Restaurer mes achats » (exigé par Apple). Un échec s'affiche sur la page.
     func restore() async {
-        try? await AppStore.sync()
+        var failure: String?
+        do {
+            try await AppStore.sync()
+        } catch StoreKitError.userCancelled {
+            // Connexion au compte annulée : rien à signaler.
+        } catch {
+            failure = error.localizedDescription
+        }
         await refreshEntitlements()
         await refreshLegacy()
+        if let failure { state = .failed(failure) }
     }
 
-    // MARK: - StoreKit
-
-    private func loadProducts() async {
+    /// Charge les prix s'ils manquent (lancement hors ligne, échec) : appelé au
+    /// démarrage et à chaque ouverture de la page Soutenir. Jamais deux à la fois.
+    func loadProductsIfNeeded() async {
+        guard flavour == .appStore, products.isEmpty, !loadingProducts else { return }
+        loadingProducts = true
+        defer { loadingProducts = false }
+        productsLoaded = false
         products = (try? await Product.products(for: SupportPack.productIDs))?
             .sorted { $0.price < $1.price } ?? []
         productsLoaded = true
     }
+
+    // MARK: - StoreKit
 
     private func refreshEntitlements() async {
         var found = false
@@ -152,9 +175,11 @@ final class SupportStore: ObservableObject {
                 found = true
             }
         }
+        // Le cache garde la vraie valeur, jamais le forçage ; un remboursement l'efface.
+        legacyCache.set(found, forKey: SupportPack.purchaseCacheKey)
         hasPurchase = Self.applying(forced, toPurchase: found)
-        // Après hasPurchase : l'émission d'isResolved porte déjà le bon achat.
-        if !isResolved { isResolved = true }
+        // Achat approuvé (« Demander à acheter ») : plus d'« attente d'approbation ».
+        if found && state != .purchasing { state = .idle }
     }
 
     /// Hors ligne ou copie non vérifiée : on ne conclut rien, la valeur en
@@ -162,7 +187,8 @@ final class SupportStore: ObservableObject {
     private func refreshLegacy() async {
         guard case .verified(let app)? = try? await AppTransaction.shared else { return }
         let legacy = SupportPack.isLegacyBuyer(originalPurchaseDate: app.originalPurchaseDate,
-                                               paidEraEnd: SupportPack.paidEraEnd)
+                                               paidEraEnd: SupportPack.paidEraEnd,
+                                               isProduction: app.environment == .production)
         legacyCache.set(legacy, forKey: SupportPack.legacyCacheKey)
         isLegacyBuyer = Self.applying(forced, toLegacy: legacy)
     }

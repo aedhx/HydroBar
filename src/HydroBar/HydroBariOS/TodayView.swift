@@ -83,6 +83,8 @@ struct TodayView: View {
             return true
         }
         #endif
+        // Pas encore su n'est pas verrouillé : pas de carte pour un acheteur au lancement.
+        guard support.isResolved else { return false }
         return SupportNudge.isDue(flavour: support.flavour, onboardingSettled: manager.onboardingIsSettled,
                                   unlocked: support.isUnlocked, alreadyShown: supportNudgeShown,
                                   reasonPromptShowing: showsReasonPrompt, showStreak: manager.showStreak,

@@ -36,6 +36,10 @@ struct SupportSettingsPage: View {
                 Button(String(localized: "Restore purchases", comment: "Support page: restore previous purchases")) {
                     Task { await support.restore() }
                 }
+                // Verrouillé, l'échec s'affiche déjà sous les prix.
+                if support.isUnlocked, case .failed(let message) = support.state {
+                    Text(verbatim: message).font(.caption).foregroundStyle(.secondary)
+                }
             }
             #else
             directCard
@@ -93,6 +97,8 @@ struct SupportSettingsPage: View {
                 EmptyView()
             }
         }
+        // Prix absents (lancement hors ligne) : nouvel essai à chaque ouverture.
+        .task { await support.loadProductsIfNeeded() }
     }
     #else
     private var directCard: some View {

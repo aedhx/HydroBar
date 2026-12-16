@@ -97,7 +97,7 @@ struct AppearanceSettingsForm: View {
     // MARK: - Lignes
 
     private func themeRow(_ theme: RingTheme) -> some View {
-        let isCurrent = manager.ringTheme == theme && unlocked(theme)
+        let isCurrent = manager.effectiveRingTheme == theme
         return row(name: Self.name(theme), isCurrent: isCurrent, isLocked: !unlocked(theme)) {
             HStack(spacing: 3) {
                 ForEach([theme.palette.water, theme.palette.waterLight, theme.palette.goal, theme.palette.goalLight],
@@ -116,7 +116,7 @@ struct AppearanceSettingsForm: View {
     }
 
     private func wallpaperRow(_ style: WallpaperStyle) -> some View {
-        let isCurrent = manager.wallpaperStyle == style && unlocked(style)
+        let isCurrent = manager.effectiveWallpaper == style
         return row(name: Self.name(style), isCurrent: isCurrent, isLocked: !unlocked(style)) {
             WallpaperView(style: style)
                 .frame(width: 36, height: 52)
@@ -131,14 +131,18 @@ struct AppearanceSettingsForm: View {
         }
     }
 
+    /// L'icône en place est cochée même verrouillée : un remboursement ne la
+    /// change pas (spec § 5.3).
     private func iconRow(_ choice: AppIconChoice) -> some View {
         row(name: Self.name(choice), isCurrent: currentIcon == choice, isLocked: !unlocked(choice)) {
             iconImage(choice, size: 44)
         } action: {
             if unlocked(choice) {
                 previewIcon = nil
-                UIApplication.shared.setAlternateIconName(choice.alternateIconName) { error in
-                    if error == nil { currentIcon = choice }
+                Task { @MainActor in
+                    if (try? await UIApplication.shared.setAlternateIconName(choice.alternateIconName)) != nil {
+                        currentIcon = choice
+                    }
                 }
             } else {
                 previewIcon = choice
@@ -155,7 +159,8 @@ struct AppearanceSettingsForm: View {
                 Spacer()
                 if isLocked {
                     PackLockBadge()
-                } else if isCurrent {
+                }
+                if isCurrent {
                     Image(systemName: "checkmark").foregroundStyle(.tint)
                 }
             }
