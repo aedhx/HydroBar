@@ -81,6 +81,7 @@ struct TodayLogSheet: View {
             Button(String(localized: "Cancel", comment: "Cancel button"), role: .cancel) {}
             Button(String(localized: "Reset my day", comment: "Button to reset daily progress"), role: .destructive) {
                 undo.resetDay(manager)
+                HapticsService.shared.play(HapticPatterns.reset)
             }
         } message: {
             Text("The \(events.count) drinks logged today will be removed. You can undo right after.",

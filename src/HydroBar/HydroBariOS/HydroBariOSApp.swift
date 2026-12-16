@@ -70,6 +70,7 @@ struct RootView: View {
                 .tag(Page.dashboard)
         }
             .tabViewStyle(.page(indexDisplayMode: .never))
+            .gatedSensoryFeedback(.selection, trigger: page)
             .safeAreaInset(edge: .bottom, spacing: 0) {
                 PageDots(count: Page.allCases.count,
                          selection: Binding(get: { page.rawValue },

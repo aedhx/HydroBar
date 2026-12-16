@@ -74,7 +74,7 @@ struct AddUndoPlate: View {
                         .foregroundStyle(Brand.labelOnDark)
                         .lineLimit(1)
                         .minimumScaleFactor(0.8)
-                    Button { undo.undo(manager) } label: {
+                    Button { undo.undo(manager); HapticsService.shared.play(HapticPatterns.undo) } label: {
                         Text("Undo", comment: "Undo menu item")
                             .font(BrandFonts.text(15, weight: .semibold, relativeTo: .subheadline))
                             .foregroundStyle(Brand.waterLight)

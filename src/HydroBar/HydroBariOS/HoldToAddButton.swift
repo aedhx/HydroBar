@@ -3,8 +3,9 @@
 //  HydroBariOS
 //
 //  Le pendant iPhone du HoldButton Mac : on maintient le doigt, le bouton se
-//  remplit comme un verre, un retour haptique marque chaque palier. Une seule
-//  prise, une seule entrée d'annulation à la fin (endHoldSession).
+//  remplit comme un verre : un continu qui monte pendant l'appui, des tics à
+//  chaque palier, le versement à la fin. Une seule prise, une seule entrée
+//  d'annulation à la fin (endHoldSession).
 //
 //  La boisson du geste se règle dans le mode Modifier (spec Personnalisation
 //  § 4.3, réglage local `holdDrinkID`) : « Maintenir pour ajouter · Café »
@@ -126,12 +127,14 @@ struct HoldToAddButton: View {
         isHolding = true
         lastTotal = 0
         manager.beginHoldSession(drink: drink)
+        HapticsService.shared.startHold(intensity: HapticPatterns.holdIntensity(holdTotalMl: 0))
         timer = Timer.scheduledTimer(withTimeInterval: HoldToAdd.tickInterval, repeats: true) { _ in
             guard isHolding else { return }
             manager.addHeldWater(HoldToAdd.gulpMl)
             let total = manager.holdTotalMl
             steps += HoldToAdd.stepsCrossed(from: lastTotal, to: total)
             lastTotal = total
+            HapticsService.shared.updateHold(intensity: HapticPatterns.holdIntensity(holdTotalMl: total))
         }
     }
 
@@ -140,6 +143,7 @@ struct HoldToAddButton: View {
         isHolding = false
         timer?.invalidate()
         timer = nil
+        HapticsService.shared.stopHold()
         if let event = manager.endHoldSession() { onAdded(event) }
     }
 }

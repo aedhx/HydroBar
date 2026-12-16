@@ -14,6 +14,8 @@ struct PastDrinkForm: View {
     /// Jour du détail d'un jour (spec § 3.4) : seule l'heure se choisit, dans
     /// ce jour et pas après maintenant. `nil` : journal du jour, un an en arrière.
     let day: Date?
+    /// La quantité ajoutée (ml), avant `onDone` : l'iPhone joue le versement.
+    let onAdded: (Double) -> Void
     let onDone: () -> Void
 
     @State private var date: Date
@@ -25,9 +27,11 @@ struct PastDrinkForm: View {
     /// Eau par défaut (spec § 3.5).
     @State private var drinkID = DrinkCatalog.waterID
 
-    init(manager: HydrationManager, day: Date? = nil, onDone: @escaping () -> Void) {
+    init(manager: HydrationManager, day: Date? = nil, onAdded: @escaping (Double) -> Void = { _ in },
+         onDone: @escaping () -> Void) {
         self.manager = manager
         self.day = day
+        self.onAdded = onAdded
         self.onDone = onDone
         // Maintenant par défaut (sur l'iPhone, c'est aussi le chemin d'une
         // boisson typée bue à l'instant) ; midi pour un jour passé.
@@ -192,6 +196,7 @@ struct PastDrinkForm: View {
             return
         }
         manager.addPastDrink(amount: ml, at: min(date, Date()), drink: manager.drink(withID: drinkID))
+        onAdded(ml)
         onDone()
     }
 }

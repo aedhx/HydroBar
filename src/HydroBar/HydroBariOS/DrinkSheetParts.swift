@@ -103,6 +103,7 @@ private struct DrinkUndoPlate: ViewModifier {
                                       message: undo.message(manager),
                                       actionTitle: String(localized: "Undo", comment: "Undo menu item")) {
                         undo.undo(manager)
+                        HapticsService.shared.play(HapticPatterns.undo)
                     }
                     .padding(.horizontal, 28)
                     .padding(.bottom, 28)
@@ -162,7 +163,8 @@ struct PastDrinkSection: View {
             // toute la ligne sa zone de tap : un tap sur « Annuler »
             // déclenchait aussi « Ajouter ». Sans bordure, chaque bouton ne
             // répond qu'à son propre tap.
-            PastDrinkForm(manager: manager, day: day) { isAdding = false }
+            PastDrinkForm(manager: manager, day: day,
+                          onAdded: { HapticsService.shared.play(HapticPatterns.pour(volumeMl: $0)) }) { isAdding = false }
                 .buttonStyle(.borderless)
                 .tint(Brand.waterLight)
                 .padding(4)

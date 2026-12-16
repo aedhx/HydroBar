@@ -39,11 +39,13 @@ struct TodayEditPanel: View {
                 }
                 row(.holdButton, layout: layout)
             }
+            .gatedSensoryFeedback(.selection, trigger: layout.order)
             Text("The log row always stays, to open the full log.",
                  comment: "Edit mode of Today: what hiding the log preview keeps")
                 .font(BrandFonts.text(13, relativeTo: .footnote))
                 .foregroundStyle(Brand.labelOnDark2)
             holdDrinkPicker
+                .gatedSensoryFeedback(.selection, trigger: holdDrinkRaw)
             keysHint
                 .font(BrandFonts.text(13, relativeTo: .footnote))
                 .foregroundStyle(Brand.labelOnDark2)

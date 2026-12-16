@@ -221,6 +221,13 @@ enum Challenge {
                                  phase: phase(start: start, now: now, calendar: calendar))
     }
 
+    /// Le jour en cours du défi est réussi (double tape haptique).
+    static func isTodayDone(_ progress: ChallengeProgress?) -> Bool {
+        guard let progress, case .running(let index) = progress.phase,
+              progress.days.indices.contains(index) else { return false }
+        return progress.days[index] == .done
+    }
+
     /// La ligne d'historique d'une semaine terminée et réussie ; `nil` sinon.
     /// Un essai abandonné ou en dessous de 5 jours ne laisse rien.
     static func record(for progress: ChallengeProgress, calendar: Calendar) -> ChallengeRecord? {

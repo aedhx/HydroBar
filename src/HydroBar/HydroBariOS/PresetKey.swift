@@ -128,7 +128,6 @@ struct PresetKey: View {
             do { try await Task.sleep(for: .milliseconds(350)) } catch { return }
             flash = false
         }
-        .sensoryFeedback(.impact(weight: .light), trigger: taps)
         .accessibilityLabel(String(format: String(localized: "Add %@", comment: "Context menu item; %@ is an amount"),
                                    manager.presetTitle(preset)))
         .accessibilityActions {

@@ -44,6 +44,8 @@ struct TodayView: View {
     /// La fête affichée : elle rattrape `celebrator.burstID` quand plus rien
     /// ne couvre l'écran, pour ne pas jouer cachée derrière une feuille.
     @State private var shownBurstID = 0
+    /// Le jour du défi était déjà réussi : la double tape ne se joue qu'au passage.
+    @State private var challengeDoneToday = false
     @StateObject private var celebrator = GoalCelebrator()
     /// La proposition d'objectif adaptatif (spec Santé § 4.2).
     @ObservedObject private var bonusCenter: GoalBonusCenter
@@ -106,9 +108,11 @@ struct TodayView: View {
                 .frame(width: 900, height: 900)
                 .position(ringCenter.value)
         }
-        .sensoryFeedback(.success, trigger: shownBurstID)
+        // La fête se sent : montée puis trois tapes (spec Sensations § 5.3).
+        .onChange(of: shownBurstID) { HapticsService.shared.play(HapticPatterns.goalReached) }
         .onChange(of: manager.currentMl) { old, new in
             celebrator.totalChanged(from: old, to: new, goalMl: manager.targetMl, now: .now)
+            noteChallengeDay()
         }
         .onChange(of: celebrator.burstID) { playPendingBurst(after: 0) }
         // Après une feuille, on attend la fin de sa descente.
@@ -124,6 +128,7 @@ struct TodayView: View {
         .sheet(isPresented: $showsLog) { TodayLogSheet(manager: manager) }
         .sheet(item: $editedKey) { PresetKeyEditor(manager: manager, index: $0.index) }
         .task { openInitialSheet() }
+        .task { challengeDoneToday = Challenge.isTodayDone(manager.challengeProgress()) }
     }
 
     // MARK: - En haut
@@ -388,7 +393,7 @@ struct TodayView: View {
             if currentLayout.isVisible(.holdButton) {
                 HoldToAddButton(manager: manager,
                                 onHoldChange: { isHolding = $0 },
-                                onAdded: { addUndo.offer($0, manager: manager) })
+                                onAdded: { didAdd($0) })
                     // En mode Modifier, le bouton se montre sans agir.
                     .allowsHitTesting(!isEditing)
                     .opacity(isEditing ? 0.45 : 1)
@@ -408,7 +413,7 @@ struct TodayView: View {
     /// « + » en ajoute une.
     private var keyRow: some View {
         PresetKeyRows(manager: manager, isEditing: isEditing,
-                      onAdded: { addUndo.offer($0, manager: manager) },
+                      onAdded: { didAdd($0) },
                       onEdit: { editedKey = EditedKey(index: $0) },
                       onAdd: { launchDrop(from: $0) })
     }
@@ -428,6 +433,23 @@ struct TodayView: View {
         drops.append(drop)
         DispatchQueue.main.asyncAfter(deadline: .now() + DropEffect.lifetime) {
             drops.removeAll { $0.id == drop.id }
+        }
+    }
+
+    /// Un ajout fait ici : la plaque « Annuler » et le versement haptique.
+    private func didAdd(_ event: IntakeEvent) {
+        addUndo.offer(event, manager: manager)
+        HapticsService.shared.play(HapticPatterns.pour(volumeMl: event.amountMl))
+    }
+
+    /// Le jour du défi vient d'être réussi pendant que l'écran est visible :
+    /// la double tape, après le versement.
+    private func noteChallengeDay() {
+        let done = Challenge.isTodayDone(manager.challengeProgress())
+        defer { challengeDoneToday = done }
+        guard done, !challengeDoneToday, !isHidden else { return }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.1) {
+            HapticsService.shared.play(HapticPatterns.challengeDay)
         }
     }
 

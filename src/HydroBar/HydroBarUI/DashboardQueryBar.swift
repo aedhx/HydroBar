@@ -44,6 +44,9 @@ struct DashboardQueryBar: View {
         }
         .pickerStyle(.segmented)
         .labelsHidden()
+        #if os(iOS)
+        .gatedSensoryFeedback(.selection, trigger: query.period)
+        #endif
         #if os(macOS)
         .controlSize(.small)
         #else
