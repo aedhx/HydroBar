@@ -21,7 +21,7 @@ private func run(from state: SloshState = .rest, target: Double, seconds: Double
 }
 
 @Test func theWaterSettlesOnTheTilt() {
-    let state = run(target: 0.3, seconds: 3)
+    let state = run(target: 0.3, seconds: 4)
     #expect(abs(state.angle - 0.3) < 0.001)
     #expect(SloshPhysics.isAtRest(state, target: 0.3))
 }
@@ -95,11 +95,11 @@ private func run(from state: SloshState = .rest, target: Double, seconds: Double
 
 // MARK: - Filtre du gyroscope
 
-/// Envoie `seconds` secondes de mesures à 30 Hz (la cadence du gyroscope) et
+/// Envoie `seconds` secondes de mesures à 60 Hz (la cadence du capteur) et
 /// compte les cibles publiées.
 private func feed(_ filter: inout TiltFilter, seconds: Double, measure: (Double) -> Double) -> Int {
     var published = 0
-    for index in 0..<Int(seconds * 30) where filter.feed(measure(Double(index) / 30)) != nil {
+    for index in 0..<Int(seconds * 60) where filter.feed(measure(Double(index) / 60)) != nil {
         published += 1
     }
     return published
@@ -124,7 +124,7 @@ private func feed(_ filter: inout TiltFilter, seconds: Double, measure: (Double)
 
 @Test func theWaterComesToRestSoonAfterAWake() {
     // Les seuils de repos du ressort sont bien plus fins que le seuil de
-    // réveil : une petite correction se pose en moins d'une seconde.
+    // réveil : une petite correction se pose en moins de deux secondes, rebonds compris.
     #expect(SloshPhysics.restAngle * 10 <= TiltFilter.wakeThreshold)
     var state = SloshState(angle: 0.2, velocity: 0)
     let target = 0.2 + TiltFilter.wakeThreshold * 1.1
@@ -133,7 +133,7 @@ private func feed(_ filter: inout TiltFilter, seconds: Double, measure: (Double)
         state = SloshPhysics.step(state, target: target, dt: 1.0 / 60)
         frames += 1
     }
-    #expect(frames < 60)
+    #expect(frames < 120)
 }
 
 @Test func resettingTheFilterLaysTheWaterFlat() {
@@ -141,7 +141,7 @@ private func feed(_ filter: inout TiltFilter, seconds: Double, measure: (Double)
     _ = filter.feed(0.3)
     filter.reset()
     #expect(filter.published == 0)
-    #expect(filter.feed(0.01) == nil)
+    #expect(filter.feed(0.005) == nil)
 }
 
 @Test func nonFiniteMeasuresAreTreatedAsFlat() {
@@ -153,7 +153,7 @@ private func feed(_ filter: inout TiltFilter, seconds: Double, measure: (Double)
 @Test func theWaterLiesExactlyFlatOnceThePhoneIsLaidDown() {
     // Posé à plat après une inclinaison, la mesure vaut exactement 0. Le
     // dernier réveil laissait la cible jusqu'à un seuil de réveil (environ
-    // 1°) au-dessus : une fois la mesure lissée stable, elle est publiée.
+    // 0,4°) au-dessus : une fois la mesure lissée stable, elle est publiée.
     var filter = TiltFilter()
     _ = feed(&filter, seconds: 2) { _ in 0.3 }
     _ = feed(&filter, seconds: 3) { _ in 0 }

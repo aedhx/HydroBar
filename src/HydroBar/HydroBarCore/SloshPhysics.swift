@@ -16,28 +16,58 @@ struct SloshState: Equatable {
     static let rest = SloshState(angle: 0, velocity: 0)
 }
 
+/// Un pas du ressort : le nouvel état, et le choc contre le bord s'il y en
+/// a un (force 0…1), pour l'haptique.
+struct SloshStep: Equatable {
+    var state: SloshState
+    var impact: Double?
+}
+
 enum SloshPhysics {
-    /// Inclinaison maximale de la surface, en radians (environ 26°).
-    static let maxAngle = 0.45
+    /// Inclinaison maximale de la surface dans l'anneau, en radians (environ 34°).
+    static let maxAngle = 0.6
     static let stiffness = 40.0
-    static let damping = 9.0
+    /// Amortissement réduit (rapport ≈ 0,32) : l'eau rebondit deux ou trois
+    /// fois avant de se poser (spec Sensations § 3.2).
+    static let damping = 4.0
     /// Au-delà, une image est traitée comme 1/30 s : après une pause, l'eau
     /// reprend où elle était au lieu de sauter.
     static let maxStep = 1.0 / 30
     /// Seuils de repos : bien en deçà du seuil de réveil de `TiltFilter`
-    /// (0,018 rad), et invisibles (0,06° et 0,6°/s). Après un réveil, le
-    /// ressort s'y pose en une demi-seconde environ, puis l'animation s'arrête.
-    static let restAngle = 0.001
+    /// (0,007 rad), et invisibles (0,03° et 0,6°/s).
+    static let restAngle = 0.000_5
     static let restVelocity = 0.01
+    /// Vitesse minimale (rad/s) d'une arrivée en butée pour compter comme un
+    /// choc contre le bord, et vitesse d'un choc de force 1.
+    static let impactVelocity = 0.6
+    static let fullImpactVelocity = 3.0
 
     static func step(_ state: SloshState, target: Double, dt: Double) -> SloshState {
-        let goal = clamp(target.isFinite ? target : 0)
-        if isAtRest(state, target: goal) { return SloshState(angle: goal, velocity: 0) }
+        advance(state, target: target, dt: dt).state
+    }
+
+    /// Avance le ressort d'un pas. `impulse` (rad/s) s'ajoute d'abord à la
+    /// vitesse : une secousse. `limit` borne l'angle (l'anneau : `maxAngle` ;
+    /// le verre penche jusqu'à π/2). Une butée rapide renvoie un choc.
+    static func advance(_ state: SloshState, target: Double, impulse: Double = 0,
+                        dt: Double, limit: Double = maxAngle) -> SloshStep {
+        let goal = clamp(target.isFinite ? target : 0, limit: limit)
+        let kick = impulse.isFinite ? impulse : 0
+        if kick == 0, isAtRest(state, target: goal, limit: limit) {
+            return SloshStep(state: SloshState(angle: goal, velocity: 0), impact: nil)
+        }
         let dt = min(max(dt, 0), maxStep)
-        let acceleration = stiffness * (goal - state.angle) - damping * state.velocity
-        let velocity = state.velocity + acceleration * dt
-        let angle = clamp(state.angle + velocity * dt)
-        return SloshState(angle: angle, velocity: angle == state.angle + velocity * dt ? velocity : 0)
+        let startVelocity = state.velocity + kick
+        let acceleration = stiffness * (goal - state.angle) - damping * startVelocity
+        let velocity = startVelocity + acceleration * dt
+        let free = state.angle + velocity * dt
+        let angle = clamp(free, limit: limit)
+        guard angle != free else {
+            return SloshStep(state: SloshState(angle: angle, velocity: velocity), impact: nil)
+        }
+        let speed = abs(velocity)
+        let impact = speed >= impactVelocity ? min(speed / fullImpactVelocity, 1) : nil
+        return SloshStep(state: SloshState(angle: angle, velocity: 0), impact: impact)
     }
 
     /// Sous cette longueur de la gravité dans le plan de l'écran, le
@@ -60,12 +90,30 @@ enum SloshPhysics {
         return clamp(atan2(gravityX, -gravityY)) * weight
     }
 
-    static func isAtRest(_ state: SloshState, target: Double) -> Bool {
-        abs(state.angle - clamp(target)) < restAngle && abs(state.velocity) < restVelocity
+    static func isAtRest(_ state: SloshState, target: Double, limit: Double = maxAngle) -> Bool {
+        abs(state.angle - clamp(target, limit: limit)) < restAngle && abs(state.velocity) < restVelocity
     }
 
-    private static func clamp(_ angle: Double) -> Double {
-        min(max(angle, -maxAngle), maxAngle)
+    /// Le ressort au repos et les vagues calmes : l'animation peut s'arrêter.
+    static func isSettled(_ state: SloshState, target: Double, energy: WaveEnergy) -> Bool {
+        isAtRest(state, target: target) && energy.isCalm
+    }
+
+    /// Vitesse de l'ondulation, en rad/s : 0,4 au calme, jusqu'à 1,2 quand
+    /// l'eau bouge (vitesse ≥ `calmVelocity`), plus 0,8 × l'énergie des vagues.
+    static let idleWaveRate = 0.4
+    static let activeWaveRate = 1.2
+    static let energyWaveRate = 0.8
+    static let calmVelocity = 0.3
+
+    static func waveRate(velocity: Double, energy: Double) -> Double {
+        let agitation = velocity.isFinite ? min(abs(velocity) / calmVelocity, 1) : 0
+        let boost = energy.isFinite ? min(max(energy, 0), 1) : 0
+        return idleWaveRate + (activeWaveRate - idleWaveRate) * agitation + energyWaveRate * boost
+    }
+
+    private static func clamp(_ angle: Double, limit: Double = maxAngle) -> Double {
+        min(max(angle, -limit), limit)
     }
 }
 
@@ -73,7 +121,7 @@ enum SloshPhysics {
 /// ressort. Le tremblement d'une main dépasse 0,2° : sans filtre, chaque
 /// mesure réveillait l'animation de l'eau, téléphone tenu immobile.
 /// Un lissage exponentiel (`smoothing`) gomme le tremblement, puis la cible
-/// publiée ne change qu'au-delà de `wakeThreshold` (environ 1°).
+/// publiée ne change qu'au-delà de `wakeThreshold` (environ 0,4°).
 ///
 /// Ce seuil laissait l'eau penchée : le dernier réveil publie une valeur
 /// encore en chemin, et la mesure lissée finit sa course dans la zone morte
@@ -84,18 +132,17 @@ enum SloshPhysics {
 /// toujours rien.
 struct TiltFilter: Equatable {
     /// Écart minimal entre la mesure lissée et la cible publiée pour la
-    /// changer, en radians.
-    static let wakeThreshold = 0.018
-    /// Poids de la nouvelle mesure dans le lissage exponentiel.
-    static let smoothing = 0.15
+    /// changer, en radians (environ 0,4°, spec Sensations § 3.2).
+    static let wakeThreshold = 0.007
+    /// Poids de la nouvelle mesure dans le lissage exponentiel (mesures à 60 Hz).
+    /// Ramené de 0,35 à 0,25 : à 0,35, le tremblement d'une main réveillait l'eau.
+    static let smoothing = 0.25
     /// Sous ce pas entre deux mesures lissées, la mesure est immobile. Le
-    /// lissage n'avance plus que de 15 % de l'écart : il reste alors moins
-    /// de 0,0007 rad (0,04°) à parcourir.
+    /// lissage n'avance plus que de 35 % de l'écart : il reste alors moins
+    /// de 0,0003 rad à parcourir.
     static let stillness = 0.000_1
     /// Écart dans la zone morte qui mérite une dernière publication sans
-    /// réveil préalable (lente dérive). Au-dessus du tremblement lissé d'une
-    /// main (environ 0,0013 rad, soit 0,0027 d'un extrême à l'autre), bien
-    /// en dessous du seuil de réveil.
+    /// réveil préalable (lente dérive). Bien en dessous du seuil de réveil.
     static let settleTolerance = 0.004
 
     private(set) var published = 0.0
@@ -120,7 +167,7 @@ struct TiltFilter: Equatable {
         guard let previous, abs(next - previous) < Self.stillness,
               needsSettle || abs(next - published) > Self.settleTolerance else { return nil }
         needsSettle = false
-        // Le lissage n'a pas fini sa course (il reste jusqu'à 5,7e-4 rad) :
+        // Le lissage n'a pas fini sa course (il reste jusqu'à 3e-4 rad) :
         // le réglage final d'un seul coup se cale sur la mesure brute.
         let target = value
         guard target != published else { return nil }
@@ -133,5 +180,50 @@ struct TiltFilter: Equatable {
         published = 0
         smoothed = nil
         needsSettle = false
+    }
+}
+
+/// L'énergie des vagues soulevée par les secousses, 0…1 (spec Sensations
+/// § 3.3). Chaque mesure d'accélération au-delà du bruit en ajoute ; elle
+/// retombe de moitié toutes les `halfLife` secondes. Elle agrandit les
+/// vagues (`amplitudeScale`) et accélère l'ondulation.
+struct WaveEnergy: Equatable {
+    /// Bruit du capteur, en g : en dessous, rien.
+    static let noise = 0.05
+    static let gain = 0.8
+    static let halfLife = 1.2
+    /// Sous ce niveau, les vagues sont calmes : l'animation peut s'arrêter.
+    static let restLevel = 0.01
+    /// Vitesse angulaire (rad/s) donnée par g d'accélération latérale.
+    static let impulsePerG = 1.2
+
+    private(set) var value = 0.0
+
+    var isCalm: Bool { value < Self.restLevel }
+    /// Hauteur des vagues : 1 au calme, jusqu'à 2,5.
+    var amplitudeScale: Double { 1 + 1.5 * value }
+
+    /// L'énergie apportée par une mesure (accélération utilisateur, en g,
+    /// dans le plan de l'écran).
+    static func energy(accelerationX x: Double, accelerationY y: Double) -> Double {
+        guard x.isFinite, y.isFinite else { return 0 }
+        return gain * max(0, hypot(x, y) - noise)
+    }
+
+    /// La poussée sur l'eau (rad/s) : elle part à l'opposé du geste.
+    static func impulse(accelerationX x: Double) -> Double {
+        guard x.isFinite, abs(x) > noise else { return 0 }
+        return -impulsePerG * x
+    }
+
+    mutating func add(_ amount: Double) {
+        guard amount.isFinite else { return }
+        value = min(max(value + amount, 0), 1)
+    }
+
+    mutating func decay(dt: Double) {
+        guard dt.isFinite, dt > 0 else { return }
+        value *= pow(0.5, dt / Self.halfLife)
+        if value < Self.restLevel / 100 { value = 0 }
     }
 }
