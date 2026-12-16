@@ -326,6 +326,47 @@ manuelle côté Apple. À contrôler sur l'iPhone et le Mac :
 - **Dynamic Type** (tailles d'accessibilité) : panneau du mode Modifier, éditeur de
   touche, deux rangées de touches, plaque « Annuler ».
 
+## 10. Sensations : eau vivante, haptique, « Cul sec ! » (spec 2026-12-16)
+
+Tout se vérifie sur un vrai iPhone (le simulateur n'a ni capteur ni moteur
+haptique ; `-HBHaptics log` y écrit seulement les motifs joués).
+
+- **Eau** : inclinaisons fines suivies dès environ 0,4°, 2 ou 3 rebonds avant
+  de se poser, jusqu'à environ 34° ; une secousse fait partir l'eau **à
+  l'opposé** du geste (signe à confirmer) et grandit les vagues, qui se
+  calment en quelques secondes ; téléphone posé, l'animation s'arrête
+  (aucune chaleur après 5 min sur Aujourd'hui, batterie normale).
+- **Sentir l'eau** : vibration douce quand l'eau bouge, rien au repos, un
+  « toc » quand la vague frappe le bord, jamais en rafale.
+- **Versement** : une touche de 15 cl et une de 1 L ne vibrent pas pareil ;
+  le menu d'une touche aussi ; « Maintenir pour ajouter » monte en force
+  pendant l'appui, avec ses tics, puis verse ; « Ajouter une boisson
+  oubliée » verse aussi. Une prise reçue du Mac ou ajoutée par le widget ne
+  vibre pas.
+- **Moments forts** : objectif atteint (montée puis trois tapes), jour d'un
+  défi réussi (double tape, après le versement), « Annuler » sur la plaque
+  d'ajout et dans le journal (trois taps qui descendent), « Réinitialiser ma
+  journée » confirmé (vidange).
+- **Gestes** : tic de sélection en changeant de page, de période et de barre
+  dans le tableau de bord, en déplaçant un bloc ou en changeant la boisson
+  de « Maintenir » en mode Modifier.
+- **Réglages › Vibrations** : « Vibrations » coupé, plus rien ne vibre (tics
+  compris) ; « Sentir l'eau » coupé, l'eau ne vibre plus mais le reste oui,
+  et il est grisé quand « Vibrations » est coupé. Noter l'effet du réglage
+  iOS Sons et vibrations › Vibrations système coupé sur les motifs.
+- **« Cul sec ! »** : appui long sur l'anneau (pas en mode Modifier) et ligne
+  des Réglages ouvrent le verre ; penché au-delà d'environ 60°, il se vide
+  avec des « glou-glou » qui s'accélèrent ; redresser arrête ; posé écran
+  vers le ciel, rien ne coule ; à vide : vibration, « Ajouter 25 cl à ma
+  journée ? », « Ajouter » compte 25 cl (synchro Mac, Santé) puis « Annuler »
+  le retire ; « Remplir » recommence ; ✕ et glissement vers le bas ferment.
+  VoiceOver : « Boire une gorgée ». Réduire les animations : eau plate, mais
+  pencher boit toujours. Mode économie d'énergie : l'invite devient
+  « Touchez le verre pour boire une gorgée ».
+- **Surface du verre au-delà de l'horizontale** : `surfaceTarget` utilise
+  `atan2(x, -y)` ; téléphone retourné (gravité y > 0), vérifier que l'eau ne
+  saute pas de 180° en passant l'horizontale (sinon lisser ou borner la cible).
+
 ## Arguments de lancement de débogage
 
 Pour les captures de QA au simulateur, le build Debug (`#if DEBUG`, absent de Release)
@@ -349,6 +390,10 @@ accepte ces arguments de `xcrun simctl launch` :
 - `-HBDrinks demo|year` : remplit le journal de deux semaines (ou d'un an) de boissons variées (non
   enregistré tant qu'aucune prise n'est ajoutée : simulateur seulement) ;
 - `-HBSync off` : force la synchro à l'arrêt ;
+- `-HBHaptics log` : écrit chaque motif haptique joué dans la console (`[haptics] …`), simulateur compris ;
+- `-HBWaveEnergy <0…1>` : l'eau de l'anneau démarre agitée (vagues hautes) ;
+- `-HBGlass on` : ouvre le verre « Cul sec ! » au lancement ;
+- `-HBGlassTilt <degrés>` : impose une bascule au verre (par exemple 90 : il se vide en 4 s).
 - `-HBSyncState uptodate|syncing|noaccount|quotafull|newer|accountchanged|clouddeleted|error|disabled` :
   fige l'état affiché dans Réglages › Données, pour les captures ;
 - `-HBBonus workout|heat` : montre la plaque d'objectif adaptatif (séance de 45 min,

@@ -101,6 +101,8 @@ struct SettingsSheet: View {
     @State private var opensDebugDrinks = false
     /// Debug `-HBSettings data` : ouvre Réglages › Données (section iCloud).
     @State private var opensDebugData = false
+    /// Le verre caché « Cul sec ! » (spec Sensations § 6.1).
+    @State private var showsGlass = false
     /// Debug `-HBSettings health|adaptive|programs|challenges` : ouvre la page.
     @State private var debugSantePage: SantePage?
 
@@ -142,6 +144,13 @@ struct SettingsSheet: View {
                     }
                 }
                 HapticsSettingsSection()
+                // Le verre caché, trouvable ici (spec Sensations § 6.1).
+                Section {
+                    Button { showsGlass = true } label: {
+                        Label { Text("Bottoms Up!", comment: "Hidden glass easter egg (iPhone): Settings row and screen title; drink it all in one go") }
+                            icon: { Image(systemName: "waterbottle.fill") }
+                    }
+                }
                 Section {
                     LabeledContent {
                         Text(verbatim: Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "")
@@ -150,6 +159,7 @@ struct SettingsSheet: View {
                     }
                 }
             }
+            .fullScreenCover(isPresented: $showsGlass) { DrinkingGlassView(manager: manager) }
             .navigationDestination(isPresented: $opensDebugDrinks) {
                 DrinksSettingsForm(manager: manager, editing: Self.debugOpensEditor ? .new : nil)
             }

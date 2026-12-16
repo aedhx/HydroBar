@@ -14,7 +14,8 @@
 //
 //  Le mode Modifier s'ouvre par « Modifier Aujourd'hui » en bas de la vitre,
 //  jamais par un appui long (réservé au menu des boissons d'une touche), et
-//  se ferme par « Terminé » ou en quittant l'écran.
+//  se ferme par « Terminé » ou en quittant l'écran. Un appui long sur l'anneau
+//  ouvre le verre caché « Cul sec ! » (spec Sensations § 6.1).
 //
 
 import SwiftUI
@@ -33,6 +34,8 @@ struct TodayView: View {
     let onShowDashboard: () -> Void
     @State private var showsSettings = false
     @State private var showsLog = false
+    /// Le verre « Cul sec ! » (spec Sensations § 6.1).
+    @State private var showsGlass = false
     @State private var didOpenInitialSheet = false
     /// Vrai pendant « Maintenir pour ajouter » : des bulles montent dans l'eau.
     @State private var isHolding = false
@@ -75,6 +78,8 @@ struct TodayView: View {
             _addUndo = StateObject(wrappedValue: TodayAddUndo(event: manager.todayEvents.first))
         }
         _isEditing = State(initialValue: debug == "edit" || debug == "editkey")
+        // `-HBGlass on` ouvre le verre « Cul sec ! » au lancement.
+        _showsGlass = State(initialValue: UserDefaults.standard.string(forKey: "HBGlass") == "on")
         // `-HBToday editkey` ouvre aussi l'éditeur de la première touche.
         if debug == "editkey" { _editedKey = State(initialValue: EditedKey(index: 0)) }
         #endif
@@ -86,7 +91,7 @@ struct TodayView: View {
 
     /// Une feuille, l'accueil ou la page du tableau de bord cache l'écran Aujourd'hui.
     private var isHidden: Bool {
-        isCovered || showsSettings || showsLog
+        isCovered || showsSettings || showsLog || showsGlass
     }
 
     /// La disposition enregistrée, lue de façon tolérante (défaut si illisible).
@@ -126,6 +131,7 @@ struct TodayView: View {
         .coordinateSpace(.named("today"))
         .sheet(isPresented: $showsSettings) { SettingsSheet(manager: manager) }
         .sheet(isPresented: $showsLog) { TodayLogSheet(manager: manager) }
+        .fullScreenCover(isPresented: $showsGlass) { DrinkingGlassView(manager: manager) }
         .sheet(item: $editedKey) { PresetKeyEditor(manager: manager, index: $0.index) }
         .task { openInitialSheet() }
         .task { challengeDoneToday = Challenge.isTodayDone(manager.challengeProgress()) }
@@ -318,6 +324,13 @@ struct TodayView: View {
                 }
             }
             .animation(reduceMotion ? nil : Brand.springy, value: isGoalReached)
+            // Caché : un appui long ouvre le verre « Cul sec ! ». Jamais en
+            // mode Modifier (spec Sensations § 6.1).
+            .onLongPressGesture(minimumDuration: 0.6) {
+                guard !isEditing else { return }
+                HapticsService.shared.play(HapticPatterns.ringLongPress)
+                showsGlass = true
+            }
     }
 
     /// Le centre de la pastille ✓ : sur la ligne médiane de l'arc, à 45° du
