@@ -55,44 +55,39 @@ struct PastDrinkForm: View {
 
     #if os(iOS)
     @ScaledMetric(relativeTo: .body) private var amountFieldWidth: CGFloat = 84
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
-    /// iPhone : l'habillage du site (verre sombre, Instrument Sans, pastilles
-    /// de 44 pt). Les champs, les liaisons et `add()` sont ceux du Mac.
+    /// À partir de xxLarge, les pastilles de date et d'heure ne tiennent plus
+    /// à côté de leur libellé : chaque libellé passe au-dessus de sa commande.
+    private var stacksFields: Bool { dynamicTypeSize >= .xxLarge }
+
+    /// iPhone : l'habillage du site, en grille libellés / commandes (spec
+    /// Correctifs perso § 1) ; la surface est posée par `PastDrinkSection`.
+    /// Les champs, les liaisons et `add()` sont ceux du Mac.
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: 14) {
             DrinkChipRow(manager: manager, selectedID: $drinkID)
 
-            DatePicker(selection: $date, in: allowedDates, displayedComponents: dateComponents) {
-                Text("When", comment: "Past drink form: date and time")
-                    .font(BrandFonts.text(16, weight: .medium, relativeTo: .subheadline))
-                    .foregroundStyle(Brand.labelOnDark2)
-            }
-            .datePickerStyle(.compact)
-
-            HStack(spacing: 10) {
-                Text("Amount", comment: "Past drink form: amount")
-                    .font(BrandFonts.text(16, weight: .medium, relativeTo: .subheadline))
-                    .foregroundStyle(Brand.labelOnDark2)
-                TextField("", text: $amountText)
-                    .textFieldStyle(.plain)
-                    .keyboardType(.decimalPad)
-                    .font(BrandFonts.text(16, weight: .semibold, relativeTo: .subheadline))
-                    .monospacedDigit()
-                    .foregroundStyle(Brand.labelOnDark)
-                    .multilineTextAlignment(.trailing)
-                    .padding(.horizontal, 12)
-                    .frame(width: amountFieldWidth, height: 44)
-                    // Puits du champ, à 10 % : seul de son espèce, pas de jeton.
-                    .background(RoundedRectangle(cornerRadius: 10, style: .continuous)
-                        .fill(Color.white.opacity(0.10)))
-                    // Le pavé décimal n'a pas de touche Entrée : pas d'onSubmit,
-                    // le bouton OK du clavier vient de KeyboardDoneToolbar
-                    // (posé sur la liste du journal).
-                    .accessibilityLabel(Text("Amount", comment: "Past drink form: amount"))
-                Text(verbatim: manager.selectedUnit.symbol)
-                    .font(BrandFonts.text(16, relativeTo: .subheadline))
-                    .foregroundStyle(Brand.labelOnDark2)
-                Spacer()
+            if stacksFields {
+                VStack(alignment: .leading, spacing: 6) {
+                    fieldLabel(whenTitle)
+                    datePicker
+                    fieldLabel(amountTitle)
+                        .padding(.top, 6)
+                    amountField
+                }
+            } else {
+                // La date et la quantité commencent sur le même bord.
+                Grid(alignment: .leading, horizontalSpacing: 12, verticalSpacing: 12) {
+                    GridRow {
+                        fieldLabel(whenTitle)
+                        datePicker
+                    }
+                    GridRow {
+                        fieldLabel(amountTitle)
+                        amountField
+                    }
+                }
             }
 
             if isInvalid {
@@ -105,7 +100,7 @@ struct PastDrinkForm: View {
             }
 
             HStack(spacing: 10) {
-                Spacer()
+                Spacer(minLength: 0)
                 Button { onDone() } label: {
                     pill(String(localized: "Cancel", comment: "Cancel button"), fill: Brand.pillFill)
                 }
@@ -117,11 +112,55 @@ struct PastDrinkForm: View {
                 .keyboardShortcut(.defaultAction)
             }
         }
-        .padding(4)
         .onAppear {
             let preset = manager.quickPresets.first?.ml ?? 250
             amountText = NumberInput.fieldText(manager.selectedUnit.fromMl(preset),
                                                fractionDigits: manager.selectedUnit.inputFractionDigits)
+        }
+    }
+
+    private var whenTitle: Text { Text("When", comment: "Past drink form: date and time") }
+    private var amountTitle: Text { Text("Amount", comment: "Past drink form: amount") }
+
+    /// Libellé de la colonne de gauche ; VoiceOver lit celui de la commande.
+    private func fieldLabel(_ title: Text) -> some View {
+        title
+            .font(BrandFonts.text(16, weight: .medium, relativeTo: .subheadline))
+            .foregroundStyle(Brand.labelOnDark2)
+            .accessibilityHidden(true)
+    }
+
+    /// Les pastilles de date et d'heure, sans libellé visible (« Quand » pour VoiceOver).
+    private var datePicker: some View {
+        DatePicker(selection: $date, in: allowedDates, displayedComponents: dateComponents) {
+            whenTitle
+        }
+        .datePickerStyle(.compact)
+        .labelsHidden()
+        .fixedSize()
+    }
+
+    private var amountField: some View {
+        HStack(spacing: 10) {
+            TextField("", text: $amountText)
+                .textFieldStyle(.plain)
+                .keyboardType(.decimalPad)
+                .font(BrandFonts.text(16, weight: .semibold, relativeTo: .subheadline))
+                .monospacedDigit()
+                .foregroundStyle(Brand.labelOnDark)
+                .multilineTextAlignment(.trailing)
+                .padding(.horizontal, 12)
+                .frame(width: amountFieldWidth, height: 44)
+                // Puits du champ, à 10 % : seul de son espèce, pas de jeton.
+                .background(RoundedRectangle(cornerRadius: 10, style: .continuous)
+                    .fill(Color.white.opacity(0.10)))
+                // Le pavé décimal n'a pas de touche Entrée : pas d'onSubmit,
+                // le bouton OK du clavier vient de KeyboardDoneToolbar
+                // (posé sur la liste du journal).
+                .accessibilityLabel(amountTitle)
+            Text(verbatim: manager.selectedUnit.symbol)
+                .font(BrandFonts.text(16, relativeTo: .subheadline))
+                .foregroundStyle(Brand.labelOnDark2)
         }
     }
 

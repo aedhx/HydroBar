@@ -167,8 +167,11 @@ struct PastDrinkSection: View {
                           onAdded: { HapticsService.shared.play(HapticPatterns.pour(volumeMl: $0)) }) { isAdding = false }
                 .buttonStyle(.borderless)
                 .tint(Brand.waterLight)
-                .padding(4)
-                .glassPane(.dark, cornerRadius: 18)
+                // Une seule surface, sans seconde vitre dans celle du journal
+                // (spec Correctifs perso § 1) : le puits plat du panneau du
+                // mode Modifier, la même marge de 14 pt sur les quatre côtés.
+                .padding(14)
+                .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(Brand.inset))
         } else {
             Button { isAdding = true } label: {
                 Label(String(localized: "Add an Earlier Drink…",
