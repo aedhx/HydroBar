@@ -126,6 +126,9 @@ struct HydrationSnapshot: Codable {
     var presetsMl: [Double]?
     /// Série calme. Optionnelle : les instantanés plus anciens n'en ont pas.
     var streak: StreakSnapshot? = nil
+    /// Thème de l'anneau effectif (`RingTheme.rawValue`). Optionnel : absent des
+    /// anciens instantanés ; nil veut dire Océan.
+    var ringTheme: String? = nil
 
     var progress: Double { min(currentMl / max(targetMl, 1.0), 1.0) }
     var rawProgress: Double { currentMl / max(targetMl, 1.0) }
@@ -151,7 +154,8 @@ struct HydrationSnapshot: Codable {
             weekHistory: weekHistory,
             presetsMl: presetsMl,
             // Hier régulier reste dans la série ; aujourd'hui recommence en cours.
-            streak: streak.map { StreakSnapshot(current: $0.current, todayRegular: false, paused: $0.paused) }
+            streak: streak.map { StreakSnapshot(current: $0.current, todayRegular: false, paused: $0.paused) },
+            ringTheme: ringTheme
         )
     }
 
