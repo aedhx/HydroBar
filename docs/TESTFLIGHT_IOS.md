@@ -453,6 +453,65 @@ ces points sont à voir **sur l'appareil**.
 - **Dynamic Type** (tailles d'accessibilité) : segment du maintien, éditeur de
   touche avec les boutons de déplacement, formulaire de boisson oubliée.
 
+## 12. Boissons sous l'anneau, une plaque à la fois (spec 2026-12-16)
+
+Spec : `docs/superpowers/specs/2026-12-16-boissons-sous-anneau-design.md`. Aucune
+étape manuelle côté Apple. iPhone seulement : le Mac (popover, suggestion de
+touche comprise) et le widget ne changent pas. VoiceOver, le toucher et le relais
+après « Non merci » ne se contrôlent que **sur l'appareil**.
+
+- **Jour d'eau seule** : aucune ligne sous l'anneau, aucun vide ; la pastille du
+  défi reste juste sous la légende.
+- **Première autre boisson** : choisir Café dans le menu d'une touche (appui
+  long) : la ligne « Boissons du jour » apparaît sous la légende en fondu, les
+  blocs du dessous glissent ; l'eau d'abord, puis les autres de la plus grande
+  part à la plus petite. L'anneau reste bleu.
+- **La somme** : les quantités de la ligne s'additionnent à la légende
+  « 1,8 L / 2 L » (à un arrondi près) ; un café de 25 cl y compte 0,2 L, comme
+  dans le journal (« +0,25 L · compte 0,2 L »).
+- **Plafond** : quatre boissons dans la journée, toutes affichées ; cinq ou plus,
+  trois boissons puis « Autres » (points de suspension), qui fait la somme du reste.
+- **Quatre boissons, taille de texte par défaut** : les noms ne tiennent pas, la
+  ligne se réduit aux pastilles et aux quantités. Noter si cela se lit bien sans
+  les noms (les pastilles suffisent-elles à reconnaître les boissons ?).
+- **Boisson perso supprimée** : consigner une boisson perso aujourd'hui, la
+  supprimer dans les réglages, revenir sur Aujourd'hui : la ligne garde une
+  pastille et un nom de repli pour cette prise, sans disparaître ni planter.
+- **Toucher la ligne** : le Journal du jour s'ouvre ; le refermer ramène à
+  Aujourd'hui sans saut.
+- **Pendant « Maintenir pour ajouter »** : la légende compte, la ligne ne change
+  qu'au relâcher ; rien ne saccade.
+- **Dynamic Type** : en taille normale, les noms si la ligne tient, sinon
+  pastilles et quantités ; aux tailles d'accessibilité, les segments passent à la
+  ligne, rien n'est tronqué ni coupé ; la cible fait au moins la hauteur d'un doigt.
+- **VoiceOver** : un seul élément « Boissons du jour », bouton, avec la liste
+  (« Eau 1,2 L, Café 0,3 L… ») lue en une fois avec les noms et les quantités, et
+  l'indice « Part comptée pour l'objectif. Ouvre le journal du jour. » ;
+  double-touche : le journal s'ouvre.
+- **Réduire les animations** : la ligne apparaît sans fondu ni glissement.
+- **Mode Modifier** : « Boissons du jour » (tasse) en tête des blocs. Sous la
+  liste des blocs, les notes (« La ligne du journal reste toujours, pour ouvrir le journal complet. » puis
+  « Les boissons du jour n'apparaissent que les jours où vous buvez autre chose
+  que de l'eau. ») s'affichent bien **en dessous de la liste**. La masquer retire
+  la ligne de l'écran sans laisser de vide ; la descendre sous l'aperçu du
+  journal la déplace ; « Rétablir la disposition par défaut » la remet en tête.
+  Une disposition réglée avant cette version garde ses choix et reçoit la ligne
+  en tête.
+- **Une plaque à la fois** : lancer
+  `xcrun devicectl device process launch --device <id> com.adxcool.HydroBar -- -HBBonus heat -HBSuggestion on` :
+  seule la plaque Chaleur est visible ; en bas de la vitre, pas de « Vous ajoutez
+  souvent 33 cl… ». Toucher « Non merci » sur la plaque Chaleur : la suggestion
+  apparaît en bas de la vitre. Toucher « Non merci » : plus rien. (Ces deux refus
+  sont de vrais refus du jour ; « Remplacer » remplacerait vraiment la dernière touche.)
+- **Centre de contrôle et de notifications** : avec une suggestion affichée et
+  un bonus en attente, tirer le Centre de contrôle ou le Centre de notifications
+  puis le refermer : noter si les plaques s'échangent (elles ne devraient pas).
+- **Bloc masqué** : masquer « Plaques de bonus » dans le mode Modifier puis
+  relancer avec les mêmes arguments : la suggestion s'affiche aussitôt.
+- **« Annuler »** : avec la plaque Chaleur à l'écran, toucher une touche : la
+  plaque « +25 cl · Annuler » apparaît au-dessus des touches, la plaque Chaleur
+  reste à sa place.
+
 ## Arguments de lancement de débogage
 
 Pour les captures de QA au simulateur, le build Debug (`#if DEBUG`, absent de Release)
@@ -485,6 +544,10 @@ accepte ces arguments de `xcrun simctl launch` :
   fige l'état affiché dans Réglages › Données, pour les captures ;
 - `-HBBonus workout|heat` : montre la plaque d'objectif adaptatif (séance de 45 min,
   ou 31 °C) ;
+- `-HBSuggestion on` : propose « 33 cl d'eau » à la place de la dernière touche
+  (bannière « En faire un preset ? ») tant qu'il n'est pas refusé ; avec
+  `-HBBonus heat`, une seule des deux plaques s'affiche à la fois (§ 12). Le refus
+  s'enregistre comme un vrai (clé synchronisée `dismissedPresetSuggestions`) ;
 - `-HBHeat <°C>` (par exemple `31`, `33` ou `33.5`) : remplace la maximale du jour
   lue par WeatherKit (plaque Chaleur réelle : 28 à 31 °C → +25 cl, 32 °C et plus →
   +50 cl), sans position ni cache ; avec Chaleur allumée. Sur un vrai iPhone :
