@@ -120,6 +120,10 @@ struct RootView: View {
                 }
             }
             .task { await SanteRefresh.run() }
+            // Hors premier plan, plus aucune vibration tenue (spec Sensations § 4).
+            .onChange(of: scenePhase) { _, phase in
+                if phase != .active { HapticsService.shared.stopContinuous() }
+            }
             .onChange(of: scenePhase) { _, phase in
                 switch phase {
                 case .active:

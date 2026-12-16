@@ -97,7 +97,7 @@ struct HoldToAddButton: View {
                     .onChanged { _ in if !isHolding { start() } }
                     .onEnded { _ in stop() }
             )
-            .sensoryFeedback(.increase, trigger: steps)
+            .gatedSensoryFeedback(.increase, trigger: steps)
             .accessibilityElement()
             .accessibilityLabel(Text(verbatim: label))
             .accessibilityAddTraits(.isButton)

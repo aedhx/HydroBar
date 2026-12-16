@@ -116,8 +116,8 @@ struct PhoneOnboardingView: View {
         .foregroundStyle(Brand.labelOnDark)
         .tint(Brand.action)
         .environment(\.colorScheme, .dark)
-        .sensoryFeedback(.selection, trigger: step)
-        .sensoryFeedback(.success, trigger: isFinishing) { _, finishing in finishing }
+        .gatedSensoryFeedback(.selection, trigger: step)
+        .gatedSensoryFeedback(.success, trigger: isFinishing) { _, finishing in finishing }
     }
 }
 
@@ -190,7 +190,7 @@ extension PhoneOnboardingView {
                 .background(well.fill(Brand.fill))
                 .clipShape(well)
         }
-        .sensoryFeedback(.selection, trigger: manager.selectedUnit)
+        .gatedSensoryFeedback(.selection, trigger: manager.selectedUnit)
     }
 
     private func unitSegment(_ unit: AppUnit) -> some View {

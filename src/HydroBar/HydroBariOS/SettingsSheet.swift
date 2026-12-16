@@ -141,6 +141,7 @@ struct SettingsSheet: View {
                         NavigationLink { page.destination(manager: manager) } label: { page.label }
                     }
                 }
+                HapticsSettingsSection()
                 Section {
                     LabeledContent {
                         Text(verbatim: Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "")

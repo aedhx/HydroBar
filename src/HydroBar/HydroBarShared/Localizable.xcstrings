@@ -24797,6 +24797,168 @@
           }
         }
       }
+    },
+    "Haptics" : {
+      "comment" : "Settings: toggle for custom vibrations on iPhone",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vibration"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vibración"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vibrations"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vibrazione"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "触覚フィードバック"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trillingen"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vibração"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "触感反馈"
+          }
+        }
+      }
+    },
+    "Feel the Water" : {
+      "comment" : "Settings: toggle to feel the water move in your hand on Today (iPhone)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wasser spüren"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sentir el agua"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sentir l'eau"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Senti l'acqua"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "水を感じる"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Het water voelen"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sentir a água"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "感受水流"
+          }
+        }
+      }
+    },
+    "Vibrations accompany adding a drink, reaching your goal and undoing. Feel the Water lets you feel the water move in your hand on Today." : {
+      "comment" : "Settings: footer of the haptics section (iPhone)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vibrationen begleiten das Hinzufügen eines Getränks, das erreichte Ziel und das Widerrufen. Mit „Wasser spüren“ fühlst du auf „Heute“, wie sich das Wasser in deiner Hand bewegt."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Las vibraciones acompañan al añadir una bebida, al alcanzar tu objetivo y al deshacer. Con Sentir el agua, notas cómo se mueve el agua en tu mano en Hoy."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Des vibrations accompagnent l'ajout d'une boisson, l'objectif atteint et l'annulation. Avec Sentir l'eau, vous sentez l'eau bouger dans votre main sur Aujourd'hui."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le vibrazioni accompagnano l'aggiunta di una bevanda, l'obiettivo raggiunto e l'annullamento. Con Senti l'acqua, senti l'acqua muoversi nella tua mano in Oggi."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "飲み物の追加、目標達成、取り消しのときに振動します。「水を感じる」をオンにすると、「今日」画面で手の中の水の動きを感じられます。"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trillingen begeleiden het toevoegen van een drankje, het behalen van je doel en het ongedaan maken. Met Het water voelen voel je op Vandaag het water in je hand bewegen."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "As vibrações acompanham a adição de uma bebida, a meta atingida e o desfazer. Com Sentir a água, você sente a água se mover na sua mão em Hoje."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "添加饮品、达成目标和撤销时会振动。开启“感受水流”后，可在“今天”页面感受手中水的晃动。"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"
