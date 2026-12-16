@@ -76,6 +76,9 @@ struct HoldToAddButton: View {
                 .accessibilityHidden(true)
             drinkMenu
         }
+        // La hauteur suit le libellé : les zones en hauteur maximale de la
+        // rangée (maintien, segment) ne doivent pas gonfler le bouton.
+        .fixedSize(horizontal: false, vertical: true)
         .frame(maxWidth: .infinity, minHeight: 56)
         .background {
             shape.fill(isHolding ? Brand.actionPressed : Brand.action)
