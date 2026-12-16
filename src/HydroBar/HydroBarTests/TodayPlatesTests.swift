@@ -44,3 +44,15 @@ import Testing
     #expect(TodayPlates.shown(current: .presetSuggestion, candidates: [.goalBonus, .presetSuggestion],
                               awaitingFresh: false) == .presetSuggestion)
 }
+
+@Test func todayPlatesWindowClosesWhenThisReturnsRefreshEnds() {
+    var window = TodayPlateWindow()
+    // Une actualisation déjà en cours à l'ouverture finit : ce n'est pas la nôtre.
+    let idle = window.refreshChanged(isRefreshing: false)
+    let started = window.refreshChanged(isRefreshing: true)
+    #expect(!idle)
+    #expect(!started)
+    let closes = window.refreshChanged(isRefreshing: false)
+    #expect(closes)
+    #expect(TodayPlateWindow.cap > TodayPlateWindow.grace)
+}

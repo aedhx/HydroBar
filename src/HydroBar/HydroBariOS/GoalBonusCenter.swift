@@ -18,6 +18,10 @@ final class GoalBonusCenter: ObservableObject {
     /// Chaque lecture porte son jour : passé minuit, elle est jetée.
     private var workouts: DayStamped<[GoalBonus.Workout]>?
     private var celsius: DayStamped<Double?>?
+    /// Vrai pendant qu'une actualisation lit les séances et la météo : Aujourd'hui
+    /// attend qu'elle finisse pour appliquer la priorité des plaques.
+    @Published private(set) var isRefreshing = false
+    private var refreshesInFlight = 0
     private var cutOff: Task<Void, Never>?
 
     private var settings: GoalBonus.Settings { HydrationManager.shared.goalBonusInputs().settings }
@@ -25,6 +29,12 @@ final class GoalBonusCenter: ObservableObject {
     /// Relit les séances du jour et la température (cache du jour), puis
     /// recalcule. Les sources éteintes ne sont pas lues.
     func refresh(now: Date = Date()) async {
+        refreshesInFlight += 1
+        isRefreshing = true
+        defer {
+            refreshesInFlight -= 1
+            isRefreshing = refreshesInFlight > 0
+        }
         let current = settings
         let window = HydrationManager.shared.todayActiveWindow(now)
         let calendar = Calendar.current

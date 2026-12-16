@@ -109,13 +109,15 @@ extension TodayView {
         updateShownPlate(fresh: true)
     }
 
-    /// Ouvre la fenêtre « plaque fraîche » ; elle se ferme à la première
-    /// interaction (`closePlateWindow`) ou après 3 s.
+    /// Ouvre la fenêtre « plaque fraîche » ; elle se ferme à la fin de
+    /// l'actualisation du bonus lancée par ce retour (`bonusRefreshChanged`),
+    /// à la première interaction (`closePlateWindow`) ou au plafond de 10 s.
     func openPlateWindow() {
         plateWindowTask?.cancel()
+        plateWindow = TodayPlateWindow()
         awaitingFreshPlate = true
         plateWindowTask = Task { @MainActor in
-            try? await Task.sleep(for: .seconds(3))
+            try? await Task.sleep(for: .seconds(TodayPlateWindow.cap))
             guard !Task.isCancelled else { return }
             awaitingFreshPlate = false
         }
@@ -125,6 +127,18 @@ extension TodayView {
         plateWindowTask?.cancel()
         plateWindowTask = nil
         awaitingFreshPlate = false
+    }
+
+    /// L'actualisation du bonus a démarré ou fini : à la fin, la fenêtre reste
+    /// ouverte un court instant, le temps que la proposition arrive.
+    func bonusRefreshChanged(_ isRefreshing: Bool) {
+        guard awaitingFreshPlate, plateWindow.refreshChanged(isRefreshing: isRefreshing) else { return }
+        plateWindowTask?.cancel()
+        plateWindowTask = Task { @MainActor in
+            try? await Task.sleep(for: .seconds(TodayPlateWindow.grace))
+            guard !Task.isCancelled else { return }
+            awaitingFreshPlate = false
+        }
     }
 
     /// Le premier plan ne se reprend qu'après un vrai passage en arrière-plan :

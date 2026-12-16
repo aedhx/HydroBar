@@ -71,6 +71,7 @@ struct TodayView: View {
     /// s'applique à chaque changement (`returnedToToday`).
     @State var awaitingFreshPlate = false
     @State var plateWindowTask: Task<Void, Never>?
+    @State var plateWindow = TodayPlateWindow()
     /// Vrai après un passage en arrière-plan, jusqu'au retour au premier plan.
     @State var wasBackgrounded = false
     @Environment(\.scenePhase) private var scenePhase
@@ -235,6 +236,7 @@ struct TodayView: View {
                             // vitre ; une seule plaque à la fois (spec Boissons sous l'anneau § 4).
                             if shownPlate == .presetSuggestion {
                                 PresetSuggestionBanner(manager: manager)
+                                    .simultaneousGesture(TapGesture().onEnded { closePlateWindow() })
                             }
                             editButton
                         }
@@ -297,6 +299,7 @@ struct TodayView: View {
         .onChange(of: plateCandidates, initial: true) { old, new in updateShownPlate(animated: old != new) }
         .onChange(of: scenePhase) { scenePhaseChanged(scenePhase) }
         .onChange(of: addUndo.event?.id) { closePlateWindow() }
+        .onChange(of: bonusCenter.isRefreshing) { bonusRefreshChanged(bonusCenter.isRefreshing) }
         .onAppear { openPlateWindow() }
         .onDisappear { closePlateWindow() }
     }
@@ -315,8 +318,8 @@ struct TodayView: View {
         case .bonus:
             if layout.isVisible(.bonus), shownPlate == .goalBonus, let proposal = bonusCenter.proposal {
                 GoalBonusPlate(item: proposal, format: manager.displayValue(for:),
-                               onAdd: { bonusCenter.accept(proposal) },
-                               onDismiss: { bonusCenter.dismiss(proposal) })
+                               onAdd: { closePlateWindow(); bonusCenter.accept(proposal) },
+                               onDismiss: { closePlateWindow(); bonusCenter.dismiss(proposal) })
             }
         case .log:
             dayState

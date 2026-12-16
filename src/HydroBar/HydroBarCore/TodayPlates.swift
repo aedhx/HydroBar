@@ -45,3 +45,28 @@ enum TodayPlates {
         return TodayPlate.allCases.first { candidates.contains($0) }
     }
 }
+
+/// La fenêtre qui suit un retour sur Aujourd'hui : elle reste ouverte jusqu'à
+/// la fin de l'actualisation du bonus lancée par ce retour (HealthKit, séances
+/// et météo peuvent prendre plus que quelques secondes), plus un court délai.
+/// Une actualisation déjà en cours à l'ouverture ne compte pas : on attend
+/// qu'une nouvelle démarre. Un plafond et la première interaction la ferment
+/// aussi (côté écran).
+struct TodayPlateWindow: Equatable {
+    /// Plafond de sécurité : la fenêtre ne reste jamais ouverte au-delà.
+    static let cap: TimeInterval = 10
+    /// Délai après la fin de l'actualisation, le temps que la plaque arrive.
+    static let grace: TimeInterval = 0.5
+
+    private(set) var sawRefreshStart = false
+
+    /// Note l'état de l'actualisation ; vrai si la fenêtre doit se fermer
+    /// (après le délai) : l'actualisation de ce retour vient de finir.
+    mutating func refreshChanged(isRefreshing: Bool) -> Bool {
+        if isRefreshing {
+            sawRefreshStart = true
+            return false
+        }
+        return sawRefreshStart
+    }
+}
