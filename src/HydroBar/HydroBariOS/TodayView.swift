@@ -6,7 +6,7 @@
 //  fond d'écran derrière tout, deux boutons ronds en verre et le titre en
 //  haut, puis une seule vitre sombre jusqu'en bas. Dans la vitre, l'anneau
 //  d'eau et sa légende, puis les blocs dans l'ordre de `TodayLayout`
-//  (pastille du défi, plaque de bonus, journal), réglés dans le mode
+//  (boissons du jour, pastille du défi, plaque de bonus, journal), réglés dans le mode
 //  Modifier (spec Personnalisation § 4) ; en bas, à portée du pouce, les
 //  touches et « Maintenir pour ajouter ». Réglages et journal complet
 //  s'ouvrent en feuilles ; Statistiques fait glisser le pager vers le
@@ -33,7 +33,7 @@ struct TodayView: View {
     /// Bouton Statistiques : fait glisser le pager vers le tableau de bord.
     let onShowDashboard: () -> Void
     @State private var showsSettings = false
-    @State private var showsLog = false
+    @State var showsLog = false
     /// Le verre « Cul sec ! » (spec Sensations § 6.1).
     @State private var showsGlass = false
     @State private var didOpenInitialSheet = false
@@ -282,6 +282,7 @@ struct TodayView: View {
     @ViewBuilder
     private func blockView(_ block: TodayBlock, layout: TodayLayout) -> some View {
         switch block {
+        case .drinks: drinksRow(layout: layout)
         case .challenge:
             if layout.isVisible(.challenge) {
                 ChallengeCard(manager: manager)

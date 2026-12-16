@@ -41,10 +41,16 @@ struct TodayEditPanel: View {
                 row(.holdButton, layout: layout)
             }
             .gatedSensoryFeedback(.selection, trigger: layout.order)
-            Text("The log row always stays, to open the full log.",
-                 comment: "Edit mode of Today: what hiding the log preview keeps")
-                .font(BrandFonts.text(13, relativeTo: .footnote))
-                .foregroundStyle(Brand.labelOnDark2)
+            VStack(alignment: .leading, spacing: 6) {
+                Text("The log row always stays, to open the full log.",
+                     comment: "Edit mode of Today: what hiding the log preview keeps")
+                // Sans cette note, l'interrupteur paraîtrait sans effet un jour d'eau seule.
+                Text("Today's drinks only show on days with a drink other than water.",
+                     comment: "Edit mode of Today: when the drinks row under the ring appears")
+            }
+            .font(BrandFonts.text(13, relativeTo: .footnote))
+            .foregroundStyle(Brand.labelOnDark2)
+            .fixedSize(horizontal: false, vertical: true)
             holdDrinkPicker
                 .gatedSensoryFeedback(.selection, trigger: holdDrinkRaw)
             keysHint
@@ -147,6 +153,8 @@ struct TodayEditPanel: View {
 
     static func name(_ block: TodayBlock) -> String {
         switch block {
+        case .drinks: String(localized: "Today's Drinks",
+                             comment: "Today: the drinks row under the ring, and its block name in edit mode")
         case .challenge: String(localized: "Challenge Pill", comment: "Edit mode of Today: block name")
         case .bonus: String(localized: "Goal Bonus Plates", comment: "Edit mode of Today: block name")
         case .log: String(localized: "Log Preview", comment: "Edit mode of Today: block name")
@@ -156,6 +164,7 @@ struct TodayEditPanel: View {
 
     static func symbol(_ block: TodayBlock) -> String {
         switch block {
+        case .drinks: "cup.and.saucer.fill"
         case .challenge: "flag.fill"
         case .bonus: "plus.circle.fill"
         case .log: "list.bullet"

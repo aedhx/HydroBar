@@ -3,8 +3,8 @@
 //  HydroBarCore
 //
 //  Disposition de l'écran Aujourd'hui sur l'iPhone (spec Personnalisation
-//  § 4) : ordre et visibilité des blocs, boisson de « Maintenir pour
-//  ajouter ». Réglages locaux à l'appareil, jamais synchronisés.
+//  § 4) : ordre et visibilité des blocs (dont « Boissons du jour », spec Boissons
+//  sous l'anneau § 3), boisson de « Maintenir pour ajouter ». Réglages locaux à l'appareil, jamais synchronisés.
 //
 //  La lecture est tolérante (spec § 4.4 et § 12) : un bloc inconnu (version
 //  plus récente, bloc « Série » d'une branche pas encore fusionnée) est
@@ -16,6 +16,8 @@ import Foundation
 
 /// Un bloc de l'écran Aujourd'hui que l'on peut montrer ou masquer.
 enum TodayBlock: String, CaseIterable, Codable {
+    /// La ligne « Boissons du jour », sous la légende de l'anneau.
+    case drinks
     case challenge
     case bonus
     case log
@@ -23,8 +25,9 @@ enum TodayBlock: String, CaseIterable, Codable {
 
     /// Les blocs de la vitre qui défile, dans l'ordre par défaut. « Maintenir
     /// pour ajouter » reste sous les touches : on le masque, on ne le
-    /// déplace pas.
-    static let movableDefaultOrder: [TodayBlock] = [.challenge, .bonus, .log]
+    /// déplace pas. Un bloc nouveau (« Série » de la gamification) s'insère
+    /// ici à sa place : les dispositions enregistrées le reçoivent d'elles-mêmes.
+    static let movableDefaultOrder: [TodayBlock] = [.drinks, .challenge, .bonus, .log]
 
     var isMovable: Bool { Self.movableDefaultOrder.contains(self) }
 }

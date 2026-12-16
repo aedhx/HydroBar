@@ -14,27 +14,28 @@ import Foundation
 @Test func todayLayoutStandardIsTodaysScreen() {
     let layout = TodayLayout.decode(nil)
     #expect(layout == .standard)
-    #expect(layout.order == [.challenge, .bonus, .log])
+    #expect(layout.order == [.drinks, .challenge, .bonus, .log])
     #expect(TodayBlock.allCases.allSatisfy(layout.isVisible))
     #expect(layout.isStandard)
     #expect(!TodayBlock.holdButton.isMovable)
 }
 
 @Test func todayLayoutRoundTripsThroughItsString() {
-    let layout = TodayLayout.standard.moving(.log, by: -2).setting(.challenge, visible: false)
-    #expect(layout.order == [.log, .challenge, .bonus])
+    let layout = TodayLayout.standard.moving(.log, by: -3).setting(.challenge, visible: false)
+    #expect(layout.order == [.log, .drinks, .challenge, .bonus])
     #expect(TodayLayout.decode(layout.encoded()) == layout)
 }
 
 @Test func todayLayoutIgnoresUnknownBlocksAndInsertsMissingOnes() {
-    // Un bloc d'une autre version (« streak ») est ignoré ; « bonus », absent,
-    // revient juste avant le premier bloc qui le suit par défaut (« log »).
+    // Un bloc d'une autre version (« streak ») est ignoré ; les blocs absents
+    // reviennent juste avant le premier bloc qui les suit par défaut :
+    // « drinks » avant « challenge », « bonus » avant « log ».
     let raw = #"{"hidden":["streak","log"],"order":["streak","log","challenge"]}"#
     let layout = TodayLayout.decode(raw)
-    #expect(layout.order == [.bonus, .log, .challenge])
+    #expect(layout.order == [.bonus, .log, .drinks, .challenge])
     #expect(layout.hidden == [.log])
-    // Un bloc manquant en tête reprend sa place devant son suivant.
-    #expect(TodayLayout.normalized(["bonus", "log"]) == [.challenge, .bonus, .log])
+    // Des blocs manquants en tête reprennent leur place devant leur suivant.
+    #expect(TodayLayout.normalized(["bonus", "log"]) == [.drinks, .challenge, .bonus, .log])
 }
 
 @Test func todayLayoutUnreadableValueFallsBackToStandard() {
@@ -45,18 +46,18 @@ import Foundation
 
 @Test func todayLayoutMovesWithinBounds() {
     let standard = TodayLayout.standard
-    #expect(standard.moving(.log, by: -1).order == [.challenge, .log, .bonus])
-    #expect(standard.moving(.challenge, by: 1).order == [.bonus, .challenge, .log])
-    #expect(!standard.canMove(.challenge, by: -1))
+    #expect(standard.moving(.log, by: -1).order == [.drinks, .challenge, .log, .bonus])
+    #expect(standard.moving(.challenge, by: 1).order == [.drinks, .bonus, .challenge, .log])
+    #expect(!standard.canMove(.drinks, by: -1))
     #expect(!standard.canMove(.log, by: 1))
-    #expect(standard.moving(.challenge, by: -1) == standard)
+    #expect(standard.moving(.drinks, by: -1) == standard)
     #expect(standard.moving(.holdButton, by: 1) == standard)
 }
 
 @Test func todayLayoutHidesAndShowsBlocks() {
     let hidden = TodayLayout.standard.setting(.holdButton, visible: false).setting(.bonus, visible: false)
     #expect(!hidden.isVisible(.holdButton))
-    #expect(hidden.visibleOrder == [.challenge, .log])
+    #expect(hidden.visibleOrder == [.drinks, .challenge, .log])
     #expect(!hidden.isStandard)
     #expect(hidden.setting(.holdButton, visible: true).setting(.bonus, visible: true).isStandard)
 }
@@ -64,7 +65,7 @@ import Foundation
 @Test func todayLayoutStandardEncodesAsEmptyString() {
     #expect(TodayLayout.standard.encoded().isEmpty)
     let layout = TodayLayout.standard.setting(.holdButton, visible: false)
-    #expect(layout.encoded() == #"{"hidden":["holdButton"],"order":["challenge","bonus","log"]}"#)
+    #expect(layout.encoded() == #"{"hidden":["holdButton"],"order":["drinks","challenge","bonus","log"]}"#)
 }
 
 @Test func todayLayoutHoldDrinkFallsBackToWater() throws {
@@ -98,4 +99,16 @@ import Foundation
 @Test func todayLayoutHoldChoiceOfWaterIsStoredEmpty() {
     #expect(TodayLayout.holdDrinkRaw(forChoice: DrinkCatalog.waterID) == "")
     #expect(TodayLayout.holdDrinkRaw(forChoice: "coffee") == "coffee")
+}
+
+@Test func todayLayoutDrinksRowJoinsSavedLayoutsUnderTheRing() {
+    // Une disposition enregistrée avant la ligne « Boissons du jour » (spec
+    // Boissons sous l'anneau § 3) la reçoit en tête, visible, sans perdre ses choix.
+    let saved = TodayLayout.decode(#"{"hidden":["bonus"],"order":["challenge","bonus","log"]}"#)
+    #expect(saved.order == [.drinks, .challenge, .bonus, .log])
+    #expect(saved.isVisible(.drinks))
+    #expect(saved.hidden == [.bonus])
+    // Masquée puis relue : elle le reste.
+    let hidden = saved.setting(.drinks, visible: false)
+    #expect(TodayLayout.decode(hidden.encoded()).hidden == [.bonus, .drinks])
 }

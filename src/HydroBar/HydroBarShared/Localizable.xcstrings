@@ -25667,6 +25667,168 @@
           }
         }
       }
+    },
+    "Today's Drinks" : {
+      "comment" : "Today: the drinks row under the ring, and its block name in edit mode",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Getränke von heute"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bebidas de hoy"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Boissons du jour"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bevande di oggi"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "今日の飲み物"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Drankjes van vandaag"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bebidas de hoje"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "今日饮品"
+          }
+        }
+      }
+    },
+    "Counted toward your goal. Opens today's log." : {
+      "comment" : "VoiceOver hint of the drinks row under the ring on Today",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Was für dein Ziel zählt. Öffnet das heutige Protokoll."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lo que cuenta para tu objetivo. Abre el registro de hoy."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Part comptée pour l'objectif. Ouvre le journal du jour."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quanto conta per il tuo obiettivo. Apre il registro di oggi."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "目標に換算される量です。今日の記録を開きます。"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wat meetelt voor je doel. Opent het logboek van vandaag."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O que conta para sua meta. Abre o registro de hoje."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "计入目标的量。打开今日记录。"
+          }
+        }
+      }
+    },
+    "Today's drinks only show on days with a drink other than water." : {
+      "comment" : "Edit mode of Today: when the drinks row under the ring appears",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Getränke von heute erscheinen nur an Tagen, an denen du etwas anderes als Wasser trinkst."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Las bebidas de hoy solo aparecen los días en que bebes algo distinto del agua."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les boissons du jour n'apparaissent que les jours où vous buvez autre chose que de l'eau."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le bevande di oggi compaiono solo nei giorni in cui bevi qualcosa oltre all'acqua."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "水以外の飲み物を記録した日だけ、今日の飲み物が表示されます。"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Drankjes van vandaag verschijnen alleen op dagen dat je iets anders dan water drinkt."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "As bebidas de hoje só aparecem nos dias em que você bebe algo além de água."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "仅在喝了水以外饮品的日子显示今日饮品。"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

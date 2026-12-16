@@ -37,6 +37,22 @@ extension TodayView {
         withAnimation(reduceMotion ? nil : Self.plateCurve) { paneScroll.scrollTo(y: target) }
     }
 
+    /// La ligne « Boissons du jour », seulement les jours où une autre boisson
+    /// que l'eau a été bue (spec Boissons sous l'anneau § 2). Après un ajout
+    /// fait ici, elle apparaît sur la courbe de la plaque « Annuler »
+    /// (`plateCurve`, posée sur la vitre ; rien avec « Réduire les animations »).
+    @ViewBuilder
+    func drinksRow(layout: TodayLayout) -> some View {
+        let parts = TodayDrinks.parts(of: manager.todayEvents)
+        if layout.isVisible(.drinks), !parts.isEmpty {
+            TodayDrinksRow(parts: parts, unit: manager.selectedUnit, customDrinks: manager.customDrinks) {
+                showsLog = true
+            }
+            .equatable()
+            .transition(.opacity)
+        }
+    }
+
     #if DEBUG
     /// Debug : `-HBToday undolate` propose la plaque 2 s après le lancement,
     /// sur la dernière prise, pour voir le contenu remonter avec elle.
