@@ -36,6 +36,9 @@ struct HoldToAddButton: View {
     @State private var timer: Timer?
     @State private var lastTotal: Double = 0
     @State private var steps = 0
+    /// Compte les choix faits depuis le segment : seul ce menu déclenche le
+    /// retour « sélection » (le mode Modifier change aussi `holdDrinkRaw`).
+    @State private var drinkPicks = 0
     /// Numéro de la prise en cours : l'arrêt différé de VoiceOver ne coupe
     /// que la prise qui l'a lancé, jamais une prise plus récente.
     @State private var sessionID = 0
@@ -76,10 +79,12 @@ struct HoldToAddButton: View {
                 .accessibilityHidden(true)
             drinkMenu
         }
-        // La hauteur suit le libellé : les zones en hauteur maximale de la
-        // rangée (maintien, segment) ne doivent pas gonfler le bouton.
+        // La rangée fait au moins 56 pt (toute la hauteur répond) et sa
+        // hauteur suit le libellé : les zones en hauteur maximale
+        // (maintien, segment) ne doivent pas gonfler le bouton.
+        .frame(minHeight: 56)
         .fixedSize(horizontal: false, vertical: true)
-        .frame(maxWidth: .infinity, minHeight: 56)
+        .frame(maxWidth: .infinity)
         .background {
             shape.fill(isHolding ? Brand.actionPressed : Brand.action)
                 .overlay(alignment: .bottom) {
@@ -104,6 +109,7 @@ struct HoldToAddButton: View {
             $0.scaleEffect(isHolding ? 0.97 : 1)
         }
         .gatedSensoryFeedback(.increase, trigger: steps)
+        .gatedSensoryFeedback(.selection, trigger: drinkPicks)
         .onChange(of: isHolding) { onHoldChange(isHolding) }
         .onDisappear { stop() }
         // En arrière-plan, le geste peut ne jamais se terminer : on referme la prise.
@@ -149,7 +155,10 @@ struct HoldToAddButton: View {
         let current = drink
         return Menu {
             Picker(selection: Binding(get: { current.id },
-                                      set: { holdDrinkRaw = TodayLayout.holdDrinkRaw(forChoice: $0) })) {
+                                      set: { id in
+                                          holdDrinkRaw = TodayLayout.holdDrinkRaw(forChoice: id)
+                                          drinkPicks += 1
+                                      })) {
                 ForEach(manager.holdDrinkChoices(raw: holdDrinkRaw)) { choice in
                     // DrinkBadge ne se dessine pas dans un menu système.
                     Label(manager.drinkName(choice), systemImage: choice.symbol).tag(choice.id)
