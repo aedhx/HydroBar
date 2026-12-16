@@ -1,0 +1,74 @@
+{
+  "identifier" : "5A0C7E21",
+  "nonRenewingSubscriptions" : [],
+  "products" : [
+    {
+      "displayPrice" : "2.99",
+      "familyShareable" : true,
+      "internalID" : "6741220101",
+      "localizations" : [
+        {
+          "description" : "Unlocks colours, wallpapers and icons.",
+          "displayName" : "Support HydroBar",
+          "locale" : "en_US"
+        },
+        {
+          "description" : "Débloque couleurs, fonds et icônes.",
+          "displayName" : "Soutenir HydroBar",
+          "locale" : "fr_FR"
+        }
+      ],
+      "productID" : "com.adxcool.HydroBar.support.small",
+      "referenceName" : "Support small",
+      "type" : "NonConsumable"
+    },
+    {
+      "displayPrice" : "4.99",
+      "familyShareable" : true,
+      "internalID" : "6741220102",
+      "localizations" : [
+        {
+          "description" : "Unlocks colours, wallpapers and icons.",
+          "displayName" : "Support HydroBar",
+          "locale" : "en_US"
+        },
+        {
+          "description" : "Débloque couleurs, fonds et icônes.",
+          "displayName" : "Soutenir HydroBar",
+          "locale" : "fr_FR"
+        }
+      ],
+      "productID" : "com.adxcool.HydroBar.support.medium",
+      "referenceName" : "Support medium",
+      "type" : "NonConsumable"
+    },
+    {
+      "displayPrice" : "9.99",
+      "familyShareable" : true,
+      "internalID" : "6741220103",
+      "localizations" : [
+        {
+          "description" : "Unlocks colours, wallpapers and icons.",
+          "displayName" : "Support HydroBar",
+          "locale" : "en_US"
+        },
+        {
+          "description" : "Débloque couleurs, fonds et icônes.",
+          "displayName" : "Soutenir HydroBar",
+          "locale" : "fr_FR"
+        }
+      ],
+      "productID" : "com.adxcool.HydroBar.support.large",
+      "referenceName" : "Support large",
+      "type" : "NonConsumable"
+    }
+  ],
+  "settings" : {
+    "_storefront" : "FRA"
+  },
+  "subscriptionGroups" : [],
+  "version" : {
+    "major" : 4,
+    "minor" : 0
+  }
+}

@@ -21,6 +21,9 @@ final class SettingsWindowController {
 
     private var window: NSWindow?
 
+    /// Fourni par l'AppDelegate au lancement, avant toute ouverture.
+    var support: SupportStore?
+
     func show() {
         (NSApp.delegate as? AppDelegate)?.closePopover()
 
@@ -29,7 +32,11 @@ final class SettingsWindowController {
         LaunchAtLoginManager.shared.refresh()
 
         if window == nil {
-            window = Self.makeWindow(manager: .shared)
+            guard let support else {
+                assertionFailure("SupportStore manquant : l'AppDelegate le fournit au lancement")
+                return
+            }
+            window = Self.makeWindow(manager: .shared, support: support)
         }
         // App de barre de menu : sans activation, la fenêtre s'ouvre derrière
         // l'application au premier plan.
@@ -37,8 +44,8 @@ final class SettingsWindowController {
         window?.makeKeyAndOrderFront(nil)
     }
 
-    static func makeWindow(manager: HydrationManager) -> NSWindow {
-        let tabs = SettingsTabViewController(manager: manager)
+    static func makeWindow(manager: HydrationManager, support: SupportStore) -> NSWindow {
+        let tabs = SettingsTabViewController(manager: manager, support: support)
         let window = NSWindow(contentViewController: tabs)
         // Contenu pleine hauteur et barre de titre transparente : le matériau
         // de la fenêtre passe aussi sous les onglets.
@@ -68,14 +75,14 @@ final class SettingsTabViewController: NSTabViewController {
     private static let selectionKey = "settingsTab"
     private static let maxPageHeight: CGFloat = 680
 
-    init(manager: HydrationManager) {
+    init(manager: HydrationManager, support: SupportStore) {
         super.init(nibName: nil, bundle: nil)
         tabStyle = .toolbar
         // Pas de fondu entre deux pages : c'est la fenêtre qui s'anime.
         transitionOptions = []
 
         for tab in SettingsTab.allCases {
-            let page = SettingsPageController(tab: tab, manager: manager)
+            let page = SettingsPageController(tab: tab, manager: manager, support: support)
             page.onContentHeightChange = { [weak self, weak page] in
                 guard let self, let page, page === self.selectedPage else { return }
                 self.fitWindowToSelectedPage(animated: true)
@@ -92,7 +99,7 @@ final class SettingsTabViewController: NSTabViewController {
 
     @available(*, unavailable)
     required init?(coder: NSCoder) {
-        fatalError("SettingsTabViewController se crée par init(manager:)")
+        fatalError("SettingsTabViewController se crée par init(manager:support:)")
     }
 
     override func viewDidLoad() {
@@ -173,11 +180,13 @@ final class SettingsPageController: NSViewController {
     private let hosting: NSHostingController<AnyView>
     private var reportedHeight: CGFloat?
 
-    init(tab: SettingsTab, manager: HydrationManager) {
+    init(tab: SettingsTab, manager: HydrationManager, support: SupportStore) {
         self.tab = tab
         let metrics = SettingsPageMetrics()
         hosting = NSHostingController(rootView: AnyView(
-            tab.page(manager: manager).environment(\.settingsPageMetrics, metrics)
+            tab.page(manager: manager)
+                .environment(\.settingsPageMetrics, metrics)
+                .environmentObject(support)
         ))
         // Aucune contrainte de taille : c'est la fenêtre qui prend la hauteur
         // de la page, et une page plus haute qu'elle doit pouvoir défiler.
@@ -196,7 +205,7 @@ final class SettingsPageController: NSViewController {
 
     @available(*, unavailable)
     required init?(coder: NSCoder) {
-        fatalError("SettingsPageController se crée par init(tab:manager:)")
+        fatalError("SettingsPageController se crée par init(tab:manager:support:)")
     }
 
     override func loadView() {

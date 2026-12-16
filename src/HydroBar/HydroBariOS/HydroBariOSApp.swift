@@ -10,6 +10,8 @@ import SwiftUI
 @main
 struct HydroBariOSApp: App {
     @UIApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
+    /// Pack Soutien : achat intégré sur iPhone, toujours la version App Store.
+    @StateObject private var support = SupportStore(flavour: .appStore)
 
     init() {
         BrandFonts.register()
@@ -29,9 +31,24 @@ struct HydroBariOSApp: App {
         #endif
     }
 
+    private static func syncSupport(_ unlocked: Bool) {
+        let manager = HydrationManager.shared
+        if manager.supportUnlocked != unlocked { manager.supportUnlocked = unlocked }
+    }
+
     var body: some Scene {
         WindowGroup {
             RootView(manager: .shared)
+                .environmentObject(support)
+                // Le manager n'importe pas StoreKit : il reçoit le seul booléen.
+                // onReceive se réabonne à chaque mise à jour du store et
+                // réémet la valeur courante : on n'écrit que les changements.
+                .onReceive(support.isUnlockedPublisher) { Self.syncSupport($0) }
+                .task {
+                    support.start()
+                    // Forçage de debug (`-HBSupport`) compris.
+                    Self.syncSupport(support.isUnlocked)
+                }
         }
         .backgroundTask(.appRefresh(BackgroundRefresh.identifier)) {
             await MainActor.run {

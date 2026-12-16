@@ -26,7 +26,10 @@ struct AddWaterIntent: AppIntent {
             lastUpdated: now,
             weekHistory: current.weekHistory,
             presetsMl: current.presetsMl,
-            streak: current.streak
+            streak: current.streak,
+            // Le thème reste celui écrit par l'app : un ajout depuis le widget
+            // ne doit pas ramener l'anneau à Océan.
+            ringTheme: current.ringTheme
         )
         AppGroupStore.write(updated)
         // L'heure du tap voyage avec la prise : l'app peut ne l'appliquer que

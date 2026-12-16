@@ -370,6 +370,17 @@ class HydrationManager: ObservableObject {
     @AppStorage("showStreak") var showStreak: Bool = true {
         willSet { objectWillChange.send() }
     }
+
+    /// Pack Soutien débloqué, recopié depuis SupportStore par l'app (le manager
+    /// n'importe pas StoreKit). Réécrit le cliché du widget avec le bon thème.
+    @Published var supportUnlocked = false {
+        didSet { if supportUnlocked != oldValue { writeWidgetSnapshot() } }
+    }
+
+    /// Choix d'apparence du pack, locaux à l'appareil (spec § 5.5). Lus via
+    /// `ringTheme` et `wallpaperStyle` (HydrationManager+Appearance.swift).
+    @AppStorage("ringTheme") var ringThemeRaw: String = RingTheme.ocean.rawValue
+    @AppStorage("wallpaperStyle") var wallpaperStyleRaw: String = WallpaperStyle.origin.rawValue
     @Published var showReminderBadge: Bool = false
     
     // MARK: - Session « Hold to Add »
@@ -1239,7 +1250,7 @@ class HydrationManager: ObservableObject {
         writeWidgetSnapshot()
     }
 
-    private func writeWidgetSnapshot() {
+    func writeWidgetSnapshot() {
         AppGroupStore.write(HydrationSnapshot(
             currentMl: currentMl,
             targetMl: targetMl,
@@ -1247,7 +1258,8 @@ class HydrationManager: ObservableObject {
             lastUpdated: Date(),
             weekHistory: getLast7DaysSnapshotsForWidget(),
             presetsMl: presetsMl,
-            streak: streakSnapshot
+            streak: streakSnapshot,
+            ringTheme: effectiveRingTheme.rawValue
         ))
         WidgetCenter.shared.reloadTimelines(ofKind: "HydroBarWidget")
     }

@@ -150,6 +150,12 @@ class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCenterDele
     /// Style actuellement monté dans le bouton : la vue SwiftUI n'est
     /// reconstruite que lorsqu'il change.
     private var renderedIconStyle: MenuBarIconStyle?
+
+    /// Pack Soutien : achat intégré pour la version App Store, tout débloqué
+    /// pour le DMG. Injecté dans le popover et les Réglages. L'AppDelegate
+    /// n'est pas isolé au main actor, mais SwiftUI le crée sur le fil principal.
+    let support = MainActor.assumeIsolated { SupportStore(flavour: AppDelegate.supportFlavour) }
+    fileprivate var supportSubscription: AnyCancellable?
     
     // MARK: - Deep links (hydrobar://)
 
@@ -157,6 +163,8 @@ class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCenterDele
     /// *par* une URL, et AppKit délivre alors l'URL très tôt.
     func applicationWillFinishLaunching(_ notification: Notification) {
         DeepLinkRouter.shared.presenter = self
+        // Avant tout deep link qui ouvrirait les Réglages.
+        SettingsWindowController.shared.support = support
     }
 
     /// Unique point d'entrée des `hydrobar://`. On ne pose volontairement PAS de
@@ -227,6 +235,9 @@ class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCenterDele
             }
         }
 
+        // Avant que l'icône et le popover ne lisent le thème effectif.
+        startSupportStore()
+
         // Initialiser le gestionnaire de raccourcis globaux
         _ = GlobalHotkeyManager.shared
         
@@ -265,7 +276,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCenterDele
         popover?.contentSize = NSSize(width: 320, height: 400)
         popover?.behavior = .transient
         
-        let mainViewController = NSHostingController(rootView: MainView())
+        let mainViewController = NSHostingController(rootView: MainView().environmentObject(support))
         // Le popover suit la taille idéale de la vue SwiftUI. Avant, une
         // GeometryReader mesurait le contenu, un PreferenceKey le remontait et
         // l'AppDelegate redimensionnait le popover à la main : fragile, et
@@ -688,5 +699,24 @@ class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCenterDele
         withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void
     ) {
         completionHandler([.banner, .sound, .badge])
+    }
+}
+
+// MARK: - Pack Soutien
+
+extension AppDelegate {
+    fileprivate static var supportFlavour: SupportFlavour {
+        #if APP_STORE
+        .appStore
+        #else
+        .direct
+        #endif
+    }
+
+    /// Le manager n'importe pas StoreKit : il reçoit le seul booléen.
+    @MainActor fileprivate func startSupportStore() {
+        supportSubscription = support.isUnlockedPublisher
+            .sink { HydrationManager.shared.supportUnlocked = $0 }
+        support.start()
     }
 }
