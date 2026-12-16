@@ -14,6 +14,7 @@ struct HydroBariOSApp: App {
     init() {
         BrandFonts.register()
         Self.applyDebugUsageReasonReset()
+        Self.applyDebugSupportNudgeReset()
     }
 
     /// Debug : `-HBResetUsageReason YES` efface la raison et le drapeau « déjà
@@ -26,6 +27,16 @@ struct HydroBariOSApp: App {
         guard defaults.bool(forKey: "HBResetUsageReason") else { return }
         defaults.removeObject(forKey: "usageReason")
         defaults.removeObject(forKey: "usageReasonAsked")
+        #endif
+    }
+
+    /// Debug : `-HBSupportNudge YES` efface le drapeau « mention déjà vue » et
+    /// force la carte Soutien d'Aujourd'hui, même sous 7 jours. Absent de Release.
+    private static func applyDebugSupportNudgeReset() {
+        #if DEBUG
+        let defaults = UserDefaults.standard
+        guard defaults.bool(forKey: "HBSupportNudge") else { return }
+        defaults.removeObject(forKey: SupportNudge.shownKey)
         #endif
     }
 

@@ -26,6 +26,10 @@ struct TodayView: View {
     let isCovered: Bool
     @State private var showsStatistics = false
     @State private var showsSettings = false
+    /// Page demandée par « Découvrir » ; effacée à la fermeture des Réglages.
+    @State private var pendingSettingsDestination: SettingsDestination?
+    @EnvironmentObject private var support: SupportStore
+    @AppStorage(SupportNudge.shownKey) private var supportNudgeShown = false
     @State private var showsLog = false
     @State private var showsStreak = false
     @ObservedObject private var milestones: MilestoneTracker
@@ -69,6 +73,21 @@ struct TodayView: View {
         !isCovered && UsageReasonCard.isNeeded(onboardingCompleted: manager.onboardingIsSettled,
                                                reason: manager.usageReason,
                                                asked: manager.usageReasonAsked)
+    }
+
+    /// La mention unique du pack Soutien, après 7 jours réguliers.
+    private var showsSupportNudge: Bool {
+        guard !isCovered else { return false }
+        #if DEBUG
+        if UserDefaults.standard.bool(forKey: "HBSupportNudge") && !supportNudgeShown && !showsReasonPrompt {
+            return true
+        }
+        #endif
+        return SupportNudge.isDue(flavour: support.flavour, onboardingSettled: manager.onboardingIsSettled,
+                                  unlocked: support.isUnlocked, alreadyShown: supportNudgeShown,
+                                  reasonPromptShowing: showsReasonPrompt, showStreak: manager.showStreak,
+                                  totalRegularDays: manager.streakStatus.totalRegularDays,
+                                  daysWithIntake: manager.daysWithIntake)
     }
 
     var body: some View {
@@ -117,7 +136,9 @@ struct TodayView: View {
         .onChange(of: isHidden) { playPendingBurst(after: 0.35) }
         .coordinateSpace(.named("today"))
         .sheet(isPresented: $showsStatistics) { StatisticsSheet(manager: manager) }
-        .sheet(isPresented: $showsSettings) { SettingsSheet(manager: manager, initialDestination: settingsDestination) }
+        .sheet(isPresented: $showsSettings, onDismiss: { pendingSettingsDestination = nil }) {
+            SettingsSheet(manager: manager, initialDestination: pendingSettingsDestination ?? settingsDestination)
+        }
         .sheet(isPresented: $showsLog) { TodayLogSheet(manager: manager) }
         .sheet(isPresented: $showsStreak) { StreakSheet(manager: manager) }
         .task { openInitialSheet() }
@@ -193,11 +214,23 @@ struct TodayView: View {
                         }
                         // Une seule invitation à la fois : la bannière revient
                         // une fois la carte répondue ou écartée.
-                        if !showsReasonPrompt {
+                        if showsSupportNudge {
+                            SupportNudgeCard(
+                                onDiscover: {
+                                    supportNudgeShown = true
+                                    pendingSettingsDestination = .support
+                                    showsSettings = true
+                                },
+                                onDismiss: { supportNudgeShown = true })
+                                .id(Self.supportAnchor)
+                                .transition(.opacity)
+                        }
+                        if !showsReasonPrompt && !showsSupportNudge {
                             PresetSuggestionBanner(manager: manager)
                         }
                     }
                     .animation(reduceMotion ? nil : Brand.uiCurve(0.45), value: showsReasonPrompt)
+                    .animation(reduceMotion ? nil : Brand.uiCurve(0.45), value: showsSupportNudge)
                     .padding(.horizontal, 20)
                     .padding(.top, 22)
                     .padding(.bottom, 12)
@@ -365,13 +398,15 @@ struct TodayView: View {
     /// le défilement de la vitre.
     private static let logAnchor = "todayLog"
     private static let reasonAnchor = "reasonPrompt"
+    private static let supportAnchor = "supportNudge"
 
     #if DEBUG
-    /// Debug : `-HBTodayAnchor log|reason` fait défiler la vitre jusqu'à
+    /// Debug : `-HBTodayAnchor log|reason|support` fait défiler la vitre jusqu'à
     /// l'aperçu du journal ou jusqu'à la carte de la raison (captures de
     /// recette).
     private func debugScroll(_ reader: ScrollViewProxy) async {
-        let anchors = ["log": Self.logAnchor, "reason": Self.reasonAnchor]
+        let anchors = ["log": Self.logAnchor, "reason": Self.reasonAnchor,
+                       "support": Self.supportAnchor]
         guard let requested = UserDefaults.standard.string(forKey: "HBTodayAnchor"),
               let anchor = anchors[requested] else { return }
         try? await Task.sleep(for: .seconds(1.5))
