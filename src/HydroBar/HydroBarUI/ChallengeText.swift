@@ -48,7 +48,7 @@ enum ChallengeText {
             String(localized: "At most \(Challenge.caffeineCap) coffees, teas or other caffeinated drinks, with at least one drink during the day.",
                    comment: "Challenge rule; the number is the daily cap (2)")
         case .noSoda:
-            String(localized: "No Soda from the drinks list during the day. For your own sugary drinks, see Less Sugar.",
+            String(localized: "No Soda from the drinks list, with at least one drink during the day. For your own sugary drinks, see Less Sugar.",
                    comment: "Challenge rule")
         case .lessSugar:
             String(localized: "No soda, juice or other sugary drink, with at least one drink during the day.", comment: "Challenge rule")
