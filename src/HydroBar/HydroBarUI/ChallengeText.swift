@@ -56,6 +56,22 @@ enum ChallengeText {
         }
     }
 
+    /// Titres des deux groupes des listes (`ChallengeID.rhythm`, `.drinks`).
+    static var rhythmGroup: String {
+        String(localized: "Your Rhythm", comment: "Challenges list: group of the challenges about when you drink")
+    }
+
+    static var drinksGroup: String {
+        String(localized: "What You Drink", comment: "Challenges list: group of the challenges about what you drink")
+    }
+
+    /// Sous « Sans alcool » tant qu'aucune boisson perso proposée n'est
+    /// marquée « Alcool » (`Challenge.needsDrinkTagHint`).
+    static var alcoholTagHint: String {
+        String(localized: "No drink contains alcohol yet: turn on “Alcohol” when you create or edit a drink.",
+               comment: "Challenges list: hint under No Alcohol while no custom drink is marked as containing alcohol")
+    }
+
     /// Le bilan doux du lendemain du 7e jour.
     static func summary(validated: Int) -> String {
         switch validated {

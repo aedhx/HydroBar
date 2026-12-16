@@ -120,11 +120,23 @@ struct ChallengeCardMac: View, Equatable {
         }
     }
 
-    /// Les six défis en menu : en choisir un le commence aujourd'hui.
+    /// Les dix défis en menu, en deux sections : en choisir un le commence
+    /// aujourd'hui (ou demain, `Challenge.startDay`).
     private func chooser<ChooserLabel: View>(@ViewBuilder label: () -> ChooserLabel) -> some View {
         Menu {
-            ForEach(ChallengeID.allCases) { id in
-                Button { manager.startChallenge(id) } label: { Text(verbatim: ChallengeText.name(id)) }
+            Section {
+                ForEach(ChallengeID.rhythm) { id in
+                    Button { manager.startChallenge(id) } label: { Text(verbatim: ChallengeText.name(id)) }
+                }
+            } header: {
+                Text(verbatim: ChallengeText.rhythmGroup)
+            }
+            Section {
+                ForEach(ChallengeID.drinks) { id in
+                    Button { manager.startChallenge(id) } label: { Text(verbatim: ChallengeText.name(id)) }
+                }
+            } header: {
+                Text(verbatim: ChallengeText.drinksGroup)
             }
         } label: {
             label()

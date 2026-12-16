@@ -2,8 +2,10 @@
 //  ChallengesSettingsForm.swift
 //  HydroBariOS
 //
-//  Réglages › Défis (spec Santé § 6.2–6.3) : les six défis, leur règle et
-//  « Réussi 2 fois » ; un seul défi à la fois. Et la suggestion sur
+//  Réglages › Défis (spec Santé § 6.2–6.3, spec Défis « sans X » § 4) : les
+//  dix défis en deux groupes (votre rythme, ce que vous buvez), leur règle et
+//  « Réussi 2 fois » ; un seul défi à la fois. Sous « Sans alcool », un indice
+//  tant qu'aucune boisson n'est marquée « Alcool ». Et la suggestion sur
 //  Aujourd'hui, éteinte par défaut.
 //
 
@@ -17,9 +19,18 @@ struct ChallengesSettingsForm: View {
         let current = manager.activeChallenge?.id
         Form {
             Section {
-                ForEach(ChallengeID.allCases) { id in
+                ForEach(ChallengeID.rhythm) { id in
                     row(id, running: running, isCurrent: running && current == id)
                 }
+            } header: {
+                Text(verbatim: ChallengeText.rhythmGroup)
+            }
+            Section {
+                ForEach(ChallengeID.drinks) { id in
+                    row(id, running: running, isCurrent: running && current == id)
+                }
+            } header: {
+                Text(verbatim: ChallengeText.drinksGroup)
             } footer: {
                 if running {
                     Text("Give up the current challenge to choose another.",
@@ -47,6 +58,11 @@ struct ChallengesSettingsForm: View {
                 Text(verbatim: ChallengeText.rule(id))
                     .font(.footnote)
                     .foregroundStyle(.secondary)
+                if Challenge.needsDrinkTagHint(id, customDrinks: manager.customDrinks) {
+                    Text(verbatim: ChallengeText.alcoholTagHint)
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                }
                 if let count = ChallengeText.successCount(manager.challengeSuccessCount(id)) {
                     Text(verbatim: count)
                         .font(.footnote)

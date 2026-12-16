@@ -44,3 +44,12 @@ import Foundation
     let spoken = ChallengeText.accessibility(scheduled)
     #expect(spoken.contains(ChallengeText.name(.wakeGlass)) && spoken.contains(ChallengeText.startsTomorrow))
 }
+
+@Test func challengeTextGroupsRulesAndTheAlcoholHint() {
+    #expect(Set([ChallengeText.rhythmGroup, ChallengeText.drinksGroup]).count == 2)
+    // Cinq règles distinctes pour les défis sur ce qu'on boit ; le plafond est écrit.
+    #expect(Set(ChallengeID.drinks.map(ChallengeText.rule)).count == ChallengeID.drinks.count)
+    #expect(ChallengeText.rule(.coffeeCap).contains(String(Challenge.caffeineCap)))
+    // L'indice nomme l'interrupteur tel que l'éditeur l'affiche, dans toutes les langues.
+    #expect(ChallengeText.alcoholTagHint.contains(DrinkTraitText.name(.alcoholic)))
+}
