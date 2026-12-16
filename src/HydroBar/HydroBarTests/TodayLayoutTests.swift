@@ -28,14 +28,18 @@ import Foundation
 
 @Test func todayLayoutIgnoresUnknownBlocksAndInsertsMissingOnes() {
     // Un bloc d'une autre version (« streak ») est ignoré ; les blocs absents
-    // reviennent juste avant le premier bloc qui les suit par défaut :
-    // « drinks » avant « challenge », « bonus » avant « log ».
+    // reviennent juste avant le premier bloc qui les suit par défaut
+    // (« bonus » avant « log »), sauf « drinks », premier par défaut : toujours
+    // en tête, sous l'anneau.
     let raw = #"{"hidden":["streak","log"],"order":["streak","log","challenge"]}"#
     let layout = TodayLayout.decode(raw)
-    #expect(layout.order == [.bonus, .log, .drinks, .challenge])
+    #expect(layout.order == [.drinks, .bonus, .log, .challenge])
     #expect(layout.hidden == [.log])
     // Des blocs manquants en tête reprennent leur place devant leur suivant.
     #expect(TodayLayout.normalized(["bonus", "log"]) == [.drinks, .challenge, .bonus, .log])
+    // Une disposition enregistrée avant « drinks » le reçoit en tête, même si
+    // son premier bloc n'est pas le suivant par défaut.
+    #expect(TodayLayout.normalized(["log", "bonus", "challenge"]) == [.drinks, .log, .bonus, .challenge])
 }
 
 @Test func todayLayoutUnreadableValueFallsBackToStandard() {

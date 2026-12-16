@@ -9,9 +9,13 @@
 //  au-dessus des touches et ne dure que quelques secondes. Pur.
 //
 //  Notes de fusion : le rappel du « pourquoi » (`UsageReasonPrompt`, branche
-//  ios-onboarding-why) entre ici entre `goalBonus` et `presetSuggestion` ;
-//  une demande d'autorisation des notifications, si elle apparaît, juste
-//  après `goalBonus`.
+//  ios-onboarding-why, la carte « Pourquoi ») s'insère entre `goalBonus` et
+//  `presetSuggestion` ; une demande d'autorisation des notifications, si elle
+//  apparaît, juste après `goalBonus`. La `SupportNudgeCard` de la branche
+//  Soutien devient un cas de `TodayPlate`. La `SafetyPlate` de la gamification
+//  se pose au-dessus des touches comme la plaque « Annuler » : l'arbitrage
+//  entre elles se décide à la fusion (`keepBottomVisible` ne réagit qu'à
+//  `addUndo.event`). Chaque cas ajouté met à jour le test d'ordre.
 //
 
 import Foundation
@@ -32,9 +36,12 @@ enum TodayPlates {
     /// sous le doigt. Sinon, la plus prioritaire ; `nil` s'il n'y en a pas.
     /// L'écran passe `current: nil` à chaque retour (premier plan, feuille
     /// refermée) : la priorité reprend, un bonus ne reste jamais bloqué
-    /// derrière une suggestion ignorée.
-    static func shown(current: TodayPlate?, candidates: Set<TodayPlate>) -> TodayPlate? {
-        if let current, candidates.contains(current) { return current }
+    /// derrière une suggestion ignorée. `awaitingFresh` : la fenêtre qui suit
+    /// un retour est ouverte (la proposition de bonus arrive de HealthKit ou
+    /// de la météo après coup) ; la priorité s'applique à chaque changement,
+    /// jusqu'à la première interaction ou quelques secondes.
+    static func shown(current: TodayPlate?, candidates: Set<TodayPlate>, awaitingFresh: Bool = false) -> TodayPlate? {
+        if !awaitingFresh, let current, candidates.contains(current) { return current }
         return TodayPlate.allCases.first { candidates.contains($0) }
     }
 }

@@ -490,13 +490,14 @@ après « Non merci » ne se contrôlent que **sur l'appareil**.
   double-touche : le journal s'ouvre.
 - **Réduire les animations** : la ligne apparaît sans fondu ni glissement.
 - **Mode Modifier** : « Boissons du jour » (tasse) en tête des blocs. Sous la
-  liste des blocs, les notes (« La ligne du journal reste toujours, pour ouvrir le journal complet. » puis
-  « Les boissons du jour n'apparaissent que les jours où vous buvez autre chose
-  que de l'eau. ») s'affichent bien **en dessous de la liste**. La masquer retire
+  liste des blocs, les notes (« La ligne du journal reste toujours, pour ouvrir
+  le journal complet. » puis « Les boissons du jour n'apparaissent que les jours
+  où vous buvez autre chose que de l'eau. ») s'affichent bien **en dessous de la
+  liste**. La masquer retire
   la ligne de l'écran sans laisser de vide ; la descendre sous l'aperçu du
   journal la déplace ; « Rétablir la disposition par défaut » la remet en tête.
-  Une disposition réglée avant cette version garde ses choix et reçoit la ligne
-  en tête.
+  Une disposition enregistrée avant cette version garde ses choix et reçoit la
+  ligne **tout en haut**, sous l'anneau, quelle que soit sa disposition.
 - **Une plaque à la fois** : lancer
   `xcrun devicectl device process launch --device <id> com.adxcool.HydroBar -- -HBBonus heat -HBSuggestion on` :
   seule la plaque Chaleur est visible ; en bas de la vitre, pas de « Vous ajoutez

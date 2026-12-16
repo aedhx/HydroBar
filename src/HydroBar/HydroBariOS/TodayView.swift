@@ -6,12 +6,12 @@
 //  fond d'écran derrière tout, deux boutons ronds en verre et le titre en
 //  haut, puis une seule vitre sombre jusqu'en bas. Dans la vitre, l'anneau
 //  d'eau et sa légende, puis les blocs dans l'ordre de `TodayLayout`
-//  (boissons du jour, pastille du défi, plaque de bonus, journal),
-//  une seule plaque ponctuelle à la fois (spec Boissons sous l'anneau § 4), réglés dans le mode
-//  Modifier (spec Personnalisation § 4) ; en bas, à portée du pouce, les
-//  touches et « Maintenir pour ajouter ». Réglages et journal complet
-//  s'ouvrent en feuilles ; Statistiques fait glisser le pager vers le
-//  tableau de bord.
+//  (boissons du jour, pastille du défi, plaque de bonus, journal), réglés
+//  dans le mode Modifier (spec Personnalisation § 4). Une seule plaque
+//  ponctuelle à la fois (spec Boissons sous l'anneau § 4). En bas, à portée
+//  du pouce, les touches et « Maintenir pour ajouter ». Réglages et journal
+//  complet s'ouvrent en feuilles ; Statistiques fait glisser le pager vers
+//  le tableau de bord.
 //
 //  Le mode Modifier s'ouvre par « Modifier Aujourd'hui » en bas de la vitre,
 //  jamais par un appui long (réservé au menu des boissons d'une touche), et
@@ -67,6 +67,12 @@ struct TodayView: View {
     /// La plaque ponctuelle montrée : une seule à la fois, les autres
     /// attendent (spec Boissons sous l'anneau § 4).
     @State var shownPlate: TodayPlate?
+    /// La fenêtre qui suit un retour sur l'écran : la priorité des plaques
+    /// s'applique à chaque changement (`returnedToToday`).
+    @State var awaitingFreshPlate = false
+    @State var plateWindowTask: Task<Void, Never>?
+    /// Vrai après un passage en arrière-plan, jusqu'au retour au premier plan.
+    @State var wasBackgrounded = false
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.accessibilityReduceMotion) var reduceMotion
@@ -134,7 +140,7 @@ struct TodayView: View {
             playPendingBurst(after: 0.35)
             // Une feuille ou une autre page couvre l'écran : la plaque s'en va.
             // Au retour, la priorité des plaques ponctuelles reprend.
-            if isHidden { addUndo.withdraw() } else { updateShownPlate(fresh: true) }
+            if isHidden { addUndo.withdraw() } else { returnedToToday() }
         }
         // Quitter l'écran (tableau de bord, accueil) ferme le mode Modifier.
         .onChange(of: isCovered) { if isCovered { isEditing = false } }
@@ -286,8 +292,13 @@ struct TodayView: View {
         .onChange(of: manager.todayGoalBonusMl) { _, _ in bonusCenter.update() }
         // Une seule plaque ponctuelle à la fois ; au retour au premier plan,
         // la priorité reprend (spec Boissons sous l'anneau § 4).
-        .onChange(of: plateCandidates, initial: true) { updateShownPlate() }
-        .onChange(of: scenePhase) { if scenePhase == .active { updateShownPlate(fresh: true) } }
+        // Le premier calcul (ouverture) ne s'anime pas ; la fenêtre de retour
+        // se ferme à la première interaction (une prise) ou en quittant l'écran.
+        .onChange(of: plateCandidates, initial: true) { old, new in updateShownPlate(animated: old != new) }
+        .onChange(of: scenePhase) { scenePhaseChanged(scenePhase) }
+        .onChange(of: addUndo.event?.id) { closePlateWindow() }
+        .onAppear { openPlateWindow() }
+        .onDisappear { closePlateWindow() }
     }
 
     /// Un bloc de la vitre. L'état du jour (type de journée, gourde) suit
@@ -468,6 +479,8 @@ struct TodayView: View {
     private func setEditing(_ editing: Bool) {
         addUndo.withdraw()
         withAnimation(reduceMotion ? nil : Brand.uiCurve(0.45)) { isEditing = editing }
+        // Un bloc de bonus remontré pendant l'édition retrouve sa priorité.
+        if !editing { updateShownPlate(fresh: true) }
     }
 
     /// Une goutte de la touche vers l'anneau, retirée une fois tombée.

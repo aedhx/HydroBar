@@ -59,3 +59,12 @@ private func todayDrinksEvent(_ ml: Double, _ drinkID: String? = nil, factor: Do
     #expect(parts.first == TodayDrinks.Part(drinkID: DrinkCatalog.waterID, hydratedMl: 650))
     #expect(parts.map(\.hydratedMl).reduce(0, +) == events.totalHydratedMl)
 }
+
+@Test func todayDrinksIgnoresDrinksCountingZero() {
+    // Une boisson qui compte 0 ml seule ne montre pas la ligne ; avec d'autres,
+    // elle n'a pas de segment « 0 ml ».
+    #expect(TodayDrinks.parts(of: [todayDrinksEvent(100), todayDrinksEvent(200, "zero", factor: 0)]).isEmpty)
+    let parts = TodayDrinks.parts(of: [todayDrinksEvent(100), todayDrinksEvent(200, "zero", factor: 0),
+                                       todayDrinksEvent(200, "tea", factor: 0.5)])
+    #expect(parts.map(\.drinkID) == [DrinkCatalog.waterID, "tea"])
+}

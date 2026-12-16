@@ -35,3 +35,12 @@ import Testing
     #expect(TodayPlates.shown(current: .presetSuggestion, candidates: [.goalBonus]) == .goalBonus)
     #expect(TodayPlates.shown(current: .goalBonus, candidates: []) == nil)
 }
+
+@Test func todayPlatesAwaitingFreshWindowReappliesPriority() {
+    // Tant que la fenêtre de retour est ouverte, la plaque à l'écran ne retient
+    // pas la priorité : un bonus tardif prend la place de la suggestion.
+    #expect(TodayPlates.shown(current: .presetSuggestion, candidates: [.goalBonus, .presetSuggestion],
+                              awaitingFresh: true) == .goalBonus)
+    #expect(TodayPlates.shown(current: .presetSuggestion, candidates: [.goalBonus, .presetSuggestion],
+                              awaitingFresh: false) == .presetSuggestion)
+}

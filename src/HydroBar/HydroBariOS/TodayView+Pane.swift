@@ -89,12 +89,54 @@ extension TodayView {
 
     /// Choisit la plaque montrée. Sans `fresh`, celle à l'écran garde sa place
     /// tant qu'elle attend encore ; `fresh` (retour au premier plan, feuille
-    /// refermée) réapplique la priorité. Même courbe que la plaque « Annuler »,
-    /// rien avec « Réduire les animations ».
-    func updateShownPlate(fresh: Bool = false) {
-        let next = TodayPlates.shown(current: fresh ? nil : shownPlate, candidates: plateCandidates)
+    /// refermée, sortie du mode Modifier) ou la fenêtre de retour ouverte
+    /// (`awaitingFreshPlate`) réapplique la priorité. Même courbe que la plaque
+    /// « Annuler », rien avec « Réduire les animations » ni au premier calcul
+    /// (`animated: false` : les plaques ne glissent pas à chaque lancement).
+    func updateShownPlate(fresh: Bool = false, animated: Bool = true) {
+        let next = TodayPlates.shown(current: fresh ? nil : shownPlate, candidates: plateCandidates,
+                                     awaitingFresh: awaitingFreshPlate)
         guard next != shownPlate else { return }
-        withAnimation(reduceMotion ? nil : Self.plateCurve) { shownPlate = next }
+        withAnimation(reduceMotion || !animated ? nil : Self.plateCurve) { shownPlate = next }
+    }
+
+    /// Un retour sur Aujourd'hui (ouverture, premier plan, feuille refermée) :
+    /// la priorité reprend, et reste appliquée à chaque changement pendant
+    /// quelques secondes, le temps que la proposition de bonus arrive de
+    /// HealthKit et de la météo (spec Boissons sous l'anneau § 4).
+    func returnedToToday() {
+        openPlateWindow()
+        updateShownPlate(fresh: true)
+    }
+
+    /// Ouvre la fenêtre « plaque fraîche » ; elle se ferme à la première
+    /// interaction (`closePlateWindow`) ou après 3 s.
+    func openPlateWindow() {
+        plateWindowTask?.cancel()
+        awaitingFreshPlate = true
+        plateWindowTask = Task { @MainActor in
+            try? await Task.sleep(for: .seconds(3))
+            guard !Task.isCancelled else { return }
+            awaitingFreshPlate = false
+        }
+    }
+
+    func closePlateWindow() {
+        plateWindowTask?.cancel()
+        plateWindowTask = nil
+        awaitingFreshPlate = false
+    }
+
+    /// Le premier plan ne se reprend qu'après un vrai passage en arrière-plan :
+    /// le Centre de contrôle ou de notifications (`.active` → `.inactive` →
+    /// `.active`) ne change rien.
+    func scenePhaseChanged(_ phase: ScenePhase) {
+        if phase == .background {
+            wasBackgrounded = true
+        } else if phase == .active, wasBackgrounded {
+            wasBackgrounded = false
+            returnedToToday()
+        }
     }
 
     #if DEBUG

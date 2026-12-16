@@ -29,7 +29,6 @@ enum TodayDrinks {
     /// Les parts du jour, ordonnées. Vide si seule l'eau a été bue, ou rien :
     /// la ligne ne s'affiche pas (même règle que la carte « Boissons »).
     static func parts(of events: [IntakeEvent]) -> [Part] {
-        guard events.contains(where: { $0.drinkID != nil && $0.drinkID != DrinkCatalog.waterID }) else { return [] }
         let ranked = Dictionary(grouping: events) { $0.drinkID ?? DrinkCatalog.waterID }
             .mapValues(\.totalHydratedMl)
             .sorted { lhs, rhs in
@@ -39,6 +38,14 @@ enum TodayDrinks {
                 return (lhs.value, rhs.key) > (rhs.value, lhs.key)
             }
             .map { Part(drinkID: $0.key, hydratedMl: $0.value) }
+        // Une boisson qui ne compte rien n'a pas de segment « 0 ml », et ne
+        // suffit pas à montrer la ligne.
+        let counted = ranked.filter { $0.hydratedMl > 0 }
+        guard counted.contains(where: { $0.drinkID != DrinkCatalog.waterID }) else { return [] }
+        return grouped(counted)
+    }
+
+    private static func grouped(_ ranked: [Part]) -> [Part] {
         guard ranked.count > maxSegments else { return ranked }
         let others = ranked.dropFirst(maxSegments - 1).map(\.hydratedMl).reduce(0, +)
         return Array(ranked.prefix(maxSegments - 1)) + [Part(drinkID: nil, hydratedMl: others)]

@@ -110,7 +110,8 @@ struct TodayLayout: Equatable {
 
     /// L'ordre lu : blocs inconnus, doublons et blocs non déplaçables
     /// ignorés ; un bloc manquant est inséré juste avant le premier bloc qui
-    /// le suit dans l'ordre par défaut et qui est présent, sinon à la fin.
+    /// le suit dans l'ordre par défaut et qui est présent, sinon à la fin. Le
+    /// bloc premier par défaut (« boissons du jour ») reprend toujours la tête.
     static func normalized(_ raw: [String],
                            defaultOrder: [TodayBlock] = TodayBlock.movableDefaultOrder) -> [TodayBlock] {
         var result: [TodayBlock] = []
@@ -121,7 +122,9 @@ struct TodayLayout: Equatable {
         }
         for (position, block) in defaultOrder.enumerated() where !result.contains(block) {
             let next = defaultOrder[(position + 1)...].first { result.contains($0) }
-            if let next, let index = result.firstIndex(of: next) {
+            if position == 0 {
+                result.insert(block, at: 0)
+            } else if let next, let index = result.firstIndex(of: next) {
                 result.insert(block, at: index)
             } else {
                 result.append(block)
