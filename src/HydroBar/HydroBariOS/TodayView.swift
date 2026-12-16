@@ -74,7 +74,7 @@ struct TodayView: View {
         }
         .padding(.horizontal, 12)
         .padding(.bottom, 4)
-        .background { WallpaperView().ignoresSafeArea() }
+        .background { WallpaperView(style: manager.effectiveWallpaper).ignoresSafeArea() }
         .overlay { DropEffect(drops: drops) }
         .overlay {
             // La gerbe part du centre de l'anneau.

@@ -41,7 +41,7 @@ struct StatisticsSheet: View {
             }
         }
         .presentationDetents([.large])
-        .presentationBackground { WallpaperView() }
+        .presentationBackground { WallpaperView(style: manager.effectiveWallpaper) }
         .preferredColorScheme(.dark)
     }
 

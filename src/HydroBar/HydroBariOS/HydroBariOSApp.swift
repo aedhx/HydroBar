@@ -62,6 +62,8 @@ struct RootView: View {
         // Vitre sombre partout (spec § 2), quel que soit le réglage du système.
         TodayView(manager: manager, initialSheet: Self.debugInitialSheet, isCovered: showsOnboarding)
             .preferredColorScheme(.dark)
+            // Teinte de l'anneau et de l'eau (pack Soutien) ; les feuilles et l'accueil en héritent.
+            .ringTheme(manager.effectiveRingTheme)
             .modifier(LaunchVeil(isShown: showsLaunchVeil))
             .fullScreenCover(isPresented: $showsOnboarding) {
                 OnboardingView(manager: manager) {

@@ -258,6 +258,7 @@ private struct WidgetRing: View {
                                   wavePhase: 0, isGoalReached: snapshot.rawProgress >= 1, bubbles: false),
             percentText: "\(pct)%",
             accessibilityLabel: "\(pct)%, \(formatMl(snapshot.currentMl, unit: snapshot.unit)) / \(formatMl(snapshot.targetMl, unit: snapshot.unit))")
+        .ringTheme(RingTheme(storedValue: snapshot.ringTheme))
         .overlay {
             if showsAmount {
                 GeometryReader { proxy in

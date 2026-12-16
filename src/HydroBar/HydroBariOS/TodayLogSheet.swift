@@ -88,7 +88,7 @@ struct TodayLogSheet: View {
         // retirerait cette prise au lieu de rendre celle supprimée.
         .onChange(of: addsPastDrink) { if addsPastDrink { withdrawUndo() } }
         .onChange(of: manager.log.events.count) { old, new in if new > old { withdrawUndo() } }
-        .presentationBackground { WallpaperView() }
+        .presentationBackground { WallpaperView(style: manager.effectiveWallpaper) }
         .preferredColorScheme(.dark)
     }
 

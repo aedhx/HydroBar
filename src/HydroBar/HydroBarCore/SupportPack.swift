@@ -16,17 +16,7 @@ protocol PackItem: Equatable {
 
 extension RingTheme: PackItem {}
 
-/// Fonds d'écran de l'app iPhone (spec § 5.2). Les couleurs vivent dans HydroBarBrand.
-enum WallpaperStyle: String, CaseIterable, Codable, PackItem {
-    case origin, night, aurora, lagoon
-
-    var isFree: Bool { self == .origin }
-    static let defaultItem = WallpaperStyle.origin
-
-    init(storedValue: String?) {
-        self = storedValue.flatMap(WallpaperStyle.init(rawValue:)) ?? .defaultItem
-    }
-}
+extension WallpaperStyle: PackItem {}
 
 /// Icônes d'app iPhone (spec § 5.3). Les noms suivent les jeux d'icônes du catalogue.
 enum AppIconChoice: String, CaseIterable, PackItem {

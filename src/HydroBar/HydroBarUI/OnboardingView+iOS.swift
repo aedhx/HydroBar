@@ -117,7 +117,7 @@ struct PhoneOnboardingView: View {
         .background { Color.clear.glassPane(.dark) }
         .padding(12)
         .frame(maxWidth: .infinity)
-        .background { WallpaperView().ignoresSafeArea() }
+        .background { WallpaperView(style: manager.effectiveWallpaper).ignoresSafeArea() }
         .foregroundStyle(Brand.labelOnDark)
         .tint(Brand.action)
         .environment(\.colorScheme, .dark)
