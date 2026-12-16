@@ -12,14 +12,23 @@ import Testing
 @testable import HydroBar
 
 @Test func paneScrollKeepsTheBottomWhenThePlateArrives() {
-    #expect(PaneScroll.offsetKeepingBottom(offset: 0, oldViewport: 700, newViewport: 640, contentHeight: 1_200) == 60)
-    #expect(PaneScroll.offsetKeepingBottom(offset: 100, oldViewport: 700, newViewport: 640, contentHeight: 1_200) == 160)
+    // Au bout du défilement (500 = 1 200 − 700, à 1 pt près) : le bas reste en place.
+    #expect(PaneScroll.offsetKeepingBottom(offset: 500, oldViewport: 700, newViewport: 640, contentHeight: 1_200) == 560)
+    #expect(PaneScroll.offsetKeepingBottom(offset: 499.5, oldViewport: 700, newViewport: 640, contentHeight: 1_200) == 559.5)
+}
+
+@Test func paneScrollStaysPutWhenNotAtTheEnd() {
+    // L'anneau en haut, ou au milieu : l'ajout ne fait rien bouger.
+    #expect(PaneScroll.offsetKeepingBottom(offset: 0, oldViewport: 700, newViewport: 640, contentHeight: 1_200) == nil)
+    #expect(PaneScroll.offsetKeepingBottom(offset: 100, oldViewport: 700, newViewport: 640, contentHeight: 1_200) == nil)
+    #expect(PaneScroll.offsetKeepingBottom(offset: 498, oldViewport: 700, newViewport: 640, contentHeight: 1_200) == nil)
 }
 
 @Test func paneScrollNeverPassesTheEnd() {
-    // Au bout du défilement (500 = 1 200 − 700) : la fin reste au bas.
-    #expect(PaneScroll.offsetKeepingBottom(offset: 500, oldViewport: 700, newViewport: 640, contentHeight: 1_200) == 560)
-    #expect(PaneScroll.offsetKeepingBottom(offset: 0, oldViewport: 700, newViewport: 640, contentHeight: 660) == 20)
+    // Contenu à peine plus haut que la zone : au bout, la fin reste au bas.
+    #expect(PaneScroll.offsetKeepingBottom(offset: 0, oldViewport: 700, newViewport: 640, contentHeight: 700) == 60)
+    #expect(PaneScroll.offsetKeepingBottom(offset: 40, oldViewport: 700, newViewport: 640, contentHeight: 760) == nil)
+    #expect(PaneScroll.offsetKeepingBottom(offset: 60, oldViewport: 700, newViewport: 640, contentHeight: 760) == 120)
 }
 
 @Test func paneScrollLeavesShortContentAlone() {
@@ -28,8 +37,20 @@ import Testing
 
 @Test func paneScrollIgnoresGrowthNoiseAndBadValues() {
     // La plaque s'en va : la zone grandit, rien ne remonte.
-    #expect(PaneScroll.offsetKeepingBottom(offset: 60, oldViewport: 640, newViewport: 700, contentHeight: 1_200) == nil)
-    #expect(PaneScroll.offsetKeepingBottom(offset: 0, oldViewport: 700, newViewport: 699.8, contentHeight: 1_200) == nil)
+    #expect(PaneScroll.offsetKeepingBottom(offset: 560, oldViewport: 640, newViewport: 700, contentHeight: 1_200) == nil)
+    #expect(PaneScroll.offsetKeepingBottom(offset: 500, oldViewport: 700, newViewport: 699.8, contentHeight: 1_200) == nil)
     #expect(PaneScroll.offsetKeepingBottom(offset: .nan, oldViewport: 700, newViewport: 640, contentHeight: 1_200) == nil)
-    #expect(PaneScroll.offsetKeepingBottom(offset: 0, oldViewport: .infinity, newViewport: 640, contentHeight: 1_200) == nil)
+    #expect(PaneScroll.offsetKeepingBottom(offset: 500, oldViewport: .infinity, newViewport: 640, contentHeight: 1_200) == nil)
+}
+
+@Test func paneScrollClampsToTheEndWhenThePlateLeaves() {
+    // Zone agrandie à 700 : le décalage 560 dépasse la fin (500).
+    #expect(PaneScroll.offsetClampedToEnd(offset: 560, viewport: 700, contentHeight: 1_200) == 500)
+    #expect(PaneScroll.offsetClampedToEnd(offset: 50, viewport: 700, contentHeight: 600) == 0)
+}
+
+@Test func paneScrollClampLeavesTheEndAlone() {
+    #expect(PaneScroll.offsetClampedToEnd(offset: 500.4, viewport: 700, contentHeight: 1_200) == nil)
+    #expect(PaneScroll.offsetClampedToEnd(offset: 200, viewport: 700, contentHeight: 1_200) == nil)
+    #expect(PaneScroll.offsetClampedToEnd(offset: .nan, viewport: 700, contentHeight: 1_200) == nil)
 }

@@ -545,21 +545,22 @@ struct TodayView: View {
     }
 }
 
-/// La plaque « Annuler » et la vitre (spec Correctifs perso § 5).
+/// La plaque « Annuler » et la vitre (spec Correctifs perso § 5), à part pour
+/// garder le corps de `TodayView` sous la limite de longueur du lint.
 private extension TodayView {
     /// Courbe commune de la plaque « Annuler », de son emplacement et du
     /// défilement compensé (celle d'`AddUndoPlate`).
-    private static var plateCurve: Animation { Brand.uiCurve(0.3) }
+    static var plateCurve: Animation { Brand.uiCurve(0.3) }
 
     /// La plaque vient de prendre sa place : la zone qui défile a rétréci par
     /// le bas. Le contenu remonte d'autant, pour que la dernière ligne
     /// visible reste entière. Quand elle s'en va, il redescend si besoin.
-    private func keepBottomVisible(old: PaneGeometry, new: PaneGeometry) {
+    func keepBottomVisible(old: PaneGeometry, new: PaneGeometry) {
         // La plaque s'en va : la zone grandit ; si le contenu était remonté
-        // au-delà de la nouvelle fin, il redescend au lieu de laisser une bande vide.
-        let maxOffset = max(new.content - new.viewport, 0)
-        if addUndo.event == nil, new.viewport > old.viewport, new.offset > maxOffset + 0.5 {
-            paneScroll.scrollTo(y: maxOffset)
+        // au-delà de la nouvelle fin, il redescend avec elle.
+        if addUndo.event == nil, new.viewport > old.viewport,
+           let end = PaneScroll.offsetClampedToEnd(offset: new.offset, viewport: new.viewport, contentHeight: new.content) {
+            withAnimation(reduceMotion ? nil : Self.plateCurve) { paneScroll.scrollTo(y: end) }
             return
         }
         guard addUndo.event != nil, abs(old.content - new.content) < 0.5,
@@ -572,7 +573,7 @@ private extension TodayView {
     #if DEBUG
     /// Debug : `-HBToday undolate` propose la plaque 2 s après le lancement,
     /// sur la dernière prise, pour voir le contenu remonter avec elle.
-    private func debugOfferUndoLater() async {
+    func debugOfferUndoLater() async {
         guard UserDefaults.standard.string(forKey: "HBToday") == "undolate",
               let event = manager.todayEvents.first else { return }
         try? await Task.sleep(for: .seconds(2))
