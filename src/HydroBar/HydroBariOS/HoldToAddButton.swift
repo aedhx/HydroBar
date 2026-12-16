@@ -156,6 +156,7 @@ struct HoldToAddButton: View {
         return Menu {
             Picker(selection: Binding(get: { current.id },
                                       set: { id in
+                                          guard id != current.id else { return }
                                           holdDrinkRaw = TodayLayout.holdDrinkRaw(forChoice: id)
                                           drinkPicks += 1
                                       })) {

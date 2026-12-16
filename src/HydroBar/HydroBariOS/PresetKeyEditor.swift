@@ -103,7 +103,7 @@ struct PresetKeyEditor: View {
                 }
             }
             .modifier(KeyboardDoneToolbar())
-            .navigationTitle(Text(String(format: String(localized: "Preset %lld", comment: "Preset label with index"),
+            .navigationTitle(Text(String(format: String(localized: "Key %lld", comment: "iPhone key editor title with the key's position"),
                                          index + 1)))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

@@ -24097,7 +24097,7 @@
       }
     },
     "Edit Today" : {
-      "comment" : "Title of Today in edit mode, and the button that opens it",
+      "comment" : "The button at the bottom of Today that opens edit mode",
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
@@ -25510,6 +25510,12 @@
             "value" : "Bearbeiten"
           }
         },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Edit"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -25550,12 +25556,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "编辑"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Edit"
           }
         }
       }
@@ -25610,6 +25610,60 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "选择饮品"
+          }
+        }
+      }
+    },
+    "Key %lld" : {
+      "comment" : "iPhone key editor title with the key's position",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Taste %lld"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Botón %lld"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Touche %lld"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tasto %lld"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ボタン %lld"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Knop %lld"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Botão %lld"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "按钮 %lld"
           }
         }
       }

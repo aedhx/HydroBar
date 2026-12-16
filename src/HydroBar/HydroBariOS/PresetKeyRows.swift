@@ -23,6 +23,10 @@ struct PresetKeyRows: View {
     @State private var dropTarget: Int?
     /// Un tic de sélection par déplacement réussi.
     @State private var moves = 0
+    /// La touche que VoiceOver garde en focus (par rang) : après « Déplacer »,
+    /// le focus suit la touche à son nouveau rang, sinon un second ordre
+    /// déplacerait la touche qui a pris sa place.
+    @AccessibilityFocusState private var focusedKey: Int?
 
     var body: some View {
         let presets = manager.quickPresets
@@ -38,7 +42,11 @@ struct PresetKeyRows: View {
                                       isEditing: isEditing, onEdit: { onEdit(index) },
                                       onAdded: onAdded, onAdd: onAdd)
                                 .modifier(KeyReordering(manager: manager, index: index, isEditing: isEditing,
-                                                        dropTarget: $dropTarget) { moves += 1 })
+                                                        dropTarget: $dropTarget,
+                                                        focusedKey: $focusedKey) { newIndex in
+                                    moves += 1
+                                    focusedKey = newIndex
+                                })
                         } else {
                             AddKeyButton {
                                 if let index = manager.appendQuickPreset() { onEdit(index) }
@@ -63,7 +71,9 @@ private struct KeyReordering: ViewModifier {
     let index: Int
     let isEditing: Bool
     @Binding var dropTarget: Int?
-    let onMoved: () -> Void
+    var focusedKey: AccessibilityFocusState<Int?>.Binding
+    /// Appelé avec le nouveau rang de la touche déplacée.
+    let onMoved: (Int) -> Void
 
     func body(content: Content) -> some View {
         if isEditing {
@@ -71,8 +81,8 @@ private struct KeyReordering: ViewModifier {
                 .draggable(QuickPresetDrag.token(for: index))
                 .dropDestination(for: String.self) { items, _ in
                     guard let source = items.first.flatMap(QuickPresetDrag.index(from:)),
-                          manager.moveQuickPreset(from: source, to: index) != nil else { return false }
-                    onMoved()
+                          let moved = manager.moveQuickPreset(from: source, to: index) else { return false }
+                    onMoved(moved)
                     return true
                 } isTargeted: { targeted in
                     if targeted {
@@ -81,6 +91,7 @@ private struct KeyReordering: ViewModifier {
                         dropTarget = nil
                     }
                 }
+                .accessibilityFocused(focusedKey, equals: index)
                 .overlay {
                     if dropTarget == index {
                         RoundedRectangle(cornerRadius: 14, style: .continuous)
@@ -92,7 +103,7 @@ private struct KeyReordering: ViewModifier {
                     ForEach([-1, 1], id: \.self) { offset in
                         if manager.canMoveQuickPreset(at: index, by: offset) {
                             Button(PresetKeyEditor.moveTitle(by: offset)) {
-                                if manager.moveQuickPreset(from: index, to: index + offset) != nil { onMoved() }
+                                if let moved = manager.moveQuickPreset(from: index, to: index + offset) { onMoved(moved) }
                             }
                         }
                     }

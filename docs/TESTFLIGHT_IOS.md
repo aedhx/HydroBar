@@ -410,7 +410,9 @@ ces points sont à voir **sur l'appareil**.
   touches, « à droite » de la dernière du haut l'envoie en bas. Hors mode
   Modifier, l'appui long ouvre toujours le menu des boissons.
 - **VoiceOver** : en mode Modifier, sur une touche, le rotor Actions propose
-  « Déplacer à gauche » / « Déplacer à droite » (pas en bout de liste).
+  « Déplacer à gauche » / « Déplacer à droite » (pas en bout de liste). Deux
+  « Déplacer à droite » de suite déplacent la même touche de deux places (le
+  focus VoiceOver suit la touche).
 - **L'ordre voyage** : après un déplacement, le Mac (popover, menu de la barre,
   raccourcis ⌃⌥1…) montre le nouvel ordre ; le widget dont les champs sont vides (« Touches de
   l'app ») aussi, alors qu'un widget aux champs réglés à la main garde les siens ; les notifications proposent les 3 premières dans le nouvel ordre.
@@ -435,6 +437,9 @@ ces points sont à voir **sur l'appareil**.
   la dernière rangée s'estompe sur 14 pt au lieu d'être coupée net. Avec
   « Réduire les animations » : mêmes positions, sans animation (contenu qui
   remonte et qui revient). Sur l'écran vert « objectif atteint » aussi.
+  Avec 0 à 2 prises aujourd'hui, au bout du défilement, toucher une touche : la
+  dernière ligne (la nouvelle ligne du journal comprise) reste visible
+  au-dessus de la plaque.
 - **Choisir la boisson** : le segment à droite de « Maintenir pour ajouter »
   (pastille de la boisson + chevron) ouvre « Choisir la boisson », la boisson
   actuelle cochée ; choisir Thé donne un retour haptique de sélection (soumis à

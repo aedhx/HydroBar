@@ -53,7 +53,7 @@ struct TodayView: View {
     /// La proposition d'objectif adaptatif (spec Santé § 4.2).
     @ObservedObject private var bonusCenter: GoalBonusCenter
     /// La plaque « Annuler » après un ajout fait ici (spec Personnalisation § 7).
-    @StateObject private var addUndo = TodayAddUndo()
+    @StateObject var addUndo = TodayAddUndo()
     /// Ordre et visibilité des blocs : réglage local à l'iPhone.
     @AppStorage(TodayLayout.key) private var layoutRaw = ""
     /// Le mode Modifier (spec Personnalisation § 4).
@@ -62,9 +62,9 @@ struct TodayView: View {
     @State private var editedKey: EditedKey?
     /// Le défilement de la vitre : garde le bas visible quand la plaque
     /// « Annuler » prend sa place (spec Correctifs perso § 5).
-    @State private var paneScroll = ScrollPosition(edge: .top)
+    @State var paneScroll = ScrollPosition(edge: .top)
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.accessibilityReduceMotion) var reduceMotion
 
     init(manager: HydrationManager, initialSheet: InitialSheet = .none, isCovered: Bool = false,
          onShowDashboard: @escaping () -> Void = {}) {
@@ -325,7 +325,7 @@ struct TodayView: View {
     /// « Modifier Aujourd'hui », en bas de la vitre.
     private var editButton: some View {
         Button { setEditing(true) } label: {
-            Label(String(localized: "Edit Today", comment: "Title of Today in edit mode, and the button that opens it"),
+            Label(String(localized: "Edit Today", comment: "The button at the bottom of Today that opens edit mode"),
                   systemImage: "slider.horizontal.3")
                 .font(BrandFonts.text(16, weight: .semibold, relativeTo: .subheadline))
                 .foregroundStyle(Brand.labelOnDark)
@@ -545,51 +545,7 @@ struct TodayView: View {
     }
 }
 
-/// La plaque « Annuler » et la vitre (spec Correctifs perso § 5), à part pour
-/// garder le corps de `TodayView` sous la limite de longueur du lint.
-private extension TodayView {
-    /// Courbe commune de la plaque « Annuler », de son emplacement et du
-    /// défilement compensé (celle d'`AddUndoPlate`).
-    static var plateCurve: Animation { Brand.uiCurve(0.3) }
-
-    /// La plaque vient de prendre sa place : la zone qui défile a rétréci par
-    /// le bas. Le contenu remonte d'autant, pour que la dernière ligne
-    /// visible reste entière. Quand elle s'en va, il redescend si besoin.
-    func keepBottomVisible(old: PaneGeometry, new: PaneGeometry) {
-        // La plaque s'en va : la zone grandit ; si le contenu était remonté
-        // au-delà de la nouvelle fin, il redescend avec elle.
-        if addUndo.event == nil, new.viewport > old.viewport,
-           let end = PaneScroll.offsetClampedToEnd(offset: new.offset, viewport: new.viewport, contentHeight: new.content) {
-            withAnimation(reduceMotion ? nil : Self.plateCurve) { paneScroll.scrollTo(y: end) }
-            return
-        }
-        guard addUndo.event != nil, abs(old.content - new.content) < 0.5,
-              let target = PaneScroll.offsetKeepingBottom(offset: old.offset, oldViewport: old.viewport,
-                                                          newViewport: new.viewport, contentHeight: new.content)
-        else { return }
-        withAnimation(reduceMotion ? nil : Self.plateCurve) { paneScroll.scrollTo(y: target) }
-    }
-
-    #if DEBUG
-    /// Debug : `-HBToday undolate` propose la plaque 2 s après le lancement,
-    /// sur la dernière prise, pour voir le contenu remonter avec elle.
-    func debugOfferUndoLater() async {
-        guard UserDefaults.standard.string(forKey: "HBToday") == "undolate",
-              let event = manager.todayEvents.first else { return }
-        try? await Task.sleep(for: .seconds(2))
-        addUndo.offer(event, manager: manager)
-    }
-    #endif
-}
-
 /// Boîte de référence : la modifier n'invalide pas la vue qui la garde.
 private final class PointBox {
     var value: CGPoint = .zero
-}
-
-/// Ce que la vitre lit de son défilement (spec Correctifs perso § 5).
-private struct PaneGeometry: Equatable {
-    var offset: Double
-    var viewport: Double
-    var content: Double
 }
