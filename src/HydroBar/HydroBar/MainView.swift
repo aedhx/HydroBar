@@ -218,7 +218,7 @@ struct MainContentView: View {
     var body: some View {
         VStack(spacing: 24) {
             // Jauge circulaire
-            ProgressRingView(manager: manager)
+            ProgressRingView(manager: manager, theme: manager.effectiveRingTheme)
                 .padding(.top, 20)
 
             // Type de journée, quand les jours off ont leurs propres réglages.

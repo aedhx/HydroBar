@@ -136,4 +136,21 @@ struct SupportPackTests {
         #expect(snapshot.ringTheme == nil)
         #expect(RingTheme(storedValue: snapshot.ringTheme) == .ocean)
     }
+
+    // MARK: Barre de menus
+
+    @Test func menuBarStylesKeepTheirRawValues() {
+        #expect(MenuBarIconStyle.allCases.map(\.rawValue) == ["Pie Ring", "Percentage", "Drop", "Gauge"])
+        #expect(MenuBarIconStyle.allCases.filter(\.isFree) == [.pieRing, .percentage])
+        #expect(SupportPack.effective(MenuBarIconStyle.drop, unlocked: false) == .pieRing)
+        #expect(MenuBarIconStyle(rawValue: "Bogus") == nil)
+    }
+
+    @Test func newMenuBarRenderersMatchTheRingSize() {
+        let ring = MenuBarIconRenderer.ring(progress: 0.5, showBadge: false)
+        #expect(MenuBarIconRenderer.drop(progress: 0.5, showBadge: true).size == ring.size)
+        #expect(MenuBarIconRenderer.gauge(progress: 0.5, showBadge: false).size == ring.size)
+        #expect(MenuBarIconRenderer.drop(progress: 0.5, showBadge: false).isTemplate)
+        #expect(!MenuBarIconRenderer.gauge(progress: 0.5, showBadge: false, tint: .systemBlue).isTemplate)
+    }
 }

@@ -53,16 +53,34 @@ struct MenuBarIconView: View {
     private var isGoalReached: Bool {
         progress >= 1.0
     }
+
+    /// Le style effectif : un style du pack verrouillé retombe sur l'anneau.
+    private var style: MenuBarIconStyle {
+        SupportPack.effective(manager.menuBarIconStyle, unlocked: manager.supportUnlocked)
+    }
+
+    private var colors: (water: Color, waterLight: Color, goal: Color, goalLight: Color) {
+        Theme.ringColors(manager.effectiveRingTheme)
+    }
+
+    private var shapeTint: NSColor {
+        let ns = Theme.NS.ringColors(manager.effectiveRingTheme)
+        return isGoalReached ? ns.goal : ns.water
+    }
     
     var body: some View {
         ZStack {
             // Couche 1 : L'icône principale
             Group {
-                switch manager.menuBarIconStyle {
+                switch style {
                 case .pieRing:
                     pieRingView
                 case .percentage:
                     percentageView
+                case .drop:
+                    Image(nsImage: MenuBarIconRenderer.drop(progress: progress, showBadge: false, tint: shapeTint))
+                case .gauge:
+                    Image(nsImage: MenuBarIconRenderer.gauge(progress: progress, showBadge: false, tint: shapeTint))
                 }
             }
             
@@ -114,7 +132,7 @@ struct MenuBarIconView: View {
                         // Retour au centre pour fermer le camembert
                         path.closeSubpath()
                     }
-                    .fill(isGoalReached ? Theme.goal : Theme.water)
+                    .fill(isGoalReached ? colors.goal : colors.water)
                 }
 
                 // Bordure toujours visible pour ancrer l'icône sur fond transparent
@@ -128,7 +146,7 @@ struct MenuBarIconView: View {
     private var percentageView: some View {
         Text("\(percentage)%")
             .font(.system(size: 12, weight: .bold, design: .rounded))
-            .foregroundColor(isGoalReached ? Theme.goal : Theme.water)
+            .foregroundColor(isGoalReached ? colors.goal : colors.water)
             .monospacedDigit()
             .frame(minWidth: 45, alignment: .center)
             .padding(.horizontal, 2)
@@ -311,6 +329,8 @@ class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCenterDele
 
         let target = manager.targetMl
         let progress = target > 0 ? manager.currentMl / target : 0
+        // Un style du pack verrouillé s'affiche comme l'anneau (sans toucher au choix enregistré).
+        let style = SupportPack.effective(manager.menuBarIconStyle, unlocked: manager.supportUnlocked)
 
         // Icône monochrome par défaut (v2) : une image template, teintée par
         // macOS. Redessinée à chaque changement, ce qui ne coûte presque rien.
@@ -322,18 +342,38 @@ class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCenterDele
             renderedIconStyle = nil
             button.title = ""
             button.imagePosition = .imageOnly
-            switch manager.menuBarIconStyle {
+            switch style {
             case .pieRing:
                 statusItem?.length = NSStatusItem.squareLength
                 button.image = MenuBarIconRenderer.ring(progress: progress, showBadge: manager.showReminderBadge)
             case .percentage:
                 statusItem?.length = NSStatusItem.variableLength
                 button.image = MenuBarIconRenderer.percentage(Int(progress * 100), showBadge: manager.showReminderBadge)
+            case .drop:
+                statusItem?.length = NSStatusItem.squareLength
+                button.image = MenuBarIconRenderer.drop(progress: progress, showBadge: manager.showReminderBadge)
+            case .gauge:
+                statusItem?.length = NSStatusItem.squareLength
+                button.image = MenuBarIconRenderer.gauge(progress: progress, showBadge: manager.showReminderBadge)
             }
             return
         }
 
-        switch manager.menuBarIconStyle {
+        let ringColors = Theme.NS.ringColors(manager.effectiveRingTheme)
+        switch style {
+        case .drop, .gauge:
+            if renderedIconStyle != style {
+                button.subviews.forEach { $0.removeFromSuperview() }
+                hostingController = nil
+                statusItem?.length = NSStatusItem.squareLength
+                button.imagePosition = .imageOnly
+                button.title = ""
+            }
+            let tint = progress >= 1 ? ringColors.goal : ringColors.water
+            button.image = style == .drop
+                ? MenuBarIconRenderer.drop(progress: progress, showBadge: manager.showReminderBadge, tint: tint)
+                : MenuBarIconRenderer.gauge(progress: progress, showBadge: manager.showReminderBadge, tint: tint)
+
         case .percentage:
             if renderedIconStyle != .percentage {
                 button.subviews.forEach { $0.removeFromSuperview() }
@@ -347,7 +387,8 @@ class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCenterDele
             let isGoalReached = target > 0 && manager.currentMl >= target
             button.image = createPercentageImage(percentage: percentage,
                                                  isGoalReached: isGoalReached,
-                                                 showBadge: manager.showReminderBadge)
+                                                 showBadge: manager.showReminderBadge,
+                                                 colors: ringColors)
 
         case .pieRing:
             // La vue SwiftUI observe le manager elle-même : il suffit de la monter
@@ -378,16 +419,17 @@ class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCenterDele
             ])
             hostingController = controller
         }
-        renderedIconStyle = manager.menuBarIconStyle
+        renderedIconStyle = style
     }
 
-    private func createPercentageImage(percentage: Int, isGoalReached: Bool, showBadge: Bool) -> NSImage? {
+    private func createPercentageImage(percentage: Int, isGoalReached: Bool, showBadge: Bool,
+                                       colors: (water: NSColor, waterLight: NSColor, goal: NSColor, goalLight: NSColor)) -> NSImage? {
         let text = "\(percentage)%"
         let fontSize: CGFloat = 12
         let font = NSFont.systemFont(ofSize: fontSize, weight: .bold)
         
         // Couleur selon si l'objectif est atteint
-        let color = isGoalReached ? Theme.NS.goal : Theme.NS.water
+        let color = isGoalReached ? colors.goal : colors.water
         
         // Calculer la taille du texte
         let attributes: [NSAttributedString.Key: Any] = [

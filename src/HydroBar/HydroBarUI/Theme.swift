@@ -37,11 +37,27 @@ enum Theme {
     /// Fond des boutons de preset.
     static let presetFill = water.opacity(0.1)
 
+    /// Couleurs de l'anneau selon le thème du pack Soutien. Océan garde les
+    /// couleurs du système : le défaut ne change pas.
+    static func ringColors(_ theme: RingTheme) -> (water: Color, waterLight: Color, goal: Color, goalLight: Color) {
+        guard theme != .ocean else { return (water, waterLight, goal, goalLight) }
+        let palette = theme.palette
+        return (Color(hex: palette.water), Color(hex: palette.waterLight),
+                Color(hex: palette.goal), Color(hex: palette.goalLight))
+    }
+
     #if os(macOS)
     /// Équivalents AppKit, pour les vues dessinées à la main.
     enum NS {
         static let water = NSColor.systemBlue
         static let goal = NSColor.systemGreen
+
+        static func ringColors(_ theme: RingTheme) -> (water: NSColor, waterLight: NSColor, goal: NSColor, goalLight: NSColor) {
+            guard theme != .ocean else { return (water, .systemCyan, goal, .systemMint) }
+            let palette = theme.palette
+            return (NSColor(hex: palette.water), NSColor(hex: palette.waterLight),
+                    NSColor(hex: palette.goal), NSColor(hex: palette.goalLight))
+        }
     }
     #endif
 
@@ -175,3 +191,22 @@ enum Theme {
         reduceMotion ? nil : animation
     }
 }
+
+private extension Color {
+    init(hex: UInt32) {
+        self.init(.sRGB,
+                  red: Double((hex >> 16) & 0xff) / 255,
+                  green: Double((hex >> 8) & 0xff) / 255,
+                  blue: Double(hex & 0xff) / 255)
+    }
+}
+
+#if os(macOS)
+private extension NSColor {
+    convenience init(hex: UInt32) {
+        self.init(srgbRed: CGFloat((hex >> 16) & 0xff) / 255,
+                  green: CGFloat((hex >> 8) & 0xff) / 255,
+                  blue: CGFloat(hex & 0xff) / 255, alpha: 1)
+    }
+}
+#endif

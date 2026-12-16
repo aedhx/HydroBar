@@ -53,12 +53,18 @@ struct MenuBarPreview: View {
             MenuBarIconView(manager: manager)
                 .fixedSize()
         } else {
-            switch manager.menuBarIconStyle {
+            switch SupportPack.effective(manager.menuBarIconStyle, unlocked: manager.supportUnlocked) {
             case .pieRing:
                 Image(nsImage: MenuBarIconRenderer.ring(progress: progress, showBadge: manager.showReminderBadge))
                     .renderingMode(.template)
             case .percentage:
                 Image(nsImage: MenuBarIconRenderer.percentage(Int(progress * 100), showBadge: manager.showReminderBadge))
+                    .renderingMode(.template)
+            case .drop:
+                Image(nsImage: MenuBarIconRenderer.drop(progress: progress, showBadge: manager.showReminderBadge))
+                    .renderingMode(.template)
+            case .gauge:
+                Image(nsImage: MenuBarIconRenderer.gauge(progress: progress, showBadge: manager.showReminderBadge))
                     .renderingMode(.template)
             }
         }

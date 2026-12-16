@@ -34,7 +34,7 @@ struct HydrationSettingsPage: View {
                                   comment: "Medical note under the daily goal setting")) {
             HStack(spacing: 22) {
                 VStack(spacing: 5) {
-                    ProgressRingView(manager: manager, diameter: 88, lineWidth: 9, isMiniature: true)
+                    ProgressRingView(manager: manager, diameter: 88, lineWidth: 9, isMiniature: true, theme: manager.effectiveRingTheme)
                     Text(verbatim: "\(manager.displayValue(for: manager.currentMl)) / \(manager.displayValue(for: manager.targetMl))")
                         .font(Theme.Font.caption)
                         .foregroundStyle(.secondary)
