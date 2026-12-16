@@ -16,6 +16,7 @@ struct TodayEditPanel: View {
     @ObservedObject var manager: HydrationManager
     @AppStorage(TodayLayout.key) private var layoutRaw = ""
     @AppStorage(TodayLayout.holdDrinkKey) private var holdDrinkRaw = ""
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     /// Sans touche « + » (six touches), le conseil ne la mentionne pas.
     @ViewBuilder private var keysHint: some View {
@@ -69,25 +70,58 @@ struct TodayEditPanel: View {
 
     // MARK: - Blocs
 
+    /// Une ligne de bloc. Aux tailles d'accessibilité, le nom prend toute sa
+    /// ligne et les commandes passent dessous (spec Correctifs perso § 3) :
+    /// rien n'est écrasé. VoiceOver lit le nom sur l'interrupteur.
     private func row(_ block: TodayBlock, layout: TodayLayout) -> some View {
-        HStack(spacing: 8) {
-            Image(systemName: Self.symbol(block))
-                .frame(width: 24)
-                .foregroundStyle(Brand.labelOnDark2)
-                .accessibilityHidden(true)
-            Toggle(isOn: Binding(get: { layout.isVisible(block) },
-                                 set: { save(layout.setting(block, visible: $0)) })) {
-                Text(verbatim: Self.name(block))
-            }
-            .tint(Brand.action)
-            if block.isMovable {
-                moveButton(block, by: -1, layout: layout)
-                moveButton(block, by: 1, layout: layout)
+        let isShown = Binding(get: { layout.isVisible(block) },
+                              set: { save(layout.setting(block, visible: $0)) })
+        return Group {
+            if dynamicTypeSize.isAccessibilitySize {
+                VStack(alignment: .leading, spacing: 4) {
+                    HStack(alignment: .firstTextBaseline, spacing: 8) {
+                        symbol(block)
+                        Text(verbatim: Self.name(block))
+                            .fixedSize(horizontal: false, vertical: true)
+                            .accessibilityHidden(true)
+                    }
+                    HStack(spacing: 8) {
+                        Toggle(isOn: isShown) { Text(verbatim: Self.name(block)) }
+                            .labelsHidden()
+                            .tint(Brand.action)
+                        Spacer(minLength: 0)
+                        moveButtons(block, layout: layout)
+                    }
+                }
+                .padding(.vertical, 8)
+            } else {
+                HStack(spacing: 8) {
+                    symbol(block)
+                    Toggle(isOn: isShown) { Text(verbatim: Self.name(block)) }
+                        .tint(Brand.action)
+                    moveButtons(block, layout: layout)
+                }
             }
         }
         .font(BrandFonts.text(16, weight: .medium, relativeTo: .subheadline))
         .foregroundStyle(Brand.labelOnDark)
         .frame(minHeight: 48)
+    }
+
+    private func symbol(_ block: TodayBlock) -> some View {
+        Image(systemName: Self.symbol(block))
+            .frame(width: 24)
+            .foregroundStyle(Brand.labelOnDark2)
+            .accessibilityHidden(true)
+    }
+
+    /// « Monter » et « Descendre », pour les blocs déplaçables seulement.
+    @ViewBuilder
+    private func moveButtons(_ block: TodayBlock, layout: TodayLayout) -> some View {
+        if block.isMovable {
+            moveButton(block, by: -1, layout: layout)
+            moveButton(block, by: 1, layout: layout)
+        }
     }
 
     private func moveButton(_ block: TodayBlock, by offset: Int, layout: TodayLayout) -> some View {

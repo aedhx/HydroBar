@@ -154,7 +154,11 @@ struct TodayView: View {
             VStack(spacing: 1) {
                 Group {
                     if isEditing {
-                        Text("Edit Today", comment: "Title of Today in edit mode, and the button that opens it")
+                        // Un seul mot, à toutes les tailles ; la date reste dessous
+                        // (spec Correctifs perso § 3). La clé « Edit » existe déjà
+                        // pour le menu Mac (« Édition ») : clé propre ici.
+                        Text(verbatim: String(localized: "today.editTitle", defaultValue: "Edit",
+                                              comment: "Title of Today in edit mode: one short word, the date is shown below"))
                     } else {
                         Text("Today", comment: "Title for today's view")
                     }
@@ -173,9 +177,13 @@ struct TodayView: View {
             // Plafonné : aux plus grandes tailles, l'en-tête mangerait la
             // hauteur de l'anneau et du journal (qui, eux, défilent).
             .dynamicTypeSize(...DynamicTypeSize.accessibility2)
+            .layoutPriority(1)
             Spacer(minLength: 0)
             if isEditing {
+                // Le bouton garde sa taille : c'est le titre qui rend la place.
                 EditDoneButton { setEditing(false) }
+                    .fixedSize()
+                    .layoutPriority(2)
             } else {
                 GlassIconButton(systemImage: "gearshape.fill",
                                 label: String(localized: "Settings", comment: "Title for settings view")) {

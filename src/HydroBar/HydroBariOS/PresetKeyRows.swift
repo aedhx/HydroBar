@@ -26,7 +26,6 @@ struct PresetKeyRows: View {
 
     var body: some View {
         let presets = manager.quickPresets
-        let hasTypedKey = presets.contains { !$0.isWater }
         let showsAddKey = isEditing && manager.canAddQuickPreset
         let count = presets.count + (showsAddKey ? 1 : 0)
         VStack(spacing: 10) {
@@ -35,7 +34,7 @@ struct PresetKeyRows: View {
                 HStack(spacing: 10) {
                     ForEach(row, id: \.self) { index in
                         if index < presets.count {
-                            PresetKey(manager: manager, preset: presets[index], reservesBadgeRow: hasTypedKey,
+                            PresetKey(manager: manager, preset: presets[index],
                                       isEditing: isEditing, onEdit: { onEdit(index) },
                                       onAdded: onAdded, onAdd: onAdd)
                                 .modifier(KeyReordering(manager: manager, index: index, isEditing: isEditing,

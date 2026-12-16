@@ -8,9 +8,9 @@
 import SwiftUI
 
 /// Une touche de preset dans le style du site : teinte d'eau à 25 %, filet
-/// intérieur blanc à 14 %, chiffres en Instrument Sans gras ; une touche
-/// typée porte en plus la pastille de sa boisson au-dessus du volume. Au
-/// tap, elle s'allume en bleu action 0,35 s, ajoute la quantité et lance une
+/// intérieur blanc à 14 %, chiffres en Instrument Sans gras ; chaque touche,
+/// l'eau comprise, porte la pastille de sa boisson au-dessus du volume (spec
+/// Correctifs perso § 4). Au tap, elle s'allume en bleu action 0,35 s, ajoute la quantité et lance une
 /// goutte vers l'anneau. Un appui long ouvre le menu des boissons visibles
 /// (celles des pastilles du formulaire, eau comprise) : le même volume, dans
 /// la boisson choisie, compté par son coefficient. VoiceOver y accède par
@@ -24,10 +24,6 @@ import SwiftUI
 struct PresetKey: View {
     @ObservedObject var manager: HydrationManager
     let preset: QuickPreset
-    /// Vrai si une touche de la rangée est typée : chaque touche réserve
-    /// alors la place de la pastille, pour aligner les volumes. Une rangée
-    /// d'eau seule garde les touches d'avant, à l'identique.
-    let reservesBadgeRow: Bool
     let isEditing: Bool
     let onEdit: () -> Void
     /// La prise ajoutée (toucher ou menu) : l'écran propose « Annuler ».
@@ -45,13 +41,12 @@ struct PresetKey: View {
 
     private static let shape = RoundedRectangle(cornerRadius: 14, style: .continuous)
 
-    init(manager: HydrationManager, preset: QuickPreset, reservesBadgeRow: Bool = false,
+    init(manager: HydrationManager, preset: QuickPreset,
          isEditing: Bool = false, onEdit: @escaping () -> Void = {},
          onAdded: @escaping (IntakeEvent) -> Void = { _ in },
          onAdd: @escaping (CGPoint) -> Void) {
         self.manager = manager
         self.preset = preset
-        self.reservesBadgeRow = reservesBadgeRow
         self.isEditing = isEditing
         self.onEdit = onEdit
         self.onAdded = onAdded
@@ -68,17 +63,12 @@ struct PresetKey: View {
 
     // MARK: - Touche
 
-    /// Le dessus de la touche : pastille de la boisson (hors eau) et volume.
+    /// Le dessus de la touche : pastille de la boisson et volume.
     private func face(fill: Color) -> some View {
         VStack(spacing: 2) {
-            // L'eau reste sans icône. Une touche typée porte la pastille
-            // de sa boisson au-dessus du volume (spec § 3.4), lisible
-            // aussi sur le flash bleu.
-            if !preset.isWater {
-                DrinkBadge(drink: manager.drink(withID: preset.drinkID), diameter: badgeSize)
-            } else if reservesBadgeRow {
-                Color.clear.frame(width: badgeSize, height: badgeSize)
-            }
+            // Chaque touche porte la pastille de sa boisson, l'eau comprise :
+            // la rangée reste homogène, lisible aussi sur le flash bleu.
+            DrinkBadge(drink: manager.drink(withID: preset.drinkID), diameter: badgeSize)
             Text(verbatim: manager.displayValue(for: preset.ml))
                 .font(BrandFonts.text(18, weight: .bold, relativeTo: .headline))
                 .monospacedDigit()
@@ -87,7 +77,7 @@ struct PresetKey: View {
                 .minimumScaleFactor(0.7)
         }
         .padding(.horizontal, 6)
-        .padding(.vertical, reservesBadgeRow ? 7 : 0)
+        .padding(.vertical, 7)
         // Même hauteur pour toutes les touches de la rangée (la rangée
         // fige sa hauteur sur la plus haute).
         .frame(maxWidth: .infinity, minHeight: 52, maxHeight: .infinity)
