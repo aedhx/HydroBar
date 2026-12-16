@@ -713,10 +713,11 @@ extension AppDelegate {
         #endif
     }
 
-    /// Le manager n'importe pas StoreKit : il reçoit le seul booléen.
+    /// Le manager n'importe pas StoreKit : il reçoit le seul booléen, et
+    /// seulement une fois l'état établi.
     @MainActor fileprivate func startSupportStore() {
         supportSubscription = support.isUnlockedPublisher
-            .sink { HydrationManager.shared.supportUnlocked = $0 }
+            .sink { HydrationManager.shared.applySupportState(unlocked: $0) }
         support.start()
     }
 }

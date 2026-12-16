@@ -89,6 +89,14 @@ enum SupportPack {
     static func canSelect<Item: PackItem>(_ item: Item, unlocked: Bool) -> Bool {
         item.isFree || unlocked
     }
+
+    /// Thème écrit dans le cliché du widget. Tant que l'état du pack n'est pas
+    /// établi, on garde celui du cliché précédent : « pas encore su » n'est
+    /// pas « verrouillé », et un acheteur ne doit pas repasser à Océan.
+    static func snapshotRingTheme(known: Bool, effective: RingTheme,
+                                  previous: @autoclosure () -> String?) -> String? {
+        known ? effective.rawValue : previous()
+    }
 }
 
 /// La mention unique « soutenez HydroBar », après 7 jours (spec § 6.1).

@@ -6,6 +6,7 @@
 //  initial). StoreKit lui-même n'est pas testé ici.
 //
 
+import Combine
 import Foundation
 import Testing
 @testable import HydroBar
@@ -39,6 +40,42 @@ struct SupportStoreTests {
         let store = SupportStore(flavour: .appStore, legacyCache: cache)
         #expect(store.isLegacyBuyer)
         #expect(store.isUnlocked)
+    }
+
+    // MARK: État établi ou pas encore su
+
+    @Test func appStoreStateIsUnknownUntilStoreKitAnswers() {
+        let suite = "SupportStoreTests-\(UUID())"
+        let cache = UserDefaults(suiteName: suite)!
+        defer { cache.removePersistentDomain(forName: suite) }
+        #expect(!SupportStore(flavour: .appStore, legacyCache: cache).isResolved)
+        cache.set(true, forKey: SupportPack.legacyCacheKey)
+        #expect(SupportStore(flavour: .appStore, legacyCache: cache).isResolved)
+        #expect(SupportStore(flavour: .direct).isResolved)
+    }
+
+    @Test func publisherStaysSilentWhileUnknown() {
+        let suite = "SupportStoreTests-\(UUID())"
+        let cache = UserDefaults(suiteName: suite)!
+        defer { cache.removePersistentDomain(forName: suite) }
+        var received: [Bool] = []
+        let unknown = SupportStore(flavour: .appStore, legacyCache: cache)
+            .isUnlockedPublisher.sink { received.append($0) }
+        #expect(received.isEmpty)
+        unknown.cancel()
+
+        let known = SupportStore(flavour: .direct).isUnlockedPublisher.sink { received.append($0) }
+        #expect(received == [true])
+        known.cancel()
+    }
+
+    /// Rafraîchissement en arrière-plan avant la lecture StoreKit : le widget
+    /// d'un acheteur ne repasse pas à Océan.
+    @Test func snapshotKeepsThePreviousThemeWhileUnknown() {
+        #expect(SupportPack.snapshotRingTheme(known: false, effective: .ocean, previous: "coral") == "coral")
+        #expect(SupportPack.snapshotRingTheme(known: false, effective: .ocean, previous: nil) == nil)
+        #expect(SupportPack.snapshotRingTheme(known: true, effective: .ocean, previous: "coral") == "ocean")
+        #expect(SupportPack.snapshotRingTheme(known: true, effective: .violet, previous: nil) == "violet")
     }
 
     @Test func debugOverrideWinsOverTheRealState() {

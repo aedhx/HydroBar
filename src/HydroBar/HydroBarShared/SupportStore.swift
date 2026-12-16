@@ -31,6 +31,10 @@ final class SupportStore: ObservableObject {
     /// Copie achetée du temps où l'app était payante (spec § 4).
     @Published private(set) var isLegacyBuyer: Bool
     @Published private(set) var state: State = .idle
+    /// L'état de déblocage est établi : DMG, forçage de debug, ancien acheteur
+    /// en cache, ou premier passage sur les droits StoreKit terminé. Avant,
+    /// `isUnlocked == false` veut dire « pas encore su », pas « verrouillé ».
+    @Published private(set) var isResolved: Bool
 
     private let legacyCache: UserDefaults
     private let forced: DebugOverride?
@@ -42,7 +46,9 @@ final class SupportStore: ObservableObject {
         self.legacyCache = legacyCache
         let override = Self.activeDebugOverride
         self.forced = override
-        self.isLegacyBuyer = Self.applying(override, toLegacy: legacyCache.bool(forKey: SupportPack.legacyCacheKey))
+        let cachedLegacy = legacyCache.bool(forKey: SupportPack.legacyCacheKey)
+        self.isLegacyBuyer = Self.applying(override, toLegacy: cachedLegacy)
+        self.isResolved = flavour == .direct || override != nil || cachedLegacy
     }
 
     deinit {
@@ -54,14 +60,16 @@ final class SupportStore: ObservableObject {
                              isLegacy: isLegacyBuyer, override: forced)
     }
 
-    /// `isUnlocked` à chaque changement, calculé sur les nouvelles valeurs.
-    /// `@Published` émet avant l'affectation : relire `isUnlocked` dans un
-    /// `onReceive` donnerait encore l'ancienne valeur.
+    /// `isUnlocked` à chaque changement, calculé sur les nouvelles valeurs,
+    /// et seulement une fois l'état établi (`isResolved`) : rien n'est émis
+    /// tant qu'on ne sait pas. `@Published` émet avant l'affectation : relire
+    /// `isUnlocked` dans un `onReceive` donnerait encore l'ancienne valeur.
     var isUnlockedPublisher: AnyPublisher<Bool, Never> {
         let flavour = flavour
         let override = forced
-        return $hasPurchase.combineLatest($isLegacyBuyer)
-            .map { hasPurchase, isLegacy in
+        return Publishers.CombineLatest3($hasPurchase, $isLegacyBuyer, $isResolved)
+            .filter { _, _, isResolved in isResolved }
+            .map { hasPurchase, isLegacy, _ in
                 Self.resolveUnlocked(flavour: flavour, hasPurchase: hasPurchase,
                                      isLegacy: isLegacy, override: override)
             }
@@ -142,6 +150,8 @@ final class SupportStore: ObservableObject {
             }
         }
         hasPurchase = Self.applying(forced, toPurchase: found)
+        // Après hasPurchase : l'émission d'isResolved porte déjà le bon achat.
+        if !isResolved { isResolved = true }
     }
 
     /// Hors ligne ou copie non vérifiée : on ne conclut rien, la valeur en

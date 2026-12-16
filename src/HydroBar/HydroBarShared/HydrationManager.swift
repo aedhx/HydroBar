@@ -372,9 +372,29 @@ class HydrationManager: ObservableObject {
     }
 
     /// Pack Soutien débloqué, recopié depuis SupportStore par l'app (le manager
-    /// n'importe pas StoreKit). Réécrit le cliché du widget avec le bon thème.
+    /// n'importe pas StoreKit) via `applySupportState(unlocked:)`. Réécrit le
+    /// cliché du widget avec le bon thème.
     @Published var supportUnlocked = false {
         didSet { if supportUnlocked != oldValue { writeWidgetSnapshot() } }
+    }
+
+    /// Le store a établi l'état de déblocage. Avant, `supportUnlocked == false`
+    /// veut dire « pas encore su » : le cliché du widget garde alors son thème,
+    /// au lieu de repasser un acheteur à Océan (rafraîchissement en arrière-plan,
+    /// action de notification, écriture avant la fin de la lecture StoreKit).
+    private(set) var supportStateKnown = false
+
+    /// Seule entrée de l'état du pack : à appeler avec chaque valeur établie du store.
+    func applySupportState(unlocked: Bool) {
+        let firstResolution = !supportStateKnown
+        supportStateKnown = true
+        if supportUnlocked != unlocked {
+            supportUnlocked = unlocked
+        } else if firstResolution && AppGroupStore.read().ringTheme != effectiveRingTheme.rawValue {
+            // Même valeur qu'au départ, mais le cliché porte peut-être encore
+            // le thème d'un achat remboursé, ou rien du tout.
+            writeWidgetSnapshot()
+        }
     }
 
     /// Choix d'apparence du pack, locaux à l'appareil (spec § 5.5). Lus via
@@ -1259,7 +1279,9 @@ class HydrationManager: ObservableObject {
             weekHistory: getLast7DaysSnapshotsForWidget(),
             presetsMl: presetsMl,
             streak: streakSnapshot,
-            ringTheme: effectiveRingTheme.rawValue
+            ringTheme: SupportPack.snapshotRingTheme(known: supportStateKnown,
+                                                     effective: effectiveRingTheme,
+                                                     previous: AppGroupStore.read().ringTheme)
         ))
         WidgetCenter.shared.reloadTimelines(ofKind: "HydroBarWidget")
     }
