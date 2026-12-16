@@ -363,9 +363,23 @@ haptique ; `-HBHaptics log` y écrit seulement les motifs joués).
   VoiceOver : « Boire une gorgée ». Réduire les animations : eau plate, mais
   pencher boit toujours. Mode économie d'énergie : l'invite devient
   « Touchez le verre pour boire une gorgée ».
-- **Surface du verre au-delà de l'horizontale** : `surfaceTarget` utilise
-  `atan2(x, -y)` ; téléphone retourné (gravité y > 0), vérifier que l'eau ne
-  saute pas de 180° en passant l'horizontale (sinon lisser ou borner la cible).
+- **Surface du verre au-delà de l'horizontale** : au-delà de 90°, la surface
+  se remet à plat au lieu de basculer (corrigé dans la relecture finale) ;
+  vérifier qu'elle ne saute pas en buvant vers 100–120°, et qu'en paysage
+  (téléphone couché sur le côté) elle ne se remet pas à plat trop brusquement.
+- **Points à trancher sur l'appareil** (relecture finale) :
+  - un ajout qui atteint l'objectif : le versement et la vibration de
+    l'objectif se chevauchent-ils de façon gênante ? (sinon décaler l'objectif
+    de la durée du versement) ;
+  - marcher avec Aujourd'hui ouvert : l'eau vibre-t-elle sans arrêt ? (réglage
+    du seuil de bruit des secousses) ;
+  - l'appui long sur l'anneau gêne-t-il le défilement de la vitre ?
+  - après une secousse, l'eau se calme en 6 s environ (le simulateur, lent,
+    montre 20 s) ;
+  - après un appel ou Siri pendant que l'eau vibre ou pendant « Maintenir »,
+    la vibration reprend toute seule ;
+  - en anglais, l'interrupteur s'appelle « Haptics » mais sa note commence
+    par « Vibrations… » : garder ou harmoniser.
 
 ## Arguments de lancement de débogage
 
