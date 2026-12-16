@@ -63,3 +63,61 @@ import Foundation
         }
     }
 }
+
+// MARK: - Déplacer une touche (spec Correctifs perso § 2)
+
+@Test func keyEditingMovesAKeyToItsNewPlace() {
+    let small = QuickPreset.water(200), medium = QuickPreset.water(500), large = QuickPreset.water(750)
+    let coffee = QuickPreset(ml: 330, drinkID: "coffee")
+    let keys = [small, medium, coffee, large]
+    #expect(QuickPresetStorage.movingKey(from: 2, to: 0, in: keys) == [coffee, small, medium, large])
+    #expect(QuickPresetStorage.movingKey(from: 0, to: 3, in: keys) == [medium, coffee, large, small])
+    #expect(QuickPresetStorage.movingKey(from: 1, to: 2, in: keys) == [small, coffee, medium, large])
+}
+
+@Test func keyEditingClampsMovesAtTheEnds() {
+    let small = QuickPreset.water(200), medium = QuickPreset.water(500), large = QuickPreset.water(750)
+    let keys = [small, medium, large]
+    #expect(QuickPresetStorage.movingKey(from: 1, to: -4, in: keys) == [medium, small, large])
+    #expect(QuickPresetStorage.movingKey(from: 1, to: 9, in: keys) == [small, large, medium])
+    // Déjà en bout de liste : rien ne bouge.
+    #expect(QuickPresetStorage.movingKey(from: 0, to: -1, in: keys) == nil)
+    #expect(QuickPresetStorage.movingKey(from: 2, to: 3, in: keys) == nil)
+}
+
+@Test func keyEditingRefusesInvalidMoves() {
+    let keys = QuickPresetStorage.defaults
+    #expect(QuickPresetStorage.movingKey(from: 3, to: 0, in: keys) == nil)
+    #expect(QuickPresetStorage.movingKey(from: -1, to: 0, in: keys) == nil)
+    #expect(QuickPresetStorage.movingKey(from: 1, to: 1, in: keys) == nil)
+    #expect(QuickPresetStorage.movingKey(from: 0, to: 1, in: []) == nil)
+}
+
+@Test func keyEditingMoveButtonsStopAtTheEnds() {
+    #expect(!QuickPresetStorage.canMoveKey(at: 0, by: -1, count: 4))
+    #expect(QuickPresetStorage.canMoveKey(at: 0, by: 1, count: 4))
+    #expect(QuickPresetStorage.canMoveKey(at: 3, by: -1, count: 4))
+    #expect(!QuickPresetStorage.canMoveKey(at: 3, by: 1, count: 4))
+    #expect(!QuickPresetStorage.canMoveKey(at: 1, by: 0, count: 4))
+    #expect(!QuickPresetStorage.canMoveKey(at: 4, by: -1, count: 4))
+}
+
+@Test func keyEditingMoveKeepsKeysAsWrittenAndInTheSyncedValue() throws {
+    // La touche d'une boisson pas encore arrivée par la synchro reste telle
+    // quelle ; l'ordre est celui du tableau JSON de `quickPresets`, qui va
+    // tel quel au Mac, au widget et aux notifications.
+    let unknown = QuickPreset(ml: 330, drinkID: "kombucha-id")
+    let moved = try #require(QuickPresetStorage.movingKey(from: 3, to: 0,
+                                                          in: QuickPresetStorage.defaults + [unknown]))
+    #expect(moved.first == unknown)
+    #expect(QuickPresetStorage.decode(QuickPresetStorage.encode(moved)) == moved)
+}
+
+@Test func keyDragTokenCarriesTheRankOnly() {
+    #expect(QuickPresetDrag.index(from: QuickPresetDrag.token(for: 4)) == 4)
+    #expect(QuickPresetDrag.index(from: QuickPresetDrag.token(for: 0)) == 0)
+    // Un texte venu d'une autre app, déposé sur une touche, est ignoré.
+    #expect(QuickPresetDrag.index(from: "4") == nil)
+    #expect(QuickPresetDrag.index(from: QuickPresetDrag.prefix + "-1") == nil)
+    #expect(QuickPresetDrag.index(from: QuickPresetDrag.prefix + "abc") == nil)
+}

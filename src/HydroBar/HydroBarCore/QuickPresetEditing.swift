@@ -3,8 +3,8 @@
 //  HydroBarCore
 //
 //  Touches rapides de 3 à 6 (spec Personnalisation § 3.1) : ajouter une
-//  touche, en retirer une, et les répartir en rangées (iPhone et popover
-//  Mac). Seuls les gestes d'édition respectent les bornes : une liste reçue
+//  touche, en retirer une, la déplacer (spec Correctifs perso § 2) et les
+//  répartir en rangées (iPhone et popover Mac). Seuls les gestes d'édition respectent les bornes : une liste reçue
 //  hors bornes (ancienne version, import, synchro) s'affiche telle quelle.
 //
 
@@ -34,6 +34,44 @@ extension QuickPresetStorage {
         var result = presets
         result.remove(at: index)
         return result
+    }
+
+    /// Peut-on déplacer la touche de rang `index` de `offset` rangs (−1 : à
+    /// gauche, +1 : à droite) ? Non en bout de liste : les boutons et les
+    /// actions VoiceOver s'y désactivent.
+    static func canMoveKey(at index: Int, by offset: Int, count: Int) -> Bool {
+        guard offset != 0, (0..<count).contains(index) else { return false }
+        return (0..<count).contains(index + offset)
+    }
+
+    /// Les touches, celle de rang `source` placée au rang `destination`
+    /// (borné aux extrémités) ; les autres glissent d'un cran et restent
+    /// telles qu'écrites. `nil` si `source` est invalide ou si la touche ne
+    /// bouge pas.
+    static func movingKey(from source: Int, to destination: Int, in presets: [QuickPreset]) -> [QuickPreset]? {
+        guard presets.indices.contains(source) else { return nil }
+        let target = min(max(destination, 0), presets.count - 1)
+        guard target != source else { return nil }
+        var result = presets
+        let key = result.remove(at: source)
+        result.insert(key, at: target)
+        return result
+    }
+}
+
+/// Le glisser-déposer des touches en mode Modifier (iPhone) transporte le
+/// rang de la touche dans un texte préfixé : un texte venu d'une autre app,
+/// déposé sur une touche, ne déplace rien.
+enum QuickPresetDrag {
+    static let prefix = "hydrobar-key:"
+
+    static func token(for index: Int) -> String {
+        prefix + String(index)
+    }
+
+    static func index(from token: String) -> Int? {
+        guard token.hasPrefix(prefix), let index = Int(token.dropFirst(prefix.count)), index >= 0 else { return nil }
+        return index
     }
 }
 

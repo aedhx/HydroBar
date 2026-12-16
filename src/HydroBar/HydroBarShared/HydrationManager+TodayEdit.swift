@@ -3,7 +3,7 @@
 //  HydroBar
 //
 //  Personnalisation (spec Personnalisation § 3, 4.3 et 7) : touches de 3 à
-//  6, boisson de « Maintenir pour ajouter », texte de la plaque « Annuler »
+//  6 et leur ordre (spec Correctifs perso § 2), boisson de « Maintenir pour ajouter », texte de la plaque « Annuler »
 //  après un ajout. Les touches restent le réglage synchronisé `quickPresets`.
 //
 
@@ -34,6 +34,23 @@ extension HydrationManager {
     func removeQuickPreset(at index: Int) {
         guard let presets = QuickPresetStorage.removingKey(at: index, from: storedQuickPresets) else { return }
         quickPresets = presets
+    }
+
+    /// La flèche ou l'action VoiceOver qui déplace la touche est-elle active ?
+    func canMoveQuickPreset(at index: Int, by offset: Int) -> Bool {
+        QuickPresetStorage.canMoveKey(at: index, by: offset, count: storedQuickPresets.count)
+    }
+
+    /// Place la touche de rang `source` au rang `destination` (spec
+    /// Correctifs perso § 2). L'ordre part avec `quickPresets` : synchro,
+    /// widget, notifications (les 3 premières).
+    /// - Returns: son nouveau rang, pour que l'éditeur la suive ; `nil` si rien n'a bougé.
+    @discardableResult
+    func moveQuickPreset(from source: Int, to destination: Int) -> Int? {
+        let stored = storedQuickPresets
+        guard let presets = QuickPresetStorage.movingKey(from: source, to: destination, in: stored) else { return nil }
+        quickPresets = presets
+        return min(max(destination, 0), stored.count - 1)
     }
 
     // MARK: - Boisson du maintien (iPhone, réglage local)
