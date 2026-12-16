@@ -15,8 +15,11 @@ détaillée de ce qui a été livré jusqu'à la 2.0 ; les identifiants `F…` y
   sauvegarde, 9 langues, Réglages et Statistiques redessinés, landing page,
   extension Raycast 1.2.
 - **Décisions actées** : macOS uniquement ; aucun compte, aucun serveur, aucune
-  donnée collectée ; téléchargement direct gratuit et open source, Store payant
-  une fois, sans abonnement.
+  donnée collectée ; téléchargement direct gratuit et open source ; sans abonnement.
+  **Décidé le 16 décembre 2026 :** l'app devient gratuite partout (Mac et iPhone, toutes
+  les fonctions), avec un pack Soutien optionnel et purement cosmétique à prix libre
+  (2,99 / 4,99 / 9,99 €), qui remplace « Store payant une fois ». Voir la
+  [spécification](superpowers/specs/2026-12-16-pack-soutien-design.md).
 
 Effort : **S** quelques heures, **M** quelques jours, **L** une à deux semaines,
 **XL** au-delà. Valeur de ★ à ★★★★★.
@@ -83,7 +86,7 @@ Store. C'est le chantier qui a le plus de valeur par ligne de code.
 | **B-42** | **Fiche du Store** : vidéo d'aperçu, puis tests A/B des captures quand il y a du trafic | La fiche est en place ; l'optimiser demande des données | M | ★★★ |
 | **B-43** | **Site en français**, puis dans les langues de l'app si le trafic le justifie | L'app parle 9 langues, le site une seule | M | ★★ |
 | **B-44** | **Setapp** | Un revenu sans gérer la facturation. À étudier après le Store | M | ★★ |
-| **B-45** | **GitHub Sponsors** | Coût nul, cohérent avec la version gratuite | S | ★ |
+| **B-45** | **GitHub Sponsors** | Coût nul, cohérent avec la version gratuite. **Nécessaire avant le prochain DMG** : l'onglet Soutenir du DMG renvoie vers `https://github.com/sponsors/aedhx` | S | ★★★ |
 
 Mesure : aucune télémétrie dans l'app, et cela ne change pas. Les chiffres
 viennent d'App Store Connect et des téléchargements GitHub.

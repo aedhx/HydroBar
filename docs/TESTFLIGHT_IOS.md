@@ -130,6 +130,48 @@ accepte ces arguments de `xcrun simctl launch` :
 - `-HBStatsAnchor recap|heatmap` : fait défiler les statistiques jusqu'à cette section ;
 - `-HBMilestone days30` : affiche directement le médaillon de jalon.
 
+## Pack Soutien
+
+Tout est gratuit ; le pack Soutien débloque seulement du cosmétique (couleurs de l'anneau,
+fonds d'écran, icônes d'app, styles de barre de menus sur Mac). Voir la
+[spécification](superpowers/specs/2026-12-16-pack-soutien-design.md).
+
+### Tester l'achat au simulateur (StoreKit local)
+
+1. Dans Xcode, ouvrez Product › Scheme › Edit Scheme (schéma `HydroBariOS`).
+2. Run › Options › **StoreKit Configuration** : choisissez `src/HydroBar/HydroBar.storekit`.
+3. Lancez sur le simulateur : les trois paliers (2,99 / 4,99 / 9,99 €) s'achètent sans
+   compte. Debug › StoreKit › Manage Transactions permet de rembourser ou de supprimer un
+   achat.
+
+### Arguments de lancement de débogage
+
+- `-HBSupport locked|unlocked|legacy` : force l'état du pack (verrouillé, débloqué,
+  ancien acheteur) ;
+- `-HBScreen appearance|support` : ouvre la page Apparence ou Soutenir ;
+- `-HBSupportNudge YES` : force l'affichage de la carte de mention sur Aujourd'hui (avec
+  `-hasCompletedOnboarding YES -usageReasonAsked YES`, sinon la carte « Pourquoi » la
+  masque) ; `-HBTodayAnchor support` y fait défiler.
+
+### Recette sur appareil (bac à sable)
+
+- [ ] **Achat de chaque palier** (2,99, 4,99 et 9,99 €) avec un compte testeur en bac à
+      sable : « Merci pour votre soutien ! » apparaît, les cadenas disparaissent.
+- [ ] **Restauration :** réinstallez l'app, puis « Restaurer mes achats » : le pack revient.
+- [ ] **Partage familial :** un membre de la famille a le pack sans acheter.
+- [ ] **Remboursement en bac à sable :** le thème retombe sur Océan (et le fond sur Origine),
+      mais le choix enregistré est gardé : un nouvel achat le retrouve. L'icône choisie reste
+      en place, sans nouvelle sélection possible dans le pack.
+- [ ] **Changement d'icône :** les quatre icônes alternatives (Nuit, Lagon, Ambre, Corail)
+      s'appliquent, l'icône par défaut reste gratuite.
+- [ ] **Widget :** il prend la couleur du thème choisi (fond Origine inchangé).
+- [ ] **Mention unique :** la carte apparaît une fois après 7 jours réguliers, sans Pourquoi
+      affiché, disparaît avec « Découvrir » ou « Non merci », et ne revient jamais.
+- [ ] **Mac (App Store) :** l'icône colorée de la barre de menus suit chaque thème, avec les
+      styles Goutte et Jauge ; un élément verrouillé affiche « Pack Soutien : à débloquer
+      dans Soutenir ». Sur le DMG, tout est libre et l'onglet Soutenir renvoie vers GitHub
+      Sponsors et le Mac App Store.
+
 ## Hors phase 1
 
 Reportés : liens `hydrobar://` sur iPhone, choix de la langue dans l'app (iOS le fait
