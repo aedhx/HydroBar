@@ -21,6 +21,9 @@ final class HapticsService {
     private let supportsHaptics = CHHapticEngine.capabilitiesForHardware().supportsHaptics
     private var engine: CHHapticEngine?
     private var isEngineRunning = false
+    /// Numéro de démarrage du moteur, augmenté à chaque (re)démarrage. Les
+    /// rappels du moteur le lisent hors du fil principal, d'où le verrou.
+    private let engineRun = OSAllocatedUnfairLock(initialState: 0)
     /// La texture de l'eau et le continu de « Maintenir » : des lecteurs en
     /// boucle dont on règle la force en direct.
     private var waterPlayer: CHHapticAdvancedPatternPlayer?
@@ -77,7 +80,7 @@ final class HapticsService {
         case let .start(intensity, sharpness):
             guard HapticSettings.isWaterEnabled(defaults) else { return }
             log("waterTexture", "start \(intensity)")
-            waterPlayer = startLoop(waterPlayer)
+            startLoop(\.waterPlayer)
             send(waterPlayer, intensity: intensity, sharpness: sharpness)
         case let .update(intensity, sharpness):
             guard HapticSettings.isWaterEnabled(defaults) else { return stopWater() }
@@ -98,7 +101,7 @@ final class HapticsService {
     func startHold(intensity: Double) {
         guard HapticSettings.isEnabled(defaults) else { return }
         log("hold", "start")
-        holdPlayer = startLoop(holdPlayer)
+        startLoop(\.holdPlayer)
         send(holdPlayer, intensity: intensity, sharpness: 0.3)
     }
 
@@ -122,16 +125,20 @@ final class HapticsService {
 
     /// Un continu d'une seconde en boucle, force et netteté pleines : les
     /// paramètres dynamiques le règlent ensuite.
-    private func startLoop(_ existing: CHHapticAdvancedPatternPlayer?) -> CHHapticAdvancedPatternPlayer? {
-        guard let engine = startedEngine() else { return nil }
+    /// Le lecteur est relu après le démarrage du moteur, qui oublie ceux d'une
+    /// course précédente.
+    private func startLoop(_ slot: ReferenceWritableKeyPath<HapticsService, CHHapticAdvancedPatternPlayer?>) {
+        guard let engine = startedEngine() else { return }
+        let existing = self[keyPath: slot]
         do {
             let player = try existing ?? makeLoopPlayer(engine)
             try player.start(atTime: CHHapticTimeImmediate)
-            return player
+            self[keyPath: slot] = player
         } catch {
+            try? existing?.stop(atTime: CHHapticTimeImmediate)
+            self[keyPath: slot] = nil
             isEngineRunning = false
             logger.error("Continu non démarré : \(error.localizedDescription, privacy: .public)")
-            return nil
         }
     }
 
@@ -162,6 +169,10 @@ final class HapticsService {
             try engine.start()
             self.engine = engine
             isEngineRunning = true
+            // Nouveau démarrage : les rappels d'arrêt déjà émis sont périmés,
+            // et les lecteurs de la course précédente aussi.
+            engineRun.withLock { $0 += 1 }
+            stopPlayers()
             return engine
         } catch {
             logger.error("Moteur haptique indisponible : \(error.localizedDescription, privacy: .public)")
@@ -173,25 +184,33 @@ final class HapticsService {
         let engine = try CHHapticEngine()
         engine.playsHapticsOnly = true
         engine.isAutoShutdownEnabled = true
-        // Les deux rappels arrivent hors du fil principal, et peuvent passer
-        // sur le fil principal après un redémarrage : on garde le moteur
-        // concerné pour ignorer les rappels périmés.
-        engine.resetHandler = { @Sendable [weak self, weak engine] in
-            Task { @MainActor in self?.engineDidStop(engine) }
+        // Les deux rappels arrivent hors du fil principal : ils lisent tout de
+        // suite le numéro de démarrage en cours, puis passent sur le fil
+        // principal. Si le moteur a redémarré entre-temps, le numéro a changé
+        // et l'arrêt, déjà dépassé, est ignoré.
+        let run = engineRun
+        engine.resetHandler = { @Sendable [weak self] in
+            let observed = run.withLock { $0 }
+            Task { @MainActor in self?.engineDidStop(run: observed) }
         }
-        engine.stoppedHandler = { @Sendable [weak self, weak engine] _ in
-            Task { @MainActor in self?.engineDidStop(engine) }
+        engine.stoppedHandler = { @Sendable [weak self] _ in
+            let observed = run.withLock { $0 }
+            Task { @MainActor in self?.engineDidStop(run: observed) }
         }
         return engine
     }
 
     /// Arrêt (inactivité, appel, erreur du serveur) : les lecteurs sont à
-    /// recréer, le moteur redémarre à la prochaine demande.
-    /// Un rappel d'un ancien moteur, ou arrivé après un redémarrage, est ignoré.
-    private func engineDidStop(_ stopped: CHHapticEngine?) {
-        guard let stopped, stopped === engine else { return }
+    /// recréer, le moteur redémarre à la prochaine demande. Un arrêt observé
+    /// pendant un démarrage précédent, arrivé après un redémarrage, est ignoré.
+    private func engineDidStop(run observed: Int) {
+        guard observed == engineRun.withLock({ $0 }) else { return }
         isEngineRunning = false
-        // Jamais de lecteur en boucle abandonné : on l'arrête avant de l'oublier.
+        stopPlayers()
+    }
+
+    /// Jamais de lecteur en boucle abandonné : on l'arrête avant de l'oublier.
+    private func stopPlayers() {
         try? waterPlayer?.stop(atTime: CHHapticTimeImmediate)
         try? holdPlayer?.stop(atTime: CHHapticTimeImmediate)
         waterPlayer = nil
