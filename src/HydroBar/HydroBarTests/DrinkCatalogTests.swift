@@ -126,15 +126,18 @@ import AppKit
     archived.archived = true
     archived.modifiedAt = now.addingTimeInterval(60)
     #expect(DrinkCatalog.applyingEdits(to: archived, name: "Kombu", symbol: "leaf.fill",
-                                       tint: 0, factor: 1) == nil)
-    #expect(DrinkCatalog.applyingEdits(to: nil, name: "Kombu", symbol: "leaf.fill", tint: 0, factor: 1) == nil)
+                                       tint: 0, factor: 1, traits: []) == nil)
+    #expect(DrinkCatalog.applyingEdits(to: nil, name: "Kombu", symbol: "leaf.fill", tint: 0, factor: 1, traits: []) == nil)
 
     // Toujours là : seuls les champs de l'éditeur changent.
     let edited = try #require(DrinkCatalog.applyingEdits(to: opened, name: "Kombu", symbol: "mug.fill",
-                                                         tint: 2, factor: 0.5))
+                                                         tint: 2, factor: 0.5, traits: [.caffeinated, .sugary]))
     #expect(edited.id == opened.id)
     #expect(!edited.archived)
     #expect(edited.modifiedAt == opened.modifiedAt)
     #expect([edited.name, edited.symbol] == ["Kombu", "mug.fill"])
     #expect(edited.tint == 2 && edited.factor == 0.5)
+    #expect(edited.traits == [.caffeinated, .sugary])
+    let beer = DrinkCatalog.newCustom(name: "Bière", symbol: "mug.fill", tint: 2, factor: 0.9, traits: .alcoholic, now: now)
+    #expect(beer?.traits == .alcoholic)
 }

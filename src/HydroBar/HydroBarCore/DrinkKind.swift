@@ -202,19 +202,21 @@ enum DrinkCatalog {
     /// est au moment d'enregistrer (la synchro a pu la changer entre-temps).
     /// `nil` si elle a été archivée, ou n'existe plus, pendant que l'éditeur
     /// était ouvert : l'enregistrer la ferait revenir sur tous les appareils.
-    static func applyingEdits(to current: DrinkKind?, name: String, symbol: String,
-                              tint: Int, factor: Double) -> DrinkKind? {
+    static func applyingEdits(to current: DrinkKind?, name: String, symbol: String, // swiftlint:disable:this function_parameter_count
+                              tint: Int, factor: Double, traits: DrinkTraits) -> DrinkKind? {
         guard var drink = current, !drink.archived else { return nil }
         drink.name = name
         drink.symbol = symbol
         drink.tint = tint
         drink.factor = factor
+        drink.traits = traits
         return drink
     }
 
     /// Nouvelle boisson perso ; `nil` si le nom n'est pas valide. Un symbole
     /// hors liste ou une teinte inconnue prennent la première valeur.
-    static func newCustom(name: String, symbol: String, tint: Int, factor: Double, now: Date) -> DrinkKind? {
+    static func newCustom(name: String, symbol: String, tint: Int, factor: Double,
+                          traits: DrinkTraits = [], now: Date) -> DrinkKind? {
         guard let name = validatedName(name) else { return nil }
         return DrinkKind(id: UUID().uuidString,
                          name: name,
@@ -222,7 +224,8 @@ enum DrinkCatalog {
                          tint: DrinkPalette.tints.indices.contains(tint) ? tint : DrinkPalette.water,
                          factor: snappedFactor(factor),
                          archived: false,
-                         modifiedAt: now)
+                         modifiedAt: now,
+                         traits: traits)
     }
 
     // MARK: Recherche

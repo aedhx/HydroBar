@@ -65,7 +65,7 @@ struct DrinksSettingsPage: View {
         }
         .sheet(item: $editing) { target in
             DrinkEditor(manager: manager, original: target.drink) { editing = nil }
-                .frame(width: 440, height: 600)
+                .frame(width: 440, height: 680)
         }
     }
 
@@ -75,8 +75,8 @@ struct DrinksSettingsPage: View {
                 .frame(width: 22)
             VStack(alignment: .leading, spacing: 1) {
                 Text(verbatim: manager.drinkName(drink))
-                Text(String(format: String(localized: "Counts as %@", comment: "Drink factor, e.g. Counts as 80 %"),
-                            drink.factor.formatted(.percent.precision(.fractionLength(0)))))
+                // « Compte pour 80 % · Caféine » : les traits des intégrées aussi.
+                Text(verbatim: DrinkTraitText.detail(of: drink))
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
             }

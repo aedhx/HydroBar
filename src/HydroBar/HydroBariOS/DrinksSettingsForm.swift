@@ -92,8 +92,8 @@ struct DrinksSettingsForm: View {
                 .frame(width: 28)
             VStack(alignment: .leading, spacing: 2) {
                 Text(verbatim: manager.drinkName(drink))
-                Text(String(format: String(localized: "Counts as %@", comment: "Drink factor, e.g. Counts as 80 %"),
-                            drink.factor.formatted(.percent.precision(.fractionLength(0)))))
+                // « Compte pour 80 % · Caféine » : les traits des intégrées aussi.
+                Text(verbatim: DrinkTraitText.detail(of: drink))
                     .font(.footnote)
                     .foregroundStyle(.secondary)
             }

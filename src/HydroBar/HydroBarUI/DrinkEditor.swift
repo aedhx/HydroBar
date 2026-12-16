@@ -3,7 +3,8 @@
 //  HydroBar
 //
 //  Création et modification d'une boisson perso (spec § 3.2) : nom (1 à 30
-//  caractères), icône (liste fermée), teinte (palette), coefficient (0 à
+//  caractères), ce qu'elle contient (caféine, sucre, alcool : spec Défis
+//  « sans X » § 6), icône (liste fermée), teinte (palette), coefficient (0 à
 //  120 %, pas de 5 %). « Supprimer » archive. Feuille aux couleurs du système.
 //
 
@@ -19,6 +20,7 @@ struct DrinkEditor: View {
     @State private var symbol: String
     @State private var tint: Int
     @State private var factor: Double
+    @State private var traits: DrinkTraits
     @State private var confirmsDelete = false
 
     init(manager: HydrationManager, original: DrinkKind?, onDone: @escaping () -> Void) {
@@ -29,6 +31,7 @@ struct DrinkEditor: View {
         _symbol = State(initialValue: original?.symbol ?? "cup.and.saucer.fill")
         _tint = State(initialValue: original?.tint ?? DrinkPalette.violet)
         _factor = State(initialValue: original?.factor ?? 1)
+        _traits = State(initialValue: original?.traits ?? [])
     }
 
     private var canSave: Bool { DrinkCatalog.validatedName(name) != nil }
@@ -60,6 +63,8 @@ struct DrinkEditor: View {
                         if value.count > DrinkCatalog.maxNameLength { name = String(value.prefix(DrinkCatalog.maxNameLength)) }
                     }
             }
+
+            traitsSection
 
             Section {
                 symbolGrid
@@ -136,6 +141,30 @@ struct DrinkEditor: View {
         }
     }
 
+    /// Sous le nom : ce qui définit la boisson, et ce que l'indice de « Sans
+    /// alcool » demande de cocher dès la création.
+    private var traitsSection: some View {
+        Section {
+            ForEach(DrinkTraits.all, id: \.rawValue) { trait in
+                Toggle(isOn: binding(for: trait)) {
+                    Label { Text(verbatim: DrinkTraitText.name(trait)) } icon: { Image(systemName: trait.symbol) }
+                }
+            }
+        } header: {
+            Text("Contains", comment: "Drink editor: section above Caffeine, Sugar and Alcohol")
+        } footer: {
+            Text(verbatim: DrinkTraitText.footer)
+        }
+    }
+
+    /// Un trait de l'éditeur. Les bits inconnus (version plus récente) restent.
+    private func binding(for trait: DrinkTraits) -> Binding<Bool> {
+        Binding(get: { traits.contains(trait) },
+                set: { isOn in
+                    if isOn { traits.insert(trait) } else { traits.remove(trait) }
+                })
+    }
+
     /// Six colonnes de symboles ; celui choisi prend la teinte.
     private var symbolGrid: some View {
         LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 6), spacing: 8) {
@@ -188,10 +217,11 @@ struct DrinkEditor: View {
         if let original {
             let current = manager.customDrinks.first { $0.id == original.id }
             if let drink = DrinkCatalog.applyingEdits(to: current, name: name, symbol: symbol,
-                                                      tint: tint, factor: factor) {
+                                                      tint: tint, factor: factor, traits: traits) {
                 manager.saveCustomDrink(drink)
             }
-        } else if let drink = DrinkCatalog.newCustom(name: name, symbol: symbol, tint: tint, factor: factor, now: Date()) {
+        } else if let drink = DrinkCatalog.newCustom(name: name, symbol: symbol, tint: tint, factor: factor,
+                                                     traits: traits, now: Date()) {
             manager.saveCustomDrink(drink)
         }
         onDone()
