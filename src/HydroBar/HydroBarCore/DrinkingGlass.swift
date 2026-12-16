@@ -47,14 +47,18 @@ struct DrinkingGlass: Equatable {
 
     /// L'angle de la surface dans le plan de l'écran : l'eau reste
     /// horizontale, jusqu'à π/2. Même pondération à plat que
-    /// `SloshPhysics.tiltTarget`.
+    /// `SloshPhysics.tiltTarget`. Au-delà de l'horizontale du téléphone
+    /// (gravité y positive, le haut penche vers le bas), le côté n'est plus
+    /// qu'un bruit de capteur : le poids fond jusqu'à 0 et la surface se
+    /// pose à plat au lieu de basculer d'un bord à l'autre.
     static func surfaceTarget(gravityX: Double, gravityY: Double) -> Double {
         guard gravityX.isFinite, gravityY.isFinite else { return 0 }
         let length = hypot(gravityX, gravityY)
         guard length >= SloshPhysics.flatGravity else { return 0 }
         let weight = min((length - SloshPhysics.flatGravity) / (SloshPhysics.fullGravity - SloshPhysics.flatGravity), 1)
+        let pastHorizontal = 1 - min(max(gravityY / SloshPhysics.flatGravity, 0), 1)
         let angle = min(max(atan2(gravityX, -gravityY), -surfaceLimit), surfaceLimit)
-        return angle * weight
+        return angle * weight * pastHorizontal
     }
 
     /// Boit pendant `dt` à cette bascule ; vrai quand ce pas vide le verre.

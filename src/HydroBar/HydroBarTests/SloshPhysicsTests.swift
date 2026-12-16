@@ -157,7 +157,7 @@ private func feed(_ filter: inout TiltFilter, seconds: Double, measure: (Double)
     var filter = TiltFilter()
     _ = feed(&filter, seconds: 2) { _ in 0.3 }
     _ = feed(&filter, seconds: 3) { _ in 0 }
-    // À plat : exactement 0 (et non le résidu du lissage, près de 6e-4 rad).
+    // À plat : exactement 0 (et non le résidu du lissage, quelques 1e-4 rad au plus).
     #expect(abs(filter.published) < 1e-6)
 }
 

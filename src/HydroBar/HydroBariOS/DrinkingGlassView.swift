@@ -49,11 +49,14 @@ struct DrinkingGlassView: View {
             .contentShape(Rectangle())
             .onTapGesture { if !canTilt { sip() } }
             .accessibilityElement()
-            .accessibilityLabel(String(format: String(localized: "Glass of water, %@ full",
-                                                      comment: "Bottoms Up glass: VoiceOver label; %@ is a percentage"),
-                                       glass.level.formatted(.percent.precision(.fractionLength(0)))))
-            .accessibilityAction(named: Text("Take a Sip", comment: "Bottoms Up glass: VoiceOver action that drinks a quarter of the glass")) {
-                sip()
+            .accessibilityLabel(glassDescription)
+            .accessibilityActions {
+                // Pas de gorgée à proposer sur un verre vide.
+                if !glass.isEmpty {
+                    Button(action: sip) {
+                        Text("Take a Sip", comment: "Bottoms Up glass: VoiceOver action that drinks a quarter of the glass")
+                    }
+                }
             }
             footer
                 .frame(minHeight: 120, alignment: .top)
@@ -205,10 +208,23 @@ struct DrinkingGlassView: View {
         nextGulp = now.addingTimeInterval(HapticPatterns.gulpInterval(flow: flow))
     }
 
+    /// Ce que VoiceOver lit sur le verre : le niveau actuel.
+    private var glassDescription: String {
+        String(format: String(localized: "Glass of water, %@ full",
+                              comment: "Bottoms Up glass: VoiceOver label; %@ is a percentage"),
+               glass.level.formatted(.percent.precision(.fractionLength(0))))
+    }
+
     private func sip() {
         guard !glass.isEmpty else { return }
         HapticsService.shared.play(HapticPatterns.glassGulp(flow: 1))
-        if glass.sip() { finish() }
+        if glass.sip() {
+            finish()
+        } else {
+            // Le libellé ne s'annonce pas tout seul quand il change : on dit
+            // le nouveau niveau après la gorgée.
+            AccessibilityNotification.Announcement(glassDescription).post()
+        }
     }
 
     private func finish() {
@@ -227,6 +243,7 @@ struct DrinkingGlassView: View {
     // MARK: - Compter le verre
 
     private func add() {
+        guard case .offer = plate else { return }
         guard let event = manager.addDrink(amount: DrinkingGlass.volumeMl, drink: DrinkCatalog.water) else { return }
         HapticsService.shared.play(HapticPatterns.pour(volumeMl: event.amountMl))
         plate = .added(event)

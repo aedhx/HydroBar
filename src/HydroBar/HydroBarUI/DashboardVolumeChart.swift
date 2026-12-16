@@ -96,7 +96,7 @@ struct DashboardVolumeChart: View, Equatable {
             }
         }
         #if os(iOS)
-        .gatedSensoryFeedback(.selection, trigger: selected)
+        .gatedSensoryFeedback(.selection, trigger: selected) { _, new in new != nil }
         #endif
     }
 

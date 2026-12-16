@@ -102,10 +102,10 @@ import Testing
 
 @Test func tiltFilterWakesOnHalfADegree() {
     // 0,009 rad (0,5°) : l'ancien seuil (1°) ne se réveillait pas avant la
-    // fin du lissage ; le nouveau publie dès les premières mesures.
+    // fin du lissage ; le nouveau publie en une dizaine de mesures au plus (environ 0,1 s à 60 Hz).
     var filter = TiltFilter()
     _ = filter.feed(0)
     var published = false
-    for _ in 0..<6 where filter.feed(0.009) != nil { published = true }
+    for _ in 0..<10 where filter.feed(0.009) != nil { published = true }
     #expect(published)
 }

@@ -81,6 +81,6 @@ struct WaterHaptics: Equatable {
     }
 
     private static func unit(_ value: Double) -> Double {
-        value.isFinite ? min(max(value, 0), 1) : 0
+        value.unitClamped
     }
 }

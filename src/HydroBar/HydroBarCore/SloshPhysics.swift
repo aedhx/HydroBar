@@ -128,8 +128,8 @@ enum SloshPhysics {
 /// (téléphone posé à plat, cible restée à près de 1°). Quand la mesure lissée
 /// s'immobilise (`stillness`), le filtre publie donc sa valeur une fois,
 /// après un réveil ou si elle s'est écartée de plus de `settleTolerance`.
-/// Le tremblement d'une main reste sous ce dernier seuil : il ne réveille
-/// toujours rien.
+/// Les tests vérifient qu'une main tenue immobile ne réveille pas l'eau et
+/// qu'une inclinaison d'un demi-degré la réveille.
 struct TiltFilter: Equatable {
     /// Écart minimal entre la mesure lissée et la cible publiée pour la
     /// changer, en radians (environ 0,4°, spec Sensations § 3.2).
@@ -138,8 +138,8 @@ struct TiltFilter: Equatable {
     /// Ramené de 0,35 à 0,25 : à 0,35, le tremblement d'une main réveillait l'eau.
     static let smoothing = 0.25
     /// Sous ce pas entre deux mesures lissées, la mesure est immobile. Le
-    /// lissage n'avance plus que de 35 % de l'écart : il reste alors moins
-    /// de 0,0003 rad à parcourir.
+    /// lissage n'avance que de `smoothing` de l'écart à chaque mesure : il
+    /// reste alors moins de 0,0004 rad à parcourir.
     static let stillness = 0.000_1
     /// Écart dans la zone morte qui mérite une dernière publication sans
     /// réveil préalable (lente dérive). Bien en dessous du seuil de réveil.

@@ -84,6 +84,9 @@ final class HapticsService {
             send(waterPlayer, intensity: intensity, sharpness: sharpness)
         case let .update(intensity, sharpness):
             guard HapticSettings.isWaterEnabled(defaults) else { return stopWater() }
+            // Lecteur perdu (arrêt du moteur, serveur réinitialisé) : une
+            // seule tentative de recréation par mise à jour, sans bruit.
+            if waterPlayer == nil { startLoop(\.waterPlayer) }
             send(waterPlayer, intensity: intensity, sharpness: sharpness)
         case .stop:
             stopWater()
@@ -106,6 +109,9 @@ final class HapticsService {
     }
 
     func updateHold(intensity: Double) {
+        guard HapticSettings.isEnabled(defaults) else { return }
+        // Lecteur perdu : une seule tentative de recréation par mise à jour.
+        if holdPlayer == nil { startLoop(\.holdPlayer) }
         send(holdPlayer, intensity: intensity, sharpness: 0.3)
     }
 

@@ -30,9 +30,12 @@ struct HapticEvent: Equatable {
                     intensity: unit(intensity), sharpness: unit(sharpness))
     }
 
-    private static func unit(_ value: Double) -> Double {
-        value.isFinite ? min(max(value, 0), 1) : 0
-    }
+    private static func unit(_ value: Double) -> Double { value.unitClamped }
+}
+
+extension Double {
+    /// La valeur bornée à 0…1 ; 0 si elle n'est pas finie.
+    var unitClamped: Double { isFinite ? min(max(self, 0), 1) : 0 }
 }
 
 /// Un point de la courbe de force : un multiplicateur 0…1 appliqué aux

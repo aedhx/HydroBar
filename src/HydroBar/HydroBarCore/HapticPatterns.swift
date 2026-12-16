@@ -86,14 +86,14 @@ enum HapticPatterns {
 
     /// Une gorgée, plus forte quand ça coule vite (`flow` 0…1 et au-delà).
     static func glassGulp(flow: Double) -> HapticPattern {
-        let strength = flow.isFinite ? min(max(flow, 0), 1) : 0
+        let strength = flow.unitClamped
         return HapticPattern(name: "glassGulp",
                              events: [.transient(at: 0, intensity: 0.4 + 0.3 * strength, sharpness: 0.3)])
     }
 
     /// Intervalle entre deux gorgées : 0,45 s à débit faible, 0,18 s au maximum.
     static func gulpInterval(flow: Double) -> Double {
-        let strength = flow.isFinite ? min(max(flow, 0), 1) : 0
+        let strength = flow.unitClamped
         return 0.45 - 0.27 * strength
     }
 
@@ -113,7 +113,7 @@ enum HapticPatterns {
 
     /// Un « toc » sourd quand la vague frappe le bord (`strength` 0…1).
     static func waterKnock(strength: Double) -> HapticPattern {
-        let value = strength.isFinite ? min(max(strength, 0), 1) : 0
+        let value = strength.unitClamped
         return HapticPattern(name: "waterKnock",
                              events: [.transient(at: 0, intensity: 0.2 + 0.4 * value, sharpness: 0.25)])
     }

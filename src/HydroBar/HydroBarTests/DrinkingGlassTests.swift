@@ -83,6 +83,18 @@ private func degrees(_ value: Double) -> Double { value * .pi / 180 }
     // reste horizontale (l'anneau, lui, s'arrête à 34°).
     let target = DrinkingGlass.surfaceTarget(gravityX: sin(degrees(80)), gravityY: -cos(degrees(80)))
     #expect(abs(target - degrees(80)) < 1e-9)
-    #expect(DrinkingGlass.surfaceTarget(gravityX: 1, gravityY: 0.5) == DrinkingGlass.surfaceLimit)
+    #expect(DrinkingGlass.surfaceTarget(gravityX: 1, gravityY: 0) == DrinkingGlass.surfaceLimit)
     #expect(DrinkingGlass.surfaceTarget(gravityX: 0.01, gravityY: 0.02) == 0)
+}
+
+@Test func glassSurfaceDoesNotFlipPastHorizontal() {
+    // Le téléphone bascule en avant au-delà de 90° pendant qu'on boit : la
+    // gravité x n'est que du bruit, et la surface ne doit pas sauter d'un
+    // côté à l'autre.
+    for lean in [100.0, 120.0] {
+        let gravityY = -cos(degrees(lean))
+        let plus = DrinkingGlass.surfaceTarget(gravityX: 0.005, gravityY: gravityY)
+        let minus = DrinkingGlass.surfaceTarget(gravityX: -0.005, gravityY: gravityY)
+        #expect(abs(plus - minus) < 0.05)
+    }
 }
