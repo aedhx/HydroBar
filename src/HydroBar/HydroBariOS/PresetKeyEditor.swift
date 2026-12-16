@@ -4,7 +4,8 @@
 //
 //  L'éditeur d'une touche, ouvert depuis le mode Modifier d'Aujourd'hui
 //  (spec Personnalisation § 3.2) : quantité, boisson (toutes, masquées
-//  comprises, comme les Réglages) et « Retirer cette touche », désactivé à
+//  comprises, comme les Réglages), « Déplacer à gauche / à droite » (spec
+//  Correctifs perso § 2) et « Retirer cette touche », désactivé à
 //  trois touches. Chaque changement s'écrit aussitôt dans le réglage
 //  synchronisé `quickPresets`.
 //
@@ -20,18 +21,44 @@ struct EditedKey: Identifiable {
 
 struct PresetKeyEditor: View {
     @ObservedObject var manager: HydrationManager
-    let index: Int
+    /// Le rang de la touche éditée : il suit la touche quand on la déplace.
+    @State private var index: Int
     @Environment(\.dismiss) private var dismiss
     /// Posé avant de retirer la touche : une saisie tardive du champ (perte du
     /// focus, disparition de la feuille) ne doit plus écrire, car l'indice
     /// désignerait alors la touche suivante.
     @State private var isRemoving = false
 
+    init(manager: HydrationManager, index: Int) {
+        self.manager = manager
+        _index = State(initialValue: index)
+    }
+
+    /// Libellé du bouton de l'éditeur et de l'action VoiceOver de la touche.
+    static func moveTitle(by offset: Int) -> String {
+        offset < 0
+            ? String(localized: "Move Left", comment: "Key editor button and VoiceOver action: move the quick key one place to the left")
+            : String(localized: "Move Right", comment: "Key editor button and VoiceOver action: move the quick key one place to the right")
+    }
+
     /// Abandonne le focus (le champ valide sa saisie), puis agit au tour
     /// suivant : la quantité tapée est écrite avant la fermeture.
     private func endEditing(then action: @escaping () -> Void) {
         UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
         DispatchQueue.main.async(execute: action)
+    }
+
+    /// La quantité en cours de saisie s'écrit d'abord sur cette touche
+    /// (`endEditing`), puis la touche change de rang et l'éditeur la suit.
+    private func moveButton(by offset: Int) -> some View {
+        Button {
+            endEditing {
+                if let moved = manager.moveQuickPreset(from: index, to: index + offset) { index = moved }
+            }
+        } label: {
+            Label(Self.moveTitle(by: offset), systemImage: offset < 0 ? "arrow.left" : "arrow.right")
+        }
+        .disabled(!manager.canMoveQuickPreset(at: index, by: offset))
     }
 
     var body: some View {
@@ -53,6 +80,10 @@ struct PresetKeyEditor: View {
                         } label: {
                             Text("Drink", comment: "Label: the drink type of a preset")
                         }
+                    }
+                    Section {
+                        moveButton(by: -1)
+                        moveButton(by: 1)
                     }
                     Section {
                         Button(role: .destructive) {
