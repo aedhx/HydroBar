@@ -2,7 +2,7 @@
 //  PackLockBadge.swift
 //  HydroBariOS
 //
-//  « Cadenas + Pack Soutien » : marque un élément cosmétique réservé au pack.
+//  « Cadenas + Pack Soutien » (pas un Label : la liste ancrait le séparateur sur lui) : marque un élément cosmétique réservé au pack.
 //
 
 import SwiftUI
@@ -13,10 +13,9 @@ struct PackLockBadge: View {
     }
 
     var body: some View {
-        Label {
-            Text("Support pack", comment: "Badge on a cosmetic item reserved to the support pack")
-        } icon: {
+        HStack(spacing: 4) {
             Image(systemName: "lock.fill")
+            Text("Support pack", comment: "Badge on a cosmetic item reserved to the support pack")
         }
         .font(.caption)
         .foregroundStyle(.secondary)
