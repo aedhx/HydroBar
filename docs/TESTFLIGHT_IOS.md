@@ -381,6 +381,71 @@ haptique ; `-HBHaptics log` y écrit seulement les motifs joués).
   - en anglais, l'interrupteur s'appelle « Haptics » mais sa note commence
     par « Vibrations… » : garder ou harmoniser.
 
+## 11. Correctifs de la personnalisation (spec 2026-12-16)
+
+Spec : `docs/superpowers/specs/2026-12-16-perso-correctifs-design.md`. Aucune
+étape manuelle côté Apple. À contrôler sur l'iPhone (et le Mac pour l'ordre des
+touches). Le simulateur n'a pas pu valider le glisser-déposer des touches, le
+liseré de dépôt, les actions VoiceOver ni le menu du bouton « Maintenir » :
+ces points sont à voir **sur l'appareil**.
+
+- **Boisson oubliée** : dans le Journal du jour, « Ajouter une boisson
+  oubliée… » ouvre une seule surface (plus de carte dans la carte) ; « Quand »
+  et « Quantité » en colonne de gauche, pastilles de date et champ de quantité
+  alignés sur le même bord ; marges égales à gauche et à droite ; ni l'heure ni
+  « Ajouter » ne touchent le bord. Aux grandes tailles de texte, les libellés
+  passent au-dessus des champs. Même contrôle dans le détail d'un jour passé,
+  y compris à la taille de texte « Très grand » (xLarge), où la carte de la
+  boisson passée doit rester lisible et ne rien couper. Sur le Mac, le
+  formulaire du journal n'a pas changé.
+- **Réordonner les touches** : en mode Modifier, maintenir une touche puis la
+  déposer sur une autre : elle prend sa place, les autres glissent ; la touche
+  survolée a un liseré bleu ; un tic confirme. Déposer une touche sur
+  elle-même ne change rien (pas d'erreur, pas de tic). Toucher une touche ouvre
+  toujours son éditeur. Dans l'éditeur, « Déplacer à gauche » et « Déplacer à
+  droite » (grisés en bout de liste) ; le titre « Touche n » suit ; une
+  quantité tapée juste avant de déplacer reste sur la bonne touche. Avec 5 ou 6
+  touches, « à droite » de la dernière du haut l'envoie en bas. Hors mode
+  Modifier, l'appui long ouvre toujours le menu des boissons.
+- **VoiceOver** : en mode Modifier, sur une touche, le rotor Actions propose
+  « Déplacer à gauche » / « Déplacer à droite » (pas en bout de liste) ; la
+  touche déplacée est annoncée à sa nouvelle place.
+- **L'ordre voyage** : après un déplacement, le Mac (popover, menu de la barre,
+  raccourcis ⌃⌥1…) montre le nouvel ordre ; le widget (« Touches de l'app »)
+  aussi ; les notifications proposent les 3 premières dans le nouvel ordre.
+  Toucher un bouton d'une notification reçue **avant** le déplacement : noter
+  quelle quantité est ajoutée (celle de la touche qui portait cette place, ou
+  celle de la touche d'origine ?).
+- **En-tête du mode Modifier** : « Modifier » et la date dessous, sans « … », de
+  la plus petite taille de texte à la plus grande (Réglages › Accessibilité ›
+  Affichage et taille du texte), en français, puis en allemand et en
+  néerlandais à la plus grande taille d'accessibilité (titre « Bearbeiten » / « Bewerken »,
+  bouton « Heute bearbeiten » / « Vandaag bewerken » puis « Fertig » / « Klaar » :
+  ni le titre ni le bouton d'en-tête ne doivent se tronquer). Aux tailles d'accessibilité, chaque ligne du
+  panneau montre le nom en entier, l'interrupteur et les flèches dessous.
+- **Pastilles** : toutes les touches ont une pastille (goutte bleue pour l'eau),
+  de la même taille ; touches de même hauteur, flash bleu lisible.
+- **Plaque « Annuler »** : faire défiler **jusqu'au bout** du contenu, toucher
+  une touche : le contenu remonte avec la plaque, la dernière ligne reste
+  entière au-dessus d'elle ; à la disparition de la plaque, le contenu revient
+  à la fin avec une animation courte, sans saut. Faire défiler **à mi-hauteur**
+  (pas au bout) et recommencer : rien ne bouge, la plaque recouvre le bas, dont
+  la dernière rangée s'estompe sur 14 pt au lieu d'être coupée net. Avec
+  « Réduire les animations » : mêmes positions, sans animation (contenu qui
+  remonte et qui revient). Sur l'écran vert « objectif atteint » aussi.
+- **Choisir la boisson** : le segment à droite de « Maintenir pour ajouter »
+  (pastille de la boisson + chevron) ouvre « Choisir la boisson », la boisson
+  actuelle cochée ; choisir Thé donne un retour haptique de sélection (soumis à
+  l'interrupteur « Vibrations ») ; le libellé devient « Maintenir pour ajouter
+  · Thé » et le maintien ajoute du thé. Toucher ou glisser sur le segment
+  n'ajoute jamais rien. Toute la hauteur de 56 pt du bouton répond (appui long
+  ou segment, sans zone morte). Pendant un maintien, le segment est inactif.
+  Mode Modifier : bouton et segment grisés. VoiceOver : « Choisir la boisson,
+  Thé ». Le choix se retrouve dans le panneau du mode Modifier (et
+  inversement).
+- **Dynamic Type** (tailles d'accessibilité) : segment du maintien, éditeur de
+  touche avec les boutons de déplacement, formulaire de boisson oubliée.
+
 ## Arguments de lancement de débogage
 
 Pour les captures de QA au simulateur, le build Debug (`#if DEBUG`, absent de Release)
@@ -397,9 +462,10 @@ accepte ces arguments de `xcrun simctl launch` :
 - `-HBOnboardingStep N` : ouvre l'accueil à l'étape N ;
 - `-HBLog form|undo|reset` : dans le journal, ouvre le formulaire de boisson oubliée,
   montre la plaque d'annulation ou la confirmation de « Réinitialiser ma journée » ;
-- `-HBToday undo|edit|editkey` : sur Aujourd'hui, `undo` montre la plaque « Annuler »
-  sur la dernière prise du jour, `edit` ouvre le mode Modifier, `editkey` ouvre le
-  mode Modifier avec l'éditeur de la première touche ;
+- `-HBToday undo|undolate|edit|editkey` : sur Aujourd'hui, `undo` montre la plaque « Annuler »
+  sur la dernière prise du jour, `undolate` la propose 2 s après le lancement (le
+  contenu remonte avec elle si l'on était au bout), `edit` ouvre le mode Modifier,
+  `editkey` ouvre le mode Modifier avec l'éditeur de la première touche ;
 - `-HBStatsAnchor calendar|always` : fait défiler le tableau de bord jusqu'au calendrier ou à « Toujours » ;
 - `-HBDrinks demo|year` : remplit le journal de deux semaines (ou d'un an) de boissons variées (non
   enregistré tant qu'aucune prise n'est ajoutée : simulateur seulement) ;
@@ -421,7 +487,7 @@ accepte ces arguments de `xcrun simctl launch` :
 - `-HBChallenge <id>:<jour>` (par exemple `wakeGlass:3`) : carte Défi au jour 3, les
   jours précédents validés ; jour 0 (`wakeGlass:0`) : défi prévu, « Commence
   demain » ; `-HBChallenge end:<n>` : bilan avec n jours validés ;
-- `-HBTodayAnchor log|end` : fait défiler Aujourd'hui jusqu'à l'aperçu du journal (`log`) ou jusqu'au bas de la vitre (`end`) ;
+- `-HBTodayAnchor log|end` : fait défiler Aujourd'hui jusqu'à l'aperçu du journal (`log`) ou jusqu'au bas de la vitre (`end`, environ 28 pt avant le vrai bas : débogage seulement) ;
 - Disposition et touches pour les captures : `-todayLayout '<json>'` et
   `-quickPresets '<json>'` ne s'appliquent **pas** au simulateur. Écrire plutôt les
   valeurs (des chaînes JSON) dans le domaine de l'app, puis relancer l'app :
