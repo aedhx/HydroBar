@@ -60,6 +60,9 @@ struct TodayView: View {
     @State private var isEditing = false
     /// La touche dont l'éditeur est ouvert (mode Modifier).
     @State private var editedKey: EditedKey?
+    /// Le défilement de la vitre : garde le bas visible quand la plaque
+    /// « Annuler » prend sa place (spec Correctifs perso § 5).
+    @State private var paneScroll = ScrollPosition(edge: .top)
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -72,7 +75,8 @@ struct TodayView: View {
         _bonusCenter = ObservedObject(wrappedValue: GoalBonusCenter.shared)
         #if DEBUG
         // Captures de recette : `-HBToday undo` montre la plaque « Annuler »
-        // sur la dernière prise du jour ; `-HBToday edit` ouvre le mode Modifier.
+        // sur la dernière prise du jour ; `-HBToday edit` ouvre le mode Modifier ;
+        // `-HBToday undolate` la propose 2 s après le lancement.
         let debug = UserDefaults.standard.string(forKey: "HBToday")
         if debug == "undo" {
             _addUndo = StateObject(wrappedValue: TodayAddUndo(event: manager.todayEvents.first))
@@ -135,6 +139,9 @@ struct TodayView: View {
         .sheet(item: $editedKey) { PresetKeyEditor(manager: manager, index: $0.index) }
         .task { openInitialSheet() }
         .task { challengeDoneToday = Challenge.isTodayDone(manager.challengeProgress()) }
+        #if DEBUG
+        .task { await debugOfferUndoLater() }
+        #endif
     }
 
     // MARK: - En haut
@@ -226,20 +233,41 @@ struct TodayView: View {
                 }
                 .scrollIndicators(.hidden)
                 .scrollBounceBehavior(.basedOnSize)
+                .scrollPosition($paneScroll)
+                .onScrollGeometryChange(for: PaneGeometry.self) { geometry in
+                    PaneGeometry(offset: geometry.contentOffset.y,
+                                 viewport: geometry.containerSize.height,
+                                 content: geometry.contentSize.height)
+                } action: { old, new in
+                    keepBottomVisible(old: old, new: new)
+                }
+                // Ce qui sort par le bas s'efface sur 14 pt au lieu d'être
+                // tranché net au ras de la plaque ou des touches. Les 28 pt de
+                // marge basse gardent la fin du contenu hors du fondu.
+                .mask {
+                    VStack(spacing: 0) {
+                        Color.black
+                        LinearGradient(colors: [.black, .clear], startPoint: .top, endPoint: .bottom)
+                            .frame(height: 14)
+                    }
+                }
                 #if DEBUG
                 .task { await debugScroll(reader) }
                 #endif
             }
 
             // « +20 cl · Annuler » après un ajout fait ici : la plaque a sa
-            // propre place entre le défilement et les touches (la zone qui
-            // défile rétrécit d'autant) au lieu de couvrir le contenu. Visible
-            // à tout défilement, sans pousser le journal dans le contenu.
+            // propre place entre le défilement et les touches. La zone qui
+            // défile rétrécit d'autant ; le contenu remonte avec elle pour
+            // que la dernière ligne visible le reste (`keepBottomVisible`).
             AddUndoPlate(undo: addUndo, manager: manager)
                 .padding(.vertical, addUndo.event == nil ? 0 : 6)
 
             controls
         }
+        // L'emplacement de la plaque s'ouvre et se referme avec elle, sur la
+        // même courbe (instantané avec « Réduire les animations »).
+        .animation(reduceMotion ? nil : Self.plateCurve, value: addUndo.event?.id)
         .frame(maxHeight: .infinity)
         .glassPane(isGoalReached ? .goal : .dark)
         .animation(reduceMotion ? nil : Brand.uiCurve(0.6), value: isGoalReached)
@@ -517,7 +545,50 @@ struct TodayView: View {
     }
 }
 
+/// La plaque « Annuler » et la vitre (spec Correctifs perso § 5).
+private extension TodayView {
+    /// Courbe commune de la plaque « Annuler », de son emplacement et du
+    /// défilement compensé (celle d'`AddUndoPlate`).
+    private static var plateCurve: Animation { Brand.uiCurve(0.3) }
+
+    /// La plaque vient de prendre sa place : la zone qui défile a rétréci par
+    /// le bas. Le contenu remonte d'autant, pour que la dernière ligne
+    /// visible reste entière. Quand elle s'en va, il redescend si besoin.
+    private func keepBottomVisible(old: PaneGeometry, new: PaneGeometry) {
+        // La plaque s'en va : la zone grandit ; si le contenu était remonté
+        // au-delà de la nouvelle fin, il redescend au lieu de laisser une bande vide.
+        let maxOffset = max(new.content - new.viewport, 0)
+        if addUndo.event == nil, new.viewport > old.viewport, new.offset > maxOffset + 0.5 {
+            paneScroll.scrollTo(y: maxOffset)
+            return
+        }
+        guard addUndo.event != nil, abs(old.content - new.content) < 0.5,
+              let target = PaneScroll.offsetKeepingBottom(offset: old.offset, oldViewport: old.viewport,
+                                                          newViewport: new.viewport, contentHeight: new.content)
+        else { return }
+        withAnimation(reduceMotion ? nil : Self.plateCurve) { paneScroll.scrollTo(y: target) }
+    }
+
+    #if DEBUG
+    /// Debug : `-HBToday undolate` propose la plaque 2 s après le lancement,
+    /// sur la dernière prise, pour voir le contenu remonter avec elle.
+    private func debugOfferUndoLater() async {
+        guard UserDefaults.standard.string(forKey: "HBToday") == "undolate",
+              let event = manager.todayEvents.first else { return }
+        try? await Task.sleep(for: .seconds(2))
+        addUndo.offer(event, manager: manager)
+    }
+    #endif
+}
+
 /// Boîte de référence : la modifier n'invalide pas la vue qui la garde.
 private final class PointBox {
     var value: CGPoint = .zero
+}
+
+/// Ce que la vitre lit de son défilement (spec Correctifs perso § 5).
+private struct PaneGeometry: Equatable {
+    var offset: Double
+    var viewport: Double
+    var content: Double
 }
