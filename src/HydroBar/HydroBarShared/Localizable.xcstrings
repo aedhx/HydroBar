@@ -25829,6 +25829,492 @@
           }
         }
       }
+    },
+    "Capped Coffee" : {
+      "comment" : "Challenge name",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kaffee in Maßen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Café con límite"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Café plafonné"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Caffè con limite"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "コーヒーの上限"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Koffie met mate"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Café com limite"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "咖啡限量"
+          }
+        }
+      }
+    },
+    "No Soda" : {
+      "comment" : "Challenge name",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ohne Limonade"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sin refrescos"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sans soda"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Senza bibite gassate"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "炭酸飲料なし"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Geen frisdrank"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sem refrigerante"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "不喝汽水"
+          }
+        }
+      }
+    },
+    "Less Sugar" : {
+      "comment" : "Challenge name",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Weniger Zucker"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Menos azúcar"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Moins de sucre"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Meno zuccheri"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "糖分を控える"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Minder suiker"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Menos açúcar"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "少糖"
+          }
+        }
+      }
+    },
+    "No Alcohol" : {
+      "comment" : "Challenge name",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ohne Alkohol"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sin alcohol"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sans alcool"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Senza alcol"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "お酒なし"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Geen alcohol"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sem álcool"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "不喝酒"
+          }
+        }
+      }
+    },
+    "No coffee, tea or other caffeinated drink after %@, with at least one drink during the day." : {
+      "comment" : "Challenge rule; %@ is an hour (2 PM)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kein Kaffee, Tee oder anderes koffeinhaltiges Getränk nach %@, mit mindestens einem Getränk tagsüber."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nada de café, té ni otras bebidas con cafeína después de las %@, con al menos una bebida durante el día."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ni café, ni thé, ni autre boisson caféinée après %@, avec au moins une prise dans la journée."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Niente caffè, tè o altre bevande con caffeina dopo le %@, con almeno una bevuta durante il giorno."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@以降はコーヒー、紅茶などカフェイン入りの飲み物を飲まず、日中に1回以上飲む。"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Geen koffie, thee of ander drankje met cafeïne na %@, met minstens één drankje overdag."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nada de café, chá ou outra bebida com cafeína depois das %@, com pelo menos uma bebida durante o dia."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@以后不喝咖啡、茶或其他含咖啡因饮料，且白天至少喝一次。"
+          }
+        }
+      }
+    },
+    "At most %lld coffees, teas or other caffeinated drinks, with at least one drink during the day." : {
+      "comment" : "Challenge rule; the number is the daily cap (2)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Höchstens %lld Kaffees, Tees oder andere koffeinhaltige Getränke, mit mindestens einem Getränk tagsüber."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Como mucho %lld cafés, tés u otras bebidas con cafeína, con al menos una bebida durante el día."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Au plus %lld cafés, thés ou autres boissons caféinées, avec au moins une prise dans la journée."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Al massimo %lld caffè, tè o altre bevande con caffeina, con almeno una bevuta durante il giorno."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "コーヒー、紅茶などカフェイン入りの飲み物は%lld杯までにして、日中に1回以上飲む。"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hooguit %lld koffie, thee of andere drankjes met cafeïne, met minstens één drankje overdag."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No máximo %lld cafés, chás ou outras bebidas com cafeína, com pelo menos uma bebida durante o dia."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "咖啡、茶或其他含咖啡因饮料最多 %lld 杯，且白天至少喝一次。"
+          }
+        }
+      }
+    },
+    "No soda, with at least one drink during the day." : {
+      "comment" : "Challenge rule",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keine Limonade, mit mindestens einem Getränk tagsüber."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nada de refrescos, con al menos una bebida durante el día."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucun soda, avec au moins une prise dans la journée."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Niente bibite gassate, con almeno una bevuta durante il giorno."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "炭酸飲料を飲まず、日中に1回以上飲む。"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Geen frisdrank, met minstens één drankje overdag."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nada de refrigerante, com pelo menos uma bebida durante o dia."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "不喝汽水，且白天至少喝一次。"
+          }
+        }
+      }
+    },
+    "No soda, juice or other sugary drink, with at least one drink during the day." : {
+      "comment" : "Challenge rule",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keine Limonade, kein Saft und kein anderes süßes Getränk, mit mindestens einem Getränk tagsüber."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nada de refrescos, zumos ni otras bebidas azucaradas, con al menos una bebida durante el día."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ni soda, ni jus, ni autre boisson sucrée, avec au moins une prise dans la journée."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Niente bibite gassate, succhi o altre bevande zuccherate, con almeno una bevuta durante il giorno."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "炭酸飲料、ジュース、その他の甘い飲み物を飲まず、日中に1回以上飲む。"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Geen frisdrank, sap of ander zoet drankje, met minstens één drankje overdag."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nada de refrigerante, suco ou outra bebida açucarada, com pelo menos uma bebida durante o dia."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "不喝汽水、果汁或其他含糖饮料，且白天至少喝一次。"
+          }
+        }
+      }
+    },
+    "No alcoholic drink, with at least one drink during the day." : {
+      "comment" : "Challenge rule",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kein alkoholisches Getränk, mit mindestens einem Getränk tagsüber."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ninguna bebida alcohólica, con al menos una bebida durante el día."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucune boisson alcoolisée, avec au moins une prise dans la journée."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nessuna bevanda alcolica, con almeno una bevuta durante il giorno."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "アルコール飲料を飲まず、日中に1回以上飲む。"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Geen alcoholisch drankje, met minstens één drankje overdag."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nenhuma bebida alcoólica, com pelo menos uma bebida durante o dia."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "不喝含酒精饮料，且白天至少喝一次。"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

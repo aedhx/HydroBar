@@ -16,8 +16,12 @@ enum ChallengeText {
         case .waterFirst: String(localized: "Water First", comment: "Challenge name")
         case .spread: String(localized: "Spread It Over the Day", comment: "Challenge name")
         case .noEveningCatchUp: String(localized: "No Evening Catch-Up", comment: "Challenge name")
-        case .lessAfternoonCoffee: String(localized: "Less Afternoon Coffee", comment: "Challenge name")
         case .regularDays: String(localized: "5 Steady Days", comment: "Challenge name")
+        case .lessAfternoonCoffee: String(localized: "Less Afternoon Coffee", comment: "Challenge name")
+        case .coffeeCap: String(localized: "Capped Coffee", comment: "Challenge name")
+        case .noSoda: String(localized: "No Soda", comment: "Challenge name")
+        case .lessSugar: String(localized: "Less Sugar", comment: "Challenge name")
+        case .noAlcohol: String(localized: "No Alcohol", comment: "Challenge name")
         }
     }
 
@@ -34,12 +38,21 @@ enum ChallengeText {
             String(format: String(localized: "Less than %1$@ of the day's volume after %2$@, with at least one drink during the day.",
                                   comment: "Challenge rule; %1$@ is a percentage (40%), %2$@ an hour (6 PM)"),
                    Challenge.eveningShareLimit.formatted(.percent), hourText(Challenge.eveningHour))
-        case .lessAfternoonCoffee:
-            String(format: String(localized: "No coffee or tea after %@, with at least one drink during the day.",
-                                  comment: "Challenge rule; %@ is an hour (2 PM)"),
-                   hourText(Challenge.afternoonHour))
         case .regularDays:
             String(localized: "At least half of the day's goal.", comment: "Challenge rule")
+        case .lessAfternoonCoffee:
+            String(format: String(localized: "No coffee, tea or other caffeinated drink after %@, with at least one drink during the day.",
+                                  comment: "Challenge rule; %@ is an hour (2 PM)"),
+                   hourText(Challenge.afternoonHour))
+        case .coffeeCap:
+            String(localized: "At most \(Challenge.caffeineCap) coffees, teas or other caffeinated drinks, with at least one drink during the day.",
+                   comment: "Challenge rule; the number is the daily cap (2)")
+        case .noSoda:
+            String(localized: "No soda, with at least one drink during the day.", comment: "Challenge rule")
+        case .lessSugar:
+            String(localized: "No soda, juice or other sugary drink, with at least one drink during the day.", comment: "Challenge rule")
+        case .noAlcohol:
+            String(localized: "No alcoholic drink, with at least one drink during the day.", comment: "Challenge rule")
         }
     }
 

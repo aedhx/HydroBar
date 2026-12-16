@@ -2,8 +2,9 @@
 //  Challenge.swift
 //  HydroBar
 //
-//  Défis calmes (spec Santé § 6.1) : six défis d'une semaine, réussis à
-//  5 jours sur 7. Pur : la règle d'un jour se juge sur les prises réelles
+//  Défis calmes (spec Santé § 6.1) : dix défis d'une semaine, réussis à
+//  5 jours sur 7 (les cinq sur ce qu'on boit : Challenge+Drinks.swift).
+//  Pur : la règle d'un jour se juge sur les prises réelles
 //  du jour (les journées reprises de la v1 sont ignorées), aux heures de
 //  l'horloge. Un jour passé non validé est « missed », affiché neutre :
 //  jamais d'échec, jamais de rouge.
@@ -11,8 +12,11 @@
 
 import Foundation
 
+/// L'ordre des cas est celui des listes : le rythme, puis ce qu'on boit
+/// (`isAboutDrinks`). Les valeurs brutes, synchronisées, ne changent jamais.
 enum ChallengeID: String, CaseIterable, Codable, Identifiable {
-    case wakeGlass, waterFirst, spread, noEveningCatchUp, lessAfternoonCoffee, regularDays
+    case wakeGlass, waterFirst, spread, noEveningCatchUp, regularDays
+    case lessAfternoonCoffee, coffeeCap, noSoda, lessSugar, noAlcohol
 
     var id: String { rawValue }
 }
@@ -73,6 +77,8 @@ enum Challenge {
         let window: ActiveWindow
         let goalMl: Double
         let calendar: Calendar
+        /// Les boissons perso du journal, pour leurs traits (défis sur ce qu'on boit).
+        var customDrinks: [DrinkKind] = []
     }
 
     static let length = 7
@@ -84,9 +90,6 @@ enum Challenge {
     static let eveningHour = 18
     static let eveningShareLimit = 0.4
     static let afternoonHour = 14
-    /// Boissons caféinées du catalogue intégré ; les boissons perso ne sont
-    /// pas classées en v1.
-    static let caffeinatedDrinks: Set<String> = ["coffee", "tea"]
     static let waterDrinks: Set<String> = [DrinkCatalog.waterID, "sparkling"]
 
     // MARK: - Évaluation
@@ -102,7 +105,8 @@ enum Challenge {
             let rules = activeHours(day)
             let window = ActiveWindow.resolved(on: day, startHour: rules.startHour, endHour: rules.endHour, calendar: calendar)
             let events = log.events(on: day, calendar: calendar).filter { !$0.isAggregate }
-            let context = DayContext(day: day, window: window, goalMl: rules.goalMl, calendar: calendar)
+            let context = DayContext(day: day, window: window, goalMl: rules.goalMl, calendar: calendar,
+                                     customDrinks: log.customDrinks)
             let met = isMet(id, events: events, context: context)
             guard day == today else { return met ? .done : .missed }
             // Une prise plus tardive pourrait encore défaire ces deux règles.
@@ -112,7 +116,7 @@ enum Challenge {
     }
 
     static func waitsForEndOfDay(_ id: ChallengeID) -> Bool {
-        id == .noEveningCatchUp || id == .lessAfternoonCoffee
+        id == .noEveningCatchUp || id.isAboutDrinks
     }
 
     /// La règle du défi pour les prises réelles d'un jour (`day` : début du jour).
@@ -136,11 +140,8 @@ enum Challenge {
             let total = events.totalHydratedMl
             guard total > 0, let evening = ActiveWindow.wallClock(hour: eveningHour, on: day, calendar: calendar) else { return false }
             return events.filter { $0.date >= evening }.totalHydratedMl < total * eveningShareLimit
-        case .lessAfternoonCoffee:
-            guard !events.isEmpty,
-                  let afternoon = ActiveWindow.wallClock(hour: afternoonHour, on: day, calendar: calendar)
-            else { return false }
-            return !events.contains { $0.date >= afternoon && caffeinatedDrinks.contains($0.drinkID ?? "") }
+        case .lessAfternoonCoffee, .coffeeCap, .noSoda, .lessSugar, .noAlcohol:
+            return isDrinkRuleMet(id, events: events, context: context)
         case .regularDays:
             return goalMl > 0 && events.totalHydratedMl >= goalMl * regularFraction
         }
@@ -157,7 +158,8 @@ enum Challenge {
         let rules = activeHours(today)
         let window = ActiveWindow.resolved(on: today, startHour: rules.startHour, endHour: rules.endHour, calendar: calendar)
         let events = log.events(on: today, calendar: calendar).filter { !$0.isAggregate && $0.date <= now }
-        let context = DayContext(day: today, window: window, goalMl: rules.goalMl, calendar: calendar)
+        let context = DayContext(day: today, window: window, goalMl: rules.goalMl, calendar: calendar,
+                                 customDrinks: log.customDrinks)
         guard !canStillSucceed(id, events: events, context: context, now: now) else { return today }
         return calendar.date(byAdding: .day, value: 1, to: today) ?? today
     }
@@ -170,8 +172,9 @@ enum Challenge {
     /// - spread : tant qu'aucun tiers terminé n'est resté sans prise ;
     /// - noEveningCatchUp : avant 18 h ; après, seulement si la part du soir
     ///   est déjà sous 40 % (toute prise nouvelle est du soir) ;
-    /// - lessAfternoonCoffee : tant qu'aucun café ni thé n'a été bu après
-    ///   14 h (une prise d'eau suffit ensuite) ;
+    /// - défis sur ce qu'on boit : tant que la limite tient (aucune prise
+    ///   interdite, au plus deux caféinées pour « Café plafonné ») ; une
+    ///   prise d'eau suffit ensuite ;
     /// - regularDays : toujours, la moitié de l'objectif reste possible.
     static func canStillSucceed(_ id: ChallengeID, events: [IntakeEvent], context: DayContext, now: Date) -> Bool {
         if isMet(id, events: events, context: context) && !waitsForEndOfDay(id) { return true }
@@ -191,9 +194,8 @@ enum Challenge {
         case .noEveningCatchUp:
             guard let evening = ActiveWindow.wallClock(hour: eveningHour, on: day, calendar: calendar) else { return true }
             return now < evening || isMet(id, events: events, context: context)
-        case .lessAfternoonCoffee:
-            guard let afternoon = ActiveWindow.wallClock(hour: afternoonHour, on: day, calendar: calendar) else { return true }
-            return !events.contains { $0.date >= afternoon && caffeinatedDrinks.contains($0.drinkID ?? "") }
+        case .lessAfternoonCoffee, .coffeeCap, .noSoda, .lessSugar, .noAlcohol:
+            return isWithinDrinkLimit(id, events: events, context: context)
         case .regularDays:
             return true
         }

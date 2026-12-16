@@ -2,8 +2,9 @@
 //  ChallengeTests.swift
 //  HydroBarTests
 //
-//  Les 6 défis jour par jour (spec Santé § 6.1) : règles, jours manqués
-//  neutres, journée en cours, changement d'heure, boissons perso ignorées.
+//  Les défis du rythme jour par jour (spec Santé § 6.1) : règles, jours
+//  manqués neutres, journée en cours, changement d'heure. Les défis sur ce
+//  qu'on boit : ChallengeDrinkTests.
 //
 
 import Testing
@@ -61,13 +62,6 @@ private func firstDay(_ id: ChallengeID, _ events: [IntakeEvent]) -> ChallengeDa
     // 500 ml avant, 500 ml à 18 h pile : 50 %.
     #expect(firstDay(.noEveningCatchUp, [drink(at(10), 500), drink(at(18), 500)]) == .missed)
     #expect(firstDay(.noEveningCatchUp, []) == .missed)
-}
-
-@Test func challengeLessAfternoonCoffeeIgnoresCustomDrinks() {
-    // Une boisson perso n'est pas classée caféinée en v1.
-    #expect(firstDay(.lessAfternoonCoffee, [drink(at(9), 200, "coffee"), drink(at(15), 300, "custom-1")]) == .done)
-    #expect(firstDay(.lessAfternoonCoffee, [drink(at(9)), drink(at(14, 30), 200, "tea")]) == .missed)
-    #expect(firstDay(.lessAfternoonCoffee, []) == .missed)
 }
 
 @Test func challengeRegularDaysNeedHalfTheGoal() {
