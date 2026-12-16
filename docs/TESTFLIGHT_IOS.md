@@ -522,9 +522,10 @@ d'une boisson marquée depuis un build de développement signé ; sinon, l'ajo
 la main. Puis **Deploy Schema Changes** vers la production. Sans cela, en
 production, l'envoi d'une boisson marquée échoue.
 
-- **Liste des boissons** (iPhone et Mac) : sous chaque boisson, « Compte pour 80 %
-  · Caféine » pour le Café, « · Caféine » pour Thé / Infusion, « · Sucre » pour Jus
-  et Soda ; rien pour Eau, Eau gazeuse, Lait, Soupe.
+- **Liste des boissons** (iPhone et Mac) : chaque ligne commence par « Compte pour N % », puis les traits :
+  Café « Compte pour 80 % · Caféine » ; Thé / Infusion « Compte pour 90 % · Caféine » ;
+  Jus « Compte pour 80 % · Sucre » ; Soda « Compte pour 60 % · Sucre » ; Eau et Eau gazeuse
+  « Compte pour 100 % » ; Lait et Soupe « Compte pour 90 % » (aucun trait).
 - **Éditeur** (iPhone) : « Nouvelle boisson », nom « Bière », section « Contient »
   juste sous le nom, activer « Alcool », enregistrer. La liste affiche « · Alcool ».
   VoiceOver lit « Alcool, interrupteur, activé ». Aux tailles d'accessibilité, les
@@ -619,8 +620,8 @@ accepte ces arguments de `xcrun simctl launch` :
   `xcrun devicectl device process launch --device <id> com.adxcool.HydroBar -- -HBHeat 31`
   (voir § 8) ;
 - `-HBSettings health|adaptive|programs|challenges` : ouvre une page de réglages Santé ;
-- `-HBChallenge <id>:<jour>` (par exemple `wakeGlass:3`, ou `noAlcohol:3`, `coffeeCap:0`,
-  `noSoda`, `lessSugar` : les défis « sans X », § 13) : carte Défi au jour 3, les
+- `-HBChallenge <id>:<jour>` (par exemple `wakeGlass:3`, `noAlcohol:3`, `coffeeCap:0`, `noSoda:3`, `lessSugar:3`,
+  toujours sous la forme `<id>:<jour>` ; les défis « sans X », § 13) : carte Défi au jour 3, les
   jours précédents validés ; jour 0 (`wakeGlass:0`) : défi prévu, « Commence
   demain » ; `-HBChallenge end:<n>` : bilan avec n jours validés ;
 - `-HBTodayAnchor log|end` : fait défiler Aujourd'hui jusqu'à l'aperçu du journal (`log`) ou jusqu'au bas de la vitre (`end`, environ 28 pt avant le vrai bas : débogage seulement) ;
