@@ -91,8 +91,8 @@ final class HapticsService {
     }
 
     func stopWater() {
-        guard waterPlayer != nil else { return }
         log("waterTexture", "stop")
+        guard waterPlayer != nil else { return }
         try? waterPlayer?.stop(atTime: CHHapticTimeImmediate)
     }
 

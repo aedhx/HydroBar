@@ -8,8 +8,9 @@
 import SwiftUI
 
 /// L'anneau vivant de l'écran Aujourd'hui : il anime WaterRingView avec le
-/// gyroscope (ressort de SloshPhysics), l'ondulation et la montée à
-/// l'ouverture. Avec « Réduire les animations », l'eau est plate et le
+/// gyroscope (ressort de SloshPhysics), les secousses (vagues plus hautes),
+/// les chocs contre le bord, la vibration de l'eau sous la main,
+/// l'ondulation et la montée à l'ouverture. Avec « Réduire les animations », l'eau est plate et le
 /// niveau change sans transition.
 ///
 /// Toute l'animation vit ici ; WaterRingView ne fait qu'afficher un état
@@ -36,6 +37,10 @@ struct LiveWaterRing: View {
     /// Faux jusqu'à la première apparition : l'arc part de 0 et le repère
     /// d'allure glisse depuis le haut jusqu'à sa place.
     @State private var hasOpened = false
+    /// Vagues soulevées par les secousses (spec Sensations § 3.3).
+    @State private var energy = LiveWaterRing.initialEnergy
+    /// Décisions de la texture et des chocs sous la main.
+    @State private var waterHaptics = WaterHaptics()
 
     init(manager: HydrationManager, isGoalReached: Bool, bubbles: Bool, isActive: Bool) {
         self.manager = manager
@@ -52,7 +57,8 @@ struct LiveWaterRing: View {
 
     private var isPaused: Bool {
         reduceMotion || scenePhase != .active || !isActive
-            || (SloshPhysics.isAtRest(slosh, target: tilt.target) && !showsBubbles)
+            || (SloshPhysics.isSettled(slosh, target: tilt.target, energy: energy)
+                && !tilt.hasPendingShake && !showsBubbles)
     }
 
     private var state: WaterRingState {
@@ -61,7 +67,8 @@ struct LiveWaterRing: View {
                        tiltRadians: reduceMotion ? 0 : slosh.angle,
                        wavePhase: phase,
                        isGoalReached: isGoalReached,
-                       bubbles: showsBubbles)
+                       bubbles: showsBubbles,
+                       waveAmplitudeScale: reduceMotion ? 1 : energy.amplitudeScale)
     }
 
     var body: some View {
@@ -78,19 +85,30 @@ struct LiveWaterRing: View {
             open()
             updateTilt()
         }
-        .onDisappear { tilt.stop() }
+        .onDisappear {
+            tilt.stop()
+            if waterHaptics.reset() { HapticsService.shared.stopWater() }
+        }
         .onChange(of: scenePhase) { updateTilt() }
         .onChange(of: isActive) { updateTilt() }
         .onChange(of: reduceMotion) {
-            if reduceMotion { slosh = .rest }
+            if reduceMotion {
+                slosh = .rest
+                energy = WaveEnergy()
+            }
             updateTilt()
         }
         .onChange(of: progress) { _, newValue in
             percentBounds = Self.bounds(from: shownProgress, to: newValue)
             withAnimation(reduceMotion ? nil : Brand.springy) { shownProgress = newValue }
         }
-        // Après une pause, la première image repart d'un pas nul.
-        .onChange(of: isPaused) { if isPaused { lastTick = nil } }
+        // Après une pause, la première image repart d'un pas nul ; la
+        // vibration de l'eau se tait.
+        .onChange(of: isPaused) {
+            guard isPaused else { return }
+            lastTick = nil
+            if waterHaptics.reset() { HapticsService.shared.stopWater() }
+        }
     }
 
     /// Borne le pourcentage du seul côté de l'arrivée : il ne dépasse pas la
@@ -115,30 +133,37 @@ struct LiveWaterRing: View {
         let dt = lastTick.map { min(max(date.timeIntervalSince($0), 0), SloshPhysics.maxStep) } ?? 0
         lastTick = date
         guard dt > 0 else { return }
-        slosh = SloshPhysics.step(slosh, target: tilt.target, dt: dt)
+        let shake = tilt.consumeShake()
+        energy.add(shake.energy)
+        energy.decay(dt: dt)
+        let step = SloshPhysics.advance(slosh, target: tilt.target, impulse: shake.impulse, dt: dt)
+        slosh = step.state
         phase += dt * waveRate
+        HapticsService.shared.apply(waterHaptics.update(energy: energy.value, impact: step.impact,
+                                                        now: date.timeIntervalSinceReferenceDate))
     }
 
-    /// Vitesse de l'ondulation, en rad/s (spec § 5) : 1,2 quand l'eau bouge
-    /// ou que des bulles montent, puis elle ralentit vers 0,4 à mesure que
-    /// l'eau se pose. La boucle ne tourne pas au repos (voir `isPaused`) :
-    /// ce rythme lent est donc celui de la fin du mouvement, et l'onde se
-    /// fige sans à-coup quand l'image s'arrête.
+    /// Vitesse de l'ondulation, en rad/s (spec Sensations § 3.3) : celle
+    /// du Core, ou l'allure active pendant les bulles, plus l'énergie.
     private var waveRate: Double {
-        if showsBubbles { return Self.activeWaveRate }
-        let agitation = min(abs(slosh.velocity) / Self.calmVelocity, 1)
-        return Self.idleWaveRate + (Self.activeWaveRate - Self.idleWaveRate) * agitation
+        if showsBubbles { return SloshPhysics.activeWaveRate + SloshPhysics.energyWaveRate * energy.value }
+        return SloshPhysics.waveRate(velocity: slosh.velocity, energy: energy.value)
     }
-
-    private static let activeWaveRate = 1.2
-    private static let idleWaveRate = 0.4
-    /// Vitesse angulaire (rad/s) à partir de laquelle l'eau est pleinement
-    /// agitée ; une petite correction de quelques degrés reste en dessous.
-    private static let calmVelocity = 0.3
 
     /// Le gyroscope ne tourne que l'app active, l'écran découvert et sans
     /// « Réduire les animations ».
     private func updateTilt() {
         if isActive && scenePhase == .active && !reduceMotion { tilt.start() } else { tilt.stop() }
+    }
+
+    /// `-HBWaveEnergy <0…1>` : l'eau démarre agitée (captures de recette).
+    private static var initialEnergy: WaveEnergy {
+        var energy = WaveEnergy()
+        #if DEBUG
+        if UserDefaults.standard.object(forKey: "HBWaveEnergy") != nil {
+            energy.add(UserDefaults.standard.double(forKey: "HBWaveEnergy"))
+        }
+        #endif
+        return energy
     }
 }

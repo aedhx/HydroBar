@@ -25,6 +25,9 @@ struct WaterRingState: Equatable {
     var isGoalReached: Bool
     /// Petites bulles qui montent dans l'eau (« Maintenir pour ajouter »).
     var bubbles: Bool
+    /// Hauteur des vagues : 1 au calme, jusqu'à 2,5 après une secousse
+    /// (spec Sensations § 3.3). 1 par défaut : widget et onboarding plats.
+    var waveAmplitudeScale: Double = 1
 }
 
 struct WaterRingView: View, Animatable {
@@ -201,7 +204,7 @@ private struct WaterSurface: View {
     var body: some View {
         Canvas { context, size in
             let radius = min(size.width, size.height) / 2
-            let amplitude = diameter * 0.03
+            let amplitude = diameter * 0.03 * CGFloat(max(state.waveAmplitudeScale, 1))
             let wavelength = diameter * 0.6
             let level = RingFill.waterLevel(progress: state.progress)
             guard level > 0 else { return }
