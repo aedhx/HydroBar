@@ -141,3 +141,4 @@ Les boissons intégrées ne s'éditent pas. Leurs traits s'affichent dans la lis
 - Lien direct de l'indice vers l'éditeur ; indice dans le détail du défi en cours.
 - Signal en direct d'un écart (le jour reste « En cours » jusqu'à minuit).
 - Icônes de défis.
+- Limite connue : un appareil mis à jour après qu'une boisson a été marquée ne reçoit pas la marque (la fiche n'a pas changé sur le serveur) ; la modifier sur cet appareil enverrait des traits vides et effacerait la marque partout. Mettre tous les appareils à jour avant de marquer.

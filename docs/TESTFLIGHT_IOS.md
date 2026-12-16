@@ -520,7 +520,15 @@ Mac. **Étape Apple avant TestFlight** : dans la console CloudKit (développem
 le type `Drink` doit avoir le champ `traits` (Int64). Il apparaît au premier envoi
 d'une boisson marquée depuis un build de développement signé ; sinon, l'ajouter à
 la main. Puis **Deploy Schema Changes** vers la production. Sans cela, en
-production, l'envoi d'une boisson marquée échoue.
+production, **tous** les envois de boissons peuvent échouer (le codec écrit
+désormais `traits`, éventuellement vide, sur chaque fiche `Drink`), pas seulement
+ceux d'une boisson marquée.
+**Mettre tous les appareils à jour (Mac et iPhone) avec ce build AVANT de marquer
+une boisson.** Un appareil mis à jour après n'affiche pas les marques posées entre-temps
+(la fiche marquée n'a pas changé sur le serveur, elle n'est pas retéléchargée) tant que la
+boisson n'est pas modifiée sur un appareil à jour. Et ne pas modifier une boisson marquée
+sur un appareil qui n'a pas reçu les marques : l'enregistrement enverrait des traits
+vides avec une date plus récente et effacerait la marque partout.
 
 - **Liste des boissons** (iPhone et Mac) : chaque ligne commence par « Compte pour N % », puis les traits :
   Café « Compte pour 80 % · Caféine » ; Thé / Infusion « Compte pour 90 % · Caféine » ;
@@ -577,6 +585,9 @@ production, l'envoi d'une boisson marquée échoue.
   appareil, facultatif) : lancer « Sans alcool » sur le nouveau ; l'ancien n'affiche
   aucun défi et ne plante pas. Renommer la Bière sur l'ancien : sur le nouveau, elle
   garde « · Alcool » (les traits restent sur le serveur).
+- **Plafond de café** : « Café plafonné » compte des prises, pas des boissons : un grand
+  café enregistré en deux touches en consomme deux sur les deux permises. Noter si cela
+  semble faux à l'usage.
 
 ## Arguments de lancement de débogage
 

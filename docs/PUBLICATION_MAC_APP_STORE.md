@@ -64,6 +64,9 @@ ne portent ni iCloud ni Push :
    développement par les premiers envois d'un build de développement. Le champ
    `traits` de `Drink` (défis « sans X ») n'existe qu'après l'envoi d'une boisson
    marquée : en envoyer une (ou l'ajouter à la main, Int64) avant de déployer.
+   Tant que ce champ n'est pas déployé en production, **tous** les envois de
+   boissons peuvent échouer (le codec écrit `traits`, éventuellement vide, sur chaque
+   fiche), pas seulement ceux d'une boisson marquée.
 
 App Privacy (App Store Connect) : les données passent par la base iCloud privée de
 l'utilisateur, à laquelle nous n'avons pas accès. « Data Not Collected » devrait
