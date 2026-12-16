@@ -212,6 +212,8 @@ Modèle du noyau `DrinkingGlass` : `level` ∈ [0, 1], plein à l'ouverture.
   `min((bascule − 60°) / 30°, 1,5)` et le niveau baisse de
   `0,25 × débit` par seconde (un verre plein se vide en 4 s à 90°).
 - Redresser arrête le débit aussitôt. Le niveau ne remonte jamais seul.
+- Écran vers le ciel (gravité z < −0,7, téléphone posé sur une table) :
+  rien ne coule, quelle que soit la bascule.
 - Le verre atteint 0 : état « vide », motif « verre vide », la plaque.
 
 ### 6.4 Fin
