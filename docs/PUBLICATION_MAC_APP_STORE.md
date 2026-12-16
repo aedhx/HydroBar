@@ -61,7 +61,9 @@ ne portent ni iCloud ni Push :
    `DEVELOPER_ID_PROFILE=chemin/du/profil.provisionprofile`.
 4. Avant la sortie : dans la console CloudKit, **Deploy Schema Changes** vers la
    production. Les types `Intake`, `DayGoal`, `Drink` et `Setting` sont créés en
-   développement par les premiers envois d'un build de développement.
+   développement par les premiers envois d'un build de développement. Le champ
+   `traits` de `Drink` (défis « sans X ») n'existe qu'après l'envoi d'une boisson
+   marquée : en envoyer une (ou l'ajouter à la main, Int64) avant de déployer.
 
 App Privacy (App Store Connect) : les données passent par la base iCloud privée de
 l'utilisateur, à laquelle nous n'avons pas accès. « Data Not Collected » devrait

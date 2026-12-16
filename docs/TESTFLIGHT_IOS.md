@@ -513,6 +513,70 @@ après « Non merci » ne se contrôlent que **sur l'appareil**.
   plaque « +25 cl · Annuler » apparaît au-dessus des touches, la plaque Chaleur
   reste à sa place.
 
+## 13. Défis « sans X » et traits des boissons (spec 2026-12-16)
+
+Spec : `docs/superpowers/specs/2026-12-16-defis-sans-x-design.md`. iPhone **et**
+Mac. **Étape Apple avant TestFlight** : dans la console CloudKit (développement),
+le type `Drink` doit avoir le champ `traits` (Int64). Il apparaît au premier envoi
+d'une boisson marquée depuis un build de développement signé ; sinon, l'ajouter à
+la main. Puis **Deploy Schema Changes** vers la production. Sans cela, en
+production, l'envoi d'une boisson marquée échoue.
+
+- **Liste des boissons** (iPhone et Mac) : sous chaque boisson, « Compte pour 80 %
+  · Caféine » pour le Café, « · Caféine » pour Thé / Infusion, « · Sucre » pour Jus
+  et Soda ; rien pour Eau, Eau gazeuse, Lait, Soupe.
+- **Éditeur** (iPhone) : « Nouvelle boisson », nom « Bière », section « Contient »
+  juste sous le nom, activer « Alcool », enregistrer. La liste affiche « · Alcool ».
+  VoiceOver lit « Alcool, interrupteur, activé ». Aux tailles d'accessibilité, les
+  libellés restent entiers.
+- **Éditeur (Mac)** : la feuille de l'éditeur fait 680 pt de haut ; la section
+  « Contient » doit y tenir avec le nom, le symbole, la teinte et le coefficient,
+  sans défilement gênant ni bouton coupé.
+- **Synchro** : la Bière arrive sur le Mac avec « · Alcool » ; l'ouvrir dans
+  l'éditeur Mac : « Alcool » est activé, la feuille montre tout sans couper.
+  Désactiver « Alcool » sur le Mac : l'iPhone perd « · Alcool ».
+- **Listes de défis** (Réglages › Défis sur l'iPhone, carte Défis de Réglages ›
+  Hydratation sur le Mac) : deux groupes, « Votre rythme » (cinq défis, « 5 jours
+  réguliers » en dernier) puis « Ce que vous buvez » (Moins de café l'après-midi,
+  Café plafonné, Sans soda, Moins de sucre, Sans alcool). Popover Mac, « Choisir un
+  défi » : deux sections titrées.
+- **Indice de « Sans alcool »** : sans boisson alcoolisée, la ligne « Aucune boisson
+  ne contient encore d'alcool : activez « Alcool » en créant ou en modifiant une
+  boisson. » s'affiche sous la règle (iPhone, où il faut défiler jusqu'en bas de la
+  liste, et carte du Mac) ; elle disparaît dès que la Bière est marquée, et revient
+  si on la supprime (archive). Le défi se lance dans les deux cas.
+- **Un écart, puis le départ** : boire un Soda, puis lancer « Sans soda » : « Commence
+  demain » (carte, détail, popover, réglages, sur les deux appareils). Sans soda bu,
+  il commence le jour même, même le soir.
+- **Café plafonné** : le plafond compte les prises, pas le volume : deux cafés dans
+  la journée, le jour reste « En cours » jusqu'à la fin des heures actives, puis il
+  est validé. Un troisième (ou un thé) casse le jour ; le lendemain, il est
+  « Non compté », gris, jamais rouge.
+- **Un écart reste « En cours » jusqu'à minuit** : le jour d'un écart (Soda, Bière,
+  troisième café) reste « En cours » sur la carte jusqu'à minuit, puis devient
+  « Non compté », gris. C'est voulu : aucun rouge, aucun message de reproche.
+- **Jour sans prise** : un jour où rien n'est noté n'est pas validé, pour aucun des
+  cinq défis.
+- **Reclasser une boisson perso** : défi « Sans alcool » en cours avec un jour
+  validé ; marquer ensuite la Kombucha « Alcool » : la semaine entière est jugée de
+  nouveau, d'après les traits actuels, et les jours où la Kombucha a été bue ne sont
+  plus validés. C'est attendu. Retirer la marque les rend.
+- **Moins de café l'après-midi (changement)** : marquer la Kombucha (ou une perso)
+  « Caféine », en boire à 15 h : le jour n'est pas validé. La règle dit « Ni café, ni
+  thé, ni autre boisson caféinée après 14 h… ».
+- **Pastille du défi aux grandes tailles** : tailles d'accessibilité
+  (`accessibility-medium` et au-delà), jour d'eau seule puis avec une autre boisson :
+  la pastille du défi, sous l'anneau, n'est pas cachée sous le panneau des touches
+  et reste atteignable en défilant.
+- **Sauvegarde** : Réglages › Données › exporter la sauvegarde ; dans le fichier, la
+  Bière porte `"traits":4`. Une boisson sans trait n'a pas de champ `traits`.
+  Réimporter la sauvegarde (sur un appareil de test, ou après avoir supprimé la
+  Bière) : la Bière retrouve « · Alcool ».
+- **Version précédente** (si un ancien build TestFlight est installé sur un second
+  appareil, facultatif) : lancer « Sans alcool » sur le nouveau ; l'ancien n'affiche
+  aucun défi et ne plante pas. Renommer la Bière sur l'ancien : sur le nouveau, elle
+  garde « · Alcool » (les traits restent sur le serveur).
+
 ## Arguments de lancement de débogage
 
 Pour les captures de QA au simulateur, le build Debug (`#if DEBUG`, absent de Release)
@@ -555,7 +619,8 @@ accepte ces arguments de `xcrun simctl launch` :
   `xcrun devicectl device process launch --device <id> com.adxcool.HydroBar -- -HBHeat 31`
   (voir § 8) ;
 - `-HBSettings health|adaptive|programs|challenges` : ouvre une page de réglages Santé ;
-- `-HBChallenge <id>:<jour>` (par exemple `wakeGlass:3`) : carte Défi au jour 3, les
+- `-HBChallenge <id>:<jour>` (par exemple `wakeGlass:3`, ou `noAlcohol:3`, `coffeeCap:0`,
+  `noSoda`, `lessSugar` : les défis « sans X », § 13) : carte Défi au jour 3, les
   jours précédents validés ; jour 0 (`wakeGlass:0`) : défi prévu, « Commence
   demain » ; `-HBChallenge end:<n>` : bilan avec n jours validés ;
 - `-HBTodayAnchor log|end` : fait défiler Aujourd'hui jusqu'à l'aperçu du journal (`log`) ou jusqu'au bas de la vitre (`end`, environ 28 pt avant le vrai bas : débogage seulement) ;
