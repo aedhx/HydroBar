@@ -61,6 +61,11 @@ extension HydrationManager {
         drink(withID: TodayLayout.holdDrinkID(raw, custom: log.customDrinks))
     }
 
+    /// La liste du menu de la boisson du maintien (panneau et bouton).
+    func holdDrinkChoices(raw: String?) -> [DrinkKind] {
+        TodayLayout.holdDrinkChoices(visible: visibleDrinks, current: holdDrink(raw: raw))
+    }
+
     // MARK: - Plaque « Annuler » après un ajout
 
     /// « +20 cl » pour l'eau, « +20 cl · Café » sinon (volume bu).

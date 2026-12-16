@@ -168,13 +168,12 @@ struct TodayEditPanel: View {
     /// Les boissons visibles (eau comprise), plus la boisson actuelle si elle est masquée.
     private var holdDrinkPicker: some View {
         let current = manager.holdDrink(raw: holdDrinkRaw)
-        let visible = manager.visibleDrinks
-        let choices = visible.contains { $0.id == current.id } ? visible : visible + [current]
+        let choices = manager.holdDrinkChoices(raw: holdDrinkRaw)
         return VStack(alignment: .leading, spacing: 0) {
             heading(Text("Hold to Add", comment: "Button to add water continuously while pressed"))
             LabeledContent {
                 Picker(selection: Binding(get: { current.id },
-                                          set: { holdDrinkRaw = $0 == DrinkCatalog.waterID ? "" : $0 })) {
+                                          set: { holdDrinkRaw = TodayLayout.holdDrinkRaw(forChoice: $0) })) {
                     ForEach(choices) { drink in
                         Label(manager.drinkName(drink), systemImage: drink.symbol).tag(drink.id)
                     }

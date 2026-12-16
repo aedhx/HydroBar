@@ -84,3 +84,18 @@ import Foundation
     #expect(TodayLayout.holdDrinkKey == "holdDrinkID")
     #expect(SyncedSettings.keys.isDisjoint(with: [TodayLayout.key, TodayLayout.holdDrinkKey]))
 }
+
+@Test func todayLayoutHoldChoicesAddTheHiddenCurrentDrink() throws {
+    // La liste du segment « Choisir la boisson » et du mode Modifier (spec
+    // Correctifs perso § 6) : les visibles, plus l'actuelle si elle est masquée.
+    let water = DrinkCatalog.water
+    let coffee = try #require(DrinkCatalog.builtIn("coffee"))
+    let tea = try #require(DrinkCatalog.builtIn("tea"))
+    #expect(TodayLayout.holdDrinkChoices(visible: [water, coffee], current: coffee).map(\.id) == ["water", "coffee"])
+    #expect(TodayLayout.holdDrinkChoices(visible: [water, coffee], current: tea).map(\.id) == ["water", "coffee", "tea"])
+}
+
+@Test func todayLayoutHoldChoiceOfWaterIsStoredEmpty() {
+    #expect(TodayLayout.holdDrinkRaw(forChoice: DrinkCatalog.waterID) == "")
+    #expect(TodayLayout.holdDrinkRaw(forChoice: "coffee") == "coffee")
+}

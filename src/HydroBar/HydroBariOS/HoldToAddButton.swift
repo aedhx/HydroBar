@@ -11,6 +11,11 @@
 //  § 4.3, réglage local `holdDrinkID`) : « Maintenir pour ajouter · Café »
 //  au repos, « +20 cl · Café » pendant l'appui. L'eau ne se nomme pas.
 //
+//  Un segment à droite (pastille de la boisson et chevron) ouvre le menu
+//  « Choisir la boisson » (spec Correctifs perso § 6) : la même liste que
+//  le mode Modifier, le même réglage local. Le geste de maintien ne couvre
+//  que la zone du libellé : toucher le segment n'ajoute rien.
+//
 //  Habillage du site : bleu action (plus sombre pendant l'appui), coins de
 //  14 pt, libellé blanc en Instrument Sans gras. Le remplissage est un voile
 //  blanc qui monte, liseré d'eau claire : le libellé blanc reste lisible.
@@ -36,6 +41,9 @@ struct HoldToAddButton: View {
     @State private var sessionID = 0
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    /// Le segment « Choisir la boisson » et sa pastille suivent Dynamic Type.
+    @ScaledMetric(relativeTo: .headline) private var segmentWidth: CGFloat = 58
+    @ScaledMetric(relativeTo: .headline) private var badgeSize: CGFloat = 22
 
     private var drink: DrinkKind { manager.holdDrink(raw: holdDrinkRaw) }
 
@@ -58,6 +66,51 @@ struct HoldToAddButton: View {
     var body: some View {
         let fill = min(manager.holdTotalMl / HoldToAdd.fullFillMl, 1)
         let shape = RoundedRectangle(cornerRadius: 14, style: .continuous)
+        HStack(spacing: 0) {
+            holdArea
+            // Filet entre le maintien et le choix de la boisson.
+            Rectangle()
+                .fill(Color.white.opacity(0.25))
+                .frame(width: 1)
+                .padding(.vertical, 12)
+                .accessibilityHidden(true)
+            drinkMenu
+        }
+        .frame(maxWidth: .infinity, minHeight: 56)
+        .background {
+            shape.fill(isHolding ? Brand.actionPressed : Brand.action)
+                .overlay(alignment: .bottom) {
+                    GeometryReader { proxy in
+                        // L'eau qui monte pendant l'appui : un voile, pas
+                        // un liseré, d'où la valeur écrite en clair.
+                        Rectangle()
+                            .fill(Color.white.opacity(0.14))
+                            .overlay(alignment: .top) {
+                                Rectangle().fill(Brand.waterLight.opacity(0.9)).frame(height: 2)
+                            }
+                            .frame(height: isHolding ? proxy.size.height * fill : 0)
+                            .frame(maxHeight: .infinity, alignment: .bottom)
+                    }
+                }
+        }
+        .overlay(shape.strokeBorder(Brand.keyRim, lineWidth: 1))
+        .clipShape(shape)
+        // L'appui enfonce la touche comme PressableStyle (0,97, courbe
+        // du site en 0,2 s). L'animation ne porte que sur l'échelle.
+        .animation(reduceMotion ? nil : Brand.uiCurve(0.2)) {
+            $0.scaleEffect(isHolding ? 0.97 : 1)
+        }
+        .gatedSensoryFeedback(.increase, trigger: steps)
+        .onChange(of: isHolding) { onHoldChange(isHolding) }
+        .onDisappear { stop() }
+        // En arrière-plan, le geste peut ne jamais se terminer : on referme la prise.
+        .onChange(of: scenePhase) { _, phase in
+            if phase != .active { stop() }
+        }
+    }
+
+    /// La zone du maintien : le libellé, le geste et l'action VoiceOver.
+    private var holdArea: some View {
         // Le libellé porte la taille : le bouton grandit avec Dynamic Type.
         Text(verbatim: label)
             .font(BrandFonts.text(18, weight: .bold, relativeTo: .headline))
@@ -66,39 +119,13 @@ struct HoldToAddButton: View {
             .multilineTextAlignment(.center)
             .padding(.vertical, 14)
             .padding(.horizontal, 12)
-            .frame(maxWidth: .infinity, minHeight: 56)
-            .background {
-                shape.fill(isHolding ? Brand.actionPressed : Brand.action)
-                    .overlay(alignment: .bottom) {
-                        GeometryReader { proxy in
-                            // L'eau qui monte pendant l'appui : un voile, pas
-                            // un liseré, d'où la valeur écrite en clair.
-                            Rectangle()
-                                .fill(Color.white.opacity(0.14))
-                                .overlay(alignment: .top) {
-                                    Rectangle().fill(Brand.waterLight.opacity(0.9)).frame(height: 2)
-                                }
-                                .frame(height: isHolding ? proxy.size.height * fill : 0)
-                                .frame(maxHeight: .infinity, alignment: .bottom)
-                        }
-                    }
-            }
-            .overlay(shape.strokeBorder(Brand.keyRim, lineWidth: 1))
-            .clipShape(shape)
-            // L'appui enfonce la touche comme PressableStyle (0,97, courbe
-            // du site en 0,2 s). L'animation ne porte que sur l'échelle : le
-            // fond, le voile et le libellé changent comme avant, et le geste
-            // ne change pas.
-            .animation(reduceMotion ? nil : Brand.uiCurve(0.2)) {
-                $0.scaleEffect(isHolding ? 0.97 : 1)
-            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
             .contentShape(Rectangle())
             .gesture(
                 DragGesture(minimumDistance: 0)
                     .onChanged { _ in if !isHolding { start() } }
                     .onEnded { _ in stop() }
             )
-            .gatedSensoryFeedback(.increase, trigger: steps)
             .accessibilityElement()
             .accessibilityLabel(Text(verbatim: label))
             .accessibilityAddTraits(.isButton)
@@ -111,12 +138,40 @@ struct HoldToAddButton: View {
                     if session == sessionID { stop() }
                 }
             }
-            .onChange(of: isHolding) { onHoldChange(isHolding) }
-            .onDisappear { stop() }
-            // En arrière-plan, le geste peut ne jamais se terminer : on referme la prise.
-            .onChange(of: scenePhase) { _, phase in
-                if phase != .active { stop() }
+    }
+
+    /// Le segment « Choisir la boisson » : pastille de la boisson du maintien
+    /// et chevron ; le menu système coche la boisson actuelle.
+    private var drinkMenu: some View {
+        let current = drink
+        return Menu {
+            Picker(selection: Binding(get: { current.id },
+                                      set: { holdDrinkRaw = TodayLayout.holdDrinkRaw(forChoice: $0) })) {
+                ForEach(manager.holdDrinkChoices(raw: holdDrinkRaw)) { choice in
+                    // DrinkBadge ne se dessine pas dans un menu système.
+                    Label(manager.drinkName(choice), systemImage: choice.symbol).tag(choice.id)
+                }
+            } label: {
+                Text("Choose the Drink", comment: "Hold to Add: the drink menu on the button (title and VoiceOver label)")
             }
+        } label: {
+            HStack(spacing: 3) {
+                DrinkBadge(drink: current, diameter: badgeSize)
+                Image(systemName: "chevron.down")
+                    .font(.system(size: 11, weight: .bold))
+                    .foregroundStyle(Color.white.opacity(0.85))
+            }
+            .frame(width: segmentWidth)
+            .frame(maxHeight: .infinity)
+            .contentShape(Rectangle())
+        }
+        .menuStyle(.button)
+        .buttonStyle(.plain)
+        .menuIndicator(.hidden)
+        // Pendant un maintien, la boisson ne change pas.
+        .disabled(isHolding)
+        .accessibilityLabel(Text("Choose the Drink", comment: "Hold to Add: the drink menu on the button (title and VoiceOver label)"))
+        .accessibilityValue(Text(verbatim: manager.drinkName(current)))
     }
 
     private func start() {

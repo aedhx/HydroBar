@@ -137,4 +137,16 @@ struct TodayLayout: Equatable {
         return QuickPresetStorage.resolvingArchived([QuickPreset(ml: 1, drinkID: raw)], custom: custom)
             .first?.drinkID ?? DrinkCatalog.waterID
     }
+
+    /// Les boissons proposées pour le maintien (mode Modifier et segment du
+    /// bouton, spec Correctifs perso § 6) : les visibles, eau comprise, plus
+    /// la boisson actuelle à la fin si elle est masquée.
+    static func holdDrinkChoices(visible: [DrinkKind], current: DrinkKind) -> [DrinkKind] {
+        visible.contains { $0.id == current.id } ? visible : visible + [current]
+    }
+
+    /// La valeur à écrire pour la boisson choisie : vide pour l'eau.
+    static func holdDrinkRaw(forChoice id: String) -> String {
+        id == DrinkCatalog.waterID ? "" : id
+    }
 }
