@@ -678,6 +678,7 @@ accepte ces arguments de `xcrun simctl launch` :
 - `-HBStatsAnchor calendar|always` : fait défiler le tableau de bord jusqu'au calendrier ou à « Toujours » ;
 - `-HBDrinks demo|year` : remplit le journal de deux semaines (ou d'un an) de boissons variées (non
   enregistré tant qu'aucune prise n'est ajoutée : simulateur seulement) ;
+- `-HBDrinks shots` : comme `demo`, mais aujourd'hui compte 5 à 7 prises « rondes » dans l'unité (`-selectedUnit`), la dernière 25 min avant maintenant, un total en avance sur l'allure ; règle aussi l'objectif (2 L ou 64 oz) et les touches (200/500/750 ml ou 8/16/24 oz) du simulateur (captures App Store) ;
 - `-HBSync off` : force la synchro à l'arrêt ;
 - `-HBHaptics log` : écrit chaque motif haptique joué dans la console (`[haptics] …`), simulateur compris ;
 - `-HBReview force|log` : `force` demande l'avis après chaque fête, sans la règle ni
@@ -704,7 +705,7 @@ accepte ces arguments de `xcrun simctl launch` :
   toujours sous la forme `<id>:<jour>` ; les défis « sans X », § 13) : carte Défi au jour 3, les
   jours précédents validés ; jour 0 (`wakeGlass:0`) : défi prévu, « Commence
   demain » ; `-HBChallenge end:<n>` : bilan avec n jours validés ;
-- `-HBChallengeDetail on` : ouvre le détail du défi en cours au lancement (avec `-HBChallenge`) ;
+- `-HBChallengeDetail on|large` : ouvre le détail du défi en cours au lancement (avec `-HBChallenge`), à mi-hauteur ou en grand ;
 - `-HBTodayAnchor log|end` : fait défiler Aujourd'hui jusqu'à l'aperçu du journal (`log`) ou jusqu'au bas de la vitre (`end`, environ 28 pt avant le vrai bas : débogage seulement) ;
 - Disposition et touches pour les captures : `-todayLayout '<json>'` et
   `-quickPresets '<json>'` ne s'appliquent **pas** au simulateur. Écrire plutôt les

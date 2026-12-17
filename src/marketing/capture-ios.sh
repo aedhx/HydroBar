@@ -7,6 +7,12 @@
 #
 # Sortie : build/shots/ios/<langue fastlane>/<écran>.png (hors git).
 # Écrans : today drinks adapt challenges dashboard.
+# Barre d'état : l'heure réelle du lancement (les prises du journal de démo sont
+# calculées par rapport à « maintenant » : elles ne peuvent pas dépasser l'heure
+# affichée). Lancer entre 10 h et 20 h : l'allure attendue court de 8 h à 22 h.
+# La capture brute contient la barre d'état (heure, réseau, batterie) et, si le
+# simulateur la dessine, l'îlot dynamique : le gabarit peut les recadrer ou les
+# recouvrir ; le script reprend la capture quand l'îlot apparaît à contretemps.
 # (L'écran 6 « gratuit » est composé depuis la capture `today`.)
 #
 # Seul le simulateur dédié « HydroBar Shots » est créé, démarré et utilisé ;
@@ -29,28 +35,36 @@ while [ $# -gt 0 ]; do
   esac
 done
 
+SCREENS_ALL=(today drinks adapt challenges dashboard)
+if [ -n "$SCREEN" ] && [[ ! " ${SCREENS_ALL[*]} " =~ " $SCREEN " ]]; then
+  echo "Écran inconnu : $SCREEN (attendu : ${SCREENS_ALL[*]})" >&2; exit 2
+fi
+# Pillow sert à détecter l'îlot dynamique parasite : sans lui, on s'arrête.
+python3 -c 'import PIL' 2>/dev/null || { echo "Pillow manquant (python3 -m pip install --user pillow)" >&2; exit 1; }
+
 # Langue fastlane : langue de l'app, locale (src/marketing/strings.cjs, LOCALES).
 LANGS=(
-  "en-US en en_US" "fr-FR fr fr_FR" "de-DE de de_DE" "es-ES es es_ES" "it it it_IT"
-  "ja ja ja_JP" "nl-NL nl nl_NL" "pt-BR pt pt_BR" "zh-Hans zh-Hans zh_CN"
+  "en-US en en_US oz" "fr-FR fr fr_FR cl" "de-DE de de_DE cl" "es-ES es es_ES cl" "it it it_IT cl"
+  "ja ja ja_JP ml" "nl-NL nl nl_NL cl" "pt-BR pt pt_BR cl" "zh-Hans zh-Hans zh_CN ml"
 )
 
 # Arguments communs : accueil terminé, synchro à l'arrêt, journal de démonstration
 # (boissons variées), eau agitée (vivante), style de cartes par défaut.
 # -HBWaveEnergy 0.4 : vagues bien visibles sans déborder.
-COMMON=(-hasCompletedOnboarding YES -HBSync off -HBDrinks demo -HBWaveEnergy 0.4)
+COMMON=(-hasCompletedOnboarding YES -HBSync off -HBDrinks shots -HBWaveEnergy 0.4)
 
 # Arguments par écran (choisis après essais, voir le rapport de la tâche).
 screen_args() {
   case "$1" in
     # Anneau partiel, rangée des boissons.
     today)      echo "-HBScreen today";;
-    # Journal du jour (feuille « log ») avec les boissons de la démo.
-    drinks)     echo "-HBScreen log";;
+    # Réglages › Boissons : chaque boisson par son nom, avec sa part d'eau
+    # (« Compte pour 90 % »), huit boissons variées : la légende de l'écran 2.
+    drinks)     echo "-HBScreen settings -HBSettings drinks";;
     # Plaque Chaleur (31 °C : +25 cl) sur Aujourd'hui.
     adapt)      echo "-HBScreen today -HBBonus heat";;
-    # Défi « sans soda » au jour 4 (trois jours validés), feuille de détail ouverte.
-    challenges) echo "-HBScreen today -HBChallenge noSoda:4 -HBChallengeDetail on";;
+    # Défi « sans soda » au jour 4 (trois jours validés), feuille de détail en grand.
+    challenges) echo "-HBScreen today -HBChallenge noSoda:4 -HBChallengeDetail large";;
     # Tableau de bord, un an de données.
     dashboard)  echo "-HBPage dashboard -HBDrinks year -HBDashboard period=year";;
   esac
@@ -60,23 +74,30 @@ settle() { case "$1" in dashboard) echo 8;; *) echo 5;; esac; }
 # 1. Simulateur dédié.
 UDID="$(xcrun simctl list devices | grep -F "$SIM_NAME (" | head -1 | sed -E 's/.*\(([0-9A-F-]{36})\).*/\1/' || true)"
 if [ -z "$UDID" ]; then
-  RUNTIME="$(xcrun simctl list runtimes -j | python3 -c 'import json,sys; r=[x for x in json.load(sys.stdin)["runtimes"] if x["identifier"].startswith("com.apple.CoreSimulator.SimRuntime.iOS") and x["isAvailable"]]; print(sorted(r,key=lambda x:x["version"].split("."),reverse=False)[-1]["identifier"])')"
+  RUNTIME="$(xcrun simctl list runtimes -j | python3 -c 'import json,sys; r=[x for x in json.load(sys.stdin)["runtimes"] if x["identifier"].startswith("com.apple.CoreSimulator.SimRuntime.iOS") and x["isAvailable"]]; print(max(r,key=lambda x:[int(n) for n in x["version"].split(".")])["identifier"])')"
   UDID="$(xcrun simctl create "$SIM_NAME" com.apple.CoreSimulator.SimDeviceType.iPhone-18-Pro-Max "$RUNTIME")"
   echo "Simulateur créé : $UDID"
 fi
 STATE="$(xcrun simctl list devices | grep -F "$UDID" | head -1)"
 case "$STATE" in *Booted*) ;; *) xcrun simctl boot "$UDID";; esac
 xcrun simctl bootstatus "$UDID" -b >/dev/null
-xcrun simctl status_bar "$UDID" override --time 9:41 --dataNetwork wifi --wifiMode active \
-  --wifiBars 3 --cellularMode active --cellularBars 4 --batteryState charged --batteryLevel 100
+HOUR=$(date +%H)
+if [ "$HOUR" -lt 10 ] || [ "$HOUR" -ge 20 ]; then
+  echo "WARN : il est $(date +%H:%M) ; hors de 10 h-20 h, le journal du jour peut paraître creux ou en retard." >&2
+fi
+status_bar() {
+  xcrun simctl status_bar "$UDID" override --time "$(date +%H:%M)" --dataNetwork wifi --wifiMode active \
+    --wifiBars 3 --cellularMode active --cellularBars 4 --batteryState charged --batteryLevel 100
+}
+status_bar
 # Apparence claire/sombre : celle du simulateur, inchangée.
 
-# 2. Build simulateur si absent.
-if [ ! -d "$APP" ]; then
-  xcodebuild build -project src/HydroBar/HydroBar.xcodeproj -scheme HydroBariOS \
-    -destination 'generic/platform=iOS Simulator' -derivedDataPath build/dd-sim \
-    CODE_SIGNING_ALLOWED=NO 2>&1 | tail -3
-fi
+# 2. Build simulateur, toujours (incrémental : rapide si rien n'a changé), pour
+# ne jamais photographier une app périmée.
+xcodebuild build -project src/HydroBar/HydroBar.xcodeproj -scheme HydroBariOS \
+  -destination 'generic/platform=iOS Simulator' -derivedDataPath build/dd-sim \
+  CODE_SIGNING_ALLOWED=NO > build/capture-xcodebuild.log 2>&1 \
+  || { tail -20 build/capture-xcodebuild.log >&2; echo "Build simulateur en échec" >&2; exit 1; }
 xcrun simctl terminate "$UDID" "$BUNDLE" 2>/dev/null || true
 xcrun simctl install "$UDID" "$APP"
 
@@ -86,26 +107,34 @@ for service in notifications health location photos; do
 done
 
 # 4. Langue × écran.
-SCREENS=(today drinks adapt challenges dashboard)
+SCREENS=("${SCREENS_ALL[@]}")
 [ -n "$SCREEN" ] && SCREENS=("$SCREEN")
+MATCHED=0; FAILED=0
 for entry in "${LANGS[@]}"; do
-  read -r folder lang locale <<<"$entry"
+  read -r folder lang locale unit <<<"$entry"
   [ -n "$ONLY" ] && [ "$ONLY" != "$folder" ] && continue
+  MATCHED=1
   mkdir -p "$OUT/$folder"
   for s in "${SCREENS[@]}"; do
     # shellcheck disable=SC2046
     xcrun simctl launch --terminate-running-process "$UDID" "$BUNDLE" \
-      -AppleLanguages "($lang)" -AppleLocale "$locale" "${COMMON[@]}" $(screen_args "$s") >/dev/null
+      -AppleLanguages "($lang)" -AppleLocale "$locale" -selectedUnit "$unit" \
+      "${COMMON[@]}" $(screen_args "$s") >/dev/null
     sleep "$(settle "$s")"
     # L'îlot dynamique du simulateur s'affiche parfois par intermittence : on
     # reprend la capture (jusqu'à 5 fois) tant qu'un îlot noir est au centre du haut.
+    island=1
     for try in 1 2 3 4 5; do
-      xcrun simctl io "$UDID" screenshot "$OUT/$folder/$s.png" >/dev/null 2>&1
-      python3 -c 'import sys; from PIL import Image; p=Image.open(sys.argv[1]).convert("RGB").getpixel((660,95)); sys.exit(0 if max(p)<14 else 1)' \
-        "$OUT/$folder/$s.png" || break
+      status_bar
+      xcrun simctl io "$UDID" screenshot "$OUT/$folder/$s.png" >/dev/null
+      if python3 -c 'import sys; from PIL import Image; p=Image.open(sys.argv[1]).convert("RGB").getpixel((660,95)); sys.exit(1 if max(p)<14 else 0)' \
+        "$OUT/$folder/$s.png"; then island=0; break; fi
       sleep 2
     done
+    if [ "$island" = 1 ]; then echo "WARN : îlot dynamique encore présent : $folder/$s" >&2; FAILED=1; fi
     echo "$folder/$s"
   done
 done
 xcrun simctl terminate "$UDID" "$BUNDLE" 2>/dev/null || true
+if [ "$MATCHED" = 0 ]; then echo "Langue inconnue : $ONLY" >&2; exit 2; fi
+exit "$FAILED"

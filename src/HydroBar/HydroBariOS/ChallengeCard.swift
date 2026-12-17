@@ -32,7 +32,7 @@ struct ChallengeCard: View, Equatable {
     /// (captures). Toujours faux en Release.
     private static var opensDetailAtLaunch: Bool {
         #if DEBUG
-        UserDefaults.standard.string(forKey: "HBChallengeDetail") == "on"
+        ["on", "large"].contains(UserDefaults.standard.string(forKey: "HBChallengeDetail"))
         #else
         false
         #endif

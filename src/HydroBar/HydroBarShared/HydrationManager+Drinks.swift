@@ -146,10 +146,16 @@ extension HydrationManager {
         switch UserDefaults.standard.string(forKey: "HBDrinks") {
         case "demo": demo = DrinkDemo.log(now: Date(), calendar: .current)
         case "year": demo = DrinkDemo.yearLog(now: Date(), calendar: .current)
+        case "shots": demo = DrinkDemo.shotsLog(now: Date(), calendar: .current, unit: selectedUnit)
         default: return
         }
         journal.replaceLog(demo, persist: false)
         publishJournal()
+        // Captures : objectif et touches rondes dans l'unité (réglages du simulateur).
+        if UserDefaults.standard.string(forKey: "HBDrinks") == "shots" {
+            defaultTargetMl = DrinkDemo.shotsGoalMl(unit: selectedUnit)
+            quickPresets = DrinkDemo.shotsPresets(unit: selectedUnit)
+        }
     }
     #endif
 

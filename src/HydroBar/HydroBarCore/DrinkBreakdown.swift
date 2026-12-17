@@ -142,6 +142,59 @@ enum DrinkDemo {
         return log
     }
 
+    /// Objectif et touches des captures : 2 L et 200/500/750 ml, ou 64 oz et
+    /// 8/16/24 oz (valeurs rondes dans l'unité, comme le Mac).
+    static func shotsGoalMl(unit: AppUnit) -> Double {
+        unit == .oz || unit == .ozUK ? 64 * unit.millilitersPerUnit : 2000
+    }
+
+    static func shotsPresets(unit: AppUnit) -> [QuickPreset] {
+        let volumes: [Double] = unit == .oz || unit == .ozUK
+            ? [8, 16, 24].map { $0 * unit.millilitersPerUnit } : [200, 500, 750]
+        return volumes.map(QuickPreset.water)
+    }
+
+    /// `-HBDrinks shots` : journal des captures App Store. Les deux semaines
+    /// de `log`, mais aujourd'hui compte 5 à 7 prises « rondes » dans l'unité
+    /// (200 ml ou 10 oz de café, etc.), toutes avant `now` (la dernière, 25 min
+    /// avant), et un total un peu en avance sur l'allure de 8 h à 22 h : jamais
+    /// de « de retard » ni d'heure dans le futur.
+    static func shotsLog(now: Date, calendar: Calendar, unit: AppUnit) -> IntakeLog {
+        let inOz = unit == .oz || unit == .ozUK
+        let oz = unit.millilitersPerUnit
+        // (boisson, quantité bue) : 250/500 ml ou 8/10/16 oz, dans l'ordre du jour.
+        let plan: [(id: String, ml: Double)] = inOz
+            ? [("coffee", 10 * oz), ("water", 16 * oz), ("tea", 10 * oz), ("soup", 10 * oz),
+               ("water", 8 * oz), ("juice", 10 * oz), ("water", 4 * oz)]
+            : [("coffee", 250), ("water", 500), ("tea", 300), ("soup", 300), ("water", 250), ("juice", 250), ("water", 250)]
+        let goal = shotsGoalMl(unit: unit)
+        let drinks = Dictionary(uniqueKeysWithValues: DrinkCatalog.builtIns.map { ($0.id, $0) })
+        let base = Self.log(now: now, calendar: calendar)
+        let today = calendar.startOfDay(for: now)
+        // Aujourd'hui : on repart de zéro, puis on prend les premières prises
+        // jusqu'à passer l'allure attendue de 8 points (au moins 5, au plus 7).
+        var log = IntakeLog(events: base.events.filter { $0.date < today }, dailyGoals: base.dailyGoals,
+                            customDrinks: base.customDrinks)
+        let expected = HydrationPace.expectedFraction(at: now, startHour: HydrationPace.defaultStartHour,
+                                                      endHour: HydrationPace.defaultEndHour, calendar: calendar) ?? 0
+        let wanted = min(0.95, max(0.6, expected + 0.08)) * goal
+        var count = 0, total = 0.0
+        for item in plan {
+            count += 1
+            total += item.ml * (drinks[item.id]?.factor ?? 1)
+            if count >= 5, total >= wanted { break }
+        }
+        let first = max(today.addingTimeInterval(7.5 * 3600), today.addingTimeInterval(60))
+        let span = max(now.addingTimeInterval(-25 * 60).timeIntervalSince(first), 60)
+        for (index, item) in plan.prefix(count).enumerated() {
+            guard let drink = drinks[item.id] else { continue }
+            let date = first.addingTimeInterval(span * Double(index) / Double(max(count - 1, 1)))
+            log.add(HydrationStore.makeEvent(amountMl: item.ml, date: min(date, now), drink: drink))
+        }
+        log.setGoal(goal, on: today, calendar: calendar, setAt: DayGoal.unknownDate)
+        return log
+    }
+
     /// Un an de prises (`-HBDrinks year`), pour les captures des longues
     /// périodes : 4 à 8 prises par jour, boissons variées, un jour sur onze
     /// sans prise, objectif 2 L (1,8 L il y a plus de quatre mois).

@@ -14,6 +14,8 @@ struct ChallengeDetailSheet: View {
     @Environment(\.dismiss) private var dismiss
     @State private var confirmsGiveUp = false
     @State private var showsChooser = false
+    /// Debug `-HBChallengeDetail large` : la feuille s'ouvre en grand (captures).
+    @State private var detent: PresentationDetent = ChallengeDetailSheet.launchDetent
 
     var body: some View {
         NavigationStack {
@@ -32,7 +34,15 @@ struct ChallengeDetailSheet: View {
             }
             .navigationDestination(isPresented: $showsChooser) { ChallengesSettingsForm(manager: manager) }
         }
-        .presentationDetents([.medium, .large])
+        .presentationDetents([.medium, .large], selection: $detent)
+    }
+
+    private static var launchDetent: PresentationDetent {
+        #if DEBUG
+        UserDefaults.standard.string(forKey: "HBChallengeDetail") == "large" ? .large : .medium
+        #else
+        .medium
+        #endif
     }
 
     private func form(_ progress: ChallengeProgress) -> some View {
