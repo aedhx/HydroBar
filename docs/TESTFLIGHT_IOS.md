@@ -678,7 +678,7 @@ accepte ces arguments de `xcrun simctl launch` :
 - `-HBStatsAnchor calendar|always` : fait défiler le tableau de bord jusqu'au calendrier ou à « Toujours » ;
 - `-HBDrinks demo|year` : remplit le journal de deux semaines (ou d'un an) de boissons variées (non
   enregistré tant qu'aucune prise n'est ajoutée : simulateur seulement) ;
-- `-HBDrinks shots` : comme `demo`, mais aujourd'hui compte 5 à 7 prises « rondes » dans l'unité (`-selectedUnit`), la dernière 25 min avant maintenant, un total en avance sur l'allure ; règle aussi l'objectif (2 L ou 64 oz) et les touches (200/500/750 ml ou 8/16/24 oz) du simulateur (captures App Store)  ; ces deux réglages sont écrits dans les préférences du simulateur et y restent après le lancement ;
+- `-HBDrinks shots` : comme `demo`, mais aujourd'hui compte 5 à 6 prises « rondes » dans l'unité (`-selectedUnit`), la dernière 25 min avant `-HBDrinksAt HH:mm` (sinon maintenant), un total fixe de 75 % de l'objectif ; règle aussi l'objectif (2 L ou 64 oz) et les touches (200/500/750 ml ou 8/16/24 oz) du simulateur (captures App Store)  ; ces deux réglages sont écrits dans les préférences du simulateur et y restent après le lancement ;
 - `-HBSync off` : force la synchro à l'arrêt ;
 - `-HBHaptics log` : écrit chaque motif haptique joué dans la console (`[haptics] …`), simulateur compris ;
 - `-HBReview force|log` : `force` demande l'avis après chaque fête, sans la règle ni

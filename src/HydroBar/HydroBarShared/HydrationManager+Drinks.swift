@@ -146,7 +146,11 @@ extension HydrationManager {
         switch UserDefaults.standard.string(forKey: "HBDrinks") {
         case "demo": demo = DrinkDemo.log(now: Date(), calendar: .current)
         case "year": demo = DrinkDemo.yearLog(now: Date(), calendar: .current)
-        case "shots": demo = DrinkDemo.shotsLog(now: Date(), calendar: .current, unit: selectedUnit)
+        case "shots":
+            let now = Date()
+            let anchor = DrinkDemo.anchor(arguments: UserDefaults.standard.string(forKey: "HBDrinksAt"),
+                                          now: now, calendar: .current) ?? now
+            demo = DrinkDemo.shotsLog(now: now, anchor: min(anchor, now), calendar: .current, unit: selectedUnit)
         default: return
         }
         journal.replaceLog(demo, persist: false)

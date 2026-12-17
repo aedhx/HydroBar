@@ -40,7 +40,9 @@ simulateur, ce qu'aucun script ne fait. À ajouter plus tard si Antoine le veut.
 1. **Capture** — `src/marketing/capture-ios.sh` :
    - crée (une fois) un simulateur dédié « HydroBar Shots » (iPhone 18 Pro Max,
      1320 × 2868), le démarre, fige la barre d'état
-     (`simctl status_bar override` : 9:41, réseau plein, batterie pleine) ;
+     (`simctl status_bar override` : heure figée une fois par exécution, à l'heure du
+     lancement, pour que le journal de démonstration reste plausible ; réseau
+     plein, batterie pleine) ;
    - installe le build Debug simulateur (`build/dd-sim/…/HydroBar.app`,
      construit par le script s'il manque) ;
    - pour chaque langue et chaque écran : lance l'app avec

@@ -7,9 +7,10 @@
 #
 # Sortie : build/shots/ios/<langue fastlane>/<écran>.png (hors git).
 # Écrans : today drinks adapt challenges dashboard.
-# Barre d'état : l'heure réelle du lancement (les prises du journal de démo sont
-# calculées par rapport à « maintenant » : elles ne peuvent pas dépasser l'heure
-# affichée). Lancer entre 10 h et 20 h : l'allure attendue court de 8 h à 22 h.
+# Barre d'état : l'heure du lancement, figée UNE fois pour tout l'exécution
+# (-HBDrinksAt la donne aussi à la démo : dernière prise 25 min avant). Total du
+# jour fixe, 75 % de l'objectif. Lancer entre 10 h et 18 h 20 : l'allure attendue
+# court de 8 h à 22 h, 75 % se lit « Dans les temps » avant 18 h 30.
 # La capture brute contient la barre d'état (heure, réseau, batterie) et, si le
 # simulateur la dessine, l'îlot dynamique : le gabarit peut les recadrer ou les
 # recouvrir ; le script reprend la capture quand l'îlot apparaît à contretemps.
@@ -51,7 +52,8 @@ LANGS=(
 # Arguments communs : accueil terminé, synchro à l'arrêt, journal de démonstration
 # (boissons variées), eau agitée (vivante), style de cartes par défaut.
 # -HBWaveEnergy 0.4 : vagues bien visibles sans déborder.
-COMMON=(-hasCompletedOnboarding YES -HBSync off -HBDrinks shots -HBWaveEnergy 0.4)
+CLOCK="$(date +%H:%M)"
+COMMON=(-hasCompletedOnboarding YES -HBSync off -HBDrinks shots -HBDrinksAt "$CLOCK" -HBWaveEnergy 0.4)
 
 # Arguments par écran (choisis après essais, voir le rapport de la tâche).
 screen_args() {
@@ -81,13 +83,14 @@ fi
 STATE="$(xcrun simctl list devices | grep -F "$UDID" | head -1)"
 case "$STATE" in *Booted*) ;; *) xcrun simctl boot "$UDID";; esac
 xcrun simctl bootstatus "$UDID" -b >/dev/null
-HOUR=$(date +%H)
-if [ "$HOUR" -lt 10 ] || [ "$HOUR" -ge 20 ]; then
-  echo "WARN : il est $(date +%H:%M) ; hors de 10 h-20 h, le journal du jour peut paraître creux ou en retard." >&2
+MINUTES=$((10#${CLOCK%:*} * 60 + 10#${CLOCK#*:}))
+if [ "$MINUTES" -lt 600 ] || [ "$MINUTES" -gt 1100 ]; then
+  echo "WARN : il est $CLOCK ; hors de 10:00-18:20, le journal du jour peut paraître creux ou « en retard »." >&2
 fi
+# Batterie pleine sans l'éclair de la charge (« discharging » à 100 %).
 status_bar() {
-  xcrun simctl status_bar "$UDID" override --time "$(date +%H:%M)" --dataNetwork wifi --wifiMode active \
-    --wifiBars 3 --cellularMode active --cellularBars 4 --batteryState charged --batteryLevel 100
+  xcrun simctl status_bar "$UDID" override --time "$CLOCK" --dataNetwork wifi --wifiMode active \
+    --wifiBars 3 --cellularMode active --cellularBars 4 --batteryState discharging --batteryLevel 100
 }
 status_bar
 # Apparence sombre : Réglages suit le système (SettingsSheet), les autres écrans

@@ -155,44 +155,42 @@ enum DrinkDemo {
     }
 
     /// `-HBDrinks shots` : journal des captures App Store. Les deux semaines
-    /// de `log`, mais aujourd'hui compte 5 à 7 prises « rondes » dans l'unité
-    /// (200 ml ou 10 oz de café, etc.), toutes avant `now` (la dernière, 25 min
-    /// avant), et un total un peu en avance sur l'allure de 8 h à 22 h : jamais
-    /// de « de retard » ni d'heure dans le futur.
-    static func shotsLog(now: Date, calendar: Calendar, unit: AppUnit) -> IntakeLog {
+    /// de `log`, mais aujourd'hui compte toujours le même total, 75 % de
+    /// l'objectif (150 cl / 1 500 ml, ou 48 oz sur 64 oz), en prises « rondes »
+    /// dans l'unité. `anchor` (`-HBDrinksAt HH:mm`, sinon `now`) est l'heure
+    /// affichée par la barre d'état : la dernière prise est 25 min avant, la
+    /// première à 7 h 30 au plus tôt, les autres réparties entre les deux ; rien
+    /// n'est dans le futur, et les heures ne dépendent pas de la langue.
+    static func shotsLog(now: Date, anchor: Date, calendar: Calendar, unit: AppUnit) -> IntakeLog {
         let inOz = unit == .oz || unit == .ozUK
         let oz = unit.millilitersPerUnit
-        // (boisson, quantité bue) : 250/500 ml ou 8/10/16 oz, dans l'ordre du jour.
+        // (boisson, quantité bue), dans l'ordre du jour. Part comptée : café 0,8,
+        // thé et soupe 0,9, jus 0,8, eau 1 : 1 500 ml ou 48 oz au total.
         let plan: [(id: String, ml: Double)] = inOz
-            ? [("coffee", 10 * oz), ("water", 16 * oz), ("tea", 10 * oz), ("soup", 10 * oz),
-               ("water", 8 * oz), ("juice", 10 * oz), ("water", 4 * oz)]
-            : [("coffee", 250), ("water", 500), ("tea", 300), ("soup", 300), ("water", 250), ("juice", 250), ("water", 250)]
+            ? [("coffee", 10 * oz), ("water", 14 * oz), ("tea", 10 * oz), ("soup", 10 * oz), ("juice", 10 * oz)]
+            : [("coffee", 250), ("water", 500), ("tea", 300), ("soup", 200), ("juice", 250), ("water", 150)]
         let goal = shotsGoalMl(unit: unit)
         let drinks = Dictionary(uniqueKeysWithValues: DrinkCatalog.builtIns.map { ($0.id, $0) })
         let base = Self.log(now: now, calendar: calendar)
         let today = calendar.startOfDay(for: now)
-        // Aujourd'hui : on repart de zéro, puis on prend les premières prises
-        // jusqu'à passer l'allure attendue de 8 points (au moins 5, au plus 7).
         var log = IntakeLog(events: base.events.filter { $0.date < today }, dailyGoals: base.dailyGoals,
                             customDrinks: base.customDrinks)
-        let expected = HydrationPace.expectedFraction(at: now, startHour: HydrationPace.defaultStartHour,
-                                                      endHour: HydrationPace.defaultEndHour, calendar: calendar) ?? 0
-        let wanted = min(0.95, max(0.6, expected + 0.08)) * goal
-        var count = 0, total = 0.0
-        for item in plan {
-            count += 1
-            total += item.ml * (drinks[item.id]?.factor ?? 1)
-            if count >= 5, total >= wanted { break }
-        }
         let first = max(today.addingTimeInterval(7.5 * 3600), today.addingTimeInterval(60))
-        let span = max(now.addingTimeInterval(-25 * 60).timeIntervalSince(first), 60)
-        for (index, item) in plan.prefix(count).enumerated() {
+        let span = max(anchor.addingTimeInterval(-25 * 60).timeIntervalSince(first), 60)
+        for (index, item) in plan.enumerated() {
             guard let drink = drinks[item.id] else { continue }
-            let date = first.addingTimeInterval(span * Double(index) / Double(max(count - 1, 1)))
+            let date = first.addingTimeInterval(span * Double(index) / Double(plan.count - 1))
             log.add(HydrationStore.makeEvent(amountMl: item.ml, date: min(date, now), drink: drink))
         }
         log.setGoal(goal, on: today, calendar: calendar, setAt: DayGoal.unknownDate)
         return log
+    }
+
+    /// `-HBDrinksAt HH:mm` : l'heure d'aujourd'hui, ou `nil`.
+    static func anchor(arguments: String?, now: Date, calendar: Calendar) -> Date? {
+        guard let parts = arguments?.split(separator: ":").compactMap({ Int($0) }), parts.count == 2
+        else { return nil }
+        return calendar.date(bySettingHour: parts[0], minute: parts[1], second: 0, of: now)
     }
 
     /// Un an de prises (`-HBDrinks year`), pour les captures des longues
