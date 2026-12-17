@@ -40,6 +40,15 @@ function translator(locale) {
   };
 }
 
+/** Variante de pluriel du catalogue (`one` pour 1, sinon `other`), puis le formatage. */
+function plural(locale, key, count) {
+  const lang = LOCALES[locale].app;
+  const forms = catalog[key]?.localizations?.[lang]?.variations?.plural;
+  if (!forms) throw new Error(`Pluriel absent du catalogue : ${key} (${lang})`);
+  const form = (count === 1 && forms.one) ? forms.one : forms.other;
+  return format(form.stringUnit.value, [count]);
+}
+
 // Mêmes règles que AppUnit.format : décimales selon l'unité, séparateur de la locale.
 const ML_PER = { ml: 1, cl: 10, L: 1000, oz: 29.5735295625 };
 function amount(locale, ml, unit = LOCALES[locale].unit) {
@@ -49,4 +58,4 @@ function amount(locale, ml, unit = LOCALES[locale].unit) {
   return `${text} ${unit}`;
 }
 
-module.exports = { LOCALES, translator, amount, ML_PER };
+module.exports = { LOCALES, translator, plural, amount, ML_PER };

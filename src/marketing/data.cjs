@@ -1,9 +1,11 @@
 // Contenu de chaque écran, dans une langue : textes de l'app (catalogue),
 // quantités formatées comme dans l'app, dates et heures de la locale.
-const { LOCALES, translator, amount } = require('./strings.cjs');
+const { LOCALES, translator, plural, amount } = require('./strings.cjs');
 const captions = require('./captions.json');
 
-const SCREENS = ['today', 'notification', 'days', 'stats', 'bottle', 'everywhere'];
+const SCREENS = ['today', 'notification', 'days', 'stats', 'challenges', 'everywhere']
+// Images du README : « bottle » y reste (mode gourde), « challenges » n'y est pas.
+const README_SCREENS = ['today', 'notification', 'days', 'stats', 'bottle', 'everywhere'];
 
 // « Options » est un libellé système des notifications macOS, absent du
 // catalogue de l'app.
@@ -17,13 +19,14 @@ const NINETY_MINUTES = {
   it: '1 h e 30 min', ja: '1時間30分', 'nl-NL': '1 uur, 30 min.', 'pt-BR': '1 h e 30 min', 'zh-Hans': '1小时30分钟',
 };
 
-// Quantités de démonstration. En onces, des valeurs rondes : 8, 16 et 24 oz.
+// Quantités de démonstration : 75 % de l'objectif, comme les captures iPhone (150 cl, 1 500 ml
+// ou 48 oz sur 64 oz). En onces, des valeurs rondes : 8, 16 et 24 oz.
 function sample(locale) {
   const oz = LOCALES[locale].unit === 'oz';
   const o = 29.5735295625;
   return oz
-    ? { presets: [8 * o, 16 * o, 24 * o], target: 64 * o, current: 44 * o, offGoal: 48 * o, bottle: 24 * o }
-    : { presets: [200, 500, 750], target: 2000, current: 1375, offGoal: 1500, bottle: 750 };
+    ? { presets: [8 * o, 16 * o, 24 * o], target: 64 * o, current: 48 * o, offGoal: 48 * o, bottle: 24 * o }
+    : { presets: [200, 500, 750], target: 2000, current: 1500, offGoal: 1500, bottle: 750 };
 }
 
 function build(locale, screen) {
@@ -50,7 +53,17 @@ function build(locale, screen) {
       chip: `${t('Work Day')} · ${time(at(8))}–${time(at(22))}`,
       presets: s.presets.map(fmt),
       hold: t('Hold to Add'),
-      log: t("Today's log (%lld)", 6),
+      // Le journal des captures iPhone : 6 prises, 5 en onces.
+      log: t("Today's log (%lld)", LOCALES[locale].unit === 'oz' ? 5 : 6),
+      // ChallengeCardMac : « 5 jours réguliers », jour 4 sur 7, trois jours validés, 2 jours de marge.
+      challenge: {
+        name: t('5 Steady Days'),
+        days: ['done', 'done', 'done', 'open', 'future', 'future', 'future'],
+        status: t('Day %lld of 7', 4),
+        rule: t("At least half of the day's goal."),
+        margin: plural(locale, '%lld days of margin left', 2),
+        giveUp: t('Give Up'),
+      },
       reset: t('Reset my day'),
     },
   };
@@ -161,11 +174,18 @@ const IOS_SCREENS = [['today', 'today'], ['drinks', 'drinks'], ['adapt', 'adapt'
 
 // Même contenu que le popover du Mac (écran 6), avec les légendes iPhone.
 function buildIos(locale, name, capture) {
+  const base = build(locale, 'today');
+  // La capture du simulateur est prise à 20:38 : l'allure du popover suit celle du téléphone
+  // (marqueur à 90 %, « 31 cl de retard »), pas celle de l'heure figée du Mac (15:20).
+  const t = translator(locale);
+  const behind = LOCALES[locale].unit === 'oz' ? 10 * 29.5735295625 : 310;
+  base.popover = { ...base.popover, pace: (20 + 38 / 60 - 8) / 14, behind: true,
+    paceCaption: t('%@ behind', amount(locale, behind)) };
   return {
-    ...build(locale, 'today'),
+    ...base,
     caption: captions[locale][`iphone_${name}`],
     ios: { name, shot: `../../build/shots/ios/${locale}/${capture}.png` },
   };
 }
 
-module.exports = { SCREENS, IOS_SCREENS, build, buildIos };
+module.exports = { SCREENS, README_SCREENS, IOS_SCREENS, build, buildIos };

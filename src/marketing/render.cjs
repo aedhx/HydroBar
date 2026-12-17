@@ -12,7 +12,7 @@ const fs = require('fs');
 const path = require('path');
 const { chromium } = require('playwright');
 const { LOCALES } = require('./strings.cjs');
-const { SCREENS, IOS_SCREENS, build, buildIos } = require('./data.cjs');
+const { SCREENS, README_SCREENS, IOS_SCREENS, build, buildIos } = require('./data.cjs');
 
 // Le dossier src/ (captures de la fiche) et la racine du dépôt (images du README).
 const ROOT = path.join(__dirname, '..');
@@ -67,7 +67,7 @@ async function shoot(browser, data, file, { width = 1440, height = 900, clip, sc
     }
   } else if (args.includes('--readme')) {
     const out = path.join(REPO, 'Resources/v2');
-    for (const screen of SCREENS) {
+    for (const screen of README_SCREENS) {
       await shoot(browser, { ...build('en-US', screen), bare: true }, path.join(out, `${screen}.jpg`),
         { clip: { x: 0, y: 0, width: 800, height: 756 }, scale: 1.5 });
       console.log(`✓ Resources/v2/${screen}.jpg`);

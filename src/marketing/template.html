@@ -237,6 +237,11 @@ const screens = {
     popover({ body: mainBody() });
   },
 
+  challenges() {
+    menubar(true);
+    popover({ body: mainBody({ expanded: true }) });
+  },
+
   bottle() {
     menubar(true);
     popover({ body: mainBody({ bottle: true }) });
@@ -347,7 +352,7 @@ const screens = {
 // Store, sans changer la taille du bureau.
 // Le Store affiche les captures en vignettes d'environ 600 px : l'interface doit
 // occuper l'image, sinon ses textes deviennent illisibles.
-const ZOOM = { today: 1.52, bottle: 1.32, notification: 2, stats: 1.3, days: 1.3, everywhere: 1.55 };
+const ZOOM = { today: 1.3, challenges: 1.18, bottle: 1.32, notification: 2, stats: 1.3, days: 1.3, everywhere: 1.55 };
 const zoom = D.hero ? D.hero.zoom : (ZOOM[D.screen] || 1);
 const box = D.hero ? D.hero.desk : { width: 840, height: 852, top: 24, right: 32 };
 desk.style.zoom = zoom;
