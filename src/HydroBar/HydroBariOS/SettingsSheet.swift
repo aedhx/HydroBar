@@ -101,6 +101,8 @@ struct SettingsSheet: View {
     @State private var opensDebugDrinks = false
     /// Debug `-HBSettings data` : ouvre Réglages › Données (section iCloud).
     @State private var opensDebugData = false
+    /// Debug `-HBSettings appearance` : ouvre Réglages › Apparence.
+    @State private var opensDebugAppearance = false
     /// Le verre caché « Cul sec ! » (spec Sensations § 6.1).
     @State private var showsGlass = false
     /// Debug `-HBSettings health|adaptive|programs|challenges` : ouvre la page.
@@ -112,6 +114,7 @@ struct SettingsSheet: View {
         let debug = UserDefaults.standard.string(forKey: "HBSettings")
         _opensDebugDrinks = State(initialValue: debug == "drinks" || debug == "newDrink")
         _opensDebugData = State(initialValue: debug == "data")
+        _opensDebugAppearance = State(initialValue: debug == "appearance")
         _debugSantePage = State(initialValue: debug.flatMap(SantePage.init(rawValue:)))
         #endif
     }
@@ -136,6 +139,9 @@ struct SettingsSheet: View {
                     NavigationLink { DataSettingsForm(manager: manager) } label: {
                         Label { Text("Data", comment: "Settings section title for data export and import") }
                             icon: { Image(systemName: "externaldrive.fill") }
+                    }
+                    NavigationLink { AppearanceSettingsForm() } label: {
+                        Label { Text("Appearance", comment: "Settings section: look of the app") } icon: { Image(systemName: "paintbrush.fill") }
                     }
                 }
                 Section {
@@ -166,6 +172,7 @@ struct SettingsSheet: View {
             .navigationDestination(isPresented: $opensDebugData) {
                 DataSettingsForm(manager: manager)
             }
+            .navigationDestination(isPresented: $opensDebugAppearance) { AppearanceSettingsForm() }
             .navigationDestination(item: $debugSantePage) { page in
                 page.destination(manager: manager)
             }
