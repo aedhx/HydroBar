@@ -2,8 +2,10 @@
 
 Ce dossier génère :
 
-- les **captures App Store**, 12 écrans × 9 langues (6 Mac en 2880 × 1800, 6 iPhone
-  en 1320 × 2868), dans `src/fastlane/screenshots/<langue>/` ;
+- les **captures App Store**, 12 écrans × 9 langues : 6 Mac en 2880 × 1800 dans
+  `src/fastlane/screenshots/<langue>/`, 6 iPhone en 1320 × 2868 dans
+  `src/fastlane/screenshots_ios/<langue>/` (deux dossiers, deux envois : voir
+  [PUBLICATION_MAC_APP_STORE.md](../../docs/PUBLICATION_MAC_APP_STORE.md) § 4) ;
 - les **images du README** et l'**aperçu social GitHub** dans `Resources/v2/`, à la racine du dépôt.
 
 ```bash
@@ -19,11 +21,16 @@ npm run readme                    # images du README
 
 ```bash
 # iPhone (simulateur « HydroBar Shots », build Debug), entre 10 h et 18 h 20
-src/marketing/capture-ios.sh            # --only <langue>, --screen <écran>
-node src/marketing/render.cjs --ios     # iphone_<n>_<écran>.jpg, 1320 × 2868
+src/marketing/capture-ios.sh            # --only <langue>, --screen <écran>, --force (hors fenêtre)
+node src/marketing/render.cjs --ios     # screenshots_ios/<langue>/iphone_<n>_<écran>.jpg, 1320 × 2868
 # Mac
 node src/marketing/render.cjs           # <n>_<écran>.jpg, 2880 × 1800
 ```
+
+Idéal : vers 15 h 20. Le script refuse de tourner hors de 10 h – 18 h 20 (sauf `--force`),
+écrit l'heure figée dans `build/shots/ios/clock.txt` (le repère d'allure du popover de
+l'écran 6 la suit), affiche l'heure de la barre d'état en 12 h en en-US comme l'app, et
+un passage partiel (`--only`, `--screen`) laisse aux autres langues leur ancienne heure.
 
 Pourquoi cette fenêtre : le total du jour de la démo est fixe (75 % de l'objectif) et
 l'allure attendue court linéairement de 8 h à 22 h (`HydrationPace`), donc 75 % ne se
@@ -50,7 +57,7 @@ Les 12 écrans :
 | 5_challenges.jpg | Carte Défis du popover | Des défis qui restent calmes. |
 | 6_everywhere.jpg | Menu de l'icône, widget | Sur votre Mac. Et votre iPhone. |
 | iphone_1_today.jpg | Aujourd'hui : anneau, rangée des boissons | Buvez assez. Sans y penser. |
-| iphone_2_drinks.jpg | Journal du jour, boissons variées | Tout ce que vous buvez compte. |
+| iphone_2_drinks.jpg | Réglages › Boissons (chaque boisson, sa part d'eau) | Tout ce que vous buvez compte. |
 | iphone_3_adapt.jpg | Aujourd'hui avec la plaque Chaleur | Un objectif qui suit votre journée. |
 | iphone_4_challenges.jpg | Détail d'un défi en cours | Des défis qui restent calmes. |
 | iphone_5_dashboard.jpg | Tableau de bord (un an de données) | Vos progrès, d'un coup d'œil. |

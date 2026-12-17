@@ -85,7 +85,7 @@ document.getElementById('shot').src = D.ios.shot;
 
 if (D.ios.name === 'free') {
   document.body.classList.add('free');
-  document.getElementById('mac').appendChild(popoverEl({ body: mainBody(), top: 0 }));
+  document.getElementById('mac').appendChild(popoverEl({ body: mainBody({ challenge: false, chip: false }), top: 0 }));
 }
 
 // Une langue plus bavarde ne doit ni déborder ni être tronquée : on réduit le

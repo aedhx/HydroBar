@@ -7,7 +7,8 @@
 //   node src/marketing/render.cjs --only fr-FR → une seule langue
 //
 // Les captures App Store vont dans src/fastlane/screenshots/<langue>/, au format
-// 2880 × 1800 accepté par App Store Connect.
+// 2880 × 1800 accepté par App Store Connect ; celles de l'iPhone (--ios, 1320 × 2868) dans
+// src/fastlane/screenshots_ios/<langue>/ : deux dossiers, pour envoyer chaque plateforme à part.
 const fs = require('fs');
 const path = require('path');
 const { chromium } = require('playwright');
@@ -60,7 +61,7 @@ async function shoot(browser, data, file, { width = 1440, height = 900, clip, sc
       for (const [index, [name, capture]] of IOS_SCREENS.entries()) {
         const shot = path.join(REPO, 'build/shots/ios', locale, `${capture}.png`);
         if (!fs.existsSync(shot)) throw new Error(`Capture absente : ${shot} (lance capture-ios.sh)`);
-        const file = path.join(ROOT, 'fastlane/screenshots', locale, `iphone_${index + 1}_${name}.jpg`);
+        const file = path.join(ROOT, 'fastlane/screenshots_ios', locale, `iphone_${index + 1}_${name}.jpg`);
         await shoot(browser, buildIos(locale, name, capture), file, { width: 660, height: 1434, template: TEMPLATE_IOS });
       }
       console.log(`✓ ${locale} : ${IOS_SCREENS.length} captures iPhone`);

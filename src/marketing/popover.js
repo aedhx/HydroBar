@@ -47,11 +47,13 @@ function popoverEl({ body, title = D.popover.title, statsOn = false, top = 38 })
 
 // Comme MainContentView : l'anneau, la carte du défi (ChallengeCardMac), la pastille du
 // type de journée, puis les touches. `expanded` : la carte dépliée, comme après un clic.
-function mainBody({ bottle = false, expanded = false } = {}) {
+// `challenge: false`, `chip: false` : sans la carte du défi ni la pastille du type de journée
+// (écran 6 de l'iPhone, dont l'Aujourd'hui n'a ni l'une ni l'autre).
+function mainBody({ bottle = false, expanded = false, challenge = true, chip = true } = {}) {
   const P = D.popover;
   return `${ring(P.progress, P.pace)}
-    ${challengeCard(expanded)}
-    <div class="chip">${POPICON.briefcase}<span>${esc(P.chip)}</span></div>
+    ${challenge ? challengeCard(expanded) : ''}
+    ${chip ? `<div class="chip">${POPICON.briefcase}<span>${esc(P.chip)}</span></div>` : ''}
     ${bottle ? `<div class="pad">${bottleRow()}</div>` : ''}
     <div class="pad"><div class="presets">${P.presets.map((p) => `<div class="preset">${esc(p)}</div>`).join('')}</div></div>
     <div class="pad"><div class="hold">${esc(P.hold)}</div></div>

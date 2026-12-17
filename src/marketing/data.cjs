@@ -2,6 +2,26 @@
 // quantités formatées comme dans l'app, dates et heures de la locale.
 const { LOCALES, translator, plural, amount } = require('./strings.cjs');
 const captions = require('./captions.json');
+const fs = require('fs');
+const path = require('path');
+
+// La version de l'app (MARKETING_VERSION du projet Xcode, comme upload-listing.sh).
+function appVersion() {
+  const pbx = fs.readFileSync(path.join(__dirname, '../HydroBar/HydroBar.xcodeproj/project.pbxproj'), 'utf8');
+  const m = pbx.match(/MARKETING_VERSION = ([\d.]+);/);
+  if (!m) throw new Error('MARKETING_VERSION introuvable dans project.pbxproj');
+  return m[1];
+}
+
+// L'heure figée par capture-ios.sh (build/shots/ios/clock.txt, « HH:MM »), pour que le
+// repère d'allure du popover suive la barre d'état de l'iPhone ; 15:20 sans ce fichier.
+function shotClock() {
+  try {
+    const m = fs.readFileSync(path.join(__dirname, '../../build/shots/ios/clock.txt'), 'utf8').trim().match(/^(\d{1,2}):(\d{2})$/);
+    if (m) return [Number(m[1]), Number(m[2])];
+  } catch (e) { /* pas de fichier : valeur par défaut */ }
+  return [15, 20];
+}
 
 const SCREENS = ['today', 'notification', 'days', 'stats', 'challenges', 'everywhere'];
 // Images du README : « bottle » y reste (mode gourde), « challenges » n'y est pas.
@@ -29,7 +49,7 @@ function sample(locale) {
     : { presets: [200, 500, 750], target: 2000, current: 1500, offGoal: 1500, bottle: 750 };
 }
 
-function build(locale, screen) {
+function build(locale, screen, { paceAt = [15, 20] } = {}) {
   const t = translator(locale);
   const intl = LOCALES[locale].intl;
   const fmt = (ml) => amount(locale, ml);
@@ -47,7 +67,7 @@ function build(locale, screen) {
       statsTitle: t('Statistics'),
       percent: `${pct}%`,
       progress: s.current / s.target,
-      pace: (15 + 20 / 60 - 8) / 14,
+      pace: Math.min(1, Math.max(0, ((paceAt[0] + paceAt[1] / 60) - 8) / 14)),
       amounts: `${fmt(s.current)} / ${fmt(s.target)}`,
       paceCaption: t('On track'),
       chip: `${t('Work Day')} · ${time(at(8))}–${time(at(22))}`,
@@ -158,7 +178,7 @@ function build(locale, screen) {
     }
     case 'everywhere':
       return { ...common, menu: {
-        version: `${t('Version')} 2.0.2`,
+        version: `${t('Version')} ${appVersion()}`,
         add: s.presets.map((p) => t('Add %@', fmt(p))),
         undo: t('Undo'),
         dayOff: t('Today Is a Day Off'),
@@ -184,7 +204,7 @@ const IOS_SCREENS = [['today', 'today'], ['drinks', 'drinks'], ['adapt', 'adapt'
 // Même contenu que le popover du Mac (écran 6), avec les légendes iPhone.
 function buildIos(locale, name, capture) {
   return {
-    ...build(locale, 'today'),
+    ...build(locale, 'today', { paceAt: shotClock() }),
     caption: captions[locale][`iphone_${name}`],
     ios: { name, shot: `../../build/shots/ios/${locale}/${capture}.png` },
   };
