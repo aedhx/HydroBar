@@ -30,7 +30,7 @@ function ring(progress, pace) {
     <div class="center">
       <div class="value">${esc(D.popover.percent)}</div>
       <div class="amounts">${esc(D.popover.amounts)}</div>
-      <div class="pace${D.popover.behind ? ' behind' : ''}">${esc(D.popover.paceCaption)}</div>
+      <div class="pace">${esc(D.popover.paceCaption)}</div>
     </div></div>`;
 }
 

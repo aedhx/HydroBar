@@ -304,28 +304,36 @@ const screens = {
 
   stats() {
     menubar(true);
-    const S = D.stats;
-    const KPI_ICON = {
+    const S = D.stats, K = S.kpis;
+    const water = (a) => `rgba(10, 132, 255, ${a})`;
+    const GOAL = '#30d158';
+    const ico = {
       trend: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M2 2v12h12"/><path d="m5 10 3-3 2 2 4-5"/></svg>',
-      drop: ICON.drop,
+      seal: '<svg viewBox="0 0 16 16" fill="currentColor"><path d="M8 .8l1.6 1.2 2-.1.8 1.8 1.8.9-.1 2L15.2 8l-1.2 1.6.1 2-1.8.8-.9 1.8-2-.1L8 15.2l-1.6-1.2-2 .1-.8-1.8-1.8-.9.1-2L.8 8l1.200-1.6-.1-2 1.8-.8.9-1.8 2 .1z"/><path d="m5.2 8.2 1.9 1.9 3.7-4" fill="none" stroke="#1d1f27" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+      filter: '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"><circle cx="10" cy="10" r="8.5"/><path d="M5.5 7.2h9M7 10h6M8.6 12.8h2.8"/></svg>',
     };
-    const green = (a) => `rgba(48, 209, 88, ${a})`;
-    const body = `
-      <div class="pad"><div class="kpis">${S.kpis.map(([k, v, unit, icon]) => `<div class="kpi"><div class="k">${KPI_ICON[icon]}${esc(k)}</div><div class="v">${esc(v)}<small>${esc(unit)}</small></div></div>`).join('')}</div></div>
-      <div class="section">${esc(S.thisWeek)}</div>
-      <div class="pad"><div class="week">
-        <div class="plot">${S.week.map((d) => `<i class="${d.value >= 1 ? '' : 'under'}" style="height:${Math.min(d.value, 1.5) / 1.5 * 100}%"></i>`).join('')}</div>
-        <div class="axis">${[0, 50, 100, 150].map((p) => `<span style="bottom:${p / 1.5}%">${p}%</span>`).join('')}</div>
-        <div class="days">${S.week.map((d) => `<span class="${d.today ? 'now' : ''}">${esc(d.label)}</span>`).join('')}</div><span></span>
-      </div></div>
-      <div class="section">${esc(S.whenYouDrink)}</div>
-      <div class="pad"><div class="hours">
-        <div class="plot">${S.hours.map((v) => `<i style="height:${v * 100}%"></i>`).join('')}</div>
-        <div class="ticks">${S.hourTicks.map((x) => `<span style="left:${x.at / 24 * 100}%">${esc(x.label)}</span>`).join('')}</div>
-      </div></div>
-      <div class="section">${esc(S.consistency)}</div>
-      <div class="pad"><div class="heat">${S.header.map((d) => `<b>${esc(d)}</b>`).join('')}${'<i class="out"></i>'.repeat(S.lead)}${S.levels.map((a) => (a ? `<i style="background:${green(a)}"></i>` : '<i class="zero"></i>')).join('')}</div>
-        <div class="legend">${esc(S.less)} ${[.18, .4, .65, 1].map((a) => `<i style="background:${green(a)}"></i>`).join('')} ${esc(S.more)}</div></div>`;
+    const kpi = (k, extra = '') => `<div class="kpi"><div class="k">${extra}${esc(k.title)}</div><div class="v">${esc(k.value)}${k.unit ? `<small>${esc(k.unit)}</small>` : ''}</div>${k.detail ? `<div class="d">${esc(k.detail)}</div>` : ''}</div>`;
+    const kpiIcon = (svg, k) => kpi(k, svg);
+    // Volume : un jour par barre, en vert quand l'objectif est atteint ; domaine de 0 à 1,3 objectif.
+    const top = 1.3;
+    const grid = [0, 0.5, 1].map((r, i) => `<i class="${r === 1 ? 'goal' : ''}" style="bottom:${r / top * 100}%"></i>`).join('');
+    const ylab = [0, 0.5, 1].map((r, i) => `<span class="ylab" style="bottom:calc(18px + (100% - 18px) * ${r / top})">${esc(S.ticks[i])}</span>`).join('');
+    const bars = S.ratios.map((r) => `<i class="${r >= 1 ? 'reached' : ''}" style="height:${r / top * 100}%"></i>`).join('');
+    const xlab = S.xLabels.map((x) => `<span class="xlab" style="left:calc(30px + (100% - 30px) * ${(x.at + 0.5) / 30})">${esc(x.label)}</span>`).join('');
+    // Calendrier : la grille de 30 jours, la semaine commençant comme dans la locale.
+    const fill = (r) => (r === 0 ? '#1a1a1a' : r >= 1 ? GOAL : water(0.25 + 0.6 * r));
+    const cells = S.days.map((d) => `<i class="${d.today ? 'today' : ''}" style="background:${fill(d.ratio)}"></i>`).join('');
+    const sample = [0, 0.25, 0.75, 1, 1.5].map((r) => `<i style="background:${fill(r)}"></i>`).join('');
+    const body = `<div class="dash">
+      <div class="qbar"><div class="seg">${S.periods.map((p, i) => `<span class="${i === S.selected ? 'on' : ''}">${esc(p)}</span>`).join('')}</div><span class="filter">${ico.filter}</span></div>
+      <div class="kpi-col">${kpiIcon(ico.trend, K.average)}
+        <div class="kpi-row">${kpiIcon(ICON.drop, K.total)}${kpiIcon(ico.seal, K.goal)}</div></div>
+      <div class="dsec"><h3>${esc(S.volumeTitle)}</h3>
+        <div class="vol"><div class="grid">${grid}</div>${ylab}<div class="bars">${bars}</div>${xlab}</div></div>
+      <div class="dsec"><h3>${esc(S.calendarTitle)}</h3>
+        <div class="cal">${S.header.map((d) => `<b>${esc(d)}</b>`).join('')}${'<i class="hole"></i>'.repeat(S.lead)}${cells}</div>
+        <div class="legend">${esc(S.less)}<span class="sw">${sample}</span>${esc(S.more)}</div></div>
+    </div>`;
     popover({ body, title: D.popover.statsTitle, statsOn: true }).classList.add('scrolls');
   },
 
@@ -352,7 +360,7 @@ const screens = {
 // Store, sans changer la taille du bureau.
 // Le Store affiche les captures en vignettes d'environ 600 px : l'interface doit
 // occuper l'image, sinon ses textes deviennent illisibles.
-const ZOOM = { today: 1.3, challenges: 1.18, bottle: 1.32, notification: 2, stats: 1.3, days: 1.3, everywhere: 1.55 };
+const ZOOM = { today: 1.27, challenges: 1.14, bottle: 1.32, notification: 2, stats: 1.3, days: 1.3, everywhere: 1.55 };
 const zoom = D.hero ? D.hero.zoom : (ZOOM[D.screen] || 1);
 const box = D.hero ? D.hero.desk : { width: 840, height: 852, top: 24, right: 32 };
 desk.style.zoom = zoom;

@@ -72,9 +72,10 @@ les unités suivent la langue comme dans l'app.
 
 `template.html` redessine le popover : il doit montrer l'interface actuelle.
 
-- **Popover du jour** : ajouter la rangée des boissons sous l'anneau et la carte
-  du défi, comme dans l'app (comparer au popover réel de `MainView` ; textes du
-  catalogue).
+- **Popover du jour** : ajouter la carte du défi sous l'anneau, comme dans l'app
+  (`ChallengeCardMac` dans `MainContentView` ; textes du catalogue). Le popover
+  réel du Mac n'a pas de rangée des boissons : elle n'existe que sur l'iPhone, et
+  le popover n'en dessine donc pas.
 - **Écran 5 « bottle »** remplacé par **« challenges »** : la carte Défis du
   popover avec un défi en cours. Titre fr « Des défis qui restent calmes. ».
 - **Écran 6 « everywhere »** réécrit : le texte actuel « Partout sur votre Mac.
@@ -82,8 +83,11 @@ les unités suivent la langue comme dans l'app.
   depuis l'iPhone et iCloud. Nouveau titre fr « Sur votre Mac. Et votre
   iPhone. », sous-titre « Widget, Centre de contrôle, Raccourcis et Siri. Synchro
   iCloud, sans compte ni pistage. ».
-- **Écran 4 « stats »** : sous-titre aligné sur le tableau de bord actuel si
-  l'écran a changé (comparer à `StatisticsView`).
+- **Écran 4 « stats »** : le haut du tableau de bord actuel (`StatisticsView`)
+  sur 30 jours, avec le contrôle de période (7 j à 1 an) et le menu Filtres, les
+  chiffres clés (moyenne, total, objectifs atteints), le graphique Volume et le
+  Calendrier. Sous-titre fr : « De 7 jours à un an : moyenne, volume et
+  calendrier. Filtrez par boisson ou par jour. » (U+202F avant « : »).
 - Les fichiers Mac gardent leurs noms (`1_today.jpg` …), sauf `5_bottle.jpg` →
   `5_challenges.jpg`.
 

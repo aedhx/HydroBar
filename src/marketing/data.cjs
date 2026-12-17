@@ -3,7 +3,7 @@
 const { LOCALES, translator, plural, amount } = require('./strings.cjs');
 const captions = require('./captions.json');
 
-const SCREENS = ['today', 'notification', 'days', 'stats', 'challenges', 'everywhere']
+const SCREENS = ['today', 'notification', 'days', 'stats', 'challenges', 'everywhere'];
 // Images du README : « bottle » y reste (mode gourde), « challenges » n'y est pas.
 const README_SCREENS = ['today', 'notification', 'days', 'stats', 'bottle', 'everywhere'];
 
@@ -113,28 +113,37 @@ function build(locale, screen) {
       } };
     }
     case 'stats': {
-      // Le haut de la vue Statistiques, dans l'ordre de l'app : tuiles, semaine,
-      // heures, régularité. Mardi 13 octobre est « aujourd'hui ».
-      const avg = s.target * 0.96;
-      const [value, unit] = fmt(avg).split(' ');
-      const [weekValue] = fmt(avg * 7).split(' ');
-      const weekday = (d) => new Intl.DateTimeFormat(intl, { weekday: 'short' }).format(d);
-      const week = [0.92, 1.05, 0.8, 0.75, 1.1, 0.97, 0.68].map((v, i) => ({ value: v, label: weekday(new Date(2026, 9, 7 + i)), today: i === 6 }));
-      const hours = [0, 0, 0, 0, 0, 0, 0, 0.12, 1, 0.34, 0.5, 0.62, 0.7, 0.38, 0.3, 0.46, 0.58, 0.4, 0.52, 0.36, 0.44, 0.3, 0.12, 0];
-      // Régularité : trente jours jusqu'à aujourd'hui, en colonnes de jours de la
-      // semaine, la semaine commençant comme dans la locale.
+      // Le haut du tableau de bord (StatisticsView) sur 30 j, la période par défaut : barre de
+      // requête, chiffres clés, Volume, Calendrier. Trente jours jusqu'à aujourd'hui (mardi
+      // 13 octobre) ; chaque jour est un ratio de l'objectif, et aujourd'hui est à 75 %.
+      const ratios = [0.95, 1.1, 0.8, 1.0, 1.25, 0.7, 0.45, 1.05, 1.0, 0.85, 1.15, 1.0, 0.6, 0.9, 1.1,
+        1.0, 0, 1.05, 1.2, 0.8, 1.0, 1.1, 0.65, 1.0, 1.05, 0.9, 1.15, 1.0, 0.85, 0.75];
+      if (ratios.length !== 30) throw new Error('30 jours attendus');
+      const start = new Date(2026, 8, 14);
+      const days = ratios.map((r, i) => ({ date: new Date(2026, 8, 14 + i), ratio: r, today: i === 29 }));
+      const total = ratios.reduce((a, r) => a + r * s.target, 0);
+      const goalDays = ratios.filter((r) => r >= 1).length;
+      const [avgValue, avgUnit] = fmt(total / 30).split(' ');
+      const [totalValue, totalUnit] = fmt(total).split(' ');
+      const delta = new Intl.NumberFormat(intl, { style: 'percent', signDisplay: 'always' }).format(0.08);
+      // Axe Y du Volume : 0, la moitié de l'objectif, l'objectif (nombres sans unité).
+      const ticks = [0, 0.5, 1].map((k) => fmt(s.target * k).split(' ')[0]);
       const loc = new Intl.Locale(intl);
       const firstDay = ((loc.getWeekInfo ? loc.getWeekInfo() : loc.weekInfo) || { firstDay: 1 }).firstDay % 7; // 0 = dimanche
-      const levels = [0.65, 1, 0.4, 1, 1, 0.65, 0.4, 1, 1, 0.65, 1, 0, 1, 0.4, 1, 0.65, 1, 1, 0.4, 1, 1, 0.65, 1, 1, 0.18, 1, 0.65, 1, 1, 0.4];
-      const start = new Date(2026, 8, 14);
       const lead = (start.getDay() - firstDay + 7) % 7;
       const header = Array.from({ length: 7 }, (_, i) => new Intl.DateTimeFormat(intl, { weekday: 'narrow' }).format(new Date(2026, 8, 6 + firstDay + i)));
+      const dayMonth = (d) => new Intl.DateTimeFormat(intl, { day: 'numeric', month: 'short' }).format(d);
       return { ...common, stats: {
-        kpis: [[t('Average'), value, unit, 'trend'], [t('Weekly Total'), weekValue, unit, 'drop']],
-        thisWeek: t('This Week'), week,
-        whenYouDrink: t('When You Drink (30 days)'), hours,
-        hourTicks: [0, 6, 12, 18].map((h) => ({ at: h, label: time(at(h)) })),
-        consistency: t('Consistency (30 days)'), header, lead, levels,
+        periods: ['7 d', '30 d', '3 mo', '6 mo', '1 yr'].map((k) => t(k)), selected: 1,
+        kpis: {
+          average: { title: t('Average'), value: avgValue, unit: avgUnit, detail: t('%@ vs previous period', delta) },
+          total: { title: t('Total'), value: totalValue, unit: totalUnit },
+          goal: { title: t('Goal Reached'), value: t('%@ / %@', goalDays.toLocaleString(intl), (30).toLocaleString(intl)) },
+        },
+        volumeTitle: t('Volume'), calendarTitle: t('Calendar'),
+        ratios, ticks,
+        xLabels: [0, 7, 14, 21, 28].map((i) => ({ at: i, label: dayMonth(new Date(2026, 8, 14 + i)) })),
+        header, lead, days: days.map((x) => ({ ratio: x.ratio, today: x.today })),
         less: t('Less'), more: t('More'),
       } };
     }
@@ -174,15 +183,8 @@ const IOS_SCREENS = [['today', 'today'], ['drinks', 'drinks'], ['adapt', 'adapt'
 
 // Même contenu que le popover du Mac (écran 6), avec les légendes iPhone.
 function buildIos(locale, name, capture) {
-  const base = build(locale, 'today');
-  // La capture du simulateur est prise à 20:38 : l'allure du popover suit celle du téléphone
-  // (marqueur à 90 %, « 31 cl de retard »), pas celle de l'heure figée du Mac (15:20).
-  const t = translator(locale);
-  const behind = LOCALES[locale].unit === 'oz' ? 10 * 29.5735295625 : 310;
-  base.popover = { ...base.popover, pace: (20 + 38 / 60 - 8) / 14, behind: true,
-    paceCaption: t('%@ behind', amount(locale, behind)) };
   return {
-    ...base,
+    ...build(locale, 'today'),
     caption: captions[locale][`iphone_${name}`],
     ios: { name, shot: `../../build/shots/ios/${locale}/${capture}.png` },
   };
