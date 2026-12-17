@@ -90,7 +90,9 @@ status_bar() {
     --wifiBars 3 --cellularMode active --cellularBars 4 --batteryState charged --batteryLevel 100
 }
 status_bar
-# Apparence claire/sombre : celle du simulateur, inchangée.
+# Apparence sombre : Réglages suit le système (SettingsSheet), les autres écrans
+# sont déjà sombres ; l'ensemble des captures a ainsi le même thème.
+xcrun simctl ui "$UDID" appearance dark
 
 # 2. Build simulateur, toujours (incrémental : rapide si rien n'a changé), pour
 # ne jamais photographier une app périmée.
