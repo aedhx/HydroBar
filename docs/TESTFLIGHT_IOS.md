@@ -704,6 +704,7 @@ accepte ces arguments de `xcrun simctl launch` :
   toujours sous la forme `<id>:<jour>` ; les défis « sans X », § 13) : carte Défi au jour 3, les
   jours précédents validés ; jour 0 (`wakeGlass:0`) : défi prévu, « Commence
   demain » ; `-HBChallenge end:<n>` : bilan avec n jours validés ;
+- `-HBChallengeDetail on` : ouvre le détail du défi en cours au lancement (avec `-HBChallenge`) ;
 - `-HBTodayAnchor log|end` : fait défiler Aujourd'hui jusqu'à l'aperçu du journal (`log`) ou jusqu'au bas de la vitre (`end`, environ 28 pt avant le vrai bas : débogage seulement) ;
 - Disposition et touches pour les captures : `-todayLayout '<json>'` et
   `-quickPresets '<json>'` ne s'appliquent **pas** au simulateur. Écrire plutôt les

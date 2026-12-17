@@ -22,11 +22,21 @@ struct ChallengeCard: View, Equatable {
     let manager: HydrationManager
     @State private var progress: ChallengeProgress?
     @State private var showsSuggestion = false
-    @State private var showsDetail = false
+    @State private var showsDetail = ChallengeCard.opensDetailAtLaunch
     @State private var showsChooser = false
     @Environment(\.scenePhase) private var scenePhase
     @ScaledMetric(relativeTo: .footnote) private var ringSize: CGFloat = 18
     @ScaledMetric(relativeTo: .footnote) private var chevronSize: CGFloat = 12
+
+    /// Debug : `-HBChallengeDetail on` ouvre le détail du défi au lancement
+    /// (captures). Toujours faux en Release.
+    private static var opensDetailAtLaunch: Bool {
+        #if DEBUG
+        UserDefaults.standard.string(forKey: "HBChallengeDetail") == "on"
+        #else
+        false
+        #endif
+    }
 
     nonisolated static func == (lhs: ChallengeCard, rhs: ChallengeCard) -> Bool {
         lhs.manager === rhs.manager
