@@ -131,6 +131,7 @@ struct TodayView: View {
         }
         // La fête se sent : montée puis trois tapes (spec Sensations § 5.3).
         .onChange(of: shownBurstID) { HapticsService.shared.play(HapticPatterns.goalReached) }
+        .modifier(ReviewPromptTrigger(celebration: shownBurstID, isCalm: isCalm, manager: manager))
         .onChange(of: manager.currentMl) { old, new in
             celebrator.totalChanged(from: old, to: new, goalMl: manager.targetMl, now: .now)
             noteChallengeDay()
@@ -559,4 +560,11 @@ struct TodayView: View {
 /// Boîte de référence : la modifier n'invalide pas la vue qui la garde.
 private final class PointBox {
     var value: CGPoint = .zero
+}
+
+private extension TodayView {
+    /// Rien n'est ouvert ni en cours : la demande d'avis peut passer (spec 2026-12-17 § 3).
+    var isCalm: Bool {
+        !isHidden && !isHolding && !isEditing && editedKey == nil && addUndo.event == nil && scenePhase == .active
+    }
 }

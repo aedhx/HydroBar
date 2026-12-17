@@ -602,6 +602,28 @@ vides avec une date plus récente et effacerait la marque partout.
   café enregistré en deux touches en consomme deux sur les deux permises. Noter si cela
   semble faux à l'usage.
 
+## 14. Demande d'avis App Store (spec 2026-12-17)
+
+La fenêtre d'avis est celle d'Apple : sur un build installé depuis Xcode, elle
+s'affiche à chaque appel sans rien publier ; sur TestFlight, elle ne s'affiche
+jamais (c'est normal). La recette se fait donc sur un build de développement.
+
+- **Moment** (lancer avec `-HBReview force`, objectif presque atteint) : ajouter
+  la prise qui atteint l'objectif. La gerbe et les trois tapes se jouent, la plaque
+  « +25 cl · Annuler » reste ; la fenêtre d'avis n'apparaît que 2 secondes après le
+  départ de la plaque, jamais pendant.
+- **Écran occupé** (un autre jour : la fête ne se joue qu'une fois par jour) : atteindre
+  l'objectif, puis ouvrir aussitôt le journal ou les Réglages et les garder ouverts
+  plus d'une minute : en revenant, aucune fenêtre. Atteindre l'objectif en
+  maintenant une touche : rien tant que le doigt est posé.
+- **Règle** (lancer avec `-HBReview log`, console de Xcode ou `devicectl … --console`) :
+  à la fête, la console écrit `[review] tooFewGoalDays(n)`, `tooNew`,
+  `alreadyAskedThisVersion`, `tooSoon` ou `ask`. Avec moins de 5 jours d'objectif
+  atteints dans le journal, pas de fenêtre.
+- **Une fois par version** : après un `ask`, relancer et atteindre l'objectif un autre
+  jour : `alreadyAskedThisVersion`.
+- **Mac** : jamais de demande (choix de la spec § 4).
+
 ## Arguments de lancement de débogage
 
 Pour les captures de QA au simulateur, le build Debug (`#if DEBUG`, absent de Release)
@@ -627,6 +649,8 @@ accepte ces arguments de `xcrun simctl launch` :
   enregistré tant qu'aucune prise n'est ajoutée : simulateur seulement) ;
 - `-HBSync off` : force la synchro à l'arrêt ;
 - `-HBHaptics log` : écrit chaque motif haptique joué dans la console (`[haptics] …`), simulateur compris ;
+- `-HBReview force|log` : `force` demande l'avis après chaque fête, sans la règle ni
+  enregistrement ; `log` écrit la décision de la règle (`[review] …`) ;
 - `-HBWaveEnergy <0…1>` : l'eau de l'anneau démarre agitée (vagues hautes) ;
 - `-HBGlass on` : ouvre le verre « Cul sec ! » au lancement ;
 - `-HBGlassTilt <degrés>` : impose une bascule au verre (par exemple 90 : il se vide en 4 s).
