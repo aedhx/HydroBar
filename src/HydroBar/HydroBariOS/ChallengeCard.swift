@@ -130,8 +130,7 @@ private struct PillSurface<Content: View>: View {
         .padding(.trailing, 14)
         .padding(.vertical, 6)
         .frame(minHeight: 44)
-        .background(Capsule().fill(Brand.glassControl))
-        .overlay(Capsule().strokeBorder(Brand.keyRim, lineWidth: 1))
+        .cardSurface(.pill)
         .contentShape(Capsule())
     }
 }

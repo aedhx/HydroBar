@@ -28,8 +28,8 @@ struct TodayDrinksRow: View, Equatable {
     }
 
     var body: some View {
-        // Coins de 22 pt : une capsule sur une ligne, propre sur deux.
-        let shape = RoundedRectangle(cornerRadius: 22, style: .continuous)
+        // Plaque (coins de 18 pt) : propre sur une ligne comme sur deux.
+        let shape = RoundedRectangle(cornerRadius: 18, style: .continuous)
         Button(action: onOpenLog) {
             HStack(spacing: 8) {
                 // Les noms si la ligne tient ; sinon pastilles et quantités ;
@@ -50,8 +50,7 @@ struct TodayDrinksRow: View, Equatable {
             .padding(.trailing, 14)
             .padding(.vertical, 6)
             .frame(minHeight: 44)
-            .background(shape.fill(Brand.glassControl))
-            .overlay(shape.strokeBorder(Brand.keyRim, lineWidth: 1))
+            .cardSurface(.plate, tint: .raised)
             .contentShape(shape)
         }
         .buttonStyle(PressableStyle())

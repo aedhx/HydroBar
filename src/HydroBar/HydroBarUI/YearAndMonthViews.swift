@@ -175,7 +175,7 @@ struct MonthlyRecapCard: View {
             LinearGradient(colors: [Brand.recapDeep, Brand.recapBright],
                            startPoint: .topLeading, endPoint: .bottomTrailing)
         )
-        .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
+        .clipShape(RoundedRectangle(cornerRadius: 26, style: .continuous))
         #else
         .background(
             LinearGradient(colors: [Theme.water, Theme.waterLight],

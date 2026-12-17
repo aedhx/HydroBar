@@ -61,8 +61,7 @@ extension TodayView {
             DayKindChip(manager: manager)
                 .padding(.horizontal, 12)
                 .padding(.vertical, 7)
-                .background(Capsule().fill(Brand.glassControl))
-                .overlay(Capsule().strokeBorder(Brand.keyRim, lineWidth: 1))
+                .cardSurface(.pill)
         }
         if manager.bottleModeEnabled {
             BottleView(manager: manager)
