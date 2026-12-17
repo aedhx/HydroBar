@@ -235,7 +235,7 @@ struct TodayView: View {
                             }
                             // Les bannières ponctuelles restent hors de l'édition, en fin de
                             // vitre ; une seule plaque à la fois (spec Boissons sous l'anneau § 4).
-                            if shownPlate == .presetSuggestion {
+                            if showsPresetSuggestionPlate {
                                 PresetSuggestionPlate(manager: manager)
                                     .simultaneousGesture(TapGesture().onEnded { closePlateWindow() })
                             }
@@ -553,6 +553,9 @@ private final class PointBox {
 }
 
 private extension TodayView {
+    /// La plaque de suggestion n'est dessinée que hors du mode Modifier ; la touche visée la suit.
+    var showsPresetSuggestionPlate: Bool { shownPlate == .presetSuggestion && !isEditing }
+
     /// Rien n'est ouvert ni en cours : la demande d'avis peut passer (spec 2026-12-17 § 3).
     var isCalm: Bool {
         !isHidden && !isHolding && !isEditing && editedKey == nil && addUndo.event == nil && scenePhase == .active
@@ -564,7 +567,7 @@ private extension TodayView {
     /// touche qu'elle remplacerait est mise en évidence.
     var keyRow: some View {
         PresetKeyRows(manager: manager, isEditing: isEditing,
-                      highlightedIndex: shownPlate == .presetSuggestion ? manager.presetSuggestion?.replacingIndex : nil,
+                      highlightedIndex: showsPresetSuggestionPlate ? manager.presetSuggestion?.replacingIndex : nil,
                       onAdded: { didAdd($0) },
                       onEdit: { editedKey = EditedKey(index: $0) },
                       onAdd: { launchDrop(from: $0) })
