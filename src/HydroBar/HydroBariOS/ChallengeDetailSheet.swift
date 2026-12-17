@@ -43,6 +43,10 @@ struct ChallengeDetailSheet: View {
                     .padding(.vertical, 4)
                 Text(verbatim: ChallengeText.status(progress))
                     .foregroundStyle(.secondary)
+                if let margin = ChallengeText.margin(progress) {
+                    Text(verbatim: margin)
+                        .foregroundStyle(.secondary)
+                }
             }
             Section {
                 ForEach(Array(progress.days.enumerated()), id: \.offset) { index, state in

@@ -102,11 +102,11 @@ private func firstDay(_ id: ChallengeID, _ events: [IntakeEvent], now: Date) -> 
         #expect(week(id, water, now: at(16))[0] == .open)
         #expect(week(id, water, now: at(22, 5))[0] == .done)
     }
-    // Un écart ne se signale pas en direct : « en cours » jusqu'à minuit,
-    // puis neutre (« missed », affiché gris) le lendemain.
+    // Après un écart, le jour ne peut plus être réussi : non compté tout
+    // de suite (« missed », affiché gris), sans attendre minuit.
     let excess = water + [sip(at(11), "soda")]
-    #expect(week(.noSoda, excess, now: at(16))[0] == .open)
-    #expect(week(.noSoda, excess, now: at(22, 5))[0] == .open)
+    #expect(week(.noSoda, excess, now: at(10, 30))[0] == .open)
+    #expect(week(.noSoda, excess, now: at(16))[0] == .missed)
     #expect(week(.noSoda, excess, now: at(9, day: 15))[0] == .missed)
 }
 

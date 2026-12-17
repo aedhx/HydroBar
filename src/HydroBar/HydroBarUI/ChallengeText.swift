@@ -99,6 +99,24 @@ enum ChallengeText {
         return String(localized: "Day \(day) of 7", comment: "Challenge card: current day; the number is 1 to 7")
     }
 
+    /// Pendant la semaine : « Encore 2 jours de marge », « Plus de marge :
+    /// chaque jour compte », ou « 5 jours hors de portée cette semaine ».
+    static func margin(_ progress: ChallengeProgress) -> String? {
+        guard progress.dayNumber != nil else { return nil }
+        let spare = progress.spareDays
+        switch spare {
+        case 1...:
+            return String(localized: "\(spare) days of margin left",
+                          comment: "Challenge: days that can still be skipped while staying at 5 out of 7 (1 reads 1 day)")
+        case 0:
+            return String(localized: "No margin left: every day counts",
+                          comment: "Challenge: no day can be skipped anymore to reach 5 out of 7")
+        default:
+            return String(localized: "5 days out of reach this week",
+                          comment: "Challenge: the week can no longer reach 5 days out of 7; calm, never a failure")
+        }
+    }
+
     /// « Défi Un verre au réveil, jours validés : 3 sur 7, jour 4 en cours ».
     /// Avant le départ : « Défi Un verre au réveil, commence demain ».
     static func accessibility(_ progress: ChallengeProgress) -> String {

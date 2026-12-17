@@ -53,3 +53,21 @@ import Foundation
     // L'indice nomme l'interrupteur tel que l'éditeur l'affiche, dans toutes les langues.
     #expect(ChallengeText.alcoholTagHint.contains(DrinkTraitText.name(.alcoholic)))
 }
+
+@Test func challengeTextMarginShowsOnlyWhileRunning() {
+    let start = Date(timeIntervalSince1970: 1_800_000_000)
+    func progress(missed: Int, phase: ChallengePhase) -> ChallengeProgress {
+        let days = (0..<Challenge.length).map { $0 < missed ? ChallengeDayState.missed : .future }
+        return ChallengeProgress(id: .wakeGlass, start: start, days: days, phase: phase)
+    }
+    #expect(ChallengeText.margin(progress(missed: 0, phase: .scheduled)) == nil)
+    #expect(ChallengeText.margin(progress(missed: 0, phase: .summary)) == nil)
+    // Indépendant de la langue du Mac hôte : quatre textes distincts, le
+    // nombre de jours de marge dans les deux premiers.
+    let texts = (0...3).compactMap { ChallengeText.margin(progress(missed: $0, phase: .running(dayIndex: 4))) }
+    #expect(texts.count == 4)
+    #expect(Set(texts).count == 4)
+    #expect(texts[0].contains("2"))
+    #expect(!texts[1].contains("2"))
+    #expect(texts.allSatisfy { !$0.localizedCaseInsensitiveContains("fail") && !$0.localizedCaseInsensitiveContains("échec") })
+}

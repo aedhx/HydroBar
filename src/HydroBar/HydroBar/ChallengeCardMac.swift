@@ -100,6 +100,12 @@ struct ChallengeCardMac: View, Equatable {
                 .font(Theme.Font.caption)
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
+            if let margin = ChallengeText.margin(progress) {
+                Text(verbatim: margin)
+                    .font(Theme.Font.caption)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
             HStack(spacing: 8) {
                 if progress.phase == .summary {
                     Button { manager.startChallenge(progress.id) } label: {

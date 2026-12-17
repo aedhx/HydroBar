@@ -47,7 +47,7 @@ Nouveaux cas de `ChallengeID` : `coffeeCap`, `noSoda`, `lessSugar`, `noAlcohol`.
 
 **Un jour sans aucune prise ne compte pas.** Il faut au moins une prise réelle dans la journée (hors journées reprises de la v1), sinon ne pas ouvrir l'app « gagnerait ». C'est déjà la règle de « Moins de café l'après-midi » et de « Pas de rattrapage le soir » (`!events.isEmpty`), et leur texte le dit : « avec au moins une prise dans la journée ». Les nouveaux défis disent la même chose.
 
-**Jugés en fin de journée.** `waitsForEndOfDay` vaut vrai pour les cinq défis sur ce qu'on boit : une prise plus tardive peut encore défaire la journée. Le jour reste « En cours » jusqu'à la fin des heures actives, puis il est validé. Un écart dans la journée ne se signale pas en direct : le jour reste « En cours » jusqu'à minuit, puis devient neutre (« Non compté ») ; jamais de rouge. Comme aujourd'hui, une prise entre la fin des heures actives et minuit compte encore pour le jour.
+**Jugés en fin de journée.** `waitsForEndOfDay` vaut vrai pour les cinq défis sur ce qu'on boit : une prise plus tardive peut encore défaire la journée. Le jour reste « En cours » jusqu'à la fin des heures actives, puis il est validé. Un écart rend le jour « Non compté » tout de suite (neutre, gris ; jamais de rouge) dès que `canStillSucceed` est faux, pour les 10 défis (décision du 17 décembre, après la construction ; avant, le jour restait « En cours » jusqu'à minuit). Comme aujourd'hui, une prise entre la fin des heures actives et minuit compte encore pour le jour.
 
 **`canStillSucceed`.** Vrai tant que la limite tient : aucune prise interdite (au plus 2 caféinées pour « Café plafonné »). Une prise d'eau suffit ensuite à valider le jour.
 
@@ -119,7 +119,7 @@ Les boissons intégrées ne s'éditent pas. Leurs traits s'affichent dans la lis
 ## 9. Décisions prises à la rédaction
 
 1. **Jour sans prise non compté** pour les cinq défis sur ce qu'on boit, comme les défis existants ; le texte de chaque règle le dit.
-2. **Jugés en fin de journée** (`waitsForEndOfDay`). Un jour tenu est validé à la fin des heures actives ; un écart laisse le jour « En cours » jusqu'à minuit, puis neutre, sans signal en direct.
+2. **Jugés en fin de journée** (`waitsForEndOfDay`). Un jour tenu est validé à la fin des heures actives ; un écart rend le jour neutre (« Non compté ») tout de suite.
 3. **Départ** : demain si un écart a déjà eu lieu aujourd'hui, sinon aujourd'hui.
 4. **« Sans soda » = le soda intégré seulement.** Les sodas perso passent par « Sucre ».
 5. **Soda non caféiné, thé caféiné**, aucune boisson intégrée alcoolisée.
@@ -139,6 +139,5 @@ Les boissons intégrées ne s'éditent pas. Leurs traits s'affichent dans la lis
 - Quantités de caféine, de sucre ou d'alcool (mg, g, unités), écriture de la caféine dans Santé.
 - Défi « sans X » où l'on choisit soi-même la boisson ; statistiques par trait.
 - Lien direct de l'indice vers l'éditeur ; indice dans le détail du défi en cours.
-- Signal en direct d'un écart (le jour reste « En cours » jusqu'à minuit).
 - Icônes de défis.
 - Limite connue : un appareil mis à jour après qu'une boisson a été marquée ne reçoit pas la marque (la fiche n'a pas changé sur le serveur) ; la modifier sur cet appareil enverrait des traits vides et effacerait la marque partout. Mettre tous les appareils à jour avant de marquer.

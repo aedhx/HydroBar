@@ -24,11 +24,11 @@ enum ChallengeID: String, CaseIterable, Codable, Identifiable {
 enum ChallengeDayState: Equatable {
     /// Validé.
     case done
-    /// Aujourd'hui, pas encore validé.
+    /// Aujourd'hui, pas encore validé et encore possible.
     case open
     /// À venir.
     case future
-    /// Jour passé non validé : neutre.
+    /// Jour passé non validé, ou aujourd'hui qui ne peut plus l'être : neutre.
     case missed
 }
 
@@ -61,6 +61,10 @@ struct ChallengeProgress: Equatable {
 
     /// Bilan ou au-delà : la semaine est jouée.
     var isFinished: Bool { phase == .summary || phase == .over }
+
+    /// Jours qu'on peut encore laisser filer en restant à 5 sur 7 :
+    /// 2 au départ, 0 quand chaque jour compte, négatif hors d'atteinte.
+    var spareDays: Int { Challenge.length - Challenge.successDays - days.filter { $0 == .missed }.count }
 }
 
 enum Challenge {
@@ -109,9 +113,13 @@ enum Challenge {
                                      customDrinks: log.customDrinks)
             let met = isMet(id, events: events, context: context)
             guard day == today else { return met ? .done : .missed }
-            // Une prise plus tardive pourrait encore défaire ces deux règles.
+            // Une prise plus tardive pourrait encore défaire ces règles.
             let settled = !waitsForEndOfDay(id) || now >= window.end
-            return met && settled ? .done : .open
+            if met && settled { return .done }
+            // Plus rien ne peut sauver le jour : non compté tout de suite,
+            // sans attendre minuit (neutre, jamais rouge).
+            let sofar = events.filter { $0.date <= now }
+            return canStillSucceed(id, events: sofar, context: context, now: now) ? .open : .missed
         }
     }
 

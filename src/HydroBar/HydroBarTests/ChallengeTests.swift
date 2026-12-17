@@ -86,6 +86,28 @@ private func firstDay(_ id: ChallengeID, _ events: [IntakeEvent]) -> ChallengeDa
     #expect(states(.regularDays, [drink(at(10), 1_000)], now: at(16))[0] == .done)
 }
 
+@Test func challengeTodayIsNotCountedOnceItCannotSucceed() {
+    // Plus d'« En cours » jusqu'à minuit : dès que le jour ne peut plus être
+    // réussi, il est non compté (gris, neutre).
+    #expect(states(.wakeGlass, [], now: at(8, 30))[0] == .open)
+    #expect(states(.wakeGlass, [], now: at(10))[0] == .missed)
+    #expect(states(.waterFirst, [drink(at(9), 200, "coffee")], now: at(10))[0] == .missed)
+    #expect(states(.spread, [drink(at(9))], now: at(18))[0] == .missed)
+    #expect(states(.noEveningCatchUp, [], now: at(19))[0] == .missed)
+    #expect(states(.noEveningCatchUp, [drink(at(10), 600)], now: at(19))[0] == .open)
+    #expect(states(.regularDays, [], now: at(23))[0] == .open)
+}
+
+@Test func challengeSpareDaysCountTheMarginLeft() {
+    func progress(_ days: [ChallengeDayState]) -> ChallengeProgress {
+        ChallengeProgress(id: .wakeGlass, start: at(0), days: days, phase: .running(dayIndex: 3))
+    }
+    #expect(progress([.done, .done, .done, .open, .future, .future, .future]).spareDays == 2)
+    #expect(progress([.done, .missed, .done, .open, .future, .future, .future]).spareDays == 1)
+    #expect(progress([.missed, .missed, .done, .open, .future, .future, .future]).spareDays == 0)
+    #expect(progress([.missed, .missed, .done, .missed, .future, .future, .future]).spareDays == -1)
+}
+
 @Test func challengeIgnoresAggregatesAndEmptyDays() {
     // Une journée reprise de la v1 n'est pas une prise réelle.
     #expect(firstDay(.regularDays, [drink(at(12), 2_000, aggregate: true)]) == .missed)
@@ -98,7 +120,8 @@ private func firstDay(_ id: ChallengeID, _ events: [IntakeEvent]) -> ChallengeDa
     let week = Challenge.evaluate(.wakeGlass, log: log, start: at(0, day: 29, month: 3), now: at(12, day: 30, month: 3),
                                   activeHours: { _ in workDay }, calendar: paris)
     #expect(week[0] == .done)
-    #expect(week[1] == .open)
+    // À midi, sans verre au réveil, le jour ne peut plus être réussi : non compté.
+    #expect(week[1] == .missed)
 }
 
 @Test func challengePhaseRunsSevenDaysThenSummaryThenOver() {

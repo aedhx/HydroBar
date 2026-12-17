@@ -559,11 +559,17 @@ vides avec une date plus récente et effacerait la marque partout.
   il commence le jour même, même le soir.
 - **Café plafonné** : le plafond compte les prises, pas le volume : deux cafés dans
   la journée, le jour reste « En cours » jusqu'à la fin des heures actives, puis il
-  est validé. Un troisième (ou un thé) casse le jour ; le lendemain, il est
+  est validé. Un troisième (ou un thé) casse le jour : il passe tout de suite à
   « Non compté », gris, jamais rouge.
-- **Un écart reste « En cours » jusqu'à minuit** : le jour d'un écart (Soda, Bière,
-  troisième café) reste « En cours » sur la carte jusqu'à minuit, puis devient
-  « Non compté », gris. C'est voulu : aucun rouge, aucun message de reproche.
+- **Un jour perdu est « Non compté » tout de suite** (les 10 défis) : dès que le
+  jour ne peut plus être réussi (Soda bu pour « Sans soda », 10 h sans verre au
+  réveil, café en premier pour « L'eau d'abord »…), sa pastille passe au gris et le
+  détail affiche « Non compté », sans attendre minuit. Aucun rouge, aucun reproche.
+- **Ligne de marge** (détail du défi sur iPhone, défi déplié sur Mac, pendant la
+  semaine seulement) : « Encore 2 jours de marge » au départ, « Encore 1 jour de
+  marge » après un jour non compté, « Plus de marge : chaque jour compte » après
+  deux, « 5 jours hors de portée cette semaine » après trois. Absente avant le
+  départ (« Commence demain ») et au bilan.
 - **Jour sans prise** : un jour où rien n'est noté n'est pas validé, pour aucun des
   cinq défis.
 - **Reclasser une boisson perso** : défi « Sans alcool » en cours avec un jour
