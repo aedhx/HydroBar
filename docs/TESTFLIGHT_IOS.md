@@ -627,21 +627,21 @@ jamais (c'est normal). La recette se fait donc sur un build de développement.
 ## 15. Styles de cartes et plaques (spec 2026-12-17)
 
 Lancer avec `-HBCardStyle glass|liquid|solid|outline` pour changer de style sans
-passer par les Réglages.
+passer par les Réglages. Attention : tant que l'app est lancée avec cet argument, choisir un style dans Apparence déplace la coche mais ne change rien à l'écran.
 
 - **Les quatre styles** (Vitre, Liquide, Plein, Contour) : parcourir Aujourd'hui,
   le tableau de bord, le journal, le détail d'un jour, l'accueil, le popover Mac et
   les réglages Mac. Les cartes, plaques et pastilles suivent le style partout ; rien
   ne reste en verre dans un autre style.
 - **Réduire la transparence** (réglage du système : Réglages de l'iPhone › Accessibilité › Affichage et taille du texte) : le style passe à Plein, et le pied de page de la page Apparence dit « Réduire la transparence est activé : le style Plein s'applique. ».
-- **Liquide** : absent de la liste sous iOS 26 et macOS 26 (simulateur iOS 18 ou
+- **Liquide** : absent de la liste avant iOS 26 / macOS 26 (simulateur iOS 18 ou
   Mac plus ancien) ; un réglage déjà choisi retombe sur Vitre sans erreur.
 - **Réglages › Apparence** (`-HBSettings appearance`) : une vignette par style, la
   coche sur le style actif, le choix s'applique tout de suite. VoiceOver : chaque
   vignette se lit avec son nom et « sélectionné » sur la bonne.
 - **Plaques** (objectif adaptatif et suggestion de touche) : le ✕ referme la plaque ;
   glisser vers la gauche aussi (un glissement court ou lent revient en place : 80 pt ou un geste vif) ; un défilement vertical qui commence sur une plaque
-  fait toujours défiler la page. VoiceOver : l'action « Non merci » est proposée.
+  fait toujours défiler la page ; un glissement vers la gauche sur une plaque la refuse sans changer de page, sur iOS 18 comme sur iOS 26. VoiceOver : l'action « Non merci » est proposée.
   La touche visée par la suggestion porte un contour en pointillé, qui disparaît en
   mode Modifier. La plaque Chaleur porte la marque Météo.
 - **« Annuler »** : la capsule montre la pastille de la boisson ajoutée (eau comprise),

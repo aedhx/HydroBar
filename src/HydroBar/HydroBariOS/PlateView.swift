@@ -19,7 +19,11 @@ struct PlateView<Extra: View>: View {
     let onDismiss: () -> Void
     @ViewBuilder var extra: () -> Extra
 
-    @State private var dragX: CGFloat = 0
+    /// Décalage en cours de geste : revient seul à 0 si le geste est annulé.
+    @GestureState private var dragX: CGFloat = 0
+    @GestureState private var isDragging = false
+    /// Où le doigt a lâché la plaque écartée : la sortie part de là.
+    @State private var dismissX: CGFloat = 0
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private static var dismissTitle: String {
@@ -67,34 +71,35 @@ struct PlateView<Extra: View>: View {
                     .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Brand.action))
             }
             .buttonStyle(PressableStyle())
+            .padding(.trailing, 6)
         }
         .padding(.init(top: 12, leading: 14, bottom: 12, trailing: 8))
         .frame(maxWidth: .infinity, alignment: .leading)
         .cardSurface(.plate, tint: .raised)
-        .offset(x: dragX)
+        .offset(x: dragX + dismissX)
+        // Le retour en place est un ressort, sauf avec Réduire les animations.
+        .animation(reduceMotion ? nil : Brand.springy, value: isDragging)
         .gesture(swipe)
         .accessibilityAction(named: Text(verbatim: Self.dismissTitle)) { onDismiss() }
     }
 
     private var swipe: some Gesture {
         DragGesture(minimumDistance: 12)
-            .onChanged { value in
+            .updating($isDragging) { _, state, _ in state = true }
+            .updating($dragX) { value, state, _ in
                 guard abs(value.translation.width) >= abs(value.translation.height) else {
-                    dragX = 0
+                    state = 0
                     return
                 }
-                dragX = min(0, value.translation.width)
+                state = min(0, value.translation.width)
             }
             .onEnded { value in
                 let dx = value.translation.width
                 guard abs(dx) >= abs(value.translation.height),
-                      dx < -80 || value.predictedEndTranslation.width < -160 else {
-                    withAnimation(reduceMotion ? nil : Brand.springy) { dragX = 0 }
-                    return
-                }
+                      dx < -80 || value.predictedEndTranslation.width < -160 else { return }
                 HapticsService.shared.play(HapticPatterns.undo)
+                dismissX = min(0, dx)
                 onDismiss()
-                dragX = 0
             }
     }
 }

@@ -21,6 +21,10 @@ final class TodayAddUndo: ObservableObject {
     @Published private(set) var event: IntakeEvent?
     /// Début et durée de la proposition en cours : le filet de décompte les lit.
     @Published private(set) var offeredAt: Date?
+    /// Le décompte tourne : faux une fois la plaque expirée ou retirée (le
+    /// filet reste alors vide pendant le fondu), faux aussi pour la capture
+    /// `-HBToday undo` (filet figé plein).
+    @Published private(set) var isCountingDown = false
     private(set) var duration: TimeInterval = 0
     private var token = 0
 
@@ -36,6 +40,7 @@ final class TodayAddUndo: ObservableObject {
         let delay = UndoPlateTiming.duration(voiceOverRunning: UIAccessibility.isVoiceOverRunning)
         duration = delay
         offeredAt = Date()
+        isCountingDown = true
         let text = manager.addedText(for: event)
         AccessibilityNotification.Announcement(
             String(format: String(localized: "Added: %@",
@@ -46,7 +51,7 @@ final class TodayAddUndo: ObservableObject {
         DispatchQueue.main.asyncAfter(deadline: .now() + delay) { [weak self] in
             guard let self, current == self.token else { return }
             self.event = nil
-            self.offeredAt = nil
+            self.isCountingDown = false
         }
     }
 
@@ -61,7 +66,7 @@ final class TodayAddUndo: ObservableObject {
     func withdraw() {
         token += 1
         event = nil
-        offeredAt = nil
+        isCountingDown = false
     }
 }
 
@@ -96,6 +101,7 @@ struct AddUndoPlate: View {
                 .padding(.trailing, 4)
                 .cardSurface(.pill)
                 .overlay(alignment: .bottom) { countdownLine }
+                .clipShape(Capsule())
                 .transition(.opacity.combined(with: .scale(scale: 0.95)))
             }
         }
@@ -109,8 +115,13 @@ struct AddUndoPlate: View {
         GeometryReader { proxy in
             TimelineView(.animation) { context in
                 let elapsed = undo.offeredAt.map { context.date.timeIntervalSince($0) } ?? 0
-                // Sans `offeredAt` (capture `-HBToday undo`, sans minuteur) : filet plein.
-                let fraction = undo.offeredAt == nil || undo.duration <= 0 ? 1 : max(0, 1 - elapsed / undo.duration)
+                // Sans minuteur (capture `-HBToday undo`) : filet plein. Expiré ou
+                // retiré : vide, pendant le fondu de la capsule.
+                let fraction: Double = {
+                    if undo.offeredAt == nil { return 1 }
+                    if !undo.isCountingDown || undo.duration <= 0 { return 0 }
+                    return max(0, 1 - elapsed / undo.duration)
+                }()
                 Capsule()
                     .fill(Brand.waterLight)
                     .frame(width: (proxy.size.width - 24) * fraction, height: 2)

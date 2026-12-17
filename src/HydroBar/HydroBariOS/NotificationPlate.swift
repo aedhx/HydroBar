@@ -25,6 +25,7 @@ struct NotificationPlate: View {
     let actionTitle: String?
     let action: () -> Void
     /// Bandeau : le glyphe suit Dynamic Type dans un carré fixe de 38 pt.
+    @Environment(\.cardStyle) private var style
     @ScaledMetric(relativeTo: .body) private var bannerGlyphSize: CGFloat = 18
     /// Aperçu : c'est le carré de l'icône qui suit Dynamic Type.
     @ScaledMetric(relativeTo: .body) private var previewIconSize: CGFloat = 48
@@ -45,7 +46,8 @@ struct NotificationPlate: View {
             content
                 .padding(12)
                 .cardSurface(.plate, tint: .raised)
-                .shadow(color: .black.opacity(0.26), radius: 20, y: 18)
+                .shadow(color: .black.opacity(style == .glass || style == .solid ? 0.26 : 0),
+                        radius: 20, y: 18)
         case .preview:
             content
                 .padding(18)

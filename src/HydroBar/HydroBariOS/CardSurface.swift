@@ -104,10 +104,21 @@ private struct CardSurfaceModifier: ViewModifier {
                 // porte que sur la forme, pas sur le contenu qui change à chaque
                 // image (l'eau de l'anneau), et n'est plus recalculée avec lui.
                 .background {
-                    shape.fill(.ultraThinMaterial)
-                        .shadow(color: .black.opacity(level == .card ? 0.22 : 0), radius: 30, y: 24)
+                    glassPane(shape)
                         .overlay(shape.fill(glassTint))
                 }
+        }
+    }
+
+    /// Le verre ; l'ombre n'existe que pour `card` (pas de passe de rendu en plus
+    /// pour les plaques et les pastilles).
+    @ViewBuilder
+    private func glassPane<S: InsettableShape>(_ shape: S) -> some View {
+        if level == .card {
+            shape.fill(.ultraThinMaterial)
+                .shadow(color: .black.opacity(0.22), radius: 30, y: 24)
+        } else {
+            shape.fill(.ultraThinMaterial)
         }
     }
 
