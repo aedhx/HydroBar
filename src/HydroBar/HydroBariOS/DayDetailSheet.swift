@@ -58,7 +58,7 @@ struct DayDetailSheet: View {
             .scrollContentBackground(.hidden)
             // Le pavé décimal du formulaire n'a pas de touche Entrée.
             .modifier(KeyboardDoneToolbar())
-            .glassPane(.deep, cornerRadius: 26)
+            .cardSurface(.card, tint: .deep)
         }
         .padding(.horizontal, 16)
         .padding(.top, 20)

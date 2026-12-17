@@ -67,7 +67,7 @@ struct TodayLogSheet: View {
             // Le champ de quantité du formulaire ouvre le pavé décimal, sans
             // touche Entrée : OK au-dessus du clavier pour le refermer.
             .modifier(KeyboardDoneToolbar())
-            .glassPane(.deep, cornerRadius: 26)
+            .cardSurface(.card, tint: .deep)
         }
         .padding(.horizontal, 16)
         .padding(.top, 20)

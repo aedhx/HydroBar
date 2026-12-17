@@ -49,7 +49,7 @@ struct GoalBonusPlate: View {
         }
         .padding(14)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .glassPane(.plate, cornerRadius: 18)
+        .cardSurface(.plate, tint: .raised)
     }
 }
 

@@ -287,7 +287,7 @@ struct TodayView: View {
         // même courbe (instantané avec « Réduire les animations »).
         .animation(reduceMotion ? nil : Self.plateCurve, value: addUndo.event?.id)
         .frame(maxHeight: .infinity)
-        .glassPane(isGoalReached ? .goal : .dark)
+        .cardSurface(.card, tint: isGoalReached ? .goal : .neutral)
         .animation(reduceMotion ? nil : Brand.uiCurve(0.6), value: isGoalReached)
         .environment(\.colorScheme, .dark)
         .task { bonusCenter.update() }

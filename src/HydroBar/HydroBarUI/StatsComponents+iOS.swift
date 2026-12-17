@@ -23,8 +23,8 @@ enum StatsFont {
 
 extension View {
     /// Vitre sombre du site pour une carte ou une tuile de statistiques.
-    func statCardBackground() -> some View {
-        glassPane(.dark, cornerRadius: 22)
+    func statCardBackground(_ level: SurfaceLevel = .card) -> some View {
+        cardSurface(level)
     }
 }
 #endif

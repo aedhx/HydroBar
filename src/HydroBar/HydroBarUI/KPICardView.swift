@@ -89,7 +89,7 @@ struct KPICardView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .padding(16)
         #if os(iOS)
-        .statCardBackground()
+        .statCardBackground(.plate)
         #else
         .background(.ultraThinMaterial)
         .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.card))

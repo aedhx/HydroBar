@@ -109,7 +109,7 @@ struct PhoneOnboardingView: View {
         .frame(maxWidth: 560, maxHeight: .infinity)
         // La vitre en fond plutôt qu'en découpe : l'anneau qui grandit à la
         // fin déborde sur le fond d'écran.
-        .background { Color.clear.glassPane(.dark) }
+        .background { Color.clear.cardSurface(.card) }
         .padding(12)
         .frame(maxWidth: .infinity)
         .background { WallpaperView().ignoresSafeArea() }

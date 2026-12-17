@@ -30,7 +30,7 @@ enum Brand {
 
     // Voiles blancs posés sur la vitre sombre. Certains ont la même valeur
     // sans avoir le même rôle : chacun garde son nom pour pouvoir changer seul.
-    /// Liseré d'une vitre, filet intérieur de 1 pt (`glassPane`, vitre plate des widgets).
+    /// Liseré d'une vitre, filet intérieur de 1 pt (`cardSurface`, vitre plate des widgets).
     static let rim = Color.white.opacity(0.12)
     /// Filet séparateur de 1 pt : pied de page d'une vitre, lignes du journal.
     static let hairline = Color.white.opacity(0.12)

@@ -44,13 +44,13 @@ struct NotificationPlate: View {
         case .banner:
             content
                 .padding(12)
-                .glassPane(.plate, cornerRadius: 18)
+                .cardSurface(.plate, tint: .raised)
                 .shadow(color: .black.opacity(0.26), radius: 20, y: 18)
         case .preview:
             content
                 .padding(18)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .background { Color.clear.glassPane(.plate, cornerRadius: 22) }
+                .background { Color.clear.cardSurface(.plate, tint: .raised) }
         }
     }
 

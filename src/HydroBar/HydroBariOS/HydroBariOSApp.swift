@@ -79,6 +79,8 @@ struct RootView: View {
             .background { WallpaperView().ignoresSafeArea() }
             // Vitre sombre partout (spec § 2), quel que soit le réglage du système.
             .preferredColorScheme(.dark)
+            // Le style de carte effectif, hérité par l'accueil et les feuilles.
+            .modifier(CardStyleRoot())
             .modifier(LaunchVeil(isShown: showsLaunchVeil))
             .fullScreenCover(isPresented: $showsOnboarding) {
                 OnboardingView(manager: manager) {
