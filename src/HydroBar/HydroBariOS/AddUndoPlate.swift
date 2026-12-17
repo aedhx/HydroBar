@@ -27,10 +27,6 @@ final class TodayAddUndo: ObservableObject {
     /// `event` : plaque visible d'emblée (capture de recette `-HBToday undo`).
     init(event: IntakeEvent? = nil) {
         self.event = event
-        if event != nil {
-            offeredAt = Date()
-            duration = UndoPlateTiming.duration(voiceOverRunning: UIAccessibility.isVoiceOverRunning)
-        }
     }
 
     /// Propose d'annuler `event` ; remplace la plaque précédente et relance
@@ -108,12 +104,13 @@ struct AddUndoPlate: View {
 
     /// Le filet de décompte : 2 pt au bas de la capsule, il se vide sur la
     /// durée réelle du minuteur. Linéaire et informatif : gardé avec Réduire
-    /// les animations (mis à jour par pas de 0,1 s). Relancé par `offeredAt`.
+    /// les animations (`.animation` ne s'arrête pas avec Réduire les animations). Relancé par `offeredAt`.
     private var countdownLine: some View {
         GeometryReader { proxy in
-            TimelineView(.periodic(from: undo.offeredAt ?? .now, by: 0.1)) { context in
+            TimelineView(.animation) { context in
                 let elapsed = undo.offeredAt.map { context.date.timeIntervalSince($0) } ?? 0
-                let fraction = undo.duration > 0 ? max(0, 1 - elapsed / undo.duration) : 0
+                // Sans `offeredAt` (capture `-HBToday undo`, sans minuteur) : filet plein.
+                let fraction = undo.offeredAt == nil || undo.duration <= 0 ? 1 : max(0, 1 - elapsed / undo.duration)
                 Capsule()
                     .fill(Brand.waterLight)
                     .frame(width: (proxy.size.width - 24) * fraction, height: 2)

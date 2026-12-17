@@ -629,24 +629,23 @@ jamais (c'est normal). La recette se fait donc sur un build de développement.
 Lancer avec `-HBCardStyle glass|liquid|solid|outline` pour changer de style sans
 passer par les Réglages.
 
-- **Les quatre styles** (Verre, Liquide, Plein, Contour) : parcourir Aujourd'hui,
+- **Les quatre styles** (Vitre, Liquide, Plein, Contour) : parcourir Aujourd'hui,
   le tableau de bord, le journal, le détail d'un jour, l'accueil, le popover Mac et
   les réglages Mac. Les cartes, plaques et pastilles suivent le style partout ; rien
   ne reste en verre dans un autre style.
-- **Réduire la transparence** (Réglages › Accessibilité) : le style passe à Plein, et
-  la page Apparence l'explique dans son pied de page.
+- **Réduire la transparence** (réglage du système : Réglages de l'iPhone › Accessibilité › Affichage et taille du texte) : le style passe à Plein, et le pied de page de la page Apparence dit « Réduire la transparence est activé : le style Plein s'applique. ».
 - **Liquide** : absent de la liste sous iOS 26 et macOS 26 (simulateur iOS 18 ou
-  Mac plus ancien) ; un réglage déjà choisi retombe sur Verre sans erreur.
+  Mac plus ancien) ; un réglage déjà choisi retombe sur Vitre sans erreur.
 - **Réglages › Apparence** (`-HBSettings appearance`) : une vignette par style, la
   coche sur le style actif, le choix s'applique tout de suite. VoiceOver : chaque
   vignette se lit avec son nom et « sélectionné » sur la bonne.
 - **Plaques** (objectif adaptatif et suggestion de touche) : le ✕ referme la plaque ;
-  glisser vers la gauche aussi ; un défilement vertical qui commence sur une plaque
+  glisser vers la gauche aussi (un glissement court ou lent revient en place : 80 pt ou un geste vif) ; un défilement vertical qui commence sur une plaque
   fait toujours défiler la page. VoiceOver : l'action « Non merci » est proposée.
   La touche visée par la suggestion porte un contour en pointillé, qui disparaît en
   mode Modifier. La plaque Chaleur porte la marque Météo.
 - **« Annuler »** : la capsule montre la pastille de la boisson ajoutée (eau comprise),
-  le texte, puis « Annuler ». Un filet se vide sous la capsule en 5 s (10 s avec
+  le texte, puis « Annuler ». Pour tester le vrai décompte, lancer avec `-HBToday undolate` (`-HBToday undo` fige le filet plein, sans minuteur). Un filet se vide sous la capsule en 5 s (10 s avec
   VoiceOver) ; un nouvel ajout pendant ce temps le relance à plein ; il disparaît
   avec la capsule. Il reste visible avec Réduire les animations.
 - **« Cul sec ! »** : la capsule « ajouté / Annuler » du verre suit le style. Le
@@ -699,7 +698,7 @@ accepte ces arguments de `xcrun simctl launch` :
   +50 cl), sans position ni cache ; avec Chaleur allumée. Sur un vrai iPhone :
   `xcrun devicectl device process launch --device <id> com.adxcool.HydroBar -- -HBHeat 31`
   (voir § 8) ;
-- `-HBSettings health|adaptive|programs|challenges|appearance` : ouvre une page de réglages (Santé, ou Apparence) ;
+- `-HBSettings health|adaptive|programs|challenges|appearance` : ouvre une page de réglages : une page Santé, ou `appearance` pour Apparence ;
 - `-HBCardStyle glass|liquid|solid|outline` : impose le style des cartes (§ 15) ;
 - `-HBChallenge <id>:<jour>` (par exemple `wakeGlass:3`, `noAlcohol:3`, `coffeeCap:0`, `noSoda:3`, `lessSugar:3`,
   toujours sous la forme `<id>:<jour>` ; les défis « sans X », § 13) : carte Défi au jour 3, les
