@@ -54,7 +54,7 @@ struct ChallengeCardMac: View, Equatable {
                 if isExpanded { detail(progress) }
             }
             .padding(12)
-            .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Color.primary.opacity(0.05)))
+            .modifier(GlassSurface(cornerRadius: 12))
             .padding(.horizontal, 20)
             .confirmationDialog(Text("Give up this challenge?", comment: "Confirmation title before giving up a challenge"),
                                 isPresented: $confirmsGiveUp) {

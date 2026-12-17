@@ -91,13 +91,7 @@ struct KPICardView: View {
         #if os(iOS)
         .statCardBackground(.plate)
         #else
-        .background(.ultraThinMaterial)
-        .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.card))
-        .overlay(
-            // strokeBorder : le trait reste dans la tuile, sur la marge commune.
-            RoundedRectangle(cornerRadius: Theme.Radius.card)
-                .strokeBorder(Color.white.opacity(0.1), lineWidth: 1)
-        )
+        .modifier(GlassSurface())
         #endif
         .accessibilityElement(children: .combine)
     }

@@ -175,6 +175,7 @@ struct MainView: View {
             RoundedRectangle(cornerRadius: 16)
                 .stroke(Color.white.opacity(0.1), lineWidth: 1)
         )
+        .modifier(CardStyleRoot())
         .onChange(of: navigation.pendingRequest) { _, request in
             // Vue demandée par un deep link `hydrobar://open/...`.
             if let request, request.view != .settings { currentView = request.view }

@@ -260,6 +260,9 @@ struct StatisticsView: View {
 /// `ios-gamification` la remplace, au même endroit).
 private struct StreakCard: View {
     let streak: Int
+    #if os(macOS)
+    @Environment(\.cardStyle) private var cardStyle
+    #endif
 
     var body: some View {
         VStack(spacing: 4) {
@@ -301,8 +304,11 @@ private struct StreakCard: View {
             // même ligne que les autres (stroke débordait de 0,75 pt).
             RoundedRectangle(cornerRadius: Theme.Radius.card)
                 .strokeBorder(
-                    streak > 3 ? Theme.goal.opacity(0.3) : Theme.water.opacity(0.2),
-                    lineWidth: 1.5
+                    // Contour : seul un filet ; les autres styles gardent le liseré coloré.
+                    cardStyle == .outline
+                        ? Color.primary.opacity(0.18)
+                        : (streak > 3 ? Theme.goal.opacity(0.3) : Theme.water.opacity(0.2)),
+                    lineWidth: cardStyle == .outline ? 1 : 1.5
                 )
         )
         #endif

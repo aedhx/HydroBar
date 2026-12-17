@@ -178,6 +178,7 @@ final class SettingsPageController: NSViewController {
         let metrics = SettingsPageMetrics()
         hosting = NSHostingController(rootView: AnyView(
             tab.page(manager: manager).environment(\.settingsPageMetrics, metrics)
+                .modifier(CardStyleRoot())
         ))
         // Aucune contrainte de taille : c'est la fenêtre qui prend la hauteur
         // de la page, et une page plus haute qu'elle doit pouvoir défiler.
