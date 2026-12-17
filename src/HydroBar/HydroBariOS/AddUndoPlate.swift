@@ -19,17 +19,27 @@ import UIKit
 @MainActor
 final class TodayAddUndo: ObservableObject {
     @Published private(set) var event: IntakeEvent?
+    /// Début et durée de la proposition en cours : le filet de décompte les lit.
+    @Published private(set) var offeredAt: Date?
+    private(set) var duration: TimeInterval = 0
     private var token = 0
 
     /// `event` : plaque visible d'emblée (capture de recette `-HBToday undo`).
     init(event: IntakeEvent? = nil) {
         self.event = event
+        if event != nil {
+            offeredAt = Date()
+            duration = UndoPlateTiming.duration(voiceOverRunning: UIAccessibility.isVoiceOverRunning)
+        }
     }
 
     /// Propose d'annuler `event` ; remplace la plaque précédente et relance
     /// la durée. VoiceOver annonce la prise.
     func offer(_ event: IntakeEvent, manager: HydrationManager) {
         self.event = event
+        let delay = UndoPlateTiming.duration(voiceOverRunning: UIAccessibility.isVoiceOverRunning)
+        duration = delay
+        offeredAt = Date()
         let text = manager.addedText(for: event)
         AccessibilityNotification.Announcement(
             String(format: String(localized: "Added: %@",
@@ -37,10 +47,10 @@ final class TodayAddUndo: ObservableObject {
                    text)).post()
         token += 1
         let current = token
-        let delay = UndoPlateTiming.duration(voiceOverRunning: UIAccessibility.isVoiceOverRunning)
         DispatchQueue.main.asyncAfter(deadline: .now() + delay) { [weak self] in
             guard let self, current == self.token else { return }
             self.event = nil
+            self.offeredAt = nil
         }
     }
 
@@ -55,6 +65,7 @@ final class TodayAddUndo: ObservableObject {
     func withdraw() {
         token += 1
         event = nil
+        offeredAt = nil
     }
 }
 
@@ -68,6 +79,7 @@ struct AddUndoPlate: View {
         Group {
             if let event = undo.event {
                 HStack(spacing: 6) {
+                    DrinkBadge(drink: manager.drink(withID: event.drinkID ?? DrinkCatalog.waterID), diameter: 32)
                     Text(verbatim: manager.addedText(for: event))
                         .font(BrandFonts.text(15, weight: .semibold, relativeTo: .subheadline))
                         .monospacedDigit()
@@ -84,13 +96,35 @@ struct AddUndoPlate: View {
                     }
                     .buttonStyle(PressableStyle())
                 }
-                .padding(.leading, 16)
+                .padding(.leading, 6)
                 .padding(.trailing, 4)
-                .background(Capsule().fill(Brand.glassControl))
-                .overlay(Capsule().strokeBorder(Brand.glassControlRim, lineWidth: 1))
+                .cardSurface(.pill)
+                .overlay(alignment: .bottom) { countdownLine }
                 .transition(.opacity.combined(with: .scale(scale: 0.95)))
             }
         }
         .animation(reduceMotion ? nil : Brand.uiCurve(0.3), value: undo.event?.id)
+    }
+
+    /// Le filet de décompte : 2 pt au bas de la capsule, il se vide sur la
+    /// durée réelle du minuteur. Linéaire et informatif : gardé avec Réduire
+    /// les animations (mis à jour par pas de 0,1 s). Relancé par `offeredAt`.
+    private var countdownLine: some View {
+        GeometryReader { proxy in
+            TimelineView(.periodic(from: undo.offeredAt ?? .now, by: 0.1)) { context in
+                let elapsed = undo.offeredAt.map { context.date.timeIntervalSince($0) } ?? 0
+                let fraction = undo.duration > 0 ? max(0, 1 - elapsed / undo.duration) : 0
+                Capsule()
+                    .fill(Brand.waterLight)
+                    .frame(width: (proxy.size.width - 24) * fraction, height: 2)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.leading, 12)
+            }
+        }
+        .frame(height: 2)
+        .padding(.bottom, 2)
+        .id(undo.offeredAt)
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
     }
 }

@@ -624,6 +624,38 @@ jamais (c'est normal). La recette se fait donc sur un build de développement.
   jour : `alreadyAskedThisVersion`.
 - **Mac** : jamais de demande (choix de la spec § 4).
 
+## 15. Styles de cartes et plaques (spec 2026-12-17)
+
+Lancer avec `-HBCardStyle glass|liquid|solid|outline` pour changer de style sans
+passer par les Réglages.
+
+- **Les quatre styles** (Verre, Liquide, Plein, Contour) : parcourir Aujourd'hui,
+  le tableau de bord, le journal, le détail d'un jour, l'accueil, le popover Mac et
+  les réglages Mac. Les cartes, plaques et pastilles suivent le style partout ; rien
+  ne reste en verre dans un autre style.
+- **Réduire la transparence** (Réglages › Accessibilité) : le style passe à Plein, et
+  la page Apparence l'explique dans son pied de page.
+- **Liquide** : absent de la liste sous iOS 26 et macOS 26 (simulateur iOS 18 ou
+  Mac plus ancien) ; un réglage déjà choisi retombe sur Verre sans erreur.
+- **Réglages › Apparence** (`-HBSettings appearance`) : une vignette par style, la
+  coche sur le style actif, le choix s'applique tout de suite. VoiceOver : chaque
+  vignette se lit avec son nom et « sélectionné » sur la bonne.
+- **Plaques** (objectif adaptatif et suggestion de touche) : le ✕ referme la plaque ;
+  glisser vers la gauche aussi ; un défilement vertical qui commence sur une plaque
+  fait toujours défiler la page. VoiceOver : l'action « Non merci » est proposée.
+  La touche visée par la suggestion porte un contour en pointillé, qui disparaît en
+  mode Modifier. La plaque Chaleur porte la marque Météo.
+- **« Annuler »** : la capsule montre la pastille de la boisson ajoutée (eau comprise),
+  le texte, puis « Annuler ». Un filet se vide sous la capsule en 5 s (10 s avec
+  VoiceOver) ; un nouvel ajout pendant ce temps le relance à plein ; il disparaît
+  avec la capsule. Il reste visible avec Réduire les animations.
+- **« Cul sec ! »** : la capsule « ajouté / Annuler » du verre suit le style. Le
+  bandeau « Données d'une version plus récente » aussi.
+- **À regarder de près** : les cartes de chiffres du Mac (KPI) sont maintenant sur
+  le verre des cartes de réglages ; la rangée des boissons d'Aujourd'hui aux plus
+  grandes tailles de texte (accessibilité) ; le liseré des pastilles de défi et de
+  jour dans chaque style.
+
 ## Arguments de lancement de débogage
 
 Pour les captures de QA au simulateur, le build Debug (`#if DEBUG`, absent de Release)
@@ -667,7 +699,8 @@ accepte ces arguments de `xcrun simctl launch` :
   +50 cl), sans position ni cache ; avec Chaleur allumée. Sur un vrai iPhone :
   `xcrun devicectl device process launch --device <id> com.adxcool.HydroBar -- -HBHeat 31`
   (voir § 8) ;
-- `-HBSettings health|adaptive|programs|challenges` : ouvre une page de réglages Santé ;
+- `-HBSettings health|adaptive|programs|challenges|appearance` : ouvre une page de réglages (Santé, ou Apparence) ;
+- `-HBCardStyle glass|liquid|solid|outline` : impose le style des cartes (§ 15) ;
 - `-HBChallenge <id>:<jour>` (par exemple `wakeGlass:3`, `noAlcohol:3`, `coffeeCap:0`, `noSoda:3`, `lessSugar:3`,
   toujours sous la forme `<id>:<jour>` ; les défis « sans X », § 13) : carte Défi au jour 3, les
   jours précédents validés ; jour 0 (`wakeGlass:0`) : défi prévu, « Commence

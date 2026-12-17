@@ -22,7 +22,7 @@ struct ReadOnlyNotice: View {
         .foregroundStyle(Brand.labelOnDark)
         .padding(12)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Brand.pillFill))
+        .cardSurface(.plate, tint: .raised)
         #else
         .font(.callout)
         .foregroundStyle(.secondary)

@@ -155,8 +155,7 @@ struct DrinkingGlassView: View {
         }
         .padding(.leading, 16)
         .padding(.trailing, 4)
-        .background(Capsule().fill(Brand.glassControl))
-        .overlay(Capsule().strokeBorder(Brand.glassControlRim, lineWidth: 1))
+        .cardSurface(.pill)
     }
 
     // MARK: - Boire
