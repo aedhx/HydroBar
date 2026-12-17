@@ -153,13 +153,15 @@ extension HydrationManager {
             demo = DrinkDemo.shotsLog(now: now, anchor: min(anchor, now), calendar: .current, unit: selectedUnit)
         default: return
         }
-        journal.replaceLog(demo, persist: false)
-        publishJournal()
         // Captures : objectif et touches rondes dans l'unité (réglages du simulateur).
+        // Avant le journal : fixer l'objectif écrit le journal (`goalDidChange`), ce
+        // qui sauverait la démo ; le journal de démonstration, lui, n'est jamais écrit.
         if UserDefaults.standard.string(forKey: "HBDrinks") == "shots" {
             defaultTargetMl = DrinkDemo.shotsGoalMl(unit: selectedUnit)
             quickPresets = DrinkDemo.shotsPresets(unit: selectedUnit)
         }
+        journal.replaceLog(demo, persist: false)
+        publishJournal()
     }
     #endif
 
