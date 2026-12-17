@@ -26,4 +26,13 @@ import Foundation
     @Test func theStyleStaysOnTheDevice() {
         #expect(SyncedSettings.registry[CardStyle.storageKey] == nil)
     }
+    @Test func selectableKeepsAnAvailableValue() {
+        #expect(CardStyle.selectable(stored: "outline", supportsLiquidGlass: false) == .outline)
+        #expect(CardStyle.selectable(stored: "liquid", supportsLiquidGlass: true) == .liquid)
+    }
+    @Test func selectableFallsBackToGlass() {
+        #expect(CardStyle.selectable(stored: "liquid", supportsLiquidGlass: false) == .glass)
+        #expect(CardStyle.selectable(stored: "chrome", supportsLiquidGlass: true) == .glass)
+        #expect(CardStyle.selectable(stored: nil, supportsLiquidGlass: true) == .glass)
+    }
 }

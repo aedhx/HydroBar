@@ -17,7 +17,10 @@ struct AppearanceSettingsCard: View {
             title: Text("Appearance", comment: "Settings section: look of the app"),
             footer: reduceTransparency ? Text(verbatim: CardStyleText.reducedTransparencyFooter) : nil
         ) {
-            Picker(selection: $stored) {
+            Picker(selection: Binding(
+                get: { CardStyle.selectable(stored: stored, supportsLiquidGlass: LiquidGlass.isSupported).rawValue },
+                set: { stored = $0 }
+            )) {
                 ForEach(CardStyle.available(supportsLiquidGlass: LiquidGlass.isSupported), id: \.self) { style in
                     Text(verbatim: CardStyleText.name(style)).tag(style.rawValue)
                 }

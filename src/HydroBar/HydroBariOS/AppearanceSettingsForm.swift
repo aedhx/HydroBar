@@ -14,7 +14,7 @@ struct AppearanceSettingsForm: View {
     @Environment(\.dynamicTypeSize) private var typeSize
 
     private var styles: [CardStyle] { CardStyle.available(supportsLiquidGlass: LiquidGlass.isSupported) }
-    private var selected: CardStyle { CardStyle(rawValue: stored) ?? .glass }
+    private var selected: CardStyle { CardStyle.selectable(stored: stored, supportsLiquidGlass: LiquidGlass.isSupported) }
 
     var body: some View {
         Form {

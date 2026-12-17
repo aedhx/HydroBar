@@ -25,6 +25,13 @@ enum CardStyle: String, CaseIterable {
         return style
     }
 
+    /// Le style à montrer comme choisi dans le réglage : comme `effective`
+    /// sans « Réduire la transparence », pour que le choix de l'utilisateur
+    /// reste visible pendant que le pied de page explique la substitution.
+    static func selectable(stored: String?, supportsLiquidGlass: Bool) -> CardStyle {
+        effective(stored: stored, reduceTransparency: false, supportsLiquidGlass: supportsLiquidGlass)
+    }
+
     static func available(supportsLiquidGlass: Bool) -> [CardStyle] {
         allCases.filter { $0 != .liquid || supportsLiquidGlass }
     }
