@@ -1,0 +1,102 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>HydroBar iPhone visuals</title>
+<style>
+  /* Toile : 660 × 1434 points, rendus en 1320 × 2868 pixels (échelle 2). */
+  :root {
+    --water: #0a84ff; --water-light: #64d2ff; --goal: #30d158; --goal-light: #66d4cf;
+    --ink: #f5f5f7; --ink-2: rgba(235, 235, 245, .62); --ink-3: rgba(235, 235, 245, .35);
+    --hair: rgba(255, 255, 255, .1); --surface: rgba(38, 40, 48, .78);
+    /* L'écran de l'iPhone fait 440 points de large : --u en est 1/440. */
+    --sw: 474px; --u: calc(var(--sw) / 440);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 660px; height: 1434px; overflow: hidden; background: #07080c; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", Inter, "IPAPGothic", "WenQuanYi Zen Hei", sans-serif;
+    color: var(--ink); -webkit-font-smoothing: antialiased;
+  }
+  :lang(ja) body, body:lang(ja) { font-family: -apple-system, "Hiragino Sans", "IPAPGothic", Inter, sans-serif; }
+  :lang(zh-Hans) body, body:lang(zh-Hans) { font-family: -apple-system, "PingFang SC", "WenQuanYi Zen Hei", Inter, sans-serif; }
+
+  .stage {
+    position: absolute; inset: 0;
+    background:
+      radial-gradient(620px 640px at 50% 78%, rgba(10, 132, 255, .30), transparent 70%),
+      radial-gradient(520px 380px at 8% 4%, rgba(100, 210, 255, .11), transparent 70%),
+      linear-gradient(170deg, #0d1018 0%, #07080c 62%);
+  }
+
+  /* Titre et sous-titre : la boîte est fixe, le corps du texte s'adapte (voir le script). */
+  .copy { position: absolute; left: 40px; right: 40px; top: 44px; height: 292px; text-align: center; display: flex; flex-direction: column; align-items: center; }
+  .copy .icon { width: 60px; height: 60px; border-radius: 14px; margin-bottom: 20px; box-shadow: 0 8px 28px rgba(10, 132, 255, .35); flex: none; }
+  .copy h1 { text-wrap: balance; font-size: 48px; line-height: 1.1; font-weight: 750; letter-spacing: -.02em; }
+  .copy p { text-wrap: pretty; margin-top: 14px; font-size: 22px; line-height: 1.38; color: var(--ink-2); font-weight: 450; }
+  :lang(ja) .copy h1, :lang(zh-Hans) .copy h1 { line-height: 1.25; letter-spacing: 0; font-size: 42px; }
+  :lang(ja) .copy, :lang(zh-Hans) .copy { word-break: auto-phrase; }
+
+  /* iPhone : corps arrondi (~12 % de la largeur), liseré clair, ombre. */
+  .phone {
+    position: absolute; left: calc((660px - var(--sw)) / 2 - 12px); bottom: 36px; z-index: 2;
+    width: calc(var(--sw) + 24px); padding: 12px; border-radius: calc(var(--sw) * .15);
+    background: #050507;
+    box-shadow: 0 0 0 1.5px rgba(255, 255, 255, .30), 0 0 0 4px rgba(255, 255, 255, .05),
+      inset 0 0 0 2px rgba(255, 255, 255, .10), 0 40px 90px rgba(0, 0, 0, .6), 0 10px 40px rgba(10, 132, 255, .18);
+  }
+  .screen { position: relative; width: var(--sw); aspect-ratio: 1320 / 2868; border-radius: calc(var(--sw) * .125); overflow: hidden; background: #000; }
+  .screen img { display: block; width: 100%; height: 100%; }
+  .island { position: absolute; left: 50%; top: calc(11 * var(--u)); width: calc(126 * var(--u)); height: calc(37 * var(--u)); margin-left: calc(-63 * var(--u)); border-radius: 999px; background: #000; }
+
+  /* Écran 6 : l'iPhone reculé à gauche, le popover du Mac devant, à droite. */
+  body.free { --sw: 436px; }
+  body.free .phone { left: 24px; }
+  body.free .mac { position: absolute; z-index: 3; right: 20px; bottom: 96px; }
+  body.free .mac .popover { background: #1d1f27; backdrop-filter: none; position: relative; top: 0 !important; left: 0; box-shadow: 0 30px 80px rgba(0, 0, 0, .6), 0 0 0 1px rgba(255, 255, 255, .06); }
+  body.free .mac .popover::before { display: none; }
+  body:not(.free) .mac { display: none; }
+</style>
+<link rel="stylesheet" href="popover.css">
+</head>
+<body>
+<div class="stage"></div>
+<div class="copy fit" id="copy">
+  <img class="icon" src="../../Resources/HydroBar-icon.png" alt="">
+  <h1 id="headline"></h1>
+  <p id="subhead"></p>
+</div>
+<div class="phone">
+  <div class="screen"><img id="shot" alt=""><div class="island"></div></div>
+</div>
+<div class="mac" id="mac"></div>
+
+<script src="popover.js"></script>
+<script>
+document.documentElement.lang = D.lang;
+document.getElementById('headline').textContent = D.caption[0];
+document.getElementById('subhead').textContent = D.caption[1];
+document.getElementById('shot').src = D.ios.shot;
+
+if (D.ios.name === 'free') {
+  document.body.classList.add('free');
+  document.getElementById('mac').appendChild(popoverEl({ body: mainBody() }));
+}
+
+// Une langue plus bavarde ne doit ni déborder ni être tronquée : on réduit le
+// texte jusqu'à ce que titre et sous-titre tiennent dans leur boîte.
+const copy = document.getElementById('copy');
+const h1 = document.getElementById('headline'), sub = document.getElementById('subhead');
+let k = 1;
+const base = parseFloat(getComputedStyle(h1).fontSize);
+document.fonts.ready.then(() => {
+  while (copy.scrollHeight > copy.clientHeight + 1 && k > 0.6) {
+    k -= 0.02;
+    h1.style.fontSize = `${base * k}px`;
+    sub.style.fontSize = `${22 * k}px`;
+  }
+  document.body.dataset.fit = k.toFixed(2);
+});
+</script>
+</body>
+</html>

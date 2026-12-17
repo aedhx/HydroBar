@@ -155,4 +155,17 @@ function build(locale, screen) {
   }
 }
 
-module.exports = { SCREENS, build };
+// Écrans iPhone : [nom du fichier de sortie, capture du simulateur utilisée].
+const IOS_SCREENS = [['today', 'today'], ['drinks', 'drinks'], ['adapt', 'adapt'],
+  ['challenges', 'challenges'], ['dashboard', 'dashboard'], ['free', 'today']];
+
+// Même contenu que le popover du Mac (écran 6), avec les légendes iPhone.
+function buildIos(locale, name, capture) {
+  return {
+    ...build(locale, 'today'),
+    caption: captions[locale][`iphone_${name}`],
+    ios: { name, shot: `../../build/shots/ios/${locale}/${capture}.png` },
+  };
+}
+
+module.exports = { SCREENS, IOS_SCREENS, build, buildIos };

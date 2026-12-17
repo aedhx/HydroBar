@@ -2,6 +2,7 @@
 // Rend les visuels de HydroBar à partir de template.html.
 //
 //   node src/marketing/render.cjs             → captures App Store, 9 langues
+//   node src/marketing/render.cjs --ios       → captures App Store iPhone, 9 langues (1320 × 2868)
 //   node src/marketing/render.cjs --readme    → images du README (anglais)
 //   node src/marketing/render.cjs --only fr-FR → une seule langue
 //
@@ -11,12 +12,13 @@ const fs = require('fs');
 const path = require('path');
 const { chromium } = require('playwright');
 const { LOCALES } = require('./strings.cjs');
-const { SCREENS, build } = require('./data.cjs');
+const { SCREENS, IOS_SCREENS, build, buildIos } = require('./data.cjs');
 
 // Le dossier src/ (captures de la fiche) et la racine du dépôt (images du README).
 const ROOT = path.join(__dirname, '..');
 const REPO = path.join(ROOT, '..');
 const TEMPLATE = 'file://' + path.join(__dirname, 'template.html');
+const TEMPLATE_IOS = 'file://' + path.join(__dirname, 'template-ios.html');
 const args = process.argv.slice(2);
 const only = args.includes('--only') ? args[args.indexOf('--only') + 1] : null;
 
@@ -26,17 +28,17 @@ async function launch() {
   return chromium.launch(executablePath ? { executablePath } : {});
 }
 
-async function shoot(browser, data, file, { width = 1440, height = 900, clip, scale = 2 } = {}) {
+async function shoot(browser, data, file, { width = 1440, height = 900, clip, scale = 2, template = TEMPLATE } = {}) {
   const page = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: scale, colorScheme: 'dark' });
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
   await page.addInitScript((d) => { window.__DATA = d; }, data);
-  await page.goto(TEMPLATE, { waitUntil: 'load' });
+  await page.goto(template, { waitUntil: 'load' });
   await page.evaluate(() => document.fonts.ready);
   if (errors.length) throw new Error(`${file} : ${errors.join(', ')}`);
   // Un texte qui déborde de son cadre se voit à peine en miniature : on le refuse.
-  const overflow = await page.evaluate(() => [...document.querySelectorAll('.copy h1, .copy p, .tab span, .preset, .hold, .menu .item, .mark')]
-    .filter((el) => el.scrollWidth > el.clientWidth + 1).map((el) => el.textContent));
+  const overflow = await page.evaluate(() => [...document.querySelectorAll('.copy h1, .copy p, .tab span, .preset, .hold, .menu .item, .mark, .fit')]
+    .filter((el) => el.scrollWidth > el.clientWidth + 1 || (el.classList.contains('fit') && el.scrollHeight > el.clientHeight + 1)).map((el) => el.textContent));
   if (overflow.length) console.warn(`  ⚠ ${path.basename(file)} : texte trop long → ${overflow.join(' | ')}`);
   fs.mkdirSync(path.dirname(file), { recursive: true });
   // JPEG : accepté par App Store Connect, et dix fois plus léger qu'un PNG ici.
@@ -47,7 +49,18 @@ async function shoot(browser, data, file, { width = 1440, height = 900, clip, sc
 
 (async () => {
   const browser = await launch();
-  if (args.includes('--readme')) {
+  if (args.includes('--ios')) {
+    for (const locale of Object.keys(LOCALES)) {
+      if (only && locale !== only) continue;
+      for (const [index, [name, capture]] of IOS_SCREENS.entries()) {
+        const shot = path.join(REPO, 'build/shots/ios', locale, `${capture}.png`);
+        if (!fs.existsSync(shot)) throw new Error(`Capture absente : ${shot} (lance capture-ios.sh)`);
+        const file = path.join(ROOT, 'fastlane/screenshots', locale, `iphone_${index + 1}_${name}.jpg`);
+        await shoot(browser, buildIos(locale, name, capture), file, { width: 660, height: 1434, template: TEMPLATE_IOS });
+      }
+      console.log(`✓ ${locale} : ${IOS_SCREENS.length} captures iPhone`);
+    }
+  } else if (args.includes('--readme')) {
     const out = path.join(REPO, 'Resources/v2');
     for (const screen of SCREENS) {
       await shoot(browser, { ...build('en-US', screen), bare: true }, path.join(out, `${screen}.jpg`),

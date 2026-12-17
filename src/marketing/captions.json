@@ -23,6 +23,30 @@
     "everywhere": [
       "Everywhere on your Mac. Nowhere else.",
       "Widget, Control Center, Shortcuts and Siri. No account, no tracking: your data stays on your Mac."
+    ],
+    "iphone_today": [
+      "Drink enough. Without thinking about it.",
+      "One tap to add. The water moves with your iPhone."
+    ],
+    "iphone_drinks": [
+      "Everything you drink counts.",
+      "Coffee, tea, soup: each drink with its share of water."
+    ],
+    "iphone_adapt": [
+      "A goal that follows your day.",
+      "Heat, workouts: HydroBar offers to adjust, never imposes."
+    ],
+    "iphone_challenges": [
+      "Challenges that stay calm.",
+      "A week without soda, steady days… Five days out of seven is enough."
+    ],
+    "iphone_dashboard": [
+      "Your progress, at a glance.",
+      "Week, month, year: your habits and your drinks."
+    ],
+    "iphone_free": [
+      "Free. No subscription. No account.",
+      "On iPhone and Mac, synced through iCloud. Your data stays with you."
     ]
   },
   "fr-FR": {
@@ -49,6 +73,30 @@
     "everywhere": [
       "Partout sur votre Mac. Nulle part ailleurs.",
       "Widget, Centre de contrôle, Raccourcis et Siri. Sans compte ni pistage : vos données restent sur votre Mac."
+    ],
+    "iphone_today": [
+      "Buvez assez. Sans y penser.",
+      "Un geste pour ajouter. L'eau bouge avec votre iPhone."
+    ],
+    "iphone_drinks": [
+      "Tout ce que vous buvez compte.",
+      "Café, thé, soupe : chaque boisson avec sa part d'eau."
+    ],
+    "iphone_adapt": [
+      "Un objectif qui suit votre journée.",
+      "Chaleur, sport : HydroBar vous propose d'ajuster, sans rien imposer."
+    ],
+    "iphone_challenges": [
+      "Des défis qui restent calmes.",
+      "Une semaine sans soda, des jours réguliers… Cinq jours sur sept suffisent."
+    ],
+    "iphone_dashboard": [
+      "Vos progrès, d'un coup d'œil.",
+      "Semaine, mois, année : vos habitudes et vos boissons."
+    ],
+    "iphone_free": [
+      "Gratuit. Sans abonnement. Sans compte.",
+      "Sur iPhone et sur Mac, synchronisé par iCloud. Vos données restent chez vous."
     ]
   },
   "de-DE": {
@@ -75,6 +123,30 @@
     "everywhere": [
       "Überall auf deinem Mac. Nirgendwo sonst.",
       "Widget, Kontrollzentrum, Kurzbefehle und Siri. Kein Konto, kein Tracking: Deine Daten bleiben auf deinem Mac."
+    ],
+    "iphone_today": [
+      "Genug trinken. Ganz nebenbei.",
+      "Ein Tipp zum Hinzufügen. Das Wasser bewegt sich mit deinem iPhone."
+    ],
+    "iphone_drinks": [
+      "Alles, was du trinkst, zählt.",
+      "Kaffee, Tee, Suppe: jedes Getränk mit seinem Wasseranteil."
+    ],
+    "iphone_adapt": [
+      "Ein Ziel, das sich deinem Tag anpasst.",
+      "Hitze, Sport: HydroBar schlägt Anpassungen vor, ohne etwas aufzuzwingen."
+    ],
+    "iphone_challenges": [
+      "Challenges, die entspannt bleiben.",
+      "Eine Woche ohne Limo, regelmäßige Tage … Fünf von sieben Tagen reichen."
+    ],
+    "iphone_dashboard": [
+      "Deine Fortschritte auf einen Blick.",
+      "Woche, Monat, Jahr: deine Gewohnheiten und deine Getränke."
+    ],
+    "iphone_free": [
+      "Kostenlos. Ohne Abo. Ohne Konto.",
+      "Auf iPhone und Mac, per iCloud synchronisiert. Deine Daten bleiben bei dir."
     ]
   },
   "es-ES": {
@@ -101,6 +173,30 @@
     "everywhere": [
       "En todo tu Mac. En ningún otro sitio.",
       "Widget, Centro de control, Atajos y Siri. Sin cuenta ni rastreo: tus datos se quedan en tu Mac."
+    ],
+    "iphone_today": [
+      "Bebe lo suficiente. Sin pensarlo.",
+      "Un gesto para añadir. El agua se mueve con tu iPhone."
+    ],
+    "iphone_drinks": [
+      "Todo lo que bebes cuenta.",
+      "Café, té, sopa: cada bebida con su parte de agua."
+    ],
+    "iphone_adapt": [
+      "Un objetivo que sigue tu día.",
+      "Calor, deporte: HydroBar te propone ajustar, sin imponer nada."
+    ],
+    "iphone_challenges": [
+      "Retos que siguen en calma.",
+      "Una semana sin refrescos, días regulares… Cinco días de siete bastan."
+    ],
+    "iphone_dashboard": [
+      "Tu progreso, de un vistazo.",
+      "Semana, mes, año: tus hábitos y tus bebidas."
+    ],
+    "iphone_free": [
+      "Gratis. Sin suscripción. Sin cuenta.",
+      "En iPhone y en Mac, sincronizado con iCloud. Tus datos se quedan contigo."
     ]
   },
   "it": {
@@ -127,6 +223,30 @@
     "everywhere": [
       "Ovunque sul tuo Mac. Da nessun'altra parte.",
       "Widget, Centro di Controllo, Comandi e Siri. Nessun account, nessun tracciamento: i dati restano sul tuo Mac."
+    ],
+    "iphone_today": [
+      "Bevi il giusto. Senza pensarci.",
+      "Un gesto per aggiungere. L'acqua si muove con il tuo iPhone."
+    ],
+    "iphone_drinks": [
+      "Tutto ciò che bevi conta.",
+      "Caffè, tè, zuppa: ogni bevanda con la sua quota d'acqua."
+    ],
+    "iphone_adapt": [
+      "Un obiettivo che segue la tua giornata.",
+      "Caldo, sport: HydroBar ti propone di regolarlo, senza imporre nulla."
+    ],
+    "iphone_challenges": [
+      "Sfide che restano serene.",
+      "Una settimana senza bibite, giorni regolari… Bastano cinque giorni su sette."
+    ],
+    "iphone_dashboard": [
+      "I tuoi progressi, a colpo d'occhio.",
+      "Settimana, mese, anno: le tue abitudini e le tue bevande."
+    ],
+    "iphone_free": [
+      "Gratis. Senza abbonamento. Senza account.",
+      "Su iPhone e su Mac, sincronizzato con iCloud. I tuoi dati restano con te."
     ]
   },
   "ja": {
@@ -153,6 +273,30 @@
     "everywhere": [
       "Macのどこからでも。データはMacの中だけ。",
       "ウィジェット、コントロールセンター、ショートカット、Siri。アカウント不要、トラッキングなし。"
+    ],
+    "iphone_today": [
+      "十分な水分補給を、意識せずに。",
+      "タップひとつで記録。水は iPhone の動きに合わせて揺れます。"
+    ],
+    "iphone_drinks": [
+      "飲んだものはすべてカウント。",
+      "コーヒー、お茶、スープ。どの飲み物にも水分の割合があります。"
+    ],
+    "iphone_adapt": [
+      "1日に寄り添う目標。",
+      "暑さや運動に合わせて、目標の調整を提案します。押しつけはしません。"
+    ],
+    "iphone_challenges": [
+      "穏やかに続けられるチャレンジ。",
+      "炭酸飲料なしの1週間、規則正しい日々。7日のうち5日でOKです。"
+    ],
+    "iphone_dashboard": [
+      "進み具合をひと目で。",
+      "週、月、年ごとの習慣と飲み物がわかります。"
+    ],
+    "iphone_free": [
+      "無料。サブスクなし。アカウント不要。",
+      "iPhone と Mac で iCloud 同期。データはあなたの手元に残ります。"
     ]
   },
   "nl-NL": {
@@ -179,6 +323,30 @@
     "everywhere": [
       "Overal op je Mac. Nergens anders.",
       "Widget, Bedieningspaneel, Opdrachten en Siri. Geen account, geen tracking: je gegevens blijven op je Mac."
+    ],
+    "iphone_today": [
+      "Genoeg drinken. Zonder erbij na te denken.",
+      "Eén tik om toe te voegen. Het water beweegt mee met je iPhone."
+    ],
+    "iphone_drinks": [
+      "Alles wat je drinkt telt mee.",
+      "Koffie, thee, soep: elke drank met zijn deel water."
+    ],
+    "iphone_adapt": [
+      "Een doel dat met je dag meebeweegt.",
+      "Hitte, sport: HydroBar stelt een aanpassing voor, zonder iets op te leggen."
+    ],
+    "iphone_challenges": [
+      "Uitdagingen die rustig blijven.",
+      "Een week zonder frisdrank, regelmatige dagen… Vijf dagen van de zeven is genoeg."
+    ],
+    "iphone_dashboard": [
+      "Je voortgang in één oogopslag.",
+      "Week, maand, jaar: je gewoonten en je drankjes."
+    ],
+    "iphone_free": [
+      "Gratis. Geen abonnement. Geen account.",
+      "Op iPhone en Mac, gesynchroniseerd via iCloud. Je gegevens blijven bij jou."
     ]
   },
   "pt-BR": {
@@ -205,6 +373,30 @@
     "everywhere": [
       "Em todo o seu Mac. Em nenhum outro lugar.",
       "Widget, Central de Controle, Atalhos e Siri. Sem conta nem rastreamento: seus dados ficam no seu Mac."
+    ],
+    "iphone_today": [
+      "Beba o suficiente. Sem pensar.",
+      "Um gesto para adicionar. A água se move com o seu iPhone."
+    ],
+    "iphone_drinks": [
+      "Tudo o que você bebe conta.",
+      "Café, chá, sopa: cada bebida com a sua parte de água."
+    ],
+    "iphone_adapt": [
+      "Uma meta que acompanha o seu dia.",
+      "Calor, esporte: o HydroBar propõe ajustar, sem impor nada."
+    ],
+    "iphone_challenges": [
+      "Desafios que continuam tranquilos.",
+      "Uma semana sem refrigerante, dias regulares… Cinco dias em sete bastam."
+    ],
+    "iphone_dashboard": [
+      "Seu progresso, num relance.",
+      "Semana, mês, ano: seus hábitos e suas bebidas."
+    ],
+    "iphone_free": [
+      "Grátis. Sem assinatura. Sem conta.",
+      "No iPhone e no Mac, sincronizado pelo iCloud. Seus dados ficam com você."
     ]
   },
   "zh-Hans": {
@@ -231,6 +423,30 @@
     "everywhere": [
       "遍布你的 Mac，只留在你的 Mac。",
       "小组件、控制中心、快捷指令和 Siri。无需账户，没有追踪：数据只在你的 Mac 上。"
+    ],
+    "iphone_today": [
+      "喝够水，无需费心。",
+      "轻点一下即可添加。水面随你的 iPhone 晃动。"
+    ],
+    "iphone_drinks": [
+      "你喝的每一杯都算数。",
+      "咖啡、茶、汤：每种饮品都按其含水量计入。"
+    ],
+    "iphone_adapt": [
+      "跟随你一天节奏的目标。",
+      "天气热、做运动：HydroBar 会建议调整，从不强加。"
+    ],
+    "iphone_challenges": [
+      "轻松不焦虑的挑战。",
+      "一周不喝汽水、规律的日子……七天里有五天就够了。"
+    ],
+    "iphone_dashboard": [
+      "你的进度，一目了然。",
+      "按周、月、年，查看你的习惯和饮品。"
+    ],
+    "iphone_free": [
+      "免费。无订阅。无需账户。",
+      "iPhone 与 Mac 通过 iCloud 同步。数据只属于你。"
     ]
   }
 }
