@@ -37,8 +37,13 @@ async function shoot(browser, data, file, { width = 1440, height = 900, clip, sc
   await page.evaluate(() => document.fonts.ready);
   if (errors.length) throw new Error(`${file} : ${errors.join(', ')}`);
   // Un texte qui déborde de son cadre se voit à peine en miniature : on le refuse.
-  const overflow = await page.evaluate(() => [...document.querySelectorAll('.copy h1, .copy p, .tab span, .preset, .hold, .menu .item, .mark, .fit')]
-    .filter((el) => el.scrollWidth > el.clientWidth + 1 || (el.classList.contains('fit') && el.scrollHeight > el.clientHeight + 1)).map((el) => el.textContent));
+  const overflow = await page.evaluate(() => {
+    const tooWide = (el) => el.scrollWidth > el.clientWidth + 1;
+    // .fit : la boîte du titre et du sous-titre de l'iPhone, aussi contrôlée en hauteur.
+    const tooTall = (el) => el.classList.contains('fit') && el.scrollHeight > el.clientHeight + 1;
+    return [...document.querySelectorAll('.copy h1, .copy p, .tab span, .preset, .hold, .menu .item, .mark, .fit')]
+      .filter((el) => tooWide(el) || tooTall(el)).map((el) => el.textContent);
+  });
   if (overflow.length) console.warn(`  ⚠ ${path.basename(file)} : texte trop long → ${overflow.join(' | ')}`);
   fs.mkdirSync(path.dirname(file), { recursive: true });
   // JPEG : accepté par App Store Connect, et dix fois plus léger qu'un PNG ici.

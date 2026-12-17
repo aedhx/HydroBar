@@ -10,8 +10,11 @@
     --ink: #f5f5f7; --ink-2: rgba(235, 235, 245, .62); --ink-3: rgba(235, 235, 245, .35);
     --hair: rgba(255, 255, 255, .1); --surface: rgba(38, 40, 48, .78);
     /* L'écran de l'iPhone fait 440 points de large : --u en est 1/440. */
-    --sw: 474px; --u: calc(var(--sw) / 440);
+    --sw: 484px; --gap: 36px;
   }
+  /* Calculés sur body, après que body.free a pu changer --sw. --u : 1/440 de la largeur de l'écran ;
+     --ph : hauteur du corps de l'iPhone (le texte occupe tout ce qui reste au-dessus). */
+  body { --u: calc(var(--sw) / 440); --ph: calc(var(--sw) * 2868 / 1320 + 24px); }
   * { box-sizing: border-box; margin: 0; padding: 0; }
   html, body { width: 660px; height: 1434px; overflow: hidden; background: #07080c; }
   body {
@@ -30,16 +33,16 @@
   }
 
   /* Titre et sous-titre : la boîte est fixe, le corps du texte s'adapte (voir le script). */
-  .copy { position: absolute; left: 40px; right: 40px; top: 44px; height: 292px; text-align: center; display: flex; flex-direction: column; align-items: center; }
+  .copy { position: absolute; left: 40px; right: 40px; top: 0; height: calc(1434px - var(--gap) - var(--ph) - 6px); text-align: center; display: flex; flex-direction: column; align-items: center; justify-content: center; }
   .copy .icon { width: 60px; height: 60px; border-radius: 14px; margin-bottom: 20px; box-shadow: 0 8px 28px rgba(10, 132, 255, .35); flex: none; }
   .copy h1 { text-wrap: balance; font-size: 48px; line-height: 1.1; font-weight: 750; letter-spacing: -.02em; }
-  .copy p { text-wrap: pretty; margin-top: 14px; font-size: 22px; line-height: 1.38; color: var(--ink-2); font-weight: 450; }
+  .copy p { text-wrap: pretty; margin-top: 14px; font-size: 24px; line-height: 1.36; color: rgba(235, 235, 245, .72); font-weight: 450; }
   :lang(ja) .copy h1, :lang(zh-Hans) .copy h1 { line-height: 1.25; letter-spacing: 0; font-size: 42px; }
   :lang(ja) .copy, :lang(zh-Hans) .copy { word-break: auto-phrase; }
 
   /* iPhone : corps arrondi (~12 % de la largeur), liseré clair, ombre. */
   .phone {
-    position: absolute; left: calc((660px - var(--sw)) / 2 - 12px); bottom: 36px; z-index: 2;
+    position: absolute; left: calc((660px - var(--sw)) / 2 - 12px); bottom: var(--gap); z-index: 2;
     width: calc(var(--sw) + 24px); padding: 12px; border-radius: calc(var(--sw) * .15);
     background: #050507;
     box-shadow: 0 0 0 1.5px rgba(255, 255, 255, .30), 0 0 0 4px rgba(255, 255, 255, .05),
@@ -50,10 +53,12 @@
   .island { position: absolute; left: 50%; top: calc(11 * var(--u)); width: calc(126 * var(--u)); height: calc(37 * var(--u)); margin-left: calc(-63 * var(--u)); border-radius: 999px; background: #000; }
 
   /* Écran 6 : l'iPhone reculé à gauche, le popover du Mac devant, à droite. */
-  body.free { --sw: 436px; }
-  body.free .phone { left: 24px; }
-  body.free .mac { position: absolute; z-index: 3; right: 20px; bottom: 96px; }
-  body.free .mac .popover { background: #1d1f27; backdrop-filter: none; position: relative; top: 0 !important; left: 0; box-shadow: 0 30px 80px rgba(0, 0, 0, .6), 0 0 0 1px rgba(255, 255, 255, .06); }
+  /* Côte à côte, sans rien cacher : l'iPhone à gauche, le popover réduit à droite. */
+  body.free { --sw: 392px; }
+  body.free .phone { left: 6px; }
+  body.free .copy p { font-size: 26px; }
+  body.free .mac { position: absolute; z-index: 3; right: 6px; bottom: 190px; zoom: .76; }
+  body.free .mac .popover { background: #1d1f27; backdrop-filter: none; position: relative; left: 0; box-shadow: 0 30px 80px rgba(0, 0, 0, .6), 0 0 0 1px rgba(255, 255, 255, .06); }
   body.free .mac .popover::before { display: none; }
   body:not(.free) .mac { display: none; }
 </style>
@@ -80,7 +85,7 @@ document.getElementById('shot').src = D.ios.shot;
 
 if (D.ios.name === 'free') {
   document.body.classList.add('free');
-  document.getElementById('mac').appendChild(popoverEl({ body: mainBody() }));
+  document.getElementById('mac').appendChild(popoverEl({ body: mainBody(), top: 0 }));
 }
 
 // Une langue plus bavarde ne doit ni déborder ni être tronquée : on réduit le
@@ -89,11 +94,12 @@ const copy = document.getElementById('copy');
 const h1 = document.getElementById('headline'), sub = document.getElementById('subhead');
 let k = 1;
 const base = parseFloat(getComputedStyle(h1).fontSize);
+const subBase = parseFloat(getComputedStyle(sub).fontSize);
 document.fonts.ready.then(() => {
   while (copy.scrollHeight > copy.clientHeight + 1 && k > 0.6) {
     k -= 0.02;
     h1.style.fontSize = `${base * k}px`;
-    sub.style.fontSize = `${22 * k}px`;
+    sub.style.fontSize = `${subBase * k}px`;
   }
   document.body.dataset.fit = k.toFixed(2);
 });
