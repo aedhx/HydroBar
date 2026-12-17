@@ -170,26 +170,59 @@ version en préparation.
 
 ## 4. Captures d'écran
 
-**Déjà générées** : 6 écrans × 9 langues, en 2880 × 1800, dans
-`src/fastlane/screenshots/<langue>/`. Elles s'envoient avec
+**Déjà générées** : 12 écrans × 9 langues dans `src/fastlane/screenshots/<langue>/` :
+6 Mac en 2880 × 1800 (`<n>_<écran>.jpg`) et 6 iPhone en 1320 × 2868
+(`iphone_<n>_<écran>.jpg`, iPhone 6,9 pouces). Elles s'envoient avec
 `fastlane deliver --skip_metadata --skip_binary_upload`, ou se glissent dans
 App Store Connect.
 
-| # | Écran | Message |
+| Fichier | Écran | Titre (fr) |
 |---|---|---|
-| 1 | Popover du jour | Boire assez, sans y penser |
-| 2 | Notification et ses actions | Des rappels utiles |
-| 3 | Réglages › Rappels, section Jours off | Jours de travail, jours off |
-| 4 | Statistiques | Bilan du mois, année |
-| 5 | Mode gourde | |
-| 6 | Menu de l'icône et widget | Partout sur le Mac, rien ailleurs |
+| 1_today.jpg | Popover du jour | Buvez assez. Sans y penser. |
+| 2_notification.jpg | Notification et ses actions | Des rappels utiles |
+| 3_days.jpg | Réglages › Rappels, jours off | Jours de travail. Jours off. |
+| 4_stats.jpg | Tableau de bord (30 jours, filtres) | Suivez vos progrès |
+| 5_challenges.jpg | Carte Défis du popover | Des défis qui restent calmes. |
+| 6_everywhere.jpg | Menu de l'icône, widget | Sur votre Mac. Et votre iPhone. |
+| iphone_1_today.jpg | Aujourd'hui : anneau, rangée des boissons | Buvez assez. Sans y penser. |
+| iphone_2_drinks.jpg | Journal du jour, boissons variées | Tout ce que vous buvez compte. |
+| iphone_3_adapt.jpg | Aujourd'hui avec la plaque Chaleur | Un objectif qui suit votre journée. |
+| iphone_4_challenges.jpg | Détail d'un défi en cours | Des défis qui restent calmes. |
+| iphone_5_dashboard.jpg | Tableau de bord (un an de données) | Vos progrès, d'un coup d'œil. |
+| iphone_6_free.jpg | Capture iPhone + popover Mac | Gratuit. Sans abonnement. Sans compte. |
 
-Elles sont produites par `src/marketing/` à partir des textes de l'app (voir
-[src/marketing/README.md](../src/marketing/README.md)). Ce sont des **recréations
-fidèles** de l'interface : avant l'envoi, compare-les à l'app sur un Mac.
-Apple demande que la fiche montre l'app telle qu'elle est (règle 2.3). Si un
-écran diffère, corrige `src/marketing/template.html` et relance
-`node src/marketing/render.cjs` : les 9 langues suivent.
+Deux chaînes, dans cet ordre (détail dans
+[src/marketing/README.md](../src/marketing/README.md)) :
+
+```bash
+# iPhone (simulateur « HydroBar Shots », build Debug), entre 10 h et 18 h 20
+src/marketing/capture-ios.sh            # --only <langue>, --screen <écran>
+node src/marketing/render.cjs --ios     # iphone_<n>_<écran>.jpg, 1320 × 2868
+# Mac
+node src/marketing/render.cjs           # <n>_<écran>.jpg, 2880 × 1800
+```
+
+Toujours dans cet ordre : capture, puis `--ios`, puis Mac. Le popover est dessiné
+par `popover.js` / `popover.css`, partagés par les deux gabarits (l'écran 6
+iPhone l'affiche aussi) : après toute modification du popover, refaire les deux
+rendus. Unités : onces en en-US, centilitres pour les langues européennes,
+millilitres en ja et zh-Hans.
+
+Les captures iPhone sont de vraies captures du simulateur ; les images Mac sont
+des **recréations fidèles** de l'interface. Règle 2.3 de l'App Store (métadonnées
+exactes) : les captures doivent montrer l'app en usage. Il faut donc mettre à
+jour les légendes (`captions.json`) et le popover dès que l'interface change,
+puis refaire les deux rendus. Si un écran Mac diffère, corrige
+`src/marketing/template.html` (ou `popover.js` / `popover.css`) et relance les
+rendus : les 9 langues suivent.
+
+**Reste à faire avant l'envoi**
+
+- Refaire les captures iPhone dans la fenêtre 10 h – 18 h 20 (75 % doit se lire
+  « Dans les temps »), puis refaire les deux rendus (`--ios`, puis Mac).
+- Relecture par des locuteurs natifs des 8 légendes non françaises.
+- Description et métadonnées App Store orientées iPhone (`metadata/*/description.txt`) :
+  hors périmètre de ce chantier, à revoir séparément.
 
 Pour remplacer un écran par une vraie capture, utilise une build **Debug** :
 clique 5 fois sur le numéro de version dans Réglages › Général, puis

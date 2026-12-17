@@ -2,8 +2,8 @@
 
 Ce dossier génère :
 
-- les **captures App Store**, 6 écrans × 9 langues, en 2880 × 1800, dans
-  `src/fastlane/screenshots/<langue>/` ;
+- les **captures App Store**, 12 écrans × 9 langues (6 Mac en 2880 × 1800, 6 iPhone
+  en 1320 × 2868), dans `src/fastlane/screenshots/<langue>/` ;
 - les **images du README** et l'**aperçu social GitHub** dans `Resources/v2/`, à la racine du dépôt.
 
 ```bash
@@ -13,6 +13,42 @@ npx playwright install chromium   # une seule fois
 npm run screenshots               # captures App Store (ou : node render.cjs --only fr-FR)
 npm run readme                    # images du README
 ```
+
+## Deux chaînes
+
+```bash
+# iPhone (simulateur « HydroBar Shots », build Debug), entre 10 h et 18 h 20
+src/marketing/capture-ios.sh            # --only <langue>, --screen <écran>
+node src/marketing/render.cjs --ios     # iphone_<n>_<écran>.jpg, 1320 × 2868
+# Mac
+node src/marketing/render.cjs           # <n>_<écran>.jpg, 2880 × 1800
+```
+
+Toujours dans cet ordre : capture, puis `--ios`, puis Mac. Le popover est dessiné
+par `popover.js` / `popover.css`, partagés par les deux gabarits (l'écran 6
+iPhone l'affiche aussi) : après toute modification du popover, refaire les deux
+rendus. Unités : onces en en-US, centilitres pour les langues européennes,
+millilitres en ja et zh-Hans.
+
+Les 12 écrans :
+
+| Fichier | Écran | Titre (fr) |
+|---|---|---|
+| 1_today.jpg | Popover du jour | Buvez assez. Sans y penser. |
+| 2_notification.jpg | Notification et ses actions | Des rappels utiles |
+| 3_days.jpg | Réglages › Rappels, jours off | Jours de travail. Jours off. |
+| 4_stats.jpg | Tableau de bord (30 jours, filtres) | Suivez vos progrès |
+| 5_challenges.jpg | Carte Défis du popover | Des défis qui restent calmes. |
+| 6_everywhere.jpg | Menu de l'icône, widget | Sur votre Mac. Et votre iPhone. |
+| iphone_1_today.jpg | Aujourd'hui : anneau, rangée des boissons | Buvez assez. Sans y penser. |
+| iphone_2_drinks.jpg | Journal du jour, boissons variées | Tout ce que vous buvez compte. |
+| iphone_3_adapt.jpg | Aujourd'hui avec la plaque Chaleur | Un objectif qui suit votre journée. |
+| iphone_4_challenges.jpg | Détail d'un défi en cours | Des défis qui restent calmes. |
+| iphone_5_dashboard.jpg | Tableau de bord (un an de données) | Vos progrès, d'un coup d'œil. |
+| iphone_6_free.jpg | Capture iPhone + popover Mac | Gratuit. Sans abonnement. Sans compte. |
+
+Sous-titres et 8 autres langues : `captions.json` (clés `<écran>` pour le Mac,
+`iphone_<écran>` pour l'iPhone).
 
 ## Comment c'est fait
 
@@ -28,17 +64,22 @@ renommée dans l'app l'est donc aussi dans les captures, et une chaîne absente 
 | `captions.json` | titre et sous-titre de chaque écran, par langue |
 | `data.cjs` | contenu de chaque écran : valeurs de démonstration, dates et unités de la locale |
 | `strings.cjs` | lecture du catalogue, formatage des quantités comme `AppUnit.format` |
-| `template.html` | mise en page et dessin de l'interface |
+| `template.html` | mise en page et dessin de l'interface Mac |
+| `template-ios.html` | composition iPhone : capture du simulateur dans un cadre, titre, sous-titre |
+| `popover.js`, `popover.css` | dessin du popover, partagé par les deux gabarits |
+| `capture-ios.sh` | captures brutes de l'iPhone au simulateur (`build/shots/ios/`, hors git) |
 | `render.cjs` | rendu avec Chromium (Playwright), et contrôle des textes qui débordent |
 
 Les unités suivent l'usage de chaque pays : onces aux États-Unis, centilitres en Europe,
 millilitres au Japon et en Chine.
 
-## Recréation fidèle, pas capture d'écran
+## Mac : recréation fidèle ; iPhone : vraies captures
 
-Ces images recréent l'interface ; elles ne sont pas des captures de l'app qui tourne.
-Avant de les envoyer, compare-les à l'app sur un Mac (règle 2.3 de l'App Store : la
-fiche doit montrer l'app telle qu'elle est). Si un écran a changé, corrige le gabarit :
+Les images Mac recréent l'interface ; elles ne sont pas des captures de l'app qui tourne.
+Les images iPhone, elles, partent de vraies captures du simulateur (le popover de
+l'écran 6 est une recréation).
+Avant de les envoyer, compare-les à l'app sur un Mac (règle 2.3 de l'App Store, métadonnées exactes : les captures doivent montrer l'app en
+usage, donc légendes et popover sont à mettre à jour dès que l'interface change). Si un écran a changé, corrige le gabarit :
 toutes les langues suivent. Sur un Mac, les polices système (SF Pro, Hiragino,
 PingFang) remplacent automatiquement Inter et les polices de secours.
 
