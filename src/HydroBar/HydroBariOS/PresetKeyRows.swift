@@ -15,6 +15,8 @@ import SwiftUI
 struct PresetKeyRows: View {
     @ObservedObject var manager: HydrationManager
     let isEditing: Bool
+    /// La touche que la suggestion de touche remplacerait.
+    var highlightedIndex: Int?
     let onAdded: (IntakeEvent) -> Void
     /// Ouvre l'éditeur de la touche de ce rang.
     let onEdit: (Int) -> Void
@@ -47,6 +49,7 @@ struct PresetKeyRows: View {
                                     moves += 1
                                     focusedKey = newIndex
                                 })
+                                .overlay { if highlightedIndex == index { TargetedKeyMark() } }
                         } else {
                             AddKeyButton {
                                 if let index = manager.appendQuickPreset() { onEdit(index) }
@@ -111,6 +114,16 @@ private struct KeyReordering: ViewModifier {
         } else {
             content
         }
+    }
+}
+
+/// La touche visée par la suggestion : fond d'eau clair et contour en pointillés.
+private struct TargetedKeyMark: View {
+    var body: some View {
+        let shape = RoundedRectangle(cornerRadius: 14, style: .continuous)
+        shape.fill(Brand.waterLight.opacity(0.16))
+            .overlay(shape.strokeBorder(Brand.waterLight, style: StrokeStyle(lineWidth: 1.5, dash: [5, 4])))
+            .allowsHitTesting(false)
     }
 }
 

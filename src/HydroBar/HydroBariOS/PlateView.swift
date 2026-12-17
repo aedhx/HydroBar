@@ -44,6 +44,7 @@ struct PlateView<Extra: View>: View {
                         .foregroundStyle(Brand.labelOnDark2)
                 }
                 .fixedSize(horizontal: false, vertical: true)
+                .accessibilityElement(children: .combine)
                 Spacer(minLength: 0)
                 Button(action: onDismiss) {
                     Image(systemName: "xmark")
@@ -78,7 +79,10 @@ struct PlateView<Extra: View>: View {
     private var swipe: some Gesture {
         DragGesture(minimumDistance: 12)
             .onChanged { value in
-                guard abs(value.translation.width) >= abs(value.translation.height) else { return }
+                guard abs(value.translation.width) >= abs(value.translation.height) else {
+                    dragX = 0
+                    return
+                }
                 dragX = min(0, value.translation.width)
             }
             .onEnded { value in
@@ -90,6 +94,7 @@ struct PlateView<Extra: View>: View {
                 }
                 HapticsService.shared.play(HapticPatterns.undo)
                 onDismiss()
+                dragX = 0
             }
     }
 }
