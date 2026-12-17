@@ -47,7 +47,7 @@ Les 12 écrans :
 | iphone_5_dashboard.jpg | Tableau de bord (un an de données) | Vos progrès, d'un coup d'œil. |
 | iphone_6_free.jpg | Capture iPhone + popover Mac | Gratuit. Sans abonnement. Sans compte. |
 
-Sous-titres et 8 autres langues : `captions.json` (clés `<écran>` pour le Mac,
+Titres et sous-titres des 9 langues : `captions.json` (clés `<écran>` pour le Mac,
 `iphone_<écran>` pour l'iPhone).
 
 ## Comment c'est fait
