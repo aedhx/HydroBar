@@ -151,17 +151,30 @@ enum GoalBonus {
                                     numberFormatStyle: .number.precision(.fractionLength(0))))
     }
 
-    /// « Séance de 45 min · +40 cl aujourd'hui ? », « Il fera 31° · +25 cl aujourd'hui ? »
-    static func prompt(for item: Item, format: (Double) -> String) -> String {
+    /// Titre de la plaque : « Séance de 45 min » ou « Jusqu'à 31 °C ».
+    static func title(for item: Item) -> String {
         switch item.source {
         case .workout(_, _, let minutes):
-            return String(format: String(localized: "%@ workout · +%@ today?",
-                                         comment: "Goal bonus proposal; first %@ is a duration (45 min), second an amount"),
-                          durationText(minutes: minutes), format(item.amountMl))
+            return String(format: String(localized: "%@ workout",
+                                         comment: "Goal bonus plate title; %@ is a duration (45 min)"),
+                          durationText(minutes: minutes))
         case .heat(let celsius):
-            return String(format: String(localized: "It'll be %@ · +%@ today?",
-                                         comment: "Goal bonus proposal; first %@ is the day's highest temperature, second an amount"),
-                          temperatureText(celsius: Double(celsius)), format(item.amountMl))
+            return String(format: String(localized: "Up to %@",
+                                         comment: "Goal bonus plate title; %@ is the day's highest temperature"),
+                          temperatureText(celsius: Double(celsius)))
         }
+    }
+
+    /// « Ajouter 40 cl à l'objectif d'aujourd'hui ? »
+    static func question(for item: Item, format: (Double) -> String) -> String {
+        String(format: String(localized: "Add %@ to your goal today?",
+                              comment: "Goal bonus plate question; %@ is an amount"),
+               format(item.amountMl))
+    }
+
+    /// « Ajouter 40 cl » : le bouton de la plaque.
+    static func actionTitle(for item: Item, format: (Double) -> String) -> String {
+        String(format: String(localized: "Add %@", comment: "Context menu item; %@ is an amount"),
+               format(item.amountMl))
     }
 }

@@ -3,7 +3,7 @@
 //  HydroBariOS
 //
 //  La plaque calme de proposition (spec Santé § 4.2), au style des plaques
-//  du site : icône, texte, « Non merci » et « Ajouter ». La plaque Chaleur
+//  du site (PlateView) : icône, titre, phrase, ✕ et « Ajouter ». La plaque Chaleur
 //  porte la marque Météo d'Apple et son lien légal, comme Apple l'exige.
 //
 
@@ -22,48 +22,15 @@ struct GoalBonusPlate: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            HStack(alignment: .top, spacing: 12) {
-                Image(systemName: isHeat ? "thermometer.sun.fill" : "figure.run")
-                    .font(.system(size: 17, weight: .semibold))
-                    .foregroundStyle(Brand.waterLight)
-                    .frame(width: 34, height: 34)
-                    .background(Circle().fill(Brand.pillFill))
-                    .accessibilityHidden(true)
-                Text(verbatim: GoalBonus.prompt(for: item, format: format))
-                    .font(BrandFonts.text(15, weight: .medium, relativeTo: .subheadline))
-                    .foregroundStyle(Brand.labelOnDark)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-            }
-            // La marque Météo a sa propre ligne : elle ne se serre pas avec
-            // les boutons, en français ni aux grandes tailles de texte.
+        PlateView(symbol: isHeat ? "thermometer.sun.fill" : "figure.run",
+                  symbolColor: isHeat ? Color.orange : Brand.waterLight,
+                  title: GoalBonus.title(for: item),
+                  message: GoalBonus.question(for: item, format: format),
+                  actionTitle: GoalBonus.actionTitle(for: item, format: format),
+                  onAction: onAdd, onDismiss: onDismiss) {
+            // La marque Météo d'Apple accompagne toujours la chaleur.
             if isHeat { WeatherAttributionView() }
-            HStack(spacing: 10) {
-                Spacer(minLength: 0)
-                Button(String(localized: "No Thanks", comment: "Preset suggestion: dismiss"), action: onDismiss)
-                    .buttonStyle(PlatePill(prominent: false))
-                Button(String(localized: "Add", comment: "Past drink form: confirm"), action: onAdd)
-                    .buttonStyle(PlatePill(prominent: true))
-            }
         }
-        .padding(14)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .cardSurface(.plate, tint: .raised)
-    }
-}
-
-private struct PlatePill: ButtonStyle {
-    let prominent: Bool
-
-    func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .font(BrandFonts.text(14, weight: .semibold, relativeTo: .subheadline))
-            .foregroundStyle(prominent ? Brand.labelOnDark : Brand.labelOnDark2)
-            .padding(.horizontal, 14)
-            .padding(.vertical, 8)
-            .background(Capsule().fill(prominent ? Brand.action : Brand.pillFill))
-            .opacity(configuration.isPressed ? 0.7 : 1)
     }
 }
 

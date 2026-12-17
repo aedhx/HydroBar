@@ -101,11 +101,15 @@ private func sport(_ minutes: Int, id: String = "w1") -> GoalBonus.Workout {
     #expect(!GoalBonus.isProposalTime(now: at(22, 30), window: window))
 }
 
-@Test func goalBonusPromptsNameTheAmount() {
+@Test func goalBonusPlateTextsNameTheDurationTemperatureAndAmount() {
     let format: (Double) -> String = { "\(Int($0)) ml" }
     let workout = GoalBonus.Item(source: .workout(id: "w1", kind: .other, minutes: 45), amountMl: 400)
     let heat = GoalBonus.Item(source: .heat(celsius: 31), amountMl: 250)
-    #expect(GoalBonus.prompt(for: workout, format: format).contains("400 ml"))
-    #expect(GoalBonus.prompt(for: heat, format: format).contains("250 ml"))
-    #expect(GoalBonus.prompt(for: workout, format: format) != GoalBonus.prompt(for: heat, format: format))
+    #expect(GoalBonus.title(for: workout).contains(GoalBonus.durationText(minutes: 45)))
+    #expect(GoalBonus.title(for: heat).contains(GoalBonus.temperatureText(celsius: 31)))
+    #expect(GoalBonus.title(for: workout) != GoalBonus.title(for: heat))
+    #expect(GoalBonus.question(for: workout, format: format).contains("400 ml"))
+    #expect(GoalBonus.question(for: heat, format: format).contains("250 ml"))
+    #expect(GoalBonus.actionTitle(for: workout, format: format).contains("400 ml"))
+    #expect(GoalBonus.actionTitle(for: heat, format: format).contains("250 ml"))
 }
