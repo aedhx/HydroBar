@@ -79,8 +79,9 @@ struct ChallengesSettingsCard: View {
                         }
                     }
                     .foregroundStyle(.secondary)
-                    Button { confirmsGiveUp = true } label: {
+                    Button(role: .destructive) { confirmsGiveUp = true } label: {
                         Text("Give Up", comment: "Button: give up the current challenge")
+                            .foregroundStyle(.red)
                     }
                 }
             } else {

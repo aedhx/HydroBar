@@ -109,6 +109,8 @@ struct ChallengesSettingsForm: View {
                             .font(.subheadline)
                     }
                     .buttonStyle(.bordered)
+                    // Rouge comme toute action destructive : la ligne prend sinon la teinte de l'app.
+                    .tint(.red)
                     .buttonBorderShape(.capsule)
                     .controlSize(.small)
                     .fixedSize()
