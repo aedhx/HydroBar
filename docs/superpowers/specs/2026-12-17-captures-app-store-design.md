@@ -60,7 +60,7 @@ simulateur, ce qu'aucun script ne fait. À ajouter plus tard si Antoine le veut.
    sombre, icône, titre et sous-titre en haut, puis l'iPhone dessiné en CSS —
    corps arrondi, liseré, île dynamique implicite dans la capture — avec la
    capture dedans, légèrement réduite) ; sortie JPEG qualité 95 dans
-   `src/fastlane/screenshots/<langue>/iphone_<n>_<écran>.jpg`. Le contrôle de
+   `src/fastlane/screenshots_ios/<langue>/iphone_<n>_<écran>.jpg`. Le contrôle de
    débordement de texte existant s'applique aux titres.
 3. **Écran 6** : le gabarit pose la capture `today` de la langue et le rendu du
    popover Mac de `template.html` (même langue) côte à côte.

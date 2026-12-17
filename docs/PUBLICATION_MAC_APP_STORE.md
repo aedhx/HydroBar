@@ -170,11 +170,31 @@ version en préparation.
 
 ## 4. Captures d'écran
 
-**Déjà générées** : 12 écrans × 9 langues dans `src/fastlane/screenshots/<langue>/` :
-6 Mac en 2880 × 1800 (`<n>_<écran>.jpg`) et 6 iPhone en 1320 × 2868
-(`iphone_<n>_<écran>.jpg`, iPhone 6,9 pouces). Elles s'envoient avec
-`fastlane deliver --skip_metadata --skip_binary_upload`, ou se glissent dans
-App Store Connect.
+**Déjà générées** : 12 écrans × 9 langues, dans **deux dossiers** (une seule fiche
+App Store, `com.adxcool.HydroBar`, mais deux plateformes à envoyer séparément) :
+
+- Mac, 2880 × 1800 : `src/fastlane/screenshots/<langue>/<n>_<écran>.jpg`, le dossier
+  qu'`upload-listing.sh` envoie (`--platform osx`) ;
+- iPhone 6,9 pouces, 1320 × 2868 : `src/fastlane/screenshots_ios/<langue>/iphone_<n>_<écran>.jpg`.
+
+Envoi (depuis `src/`, avec la clé d'API comme dans `upload-listing.sh`) :
+
+```bash
+# Mac : le script existant (textes + captures Mac, --platform osx)
+SKIP_METADATA=1 ./src/scripts/upload-listing.sh
+# iPhone : deliver sans binaire ni textes, plateforme explicite
+cd src && fastlane deliver --platform ios --app_identifier com.adxcool.HydroBar \
+  --screenshots_path fastlane/screenshots_ios --skip_metadata --skip_binary_upload \
+  --overwrite_screenshots --force --api_key_path <clé.json>
+```
+
+`--platform` (`ios` ou `osx`), `--screenshots_path`, `--skip_metadata`, `--skip_binary_upload`
+et `--overwrite_screenshots` sont des options documentées de `deliver` ; sans
+`--platform`, deliver prend `ios` par défaut. Deliver détecte le type d'appareil
+d'après la taille de l'image. **Non vérifié** : le comportement exact du second envoi
+(la version iOS à préparer dans App Store Connect, éventuellement `--app_version`)
+n'a pas été essayé ; à défaut, les images iPhone se glissent à la main dans la version
+iOS de la fiche.
 
 | Fichier | Écran | Titre (fr) |
 |---|---|---|
@@ -185,7 +205,7 @@ App Store Connect.
 | 5_challenges.jpg | Carte Défis du popover | Des défis qui restent calmes. |
 | 6_everywhere.jpg | Menu de l'icône, widget | Sur votre Mac. Et votre iPhone. |
 | iphone_1_today.jpg | Aujourd'hui : anneau, rangée des boissons | Buvez assez. Sans y penser. |
-| iphone_2_drinks.jpg | Journal du jour, boissons variées | Tout ce que vous buvez compte. |
+| iphone_2_drinks.jpg | Réglages › Boissons (chaque boisson, sa part d'eau) | Tout ce que vous buvez compte. |
 | iphone_3_adapt.jpg | Aujourd'hui avec la plaque Chaleur | Un objectif qui suit votre journée. |
 | iphone_4_challenges.jpg | Détail d'un défi en cours | Des défis qui restent calmes. |
 | iphone_5_dashboard.jpg | Tableau de bord (un an de données) | Vos progrès, d'un coup d'œil. |
@@ -197,7 +217,7 @@ Deux chaînes, dans cet ordre (détail dans
 ```bash
 # iPhone (simulateur « HydroBar Shots », build Debug), entre 10 h et 18 h 20
 src/marketing/capture-ios.sh            # --only <langue>, --screen <écran>
-node src/marketing/render.cjs --ios     # iphone_<n>_<écran>.jpg, 1320 × 2868
+node src/marketing/render.cjs --ios     # screenshots_ios/<langue>/iphone_<n>_<écran>.jpg
 # Mac
 node src/marketing/render.cjs           # <n>_<écran>.jpg, 2880 × 1800
 ```
@@ -231,7 +251,12 @@ clique 5 fois sur le numéro de version dans Réglages › Général, puis
 **Reste à faire avant l'envoi**
 
 - Refaire les captures iPhone dans la fenêtre 10 h – 18 h 20 (75 % doit se lire
-  « Dans les temps »), puis refaire les deux rendus (`--ios`, puis Mac).
+  « Dans les temps »), idéalement vers 15 h 20 (le script refuse de tourner hors de
+  la fenêtre sans `--force`), puis refaire les deux rendus (`--ios`, puis Mac).
+- **Porte de sortie (règle 2.3)** : l'écran 6 de l'iPhone et celui du Mac disent
+  « synchronisé par iCloud ». La build envoyée doit donc livrer la synchro iCloud en
+  production : schéma CloudKit déployé en production, champ `traits` des boissons
+  compris. Sinon, le texte annonce une fonction absente.
 - Relecture par des locuteurs natifs des 8 légendes non françaises.
 - Description et métadonnées App Store orientées iPhone (`metadata/*/description.txt`) :
   hors périmètre de ce chantier, à revoir séparément.

@@ -3,14 +3,19 @@
 # débogage du build Debug (voir docs/TESTFLIGHT_IOS.md, « Arguments de lancement
 # de débogage »).
 #
-#   src/marketing/capture-ios.sh [--only <langue>] [--screen <écran>]
+#   src/marketing/capture-ios.sh [--only <langue>] [--screen <écran>] [--force]
 #
 # Sortie : build/shots/ios/<langue fastlane>/<écran>.png (hors git).
 # Écrans : today drinks adapt challenges dashboard.
 # Barre d'état : l'heure du lancement, figée UNE fois pour tout l'exécution
 # (-HBDrinksAt la donne aussi à la démo : dernière prise 25 min avant). Total du
 # jour fixe, 75 % de l'objectif. Lancer entre 10 h et 18 h 20 : l'allure attendue
-# court de 8 h à 22 h, 75 % se lit « Dans les temps » avant 18 h 30.
+# court de 8 h à 22 h, 75 % se lit « Dans les temps » avant 18 h 30. Hors de cette
+# fenêtre le script s'arrête, sauf avec --force. Idéal : vers 15 h 20 (le repère
+# d'allure du popover de l'écran 6 suit l'heure figée, écrite dans clock.txt).
+# En en-US la barre d'état est en 12 h (comme l'app), les autres langues en 24 h.
+# --only / --screen : les autres langues ou écrans gardent leur ancienne heure ;
+# pour des captures cohérentes, refaire un passage complet dans la fenêtre.
 # La capture brute contient la barre d'état (heure, réseau, batterie) et, si le
 # simulateur la dessine, l'îlot dynamique : le gabarit peut les recadrer ou les
 # recouvrir ; le script reprend la capture quand l'îlot apparaît à contretemps.
@@ -27,12 +32,16 @@ SIM_NAME="HydroBar Shots"
 APP="build/dd-sim/Build/Products/Debug-iphonesimulator/HydroBar.app"
 OUT="build/shots/ios"
 
-ONLY=""; SCREEN=""
+USAGE="Usage : $0 [--only <langue>] [--screen <écran>] [--force]"
+ONLY=""; SCREEN=""; FORCE=0
 while [ $# -gt 0 ]; do
   case "$1" in
-    --only) ONLY="$2"; shift 2;;
-    --screen) SCREEN="$2"; shift 2;;
-    *) echo "Usage : $0 [--only <langue>] [--screen <écran>]" >&2; exit 2;;
+    --only|--screen)
+      if [ $# -lt 2 ] || [ -z "$2" ] || [[ "$2" == --* ]]; then echo "$1 attend une valeur. $USAGE" >&2; exit 2; fi
+      if [ "$1" = "--only" ]; then ONLY="$2"; else SCREEN="$2"; fi
+      shift 2;;
+    --force) FORCE=1; shift;;
+    *) echo "$USAGE" >&2; exit 2;;
   esac
 done
 
@@ -49,26 +58,61 @@ LANGS=(
   "ja ja ja_JP ml" "nl-NL nl nl_NL cl" "pt-BR pt pt_BR cl" "zh-Hans zh-Hans zh_CN ml"
 )
 
-# Arguments communs : accueil terminé, synchro à l'arrêt, journal de démonstration
-# (boissons variées), eau agitée (vivante), style de cartes par défaut.
-# -HBWaveEnergy 0.4 : vagues bien visibles sans déborder.
+# Langue demandée : à valider avant tout (build, simulateur).
+if [ -n "$ONLY" ]; then
+  KNOWN=0
+  for entry in "${LANGS[@]}"; do [ "${entry%% *}" = "$ONLY" ] && KNOWN=1; done
+  if [ "$KNOWN" = 0 ]; then
+    echo "Langue inconnue : $ONLY (attendu : $(for e in "${LANGS[@]}"; do printf '%s ' "${e%% *}"; done))" >&2; exit 2
+  fi
+fi
+
+# Heure figée une fois pour tout l'exécution, puis fenêtre de prise de vue.
 CLOCK="$(date +%H:%M)"
-COMMON=(-hasCompletedOnboarding YES -HBSync off -HBDrinks shots -HBDrinksAt "$CLOCK" -HBWaveEnergy 0.4)
+MINUTES=$((10#${CLOCK%:*} * 60 + 10#${CLOCK#*:}))
+if [ "$MINUTES" -lt 600 ] || [ "$MINUTES" -gt 1100 ]; then
+  if [ "$FORCE" = 1 ]; then
+    echo "WARN : il est $CLOCK, hors de 10:00-18:20 (--force) : le journal du jour peut paraître creux ou « en retard »." >&2
+  else
+    echo "Il est $CLOCK : hors de 10:00-18:20, 75 % ne se lirait pas « Dans les temps ». Relance dans la fenêtre, ou avec --force." >&2
+    exit 3
+  fi
+fi
+if [ -n "$ONLY" ] || [ -n "$SCREEN" ]; then
+  echo "WARN : passage partiel ; les autres langues/écrans gardent leur ancienne heure (clock.txt est mis à jour)." >&2
+fi
+
+# Heure de la barre d'état : 12 h sans AM/PM en en-US (l'app y affiche « 3:20 PM »),
+# 24 h ailleurs. -HBDrinksAt reste toujours en 24 h.
+status_time() {
+  if [ "$1" = "en-US" ]; then
+    H=$((10#${CLOCK%:*} % 12)); [ "$H" = 0 ] && H=12
+    echo "$H:${CLOCK#*:}"
+  else
+    echo "$CLOCK"
+  fi
+}
+STATUS_TIME="$CLOCK"
+
+# Arguments communs : accueil terminé, synchro à l'arrêt, eau agitée (vivante),
+# style de cartes par défaut. -HBWaveEnergy 0.4 : vagues bien visibles sans déborder.
+# Le journal (-HBDrinks) dépend de l'écran : voir screen_args.
+COMMON=(-hasCompletedOnboarding YES -HBSync off -HBDrinksAt "$CLOCK" -HBWaveEnergy 0.4)
 
 # Arguments par écran (choisis après essais, voir le rapport de la tâche).
 screen_args() {
   case "$1" in
     # Anneau partiel, rangée des boissons.
-    today)      echo "-HBScreen today";;
+    today)      echo "-HBDrinks shots -HBScreen today";;
     # Réglages › Boissons : chaque boisson par son nom, avec sa part d'eau
     # (« Compte pour 90 % »), huit boissons variées : la légende de l'écran 2.
-    drinks)     echo "-HBScreen settings -HBSettings drinks";;
+    drinks)     echo "-HBDrinks shots -HBScreen settings -HBSettings drinks";;
     # Plaque Chaleur (31 °C : +25 cl) sur Aujourd'hui.
-    adapt)      echo "-HBScreen today -HBBonus heat";;
+    adapt)      echo "-HBDrinks shots -HBScreen today -HBBonus heat";;
     # Défi « sans soda » au jour 4 (trois jours validés), feuille de détail en grand.
-    challenges) echo "-HBScreen today -HBChallenge noSoda:4 -HBChallengeDetail large";;
-    # Tableau de bord, un an de données.
-    dashboard)  echo "-HBPage dashboard -HBDrinks year -HBDashboard period=year";;
+    challenges) echo "-HBDrinks shots -HBScreen today -HBChallenge noSoda:4 -HBChallengeDetail large";;
+    # Tableau de bord, un an de données (« year » règle le même objectif rond que « shots »).
+    dashboard)  echo "-HBDrinks year -HBPage dashboard -HBDashboard period=year";;
   esac
 }
 settle() { case "$1" in dashboard) echo 8;; *) echo 5;; esac; }
@@ -83,13 +127,9 @@ fi
 STATE="$(xcrun simctl list devices | grep -F "$UDID" | head -1)"
 case "$STATE" in *Booted*) ;; *) xcrun simctl boot "$UDID";; esac
 xcrun simctl bootstatus "$UDID" -b >/dev/null
-MINUTES=$((10#${CLOCK%:*} * 60 + 10#${CLOCK#*:}))
-if [ "$MINUTES" -lt 600 ] || [ "$MINUTES" -gt 1100 ]; then
-  echo "WARN : il est $CLOCK ; hors de 10:00-18:20, le journal du jour peut paraître creux ou « en retard »." >&2
-fi
 # Batterie pleine sans l'éclair de la charge (« discharging » à 100 %).
 status_bar() {
-  xcrun simctl status_bar "$UDID" override --time "$CLOCK" --dataNetwork wifi --wifiMode active \
+  xcrun simctl status_bar "$UDID" override --time "$STATUS_TIME" --dataNetwork wifi --wifiMode active \
     --wifiBars 3 --cellularMode active --cellularBars 4 --batteryState discharging --batteryLevel 100
 }
 status_bar
@@ -114,12 +154,16 @@ done
 # 4. Langue × écran.
 SCREENS=("${SCREENS_ALL[@]}")
 [ -n "$SCREEN" ] && SCREENS=("$SCREEN")
+# L'heure figée, pour le popover de l'écran 6 (render.cjs --ios).
+mkdir -p "$OUT"
+echo "$CLOCK" > "$OUT/clock.txt"
 MATCHED=0; FAILED=0
 for entry in "${LANGS[@]}"; do
   read -r folder lang locale unit <<<"$entry"
   [ -n "$ONLY" ] && [ "$ONLY" != "$folder" ] && continue
   MATCHED=1
   mkdir -p "$OUT/$folder"
+  STATUS_TIME="$(status_time "$folder")"
   for s in "${SCREENS[@]}"; do
     # shellcheck disable=SC2046
     xcrun simctl launch --terminate-running-process "$UDID" "$BUNDLE" \

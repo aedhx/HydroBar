@@ -138,14 +138,19 @@ extension HydrationManager {
     }
 
     #if DEBUG
-    /// `-HBDrinks demo|year` : journal de démonstration pour les captures
+    /// `-HBDrinks demo|year|shots` : journal de démonstration pour les captures
     /// (deux semaines, ou un an pour le tableau de bord). Il n'est pas écrit
     /// tout de suite, mais la prochaine prise l'écrira : simulateur seulement.
     func applyDrinkDemoIfRequested() {
         let demo: IntakeLog
         switch UserDefaults.standard.string(forKey: "HBDrinks") {
         case "demo": demo = DrinkDemo.log(now: Date(), calendar: .current)
-        case "year": demo = DrinkDemo.yearLog(now: Date(), calendar: .current)
+        case "year":
+            // Même objectif rond que `shots` (64 oz en onces) : `year` seul est reproductible.
+            var year = DrinkDemo.yearLog(now: Date(), calendar: .current)
+            year.setGoal(DrinkDemo.shotsGoalMl(unit: selectedUnit), on: Date(), calendar: .current,
+                         setAt: DayGoal.unknownDate)
+            demo = year
         case "shots":
             let now = Date()
             let anchor = DrinkDemo.anchor(arguments: UserDefaults.standard.string(forKey: "HBDrinksAt"),
@@ -156,7 +161,7 @@ extension HydrationManager {
         // Captures : objectif et touches rondes dans l'unité (réglages du simulateur).
         // Avant le journal : fixer l'objectif écrit le journal (`goalDidChange`), ce
         // qui sauverait la démo ; le journal de démonstration, lui, n'est jamais écrit.
-        if UserDefaults.standard.string(forKey: "HBDrinks") == "shots" {
+        if ["shots", "year"].contains(UserDefaults.standard.string(forKey: "HBDrinks")) {
             defaultTargetMl = DrinkDemo.shotsGoalMl(unit: selectedUnit)
             quickPresets = DrinkDemo.shotsPresets(unit: selectedUnit)
         }
