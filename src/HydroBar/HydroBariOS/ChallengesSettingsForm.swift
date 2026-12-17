@@ -5,14 +5,17 @@
 //  Réglages › Défis (spec Santé § 6.2–6.3, spec Défis « sans X » § 4) : les
 //  dix défis en deux groupes (votre rythme, ce que vous buvez), leur règle et
 //  « Réussi 2 fois » ; un seul défi à la fois. Sous « Sans alcool », un indice
-//  tant qu'aucune boisson n'est marquée « Alcool ». Et la suggestion sur
-//  Aujourd'hui, éteinte par défaut.
+//  tant qu'aucune boisson n'est marquée « Alcool ». Le défi en cours
+//  s'abandonne ici aussi ; « Commencer » sur un autre le remplace après
+//  confirmation. Et la suggestion sur Aujourd'hui, éteinte par défaut.
 //
 
 import SwiftUI
 
 struct ChallengesSettingsForm: View {
     @ObservedObject var manager: HydrationManager
+    @State private var confirmsGiveUp = false
+    @State private var pendingSwitch: ChallengeID?
 
     var body: some View {
         let running = manager.isChallengeRunning()
@@ -32,13 +35,8 @@ struct ChallengesSettingsForm: View {
             } header: {
                 Text(verbatim: ChallengeText.drinksGroup)
             } footer: {
-                if running {
-                    Text("Give up the current challenge to choose another.",
-                         comment: "Challenges footer while a challenge runs")
-                } else {
-                    Text("One challenge at a time, for a week: 5 days out of 7 and it's done.",
-                         comment: "Challenges footer")
-                }
+                Text("One challenge at a time, for a week: 5 days out of 7 and it's done.",
+                     comment: "Challenges footer")
             }
             Section {
                 Toggle(isOn: Binding(get: { manager.showsChallengeSuggestion },
@@ -48,6 +46,31 @@ struct ChallengesSettingsForm: View {
             }
         }
         .navigationTitle(Text("Challenges", comment: "Settings section: calm challenges"))
+        // Des alertes, comme le détail du défi : les deux boutons toujours visibles.
+        .alert(Text("Give up this challenge?", comment: "Confirmation title before giving up a challenge"),
+               isPresented: $confirmsGiveUp) {
+            Button(role: .cancel) {} label: { Text("Cancel", comment: "Cancel button") }
+            Button(role: .destructive) { manager.abandonChallenge() } label: {
+                Text("Give Up", comment: "Button: give up the current challenge")
+            }
+        } message: {
+            Text("Nothing from this try is kept.", comment: "Confirmation message before giving up a challenge")
+        }
+        .alert(Text(verbatim: switchTitle(current: current)),
+               isPresented: Binding(get: { pendingSwitch != nil }, set: { if !$0 { pendingSwitch = nil } }),
+               presenting: pendingSwitch) { next in
+            Button(role: .cancel) {} label: { Text("Cancel", comment: "Cancel button") }
+            Button { manager.switchChallenge(to: next) } label: {
+                Text("Switch Challenge", comment: "Button: give up the running challenge and start the chosen one")
+            }
+        } message: { _ in
+            Text("Nothing from this try is kept.", comment: "Confirmation message before giving up a challenge")
+        }
+    }
+
+    private func switchTitle(current: ChallengeID?) -> String {
+        guard let current, let next = pendingSwitch else { return "" }
+        return ChallengeText.switchTitle(from: current, to: next)
     }
 
     private func row(_ id: ChallengeID, running: Bool, isCurrent: Bool) -> some View {
@@ -71,16 +94,29 @@ struct ChallengesSettingsForm: View {
             }
             Spacer(minLength: 8)
             if isCurrent {
-                Group {
-                    if manager.isChallengeScheduled() {
-                        Text(verbatim: ChallengeText.startsTomorrow)
-                    } else {
-                        Text("In progress", comment: "Challenge day state, or the challenge being followed")
+                VStack(alignment: .trailing, spacing: 6) {
+                    Group {
+                        if manager.isChallengeScheduled() {
+                            Text(verbatim: ChallengeText.startsTomorrow)
+                        } else {
+                            Text("In progress", comment: "Challenge day state, or the challenge being followed")
+                        }
                     }
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                    Button(role: .destructive) { confirmsGiveUp = true } label: {
+                        Text("Give Up", comment: "Button: give up the current challenge")
+                            .font(.subheadline)
+                    }
+                    .buttonStyle(.bordered)
+                    .buttonBorderShape(.capsule)
+                    .controlSize(.small)
+                    .fixedSize()
                 }
-                .foregroundStyle(.secondary)
             } else {
-                Button { manager.startChallenge(id) } label: {
+                Button {
+                    if running { pendingSwitch = id } else { manager.startChallenge(id) }
+                } label: {
                     Text("Start", comment: "Button: start a challenge today")
                         .font(.subheadline)
                 }
@@ -88,7 +124,6 @@ struct ChallengesSettingsForm: View {
                 .buttonBorderShape(.capsule)
                 .controlSize(.small)
                 .fixedSize()
-                .disabled(running)
             }
         }
     }

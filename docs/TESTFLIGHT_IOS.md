@@ -570,6 +570,13 @@ vides avec une date plus récente et effacerait la marque partout.
   marge » après un jour non compté, « Plus de marge : chaque jour compte » après
   deux, « 5 jours hors de portée cette semaine » après trois. Absente avant le
   départ (« Commence demain ») et au bilan.
+- **Page Défis (iPhone et Mac)** : sur la ligne du défi en cours, « En cours » (ou
+  « Commence demain ») et un bouton « Abandonner » ; « Abandonner » demande
+  confirmation (« Abandonner ce défi ? », toujours avec « Annuler »). Pendant un défi,
+  « Commencer » reste actif sur les autres : il demande « Arrêter « Sans soda » et
+  commencer « Sans alcool » ? » puis « Changer de défi » remplace le défi (rien de
+  l'essai n'est gardé). Le Mac suit par la synchro. Le pied de liste ne dit plus
+  « Abandonnez le défi en cours pour en choisir un autre ».
 - **Jour sans prise** : un jour où rien n'est noté n'est pas validé, pour aucun des
   cinq défis.
 - **Reclasser une boisson perso** : défi « Sans alcool » en cours avec un jour

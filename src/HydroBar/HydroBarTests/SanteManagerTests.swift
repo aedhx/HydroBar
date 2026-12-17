@@ -86,3 +86,20 @@ private func withKeys(_ keys: [String], _ body: () -> Void) {
         #expect(manager.plannedGoal(on: now) == base)
     }
 }
+
+@Test @MainActor func switchingChallengeReplacesTheRunningOne() {
+    withKeys([ActiveChallenge.key, ChallengeHistory.key]) {
+        // Page Défis : « Commencer » sur un autre défi pendant qu'un défi
+        // tourne, confirmé, abandonne l'essai en cours et lance le nouveau.
+        let calendar = Calendar.current
+        let now = calendar.date(from: DateComponents(year: 2030, month: 6, day: 3, hour: 23, minute: 30))!
+        UserDefaults.standard.set("", forKey: ActiveChallenge.key)
+        let manager = HydrationManager.shared
+        manager.startChallenge(.noEveningCatchUp, now: now)
+        #expect(manager.isChallengeRunning(now: now))
+
+        manager.switchChallenge(to: .regularDays, now: now)
+
+        #expect(manager.activeChallenge == ActiveChallenge(id: .regularDays, start: calendar.startOfDay(for: now), calendar: calendar))
+    }
+}

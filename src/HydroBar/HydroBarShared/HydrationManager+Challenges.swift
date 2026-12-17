@@ -62,6 +62,14 @@ extension HydrationManager {
         UserDefaults.standard.set("", forKey: ActiveChallenge.key)
     }
 
+    /// Page Défis : « Commencer » sur un autre défi pendant qu'un défi tourne,
+    /// une fois confirmé. L'essai en cours est abandonné, le nouveau commence
+    /// aujourd'hui ou demain (`Challenge.startDay`).
+    func switchChallenge(to id: ChallengeID, now: Date = Date()) {
+        abandonChallenge()
+        startChallenge(id, now: now)
+    }
+
     /// « Fermer » le bilan.
     func closeChallengeSummary(now: Date = Date()) {
         recordFinishedChallenge(now: now)

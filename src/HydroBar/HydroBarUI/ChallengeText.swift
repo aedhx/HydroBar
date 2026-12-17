@@ -99,6 +99,13 @@ enum ChallengeText {
         return String(localized: "Day \(day) of 7", comment: "Challenge card: current day; the number is 1 to 7")
     }
 
+    /// Confirmation de la page Défis : « Arrêter « Sans soda » et commencer « Sans alcool » ? ».
+    static func switchTitle(from current: ChallengeID, to next: ChallengeID) -> String {
+        String(format: String(localized: "Stop “%1$@” and start “%2$@”?",
+                              comment: "Confirmation title: replace the running challenge (first name) by another (second name)"),
+               name(current), name(next))
+    }
+
     /// Pendant la semaine : « Encore 2 jours de marge », « Plus de marge :
     /// chaque jour compte », ou « 5 jours hors de portée cette semaine ».
     static func margin(_ progress: ChallengeProgress) -> String? {
