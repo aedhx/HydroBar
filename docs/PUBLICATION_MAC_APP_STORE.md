@@ -208,6 +208,14 @@ iPhone l'affiche aussi) : après toute modification du popover, refaire les deux
 rendus. Unités : onces en en-US, centilitres pour les langues européennes,
 millilitres en ja et zh-Hans.
 
+Pourquoi cette fenêtre : le total du jour de la démo est fixe (75 % de l'objectif) et
+l'allure attendue court linéairement de 8 h à 22 h (`HydrationPace`), donc 75 % ne se
+lit « Dans les temps » qu'avant 18 h 30 environ ; une exécution dure à peu près 5 min,
+d'où 18 h 20. L'heure de la barre d'état est figée au lancement et le journal du jour
+se place avant elle (dernière prise 25 min avant, première à 7 h 30 au plus tôt) :
+avant 10 h, ces prises n'ont plus que deux heures environ pour se répartir et se
+tassent. Il n'y a pas d'autre raison à 10 h.
+
 Les captures iPhone sont de vraies captures du simulateur ; les images Mac sont
 des **recréations fidèles** de l'interface. Règle 2.3 de l'App Store (métadonnées
 exactes) : les captures doivent montrer l'app en usage. Il faut donc mettre à
@@ -216,6 +224,10 @@ puis refaire les deux rendus. Si un écran Mac diffère, corrige
 `src/marketing/template.html` (ou `popover.js` / `popover.css`) et relance les
 rendus : les 9 langues suivent.
 
+Pour remplacer un écran Mac par une vraie capture, utilise une build **Debug** :
+clique 5 fois sur le numéro de version dans Réglages › Général, puis
+**Generate Fake History Data** dans Réglages › Raccourcis › Debug.
+
 **Reste à faire avant l'envoi**
 
 - Refaire les captures iPhone dans la fenêtre 10 h – 18 h 20 (75 % doit se lire
@@ -223,10 +235,6 @@ rendus : les 9 langues suivent.
 - Relecture par des locuteurs natifs des 8 légendes non françaises.
 - Description et métadonnées App Store orientées iPhone (`metadata/*/description.txt`) :
   hors périmètre de ce chantier, à revoir séparément.
-
-Pour remplacer un écran par une vraie capture, utilise une build **Debug** :
-clique 5 fois sur le numéro de version dans Réglages › Général, puis
-**Generate Fake History Data** dans Réglages › Raccourcis › Debug.
 
 **Aperçu social GitHub** : `Resources/v2/social-preview.jpg` (1280 × 640), à
 déposer dans Settings › General › Social preview du dépôt.

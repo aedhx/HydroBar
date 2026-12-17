@@ -10,7 +10,8 @@ Ce dossier génère :
 cd src/marketing
 npm install
 npx playwright install chromium   # une seule fois
-npm run screenshots               # captures App Store (ou : node render.cjs --only fr-FR)
+npm run screenshots               # captures App Store Mac (ou : node render.cjs --only fr-FR)
+npm run screenshots:ios           # captures App Store iPhone (après capture-ios.sh)
 npm run readme                    # images du README
 ```
 
@@ -23,6 +24,14 @@ node src/marketing/render.cjs --ios     # iphone_<n>_<écran>.jpg, 1320 × 2868
 # Mac
 node src/marketing/render.cjs           # <n>_<écran>.jpg, 2880 × 1800
 ```
+
+Pourquoi cette fenêtre : le total du jour de la démo est fixe (75 % de l'objectif) et
+l'allure attendue court linéairement de 8 h à 22 h (`HydrationPace`), donc 75 % ne se
+lit « Dans les temps » qu'avant 18 h 30 environ ; une exécution dure à peu près 5 min,
+d'où 18 h 20. L'heure de la barre d'état est figée au lancement et le journal du jour
+se place avant elle (dernière prise 25 min avant, première à 7 h 30 au plus tôt) :
+avant 10 h, ces prises n'ont plus que deux heures environ pour se répartir et se
+tassent. Il n'y a pas d'autre raison à 10 h.
 
 Toujours dans cet ordre : capture, puis `--ios`, puis Mac. Le popover est dessiné
 par `popover.js` / `popover.css`, partagés par les deux gabarits (l'écran 6
@@ -78,9 +87,11 @@ millilitres au Japon et en Chine.
 Les images Mac recréent l'interface ; elles ne sont pas des captures de l'app qui tourne.
 Les images iPhone, elles, partent de vraies captures du simulateur (le popover de
 l'écran 6 est une recréation).
-Avant de les envoyer, compare-les à l'app sur un Mac (règle 2.3 de l'App Store, métadonnées exactes : les captures doivent montrer l'app en
-usage, donc légendes et popover sont à mettre à jour dès que l'interface change). Si un écran a changé, corrige le gabarit :
-toutes les langues suivent. Sur un Mac, les polices système (SF Pro, Hiragino,
+Avant de les envoyer, compare-les à l'app sur un Mac. Règle 2.3 de l'App Store
+(métadonnées exactes) : les captures doivent montrer l'app en usage. Légendes et
+popover sont donc à mettre à jour dès que l'interface change, puis les deux
+rendus à refaire. Si un écran a changé, corrige le gabarit : toutes les langues
+suivent. Sur un Mac, les polices système (SF Pro, Hiragino,
 PingFang) remplacent automatiquement Inter et les polices de secours.
 
 ## Fond du DMG

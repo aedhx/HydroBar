@@ -4,6 +4,7 @@
   "description": "App Store screenshots and README images for HydroBar",
   "scripts": {
     "screenshots": "node render.cjs",
+    "screenshots:ios": "node render.cjs --ios",
     "readme": "node render.cjs --readme"
   },
   "devDependencies": {
