@@ -9,21 +9,52 @@
 //  Aucune autorisation n'est nécessaire : on lit seulement si le micro ou la
 //  caméra sont utilisés par une app, jamais ce qu'ils captent.
 //
+//  Une dictée (superwhisper, Siri, dictée macOS) prend aussi le micro, mais
+//  quelques secondes : seul un usage continu de deux minutes compte comme un
+//  appel, sinon chaque dictée finissait en « Appel terminé. Un verre ? ».
+//
 
 import Foundation
 import CoreAudio
 import CoreMediaIO
 
+/// Usage du micro ou de la caméra, relevé à chaque sondage, devenu « appel »
+/// seulement s'il dure.
+struct CallSignal {
+    /// Plus long qu'une dictée, assez court pour qu'un rappel programmé ne
+    /// tombe qu'en tout début d'appel.
+    static let confirmation: TimeInterval = 120
+
+    private(set) var isInCall = false
+    private var activeSince: Date?
+
+    /// Renvoie `true` quand `isInCall` vient de changer.
+    mutating func update(active: Bool, at now: Date) -> Bool {
+        guard active else {
+            activeSince = nil
+            guard isInCall else { return false }
+            isInCall = false
+            return true
+        }
+        let since = activeSince ?? now
+        activeSince = since
+        guard !isInCall, now.timeIntervalSince(since) >= Self.confirmation else { return false }
+        isInCall = true
+        return true
+    }
+}
+
 final class CallDetector {
     static let shared = CallDetector()
 
-    private(set) var isInCall = false
+    private var signal = CallSignal()
+    var isInCall: Bool { signal.isInCall }
     /// Appelé sur le fil principal quand un appel commence ou se termine.
     var onChange: ((Bool) -> Void)?
 
     private var timer: Timer?
-    /// Assez court pour qu'un rappel programmé ne tombe pas en début d'appel,
-    /// assez long pour rester invisible en énergie.
+    /// Assez fin pour mesurer `CallSignal.confirmation`, assez long pour
+    /// rester invisible en énergie.
     private static let pollInterval: TimeInterval = 15
 
     private init() {}
@@ -40,16 +71,15 @@ final class CallDetector {
     func stop() {
         timer?.invalidate()
         timer = nil
-        guard isInCall else { return }
-        isInCall = false
-        onChange?(false)
+        let wasInCall = isInCall
+        signal = CallSignal()
+        if wasInCall { onChange?(false) }
     }
 
     private func poll() {
-        let inCall = Self.microphoneInUse() || Self.cameraInUse()
-        guard inCall != isInCall else { return }
-        isInCall = inCall
-        onChange?(inCall)
+        let active = Self.microphoneInUse() || Self.cameraInUse()
+        guard signal.update(active: active, at: Date()) else { return }
+        onChange?(isInCall)
     }
 
     // MARK: - Micro
