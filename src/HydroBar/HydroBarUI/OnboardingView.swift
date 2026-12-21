@@ -6,9 +6,10 @@
 //  menu avec un objectif de 2 000 ml et des presets arbitraires, sans
 //  explication, et demandait d'emblée l'autorisation des notifications.
 //
-//  Quatre écrans : la raison (« Qu'est-ce qui vous amène ? »), l'objectif
+//  Cinq écrans : la raison (« Qu'est-ce qui vous amène ? »), l'objectif
 //  (avec la suggestion de F21, ajustée par la raison), les presets, les
-//  rappels. C'est au quatrième, et seulement si l'utilisateur active les
+//  rappels, et « Et aussi » (trois choses à savoir, rien à régler, spec
+//  2026-12-21). C'est au quatrième, et seulement si l'utilisateur active les
 //  rappels, que l'autorisation des notifications est demandée.
 //
 
@@ -22,6 +23,10 @@ struct OnboardingView: View {
     @ObservedObject private var launchAtLogin = LaunchAtLoginManager.shared
     #endif
     let onFinish: () -> Void
+    /// iPhone : « Voir les défis » de la page « Et aussi ». Appelé juste avant
+    /// `onFinish` ; l'hôte ouvre les défis une fois l'accueil fermé. Le Mac ne
+    /// le passe pas.
+    var onShowChallenges: (() -> Void)?
 
     @State private var step = 0
     @State private var weightText = ""
@@ -30,7 +35,7 @@ struct OnboardingView: View {
     /// Elle n'est enregistrée qu'à « Terminé » (`finishOnboarding`).
     @State private var reason: UsageReason?
 
-    private let stepCount = 4
+    private let stepCount = OnboardingStep.count
 
     var body: some View {
         #if os(macOS)
@@ -40,11 +45,12 @@ struct OnboardingView: View {
             // l'étape défile alors, le pied et la fenêtre restent fixes.
             ScrollView(.vertical) {
                 Group {
-                    switch step {
-                    case 0: reasonStep
-                    case 1: goalStep
-                    case 2: presetsStep
-                    default: remindersStep
+                    switch OnboardingStep(rawValue: step) ?? .reason {
+                    case .reason: reasonStep
+                    case .goal: goalStep
+                    case .presets: presetsStep
+                    case .reminders: remindersStep
+                    case .also: alsoStep
                     }
                 }
                 .frame(maxWidth: .infinity, alignment: .topLeading)
@@ -57,6 +63,7 @@ struct OnboardingView: View {
         }
         .padding(24)
         .frame(width: 440, height: 400)
+        .onAppear(perform: applyDebugStep)
         #else
         iosBody
         #endif
@@ -285,6 +292,17 @@ struct OnboardingView: View {
     }
     #endif
 
+    // MARK: Étape 5 — et aussi
+
+    #if os(macOS)
+    private var alsoStep: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            header(title: AlsoPageText.title, subtitle: AlsoPageText.subtitle)
+            MacAlsoCards(sync: AppSync.coordinator)
+        }
+    }
+    #endif
+
     // MARK: Pied de page
 
     #if os(macOS)
@@ -328,10 +346,12 @@ struct OnboardingView: View {
             : String(localized: "Next", comment: "Onboarding navigation")
     }
 
-    /// « Done » : la raison est enregistrée et `track` masque la série,
-    /// puis l'hôte ferme l'accueil (et écrit hasCompletedOnboarding).
-    private func finishOnboarding() {
+    /// « Done » (ou « Voir les défis ») : la raison est enregistrée et `track`
+    /// masque la série, puis l'hôte ferme l'accueil (et écrit
+    /// hasCompletedOnboarding). Les défis s'ouvrent après, chez l'hôte.
+    private func finishOnboarding(showingChallenges: Bool = false) {
         manager.completeOnboarding(with: reason)
+        if showingChallenges { onShowChallenges?() }
         onFinish()
     }
 
@@ -360,6 +380,21 @@ struct OnboardingView: View {
     private func updatePreset(at index: Int, displayValue: Double) {
         manager.setPresetVolume(manager.mlValue(from: displayValue), at: index)
     }
+
+    /// Debug : `-HBOnboardingStep 1…5` ouvre l'accueil à une étape donnée
+    /// (iPhone et Mac), et `-HBUsageReason forget|habit|active|medical|track`
+    /// y présélectionne une raison, pour les captures et la recette.
+    private func applyDebugStep() {
+        #if DEBUG
+        if let index = OnboardingStep.debugIndex(requested: UserDefaults.standard.integer(forKey: "HBOnboardingStep")) {
+            step = index
+        }
+        if let raw = UserDefaults.standard.string(forKey: "HBUsageReason"),
+           let preset = UsageReason(rawValue: raw) {
+            reason = preset
+        }
+        #endif
+    }
 }
 #if os(iOS)
 
@@ -383,22 +418,9 @@ extension OnboardingView {
                             displayRange: displayRange,
                             formatForInput: formatForInput,
                             updatePreset: { updatePreset(at: $0, displayValue: $1) },
-                            onFinish: finishOnboarding)
+                            onFinish: { finishOnboarding() },
+                            onShowChallenges: onShowChallenges == nil ? nil : { finishOnboarding(showingChallenges: true) })
             .onAppear(perform: applyDebugStep)
-    }
-
-    /// Debug : `-HBOnboardingStep 1…4` ouvre l'accueil à une étape donnée, et
-    /// `-HBUsageReason forget|habit|active|medical|track` y présélectionne une
-    /// raison, pour les captures au simulateur.
-    private func applyDebugStep() {
-        #if DEBUG
-        let requested = UserDefaults.standard.integer(forKey: "HBOnboardingStep")
-        if (1...stepCount).contains(requested) { step = requested - 1 }
-        if let raw = UserDefaults.standard.string(forKey: "HBUsageReason"),
-           let preset = UsageReason(rawValue: raw) {
-            reason = preset
-        }
-        #endif
     }
 }
 #endif

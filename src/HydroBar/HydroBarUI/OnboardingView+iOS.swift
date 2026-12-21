@@ -30,6 +30,8 @@ struct PhoneOnboardingView: View {
     let formatForInput: (Double) -> String
     let updatePreset: (_ index: Int, _ displayValue: Double) -> Void
     let onFinish: () -> Void
+    /// « Voir les défis » (page « Et aussi ») ; `nil` : pas de bouton.
+    let onShowChallenges: (() -> Void)?
 
     /// Vrai dès le premier appui sur « Done » : l'anneau s'envole, et un
     /// second appui ne rappelle pas `onFinish`.
@@ -55,7 +57,7 @@ struct PhoneOnboardingView: View {
          displayRange: @escaping (ClosedRange<Double>) -> ClosedRange<Double>,
          formatForInput: @escaping (Double) -> String,
          updatePreset: @escaping (_ index: Int, _ displayValue: Double) -> Void,
-         onFinish: @escaping () -> Void) {
+         onFinish: @escaping () -> Void, onShowChallenges: (() -> Void)?) {
         self.manager = manager
         _step = step
         _weightText = weightText
@@ -71,6 +73,7 @@ struct PhoneOnboardingView: View {
         self.formatForInput = formatForInput
         self.updatePreset = updatePreset
         self.onFinish = onFinish
+        self.onShowChallenges = onShowChallenges
     }
 
     var body: some View {
@@ -87,11 +90,12 @@ struct PhoneOnboardingView: View {
                 // celle qui arrive ne se poussent pas.
                 ZStack(alignment: .topLeading) {
                     Group {
-                        switch step {
-                        case 0: iosReasonStep
-                        case 1: iosGoalStep
-                        case 2: iosPresetsStep
-                        default: iosRemindersStep
+                        switch OnboardingStep(rawValue: step) ?? .reason {
+                        case .reason: iosReasonStep
+                        case .goal: iosGoalStep
+                        case .presets: iosPresetsStep
+                        case .reminders: iosRemindersStep
+                        case .also: iosAlsoStep
                         }
                     }
                     .id(step)
@@ -136,7 +140,7 @@ extension PhoneOnboardingView {
 
     // MARK: Progression
 
-    /// Le petit anneau d'eau, rempli d'un quart par étape, et « Step 1 of 4 ».
+    /// Le petit anneau d'eau, rempli d'un cinquième par étape, et « Step 1 of 5 ».
     private var progressRow: some View {
         let label = String(format: String(localized: "Step %lld of %lld", comment: "Onboarding progress for VoiceOver"),
                            step + 1, stepCount)
@@ -630,12 +634,12 @@ extension PhoneOnboardingView {
 
     // MARK: Utilitaires iPhone
 
-    /// Mise en page commune aux quatre étapes : le titre en haut, au même
+    /// Mise en page commune aux cinq étapes : le titre en haut, au même
     /// endroit d'une étape à l'autre, et le bloc interactif au milieu de la
     /// place qui reste. Quand le contenu dépasse (Dynamic Type, clavier), les
     /// marges tombent à leur minimum et l'étape défile.
-    private func stepLayout<Content: View>(title: String, subtitle: String,
-                                           @ViewBuilder content: () -> Content) -> some View {
+    func stepLayout<Content: View>(title: String, subtitle: String,
+                                   @ViewBuilder content: () -> Content) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             iosHeader(title: title, subtitle: subtitle)
             Spacer(minLength: 24)
@@ -669,21 +673,22 @@ extension PhoneOnboardingView {
         }
     }
 
-    /// « Done » : l'anneau grandit et s'efface, puis l'accueil se ferme. Un
-    /// second appui pendant l'envol ne fait rien : `onFinish` n'est appelé
-    /// qu'une fois.
-    private func finish() {
+    /// « Done » ou « Voir les défis » : l'anneau grandit et s'efface, puis
+    /// l'accueil se ferme. Un second appui pendant l'envol ne fait rien :
+    /// `onFinish` (ou `onShowChallenges`) n'est appelé qu'une fois.
+    func finish(showingChallenges: Bool = false) {
         guard !isFinishing else { return }
         dismissKeyboard()
+        let close = showingChallenges ? (onShowChallenges ?? onFinish) : onFinish
         if reduceMotion {
             isFinishing = true
-            onFinish()
+            close()
             return
         }
         withAnimation(Brand.uiCurve(0.6), completionCriteria: .logicallyComplete) {
             isFinishing = true
         } completion: {
-            onFinish()
+            close()
         }
     }
 
