@@ -34876,56 +34876,56 @@
         }
       }
     },
-    "Everything syncs through iCloud, no account needed." : {
+    "Everything syncs through iCloud, no HydroBar account needed." : {
       "comment" : "Onboarding last step: iCloud sync, no HydroBar account",
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Alles wird über iCloud synchronisiert, ganz ohne Konto."
+            "value" : "Alles wird über iCloud synchronisiert, ganz ohne HydroBar-Konto."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Todo se sincroniza con iCloud, sin crear cuenta."
+            "value" : "Todo se sincroniza con iCloud, sin cuenta de HydroBar."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tout se synchronise par iCloud, sans compte."
+            "value" : "Tout se synchronise par iCloud, sans compte HydroBar."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tutto si sincronizza con iCloud, senza account."
+            "value" : "Tutto si sincronizza con iCloud, senza un account HydroBar."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "すべてiCloudで同期されます。アカウント登録は不要です。"
+            "value" : "すべてiCloudで同期されます。HydroBarのアカウント登録は不要です。"
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Alles synchroniseert via iCloud, zonder account."
+            "value" : "Alles synchroniseert via iCloud, zonder HydroBar-account."
           }
         },
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tudo é sincronizado pelo iCloud, sem precisar de conta."
+            "value" : "Tudo é sincronizado pelo iCloud, sem precisar de conta HydroBar."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "一切通过 iCloud 同步，无需注册账户。"
+            "value" : "一切通过 iCloud 同步，无需注册 HydroBar 账户。"
           }
         }
       }

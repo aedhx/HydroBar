@@ -18,7 +18,7 @@ import Foundation
         "See Challenges", "Everywhere", "Add a glass from the widget, Control Center or Siri: “%@”.",
         "Add a glass with a keyboard shortcut, the desktop widget, the Shortcuts app or Siri.",
         "Add water in HydroBar", "The Other Device", "HydroBar is also on Mac, in the menu bar.",
-        "HydroBar is also on iPhone.", "Everything syncs through iCloud, no account needed.",
+        "HydroBar is also on iPhone.", "Everything syncs through iCloud, no HydroBar account needed.",
         "Sign in to iCloud in Settings to sync.", "Sign in to iCloud in System Settings to sync.",
         "Send the Link", "Open in the App Store", "Scan with your iPhone", "Free, no subscription.",
     ]

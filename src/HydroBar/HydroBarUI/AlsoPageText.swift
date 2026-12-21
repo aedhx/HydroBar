@@ -77,7 +77,7 @@ enum AlsoPageText {
     }
 
     static var syncs: String {
-        String(localized: "Everything syncs through iCloud, no account needed.",
+        String(localized: "Everything syncs through iCloud, no HydroBar account needed.",
                comment: "Onboarding last step: iCloud sync, no HydroBar account")
     }
 

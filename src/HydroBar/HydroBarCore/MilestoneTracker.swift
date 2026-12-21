@@ -38,7 +38,7 @@ final class MilestoneTracker: ObservableObject {
         self.reached = reached
         if !defaults.bool(forKey: Self.seededKey) {
             guard hasData else { return }
-            save(reached)
+            save(celebrated.union(reached))
             defaults.set(true, forKey: Self.seededKey)
         }
         refreshPending()

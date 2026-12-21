@@ -41,7 +41,8 @@ struct ChallengeDayHaptic: ViewModifier {
 
     private func play(after delay: TimeInterval) {
         DispatchQueue.main.asyncAfter(deadline: .now() + delay) {
-            guard queue.shouldPlay(milestoneActive: milestoneActive) else { return }
+            guard Challenge.isTodayDone(manager.challengeProgress()),
+                  queue.shouldPlay(milestoneActive: milestoneActive) else { return }
             HapticsService.shared.play(HapticPatterns.challengeDay)
         }
     }

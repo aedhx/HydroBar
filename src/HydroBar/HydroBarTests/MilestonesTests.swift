@@ -41,6 +41,14 @@ struct MilestonesTests {
         #expect(tracker.pending == .days100)
     }
 
+    @Test func seedingKeepsSyncedCelebrations() {
+        let defaults = freshDefaults()
+        defaults.set([Milestone.days100.rawValue], forKey: MilestoneTracker.celebratedKey)
+        let tracker = MilestoneTracker(defaults: defaults)
+        tracker.update(reached: [.firstRing], hasData: true)
+        #expect(tracker.celebrated == [.firstRing, .days100])
+    }
+
     @Test func noSeedBeforeData() {
         let tracker = MilestoneTracker(defaults: freshDefaults())
         tracker.update(reached: [], hasData: false)

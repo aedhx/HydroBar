@@ -21,7 +21,7 @@ enum AlsoPage {
 
     /// Ce que la carte « L'autre appareil » dit de la synchro.
     enum SyncNote: Equatable {
-        /// « Tout se synchronise par iCloud, sans compte. »
+        /// « Tout se synchronise par iCloud, sans compte HydroBar. »
         case synced
         /// La même phrase, plus « Connectez-vous à iCloud… ».
         case signIn
