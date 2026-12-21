@@ -158,3 +158,31 @@ utilisés (prise venue d'un intent).
 - Si la fusion tarde, repli possible : construire sur `aedhx/ios-sensations`
   avec `stepCount` 3 → 4, et noter le passage à 5 dans les notes de fusion
   avec la branche « Pourquoi ».
+
+## 7. Correctifs de fusion (validés le 2026-12-21)
+
+Trois écarts laissés par la fusion des deux lignées, corrigés avant la page
+« Et aussi » :
+
+a. **Plaques « Pourquoi » et Soutien au format commun.** `UsageReasonPrompt`
+   et `SupportNudgeCard` passent à `PlateView` (icône, titre, phrase, ✕,
+   balayage à gauche pour écarter, styles de cartes suivis), comme le bonus
+   d'objectif et la suggestion de touche. La plaque « Pourquoi » garde ses
+   cinq choix pleine largeur, qui tiennent lieu de bouton d'action ; ✕ et le
+   balayage valent « Plus tard ». La plaque Soutien a un titre, une phrase,
+   « Découvrir » et ✕. Logique d'affichage et ordre inchangés : bonus
+   d'objectif, raison, suggestion de touche, Soutien.
+
+b. **Série synchronisée en entier.** `streakPauses` et `celebratedMilestones`
+   rejoignent `SyncedSettings` (fiches `.setting` génériques, sans schéma
+   CloudKit), comme `showStreak` et `usageReason`. Les jalons fêtés se
+   fusionnent par **union** : un médaillon fêté sur un appareil ne se refête
+   pas sur l'autre. Les pauses gardent la règle du registre, **le plus récent
+   gagne** : « Reprendre » efface ou raccourcit une pause et chaque appareil
+   archive les congés terminés sous son propre identifiant, ce qu'une union
+   ressusciterait ou dédoublerait. `milestonesSeeded` reste local.
+
+c. **Haptiques qui ne se chevauchent plus.** La double tape du jour de défi
+   réussi ne tombe plus sur le médaillon de jalon : si un médaillon attend ou
+   est à l'écran, elle attend sa fermeture puis joue un court instant après.
+   La file est une logique pure de HydroBarCore, testée.
