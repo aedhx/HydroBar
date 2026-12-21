@@ -1,0 +1,97 @@
+//
+//  LocalizationCatalogTests.swift
+//  HydroBarTests
+//
+//  Les catalogues de chaînes relus depuis les sources, comme HydratedSumsTests
+//  relit le code : traductions présentes et typographie française, sans
+//  dépendre de la langue de l'hôte. `SourceCatalog` sert aussi aux autres
+//  tests de textes.
+//
+
+import Testing
+import Foundation
+@testable import HydroBar
+
+enum SourceCatalog {
+    /// `src/HydroBar`.
+    static let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+    static let languages = ["de", "es", "fr", "it", "ja", "nl", "pt", "zh-Hans"]
+    static let localizable = "HydroBarShared/Localizable.xcstrings"
+    static let appShortcuts = "HydroBarIntents/AppShortcuts.xcstrings"
+
+    static var isReadable: Bool {
+        FileManager.default.isReadableFile(atPath: root.appendingPathComponent(localizable).path)
+    }
+
+    static func strings(_ path: String) -> [String: Any] {
+        guard let data = try? Data(contentsOf: root.appendingPathComponent(path)),
+              let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+              let strings = object["strings"] as? [String: Any]
+        else { return [:] }
+        return strings
+    }
+
+    static func value(_ strings: [String: Any], key: String, language: String) -> String? {
+        let entry = strings[key] as? [String: Any]
+        let localizations = entry?["localizations"] as? [String: Any]
+        let unit = (localizations?[language] as? [String: Any])?["stringUnit"] as? [String: Any]
+        return unit?["value"] as? String
+    }
+
+    /// Chaque ; : ? ! est précédé d'une espace fine insécable (U+202F).
+    static func hasFrenchSpacing(_ text: String) -> Bool {
+        var previous: Character?
+        for character in text {
+            if ";:?!".contains(character), previous != "\u{202F}" { return false }
+            previous = character
+        }
+        return true
+    }
+
+    static func source(_ path: String) -> String {
+        (try? String(contentsOf: root.appendingPathComponent(path), encoding: .utf8)) ?? ""
+    }
+}
+
+@Suite struct LocalizationCatalogTests {
+    static let plateKeys = [
+        "One tap is enough. You can change it later in Settings.",
+        "7 days with HydroBar",
+        "HydroBar is free: if it helps you, you can support it.",
+    ]
+
+    @Test func frenchSpacingCheckWorks() {
+        #expect(SourceCatalog.hasFrenchSpacing("Gratuit\u{202F}: oui\u{202F}!"))
+        #expect(!SourceCatalog.hasFrenchSpacing("Gratuit : oui"))
+        #expect(!SourceCatalog.hasFrenchSpacing("Gratuit: oui"))
+    }
+
+    @Test(.enabled(if: SourceCatalog.isReadable))
+    func plateStringsAreTranslated() {
+        let strings = SourceCatalog.strings(SourceCatalog.localizable)
+        for key in Self.plateKeys {
+            for language in SourceCatalog.languages {
+                #expect(SourceCatalog.value(strings, key: key, language: language)?.isEmpty == false, "\(key) [\(language)]")
+            }
+            #expect(SourceCatalog.hasFrenchSpacing(SourceCatalog.value(strings, key: key, language: "fr") ?? ""), "\(key)")
+        }
+    }
+
+    @Test(.enabled(if: SourceCatalog.isReadable))
+    func oldSupportCardStringsAreGone() {
+        let strings = SourceCatalog.strings(SourceCatalog.localizable)
+        #expect(strings["You've been drinking regularly for 7 days. HydroBar is free: if it helps you, you can support it."] == nil)
+        #expect(strings["No thanks"] == nil)
+        #expect(strings["No Thanks"] != nil)
+    }
+
+    /// Les deux plaques passent par le composant commun (spec § 7 a).
+    @Test(.enabled(if: SourceCatalog.isReadable))
+    func reasonAndSupportPlatesUseThePlateView() {
+        for file in ["HydroBariOS/UsageReasonPrompt.swift", "HydroBariOS/SupportNudgeCard.swift"] {
+            let source = SourceCatalog.source(file)
+            #expect(source.contains("PlateView("), "\(file)")
+            #expect(!source.contains("Theme.presetFill"), "\(file)")
+        }
+    }
+}

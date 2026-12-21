@@ -57,6 +57,12 @@ enum UsageReasonText {
                comment: "Onboarding: subtitle of the usage reason step")
     }
 
+    /// Sous la question, sur la plaque d'Aujourd'hui (spec Accueil « Et aussi » § 7 a).
+    static var plateMessage: String {
+        String(localized: "One tap is enough. You can change it later in Settings.",
+               comment: "Today plate: under “What brings you here?”, above the five reasons")
+    }
+
     static var skip: String {
         String(localized: "Skip", comment: "Onboarding navigation: skip the usage reason question")
     }

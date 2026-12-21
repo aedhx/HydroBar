@@ -4,7 +4,9 @@
 //
 //  La plaque unique de l'iPhone (spec Cartes et plaques § 6) : icône, titre,
 //  phrase, ✕, contenu en plus et un bouton d'action pleine largeur. Se
-//  balaie vers la gauche pour l'écarter.
+//  balaie vers la gauche pour l'écarter. La plaque « Pourquoi » n'a pas de
+//  bouton d'action : ses cinq choix (le contenu en plus) en tiennent lieu
+//  (spec Accueil « Et aussi » § 7 a).
 //
 
 import SwiftUI
@@ -14,9 +16,12 @@ struct PlateView<Extra: View>: View {
     let symbolColor: Color
     let title: String
     let message: String
-    let actionTitle: String
+    /// Le bouton pleine largeur ; `nil` quand `extra` porte déjà les choix.
+    let actionTitle: String?
     let onAction: () -> Void
     let onDismiss: () -> Void
+    /// Ce que VoiceOver dit de ✕ et de l'action d'accessibilité ; « Non merci » par défaut.
+    let dismissTitle: String?
     @ViewBuilder var extra: () -> Extra
 
     /// Décalage en cours de geste : revient seul à 0 si le geste est annulé.
@@ -26,9 +31,25 @@ struct PlateView<Extra: View>: View {
     @State private var dismissX: CGFloat = 0
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    private static var dismissTitle: String {
+    init(symbol: String, symbolColor: Color, title: String, message: String, actionTitle: String?,
+         onAction: @escaping () -> Void, onDismiss: @escaping () -> Void, dismissTitle: String? = nil,
+         @ViewBuilder extra: @escaping () -> Extra) {
+        self.symbol = symbol
+        self.symbolColor = symbolColor
+        self.title = title
+        self.message = message
+        self.actionTitle = actionTitle
+        self.onAction = onAction
+        self.onDismiss = onDismiss
+        self.dismissTitle = dismissTitle
+        self.extra = extra
+    }
+
+    private static var defaultDismissTitle: String {
         String(localized: "No Thanks", comment: "Preset suggestion: dismiss")
     }
+
+    private var dismissLabel: String { dismissTitle ?? Self.defaultDismissTitle }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
@@ -60,18 +81,20 @@ struct PlateView<Extra: View>: View {
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel(Text(verbatim: Self.dismissTitle))
+                .accessibilityLabel(Text(verbatim: dismissLabel))
             }
             extra()
-            Button(action: onAction) {
-                Text(verbatim: actionTitle)
-                    .font(BrandFonts.text(15, weight: .semibold, relativeTo: .subheadline))
-                    .foregroundStyle(Brand.labelOnDark)
-                    .frame(maxWidth: .infinity, minHeight: 44)
-                    .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Brand.action))
+            if let actionTitle {
+                Button(action: onAction) {
+                    Text(verbatim: actionTitle)
+                        .font(BrandFonts.text(15, weight: .semibold, relativeTo: .subheadline))
+                        .foregroundStyle(Brand.labelOnDark)
+                        .frame(maxWidth: .infinity, minHeight: 44)
+                        .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Brand.action))
+                }
+                .buttonStyle(PressableStyle())
+                .padding(.trailing, 6)
             }
-            .buttonStyle(PressableStyle())
-            .padding(.trailing, 6)
         }
         .padding(.init(top: 12, leading: 14, bottom: 12, trailing: 8))
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -80,7 +103,7 @@ struct PlateView<Extra: View>: View {
         // Le retour en place est un ressort, sauf avec Réduire les animations.
         .animation(reduceMotion ? nil : Brand.springy, value: isDragging)
         .gesture(swipe)
-        .accessibilityAction(named: Text(verbatim: Self.dismissTitle)) { onDismiss() }
+        .accessibilityAction(named: Text(verbatim: dismissLabel)) { onDismiss() }
     }
 
     private var swipe: some Gesture {
@@ -105,9 +128,10 @@ struct PlateView<Extra: View>: View {
 }
 
 extension PlateView where Extra == EmptyView {
-    init(symbol: String, symbolColor: Color, title: String, message: String, actionTitle: String,
-         onAction: @escaping () -> Void, onDismiss: @escaping () -> Void) {
+    init(symbol: String, symbolColor: Color, title: String, message: String, actionTitle: String?,
+         onAction: @escaping () -> Void, onDismiss: @escaping () -> Void, dismissTitle: String? = nil) {
         self.init(symbol: symbol, symbolColor: symbolColor, title: title, message: message,
-                  actionTitle: actionTitle, onAction: onAction, onDismiss: onDismiss) { EmptyView() }
+                  actionTitle: actionTitle, onAction: onAction, onDismiss: onDismiss,
+                  dismissTitle: dismissTitle) { EmptyView() }
     }
 }

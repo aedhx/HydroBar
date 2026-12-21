@@ -11181,59 +11181,6 @@
         }
       }
     },
-    "No thanks" : {
-      "comment" : "Support card button: dismisses the card for good",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nein, danke"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No, gracias"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Non merci"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No, grazie"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "結構です"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nee, bedankt"
-          }
-        },
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Não, obrigado"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "不用了"
-          }
-        }
-      }
-    },
     "None" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -20691,59 +20638,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "已是最新版本。"
-          }
-        }
-      }
-    },
-    "You've been drinking regularly for 7 days. HydroBar is free: if it helps you, you can support it." : {
-      "comment" : "Today card shown once after 7 regular days, inviting to support the app",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Du trinkst seit 7 Tagen regelmäßig. HydroBar ist kostenlos: Wenn es dir hilft, kannst du es unterstützen."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Llevas 7 días bebiendo con regularidad. HydroBar es gratis: si te ayuda, puedes apoyarlo."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Vous buvez régulièrement depuis 7 jours. HydroBar est gratuit : si l'app vous aide, vous pouvez la soutenir."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bevi con regolarità da 7 giorni. HydroBar è gratuito: se ti aiuta, puoi sostenerlo."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "7日間、コンスタントに水分補給できています。HydroBarは無料です。役に立っていたら、応援してもらえるとうれしいです。"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Je drinkt al 7 dagen regelmatig. HydroBar is gratis: als de app je helpt, kun je hem steunen."
-          }
-        },
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Você está bebendo com regularidade há 7 dias. O HydroBar é gratuito: se ele ajuda, você pode apoiá-lo."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "你已连续规律饮水 7 天。HydroBar 是免费的：如果它对你有帮助，欢迎支持。"
           }
         }
       }
@@ -34009,6 +33903,168 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "要将其设为按钮，替换 %@ 吗？"
+          }
+        }
+      }
+    },
+    "One tap is enough. You can change it later in Settings." : {
+      "comment" : "Today plate: under “What brings you here?”, above the five reasons",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ein Tippen genügt. Du kannst es später in den Einstellungen ändern."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Basta un toque. Puedes cambiarlo después en Ajustes."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un toucher suffit. Vous pourrez changer d'avis dans Réglages."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Basta un tocco. Puoi cambiarlo più tardi nelle Impostazioni."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "タップするだけ。あとから設定で変更できます。"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eén tik is genoeg. Je kunt het later wijzigen in Instellingen."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Basta um toque. Você pode mudar depois nos Ajustes."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "轻点一下即可。之后可以在设置中更改。"
+          }
+        }
+      }
+    },
+    "7 days with HydroBar" : {
+      "comment" : "Today plate title: shown once after 7 regular days, invites to support the app",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "7 Tage mit HydroBar"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "7 días con HydroBar"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "7 jours avec HydroBar"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "7 giorni con HydroBar"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "HydroBarと7日間"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "7 dagen met HydroBar"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "7 dias com o HydroBar"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "与 HydroBar 相伴 7 天"
+          }
+        }
+      }
+    },
+    "HydroBar is free: if it helps you, you can support it." : {
+      "comment" : "Today plate message under “7 days with HydroBar”",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "HydroBar ist kostenlos: Wenn es dir hilft, kannst du es unterstützen."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "HydroBar es gratis: si te ayuda, puedes apoyarlo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "HydroBar est gratuit : si l'app vous aide, vous pouvez la soutenir."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "HydroBar è gratuito: se ti aiuta, puoi sostenerlo."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "HydroBarは無料です。役に立っていたら、応援してもらえるとうれしいです。"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "HydroBar is gratis: als de app je helpt, kun je hem steunen."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O HydroBar é gratuito: se ele ajuda, você pode apoiá-lo."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "HydroBar 是免费的：如果它对你有帮助，欢迎支持。"
           }
         }
       }
