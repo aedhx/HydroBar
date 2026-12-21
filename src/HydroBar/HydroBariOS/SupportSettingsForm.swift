@@ -64,8 +64,7 @@ struct SupportSettingsForm: View {
                 Button {
                     Task { await support.purchase(product) }
                 } label: {
-                    Text(verbatim: product.displayPrice)
-                        .frame(maxWidth: .infinity)
+                    SupportTierRow(product: product)
                 }
                 .disabled(support.state == .purchasing)
             }
