@@ -99,6 +99,18 @@ enum SupportPack {
 enum SupportNudge {
     static let shownKey = "supportNudgeShown"
     static let threshold = 7
+    /// Le jour où la mention s'est affichée : pas d'astuce ce jour-là (spec
+    /// 2026-12-21 § 3.2, écart 8). Local.
+    static let shownDayKey = "supportNudgeShownDay"
+
+    static func noteShown(now: Date = Date(), in defaults: UserDefaults = .standard) {
+        defaults.set(now.timeIntervalSince1970, forKey: shownDayKey)
+    }
+
+    static func shownDay(in defaults: UserDefaults = .standard) -> Date? {
+        let stamp = defaults.double(forKey: shownDayKey)
+        return stamp > 0 ? Date(timeIntervalSince1970: stamp) : nil
+    }
 
     // swiftlint:disable:next function_parameter_count
     static func isDue(flavour: SupportFlavour, onboardingSettled: Bool, unlocked: Bool,

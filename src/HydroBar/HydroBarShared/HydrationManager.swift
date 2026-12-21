@@ -1259,6 +1259,10 @@ class HydrationManager: ObservableObject {
             latestTap = max(latestTap ?? event.date, event.date)
         }
         guard let latestTap else { return false }
+        #if os(iOS)
+        // Widget ou Centre de contrôle : les astuces correspondantes n'ont plus lieu d'être.
+        TipLedger.noteQuickAdd()
+        #endif
         publishJournal()
         // Les rappels partent de la dernière prise : l'heure du tap, pas celle de la lecture.
         if previousLastDrink.map({ latestTap > $0 }) ?? true {

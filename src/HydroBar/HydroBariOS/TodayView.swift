@@ -485,10 +485,11 @@ struct TodayView: View {
         }
     }
 
-    /// Un ajout fait ici : la plaque « Annuler » et le versement haptique.
+    /// Un ajout fait ici : la plaque « Annuler », le versement haptique et le compte des astuces.
     private func didAdd(_ event: IntakeEvent) {
         addUndo.offer(event, manager: manager)
         HapticsService.shared.play(HapticPatterns.pour(volumeMl: event.amountMl))
+        TipLedger.noteInAppAdd()
     }
 
     /// Joue une fois la fête en attente, l'écran découvert. Le jour est déjà

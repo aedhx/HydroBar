@@ -102,6 +102,7 @@ struct LogWaterIntent: AppIntent {
         let manager = HydrationManager.shared
         manager.addWater(amount: ml)
         #if os(iOS)
+        TipLedger.noteQuickAdd()
         // Lancée en arrière-plan, l'app peut être suspendue avant l'écriture
         // différée de l'instantané : les widgets resteraient en retard.
         manager.flushPendingWrites()
@@ -133,6 +134,7 @@ struct LogPresetIntent: AppIntent {
         }
         manager.add(presets[preset - 1])
         #if os(iOS)
+        TipLedger.noteQuickAdd()
         // Lancée en arrière-plan, l'app peut être suspendue avant l'écriture
         // différée de l'instantané : les widgets resteraient en retard.
         manager.flushPendingWrites()

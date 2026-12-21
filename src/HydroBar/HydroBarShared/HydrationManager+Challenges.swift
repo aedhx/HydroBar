@@ -54,6 +54,8 @@ extension HydrationManager {
         let start = Challenge.startDay(for: id, log: log, now: now, activeHours: challengeDay(on:), calendar: .current)
         objectWillChange.send()
         UserDefaults.standard.set(ActiveChallenge(id: id, start: start, calendar: .current).encoded(), forKey: ActiveChallenge.key)
+        // Lu par l'astuce Défis de l'iPhone : un abandon n'efface pas ce souvenir.
+        TipLedger.noteChallengeStarted()
     }
 
     /// Abandon libre : rien n'est gardé de l'essai.

@@ -60,6 +60,8 @@ extension TodayView {
                     supportNudgeShown = true
                 })
                 .id(Self.supportAnchor)
+                // Pas d'astuce le jour de la mention (spec 2026-12-21 § 3.2).
+                .onAppear { SupportNudge.noteShown() }
                 .transition(.opacity)
         }
     }
