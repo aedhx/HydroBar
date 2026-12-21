@@ -19,12 +19,36 @@ extension HydrationManager {
         }
         set {
             objectWillChange.send()
+            archiveElapsedLeave(replacedBy: newValue)
             var plan = newValue
             plan.pruneOverrides(before: Date(), calendar: .current)
             dayPlanRaw = plan.encoded()
             // L'objectif, la plage active et les rappels du jour peuvent changer.
             goalDidChange()
         }
+    }
+
+    /// Avant d'écrire un nouveau plan : si les congés actuels (plan activé)
+    /// ont déjà des jours écoulés que le nouveau plan ne couvre plus (congés
+    /// terminés, remplacés ou plan désactivé), ces jours passent en pause
+    /// archivée. La série les lisait dans le plan ; sans cela ils deviendraient
+    /// des jours manqués.
+    private func archiveElapsedLeave(replacedBy newPlan: DayPlan) {
+        let old = dayPlan
+        guard old.enabled, let start = old.leaveStart, let end = old.leaveEnd, start <= end else { return }
+        let calendar = Calendar.current
+        let today = Date()
+        guard let yesterday = calendar.date(byAdding: .day, value: -1, to: calendar.startOfDay(for: today))
+        else { return }
+        let elapsedEnd = min(end, IntakeLog.dayKey(for: yesterday, calendar: calendar))
+        guard start <= elapsedEnd else { return }
+        if newPlan.enabled, let newStart = newPlan.leaveStart, let newEnd = newPlan.leaveEnd,
+           newStart <= start, elapsedEnd <= newEnd { return }
+        let store = StreakPauseStore()
+        let existing = store.load()
+        let archived = StreakPauses.archivingLeave(start: start, end: end, existing: existing,
+                                                   today: today, calendar: calendar)
+        if archived != existing { store.save(archived) }
     }
 
     var focusDayKind: DayKind? { DayKind(rawValue: focusDayKindRaw) }

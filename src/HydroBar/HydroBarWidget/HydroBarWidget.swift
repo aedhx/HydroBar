@@ -273,6 +273,7 @@ private struct WidgetRing: View {
                                   wavePhase: 0, isGoalReached: snapshot.rawProgress >= 1, bubbles: false),
             percentText: "\(pct)%",
             accessibilityLabel: "\(pct)%, \(formatMl(snapshot.currentMl, unit: snapshot.unit)) / \(formatMl(snapshot.targetMl, unit: snapshot.unit))")
+        .ringTheme(RingTheme(storedValue: snapshot.ringTheme))
         .overlay {
             if showsAmount {
                 GeometryReader { proxy in
@@ -348,6 +349,9 @@ extension SmallWidgetView {
         return VStack(spacing: 6) {
             WidgetRing(snapshot: snapshot, showsAmount: true)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
+            if let streak = snapshot.streak {
+                WidgetStreakLabel(streak: streak).foregroundStyle(Brand.labelOnDark2)
+            }
             // Deux boutons sur une rangée (spec Personnalisation § 6.3).
             WidgetKeyRow(keys: entry.keys ?? snapshot.widgetPresets(limit: WidgetKeys.smallCount),
                          unit: snapshot.unit, fontSize: 12, height: 32)
@@ -413,6 +417,10 @@ extension MediumWidgetView {
                         .foregroundStyle(Brand.labelOnDark2)
                         .lineLimit(1)
                         .minimumScaleFactor(0.7)
+                    Spacer(minLength: 0)
+                    if let streak = snapshot.streak {
+                        WidgetStreakLabel(streak: streak).foregroundStyle(Brand.labelOnDark2)
+                    }
                 }
                 weekStrip
                 // Jusqu'à quatre boutons, sur une seule rangée.
@@ -530,11 +538,14 @@ private let previewWeek: [HistoryEntrySnapshot] = (1...6).compactMap { back in
 }
 private let previewBelow = HydrationSnapshot(currentMl: 1200, targetMl: 2000, unit: "cl", lastUpdated: .now, weekHistory: previewWeek)
 private let previewGoal = HydrationSnapshot(currentMl: 2400, targetMl: 2000, unit: "cl", lastUpdated: .now, weekHistory: previewWeek)
+private let previewStreak = HydrationSnapshot(currentMl: 1200, targetMl: 2000, unit: "cl", lastUpdated: .now,
+                                              weekHistory: previewWeek, streak: StreakSnapshot(current: 12, todayRegular: true, paused: false))
 private let previewEmpty = HydrationSnapshot(currentMl: 0, targetMl: 2000, unit: "cl", lastUpdated: .now, weekHistory: previewWeek)
 
 #Preview("iPhone petit", as: .systemSmall) {
     HydroBarWidget()
 } timeline: {
+    HydrationEntry(date: .now, snapshot: previewStreak)
     HydrationEntry(date: .now, snapshot: previewBelow)
     HydrationEntry(date: .now, snapshot: previewGoal)
     HydrationEntry(date: .now, snapshot: previewEmpty)
@@ -543,8 +554,16 @@ private let previewEmpty = HydrationSnapshot(currentMl: 0, targetMl: 2000, unit:
 #Preview("iPhone moyen", as: .systemMedium) {
     HydroBarWidget()
 } timeline: {
+    HydrationEntry(date: .now, snapshot: previewStreak)
     HydrationEntry(date: .now, snapshot: previewBelow)
     HydrationEntry(date: .now, snapshot: previewGoal)
     HydrationEntry(date: .now, snapshot: previewEmpty)
+}
+
+#Preview("Écran verrouillé rectangulaire", as: .accessoryRectangular) {
+    HydroBarWidget()
+} timeline: {
+    HydrationEntry(date: .now, snapshot: previewStreak)
+    HydrationEntry(date: .now, snapshot: previewBelow)
 }
 #endif

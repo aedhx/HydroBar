@@ -64,7 +64,7 @@ struct DrinkingGlassView: View {
         .padding(.horizontal, 20)
         .padding(.vertical, 12)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background { WallpaperView().ignoresSafeArea() }
+        .background { WallpaperView(style: manager.effectiveWallpaper).ignoresSafeArea() }
         .contentShape(Rectangle())
         .gesture(DragGesture(minimumDistance: 30).onEnded { value in
             if value.translation.height > 120 { dismiss() }

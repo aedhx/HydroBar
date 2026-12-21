@@ -17,6 +17,8 @@ struct GlassCanvas: View, Animatable {
     let phase: Double
     let amplitudeScale: Double
     let bubbles: Bool
+    /// Teinte de l'eau : celle de l'anneau (pack Soutien), Océan par défaut.
+    @Environment(\.ringColors) private var ring
 
     var animatableData: Double {
         get { level }
@@ -60,7 +62,7 @@ struct GlassCanvas: View, Animatable {
         body.addLine(to: CGPoint(x: -span, y: span * 2))
         body.closeSubpath()
         water.fill(body, with: .linearGradient(
-            Gradient(colors: [Brand.waterLight.opacity(0.92), Brand.water.opacity(0.95)]),
+            Gradient(colors: [ring.waterLight.opacity(0.92), ring.water.opacity(0.95)]),
             startPoint: CGPoint(x: 0, y: -amplitude), endPoint: CGPoint(x: 0, y: bounds.height)))
         water.stroke(edge, with: .color(.white.opacity(0.6)), lineWidth: 2)
         guard bubbles else { return }

@@ -10,9 +10,19 @@ import Testing
 @testable import HydroBar
 
 @Test func todayPlatesPriorityIsTheOrderOfTheCases() {
-    // L'objectif adaptatif est lié à l'heure ; la touche suggérée peut attendre.
-    // Une plaque nouvelle (rappel du « pourquoi »…) s'insère à son rang ici.
-    #expect(TodayPlate.allCases == [.goalBonus, .presetSuggestion])
+    // L'objectif adaptatif est lié à l'heure ; le rappel du « pourquoi » ne
+    // vient qu'une fois ; la touche suggérée peut attendre ; la mention
+    // Soutien passe en dernier. Une plaque nouvelle s'insère à son rang ici.
+    #expect(TodayPlate.allCases == [.goalBonus, .usageReason, .presetSuggestion, .supportNudge])
+}
+
+@Test func todayPlatesReasonAndSupportWaitTheirTurn() {
+    // Le rappel du « pourquoi » passe après le bonus et avant la suggestion ;
+    // la mention Soutien attend que toutes les autres soient traitées.
+    #expect(TodayPlates.shown(current: nil, candidates: [.usageReason, .goalBonus]) == .goalBonus)
+    #expect(TodayPlates.shown(current: nil, candidates: [.presetSuggestion, .usageReason]) == .usageReason)
+    #expect(TodayPlates.shown(current: nil, candidates: [.supportNudge, .presetSuggestion]) == .presetSuggestion)
+    #expect(TodayPlates.shown(current: nil, candidates: [.supportNudge]) == .supportNudge)
 }
 
 @Test func todayPlatesShowsTheFirstWaitingPlate() {

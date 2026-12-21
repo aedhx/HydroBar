@@ -79,10 +79,12 @@ extension TodayView {
     var plateCandidates: Set<TodayPlate> {
         var candidates: Set<TodayPlate> = []
         if currentLayout.isVisible(.bonus), bonusCenter.proposal != nil { candidates.insert(.goalBonus) }
+        if showsReasonPrompt { candidates.insert(.usageReason) }
         if let suggestion = manager.presetSuggestion,
            manager.quickPresets.indices.contains(suggestion.replacingIndex) {
             candidates.insert(.presetSuggestion)
         }
+        if showsSupportNudge { candidates.insert(.supportNudge) }
         return candidates
     }
 

@@ -155,6 +155,8 @@ struct TodayEditPanel: View {
         switch block {
         case .drinks: String(localized: "Today's Drinks",
                              comment: "Today: the drinks row under the ring, and its block name in edit mode")
+        // Clé partagée avec Réglages › Série et la feuille de la série.
+        case .streak: String(localized: "Streak", comment: "Streak title: section, sheet or KPI label")
         case .challenge: String(localized: "Challenge Pill", comment: "Edit mode of Today: block name")
         case .bonus: String(localized: "Goal Bonus Plates", comment: "Edit mode of Today: block name")
         case .log: String(localized: "Log Preview", comment: "Edit mode of Today: block name")
@@ -165,6 +167,7 @@ struct TodayEditPanel: View {
     static func symbol(_ block: TodayBlock) -> String {
         switch block {
         case .drinks: "cup.and.saucer.fill"
+        case .streak: "drop.circle"
         case .challenge: "flag.fill"
         case .bonus: "plus.circle.fill"
         case .log: "list.bullet"

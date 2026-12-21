@@ -113,7 +113,7 @@ private func freshDefaults() -> UserDefaults {
 
 // MARK: - Réglages reçus, valeur par valeur
 
-/// Les 18 `@AppStorage` synchronisés du manager, mêmes noms et mêmes clés,
+/// Les 19 `@AppStorage` synchronisés du manager, mêmes noms et mêmes clés,
 /// sur un domaine de test. Le manager de l'app (hôte des tests) écrit dans
 /// les vraies préférences : on ne le fait pas tourner ici.
 private final class SyncedStorageModel: SyncedSettingsStorage {
@@ -135,6 +135,7 @@ private final class SyncedStorageModel: SyncedSettingsStorage {
     @AppStorage var snoozedUntilTimestamp: Double
     @AppStorage var weeklySummaryEnabled: Bool
     @AppStorage var hiddenDrinksRaw: String
+    @AppStorage var showStreak: Bool
 
     init(store: UserDefaults) {
         _storedTargetMl = AppStorage(wrappedValue: 2000, "targetMl", store: store)
@@ -155,6 +156,7 @@ private final class SyncedStorageModel: SyncedSettingsStorage {
         _snoozedUntilTimestamp = AppStorage(wrappedValue: 0, "remindersSnoozedUntil", store: store)
         _weeklySummaryEnabled = AppStorage(wrappedValue: true, "weeklySummaryEnabled", store: store)
         _hiddenDrinksRaw = AppStorage(wrappedValue: "", "hiddenDrinks", store: store)
+        _showStreak = AppStorage(wrappedValue: true, "showStreak", store: store)
     }
 }
 
@@ -176,7 +178,7 @@ private func appStorageKeys(of object: Any) -> [String: String] {
 @Test func theTestModelReadsTheSameKeysAsTheManager() {
     let model = appStorageKeys(of: SyncedStorageModel(store: freshDefaults()))
     let manager = appStorageKeys(of: HydrationManager.shared)
-    #expect(model.count == 18)
+    #expect(model.count == 19)
     for (property, key) in model {
         #expect(manager[property] == key, "\(property)")
     }
@@ -204,6 +206,7 @@ private func appStorageKeys(of object: Any) -> [String: String] {
     model.snoozedUntilTimestamp = 0
     model.weeklySummaryEnabled = true
     model.hiddenDrinksRaw = "h0"
+    model.showStreak = true
 
     // Puis reçues, une valeur distincte par clé, sans passer par le modèle.
     let settings = SettingsSyncStore(defaults: defaults, now: { t0 })
@@ -217,6 +220,7 @@ private func appStorageKeys(of object: Any) -> [String: String] {
         "weeklySummaryEnabled": "false", "hiddenDrinks": "\"h1\"",
         "goalBonus": "\"g1\"", "programWake": "true", "programBedtime": "true",
         "programBedtimeLeadMinutes": "30", "challengeActive": "\"a1\"", "challengeHistory": "\"c1\"",
+        "showStreak": "false", "usageReason": "\"medical\"",
     ]
     #expect(Set(received.keys) == SyncedSettings.keys)
     for (key, json) in received {
@@ -243,6 +247,9 @@ private func appStorageKeys(of object: Any) -> [String: String] {
     #expect(model.snoozedUntilTimestamp == 1_790_003_600)
     #expect(!model.weeklySummaryEnabled)
     #expect(model.hiddenDrinksRaw == "h1")
+    #expect(!model.showStreak)
+    // La raison d'usage n'a pas de propriété : lue dans UserDefaults.
+    #expect(defaults.string(forKey: "usageReason") == "medical")
     // Les six réglages du sous-projet Santé n'ont pas de propriété : lus dans UserDefaults.
     #expect(defaults.string(forKey: "goalBonus") == "g1")
     #expect(defaults.bool(forKey: "programWake"))

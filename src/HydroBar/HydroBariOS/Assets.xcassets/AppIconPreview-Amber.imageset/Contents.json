@@ -1,0 +1,6 @@
+{
+  "images" : [
+    { "filename" : "AppIconPreview-Amber.png", "idiom" : "universal" }
+  ],
+  "info" : { "author" : "xcode", "version" : 1 }
+}

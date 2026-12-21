@@ -7,9 +7,9 @@
 //  sous l'anneau § 3), boisson de « Maintenir pour ajouter ». Réglages locaux à l'appareil, jamais synchronisés.
 //
 //  La lecture est tolérante (spec § 4.4 et § 12) : un bloc inconnu (version
-//  plus récente, bloc « Série » d'une branche pas encore fusionnée) est
-//  ignoré, un bloc nouveau absent d'une disposition enregistrée reprend sa
-//  place par défaut. Rien ne se perd, rien n'échoue.
+//  plus récente) est ignoré, un bloc nouveau absent d'une disposition
+//  enregistrée (« Série », arrivé avec la série calme) reprend sa place par
+//  défaut. Rien ne se perd, rien n'échoue.
 //
 
 import Foundation
@@ -18,6 +18,8 @@ import Foundation
 enum TodayBlock: String, CaseIterable, Codable {
     /// La ligne « Boissons du jour », sous la légende de l'anneau.
     case drinks
+    /// La puce de la série calme (`StreakChip`), juste avant la pastille du défi.
+    case streak
     case challenge
     case bonus
     case log
@@ -25,9 +27,9 @@ enum TodayBlock: String, CaseIterable, Codable {
 
     /// Les blocs de la vitre qui défile, dans l'ordre par défaut. « Maintenir
     /// pour ajouter » reste sous les touches : on le masque, on ne le
-    /// déplace pas. Un bloc nouveau (« Série » de la gamification) s'insère
-    /// ici à sa place : les dispositions enregistrées le reçoivent d'elles-mêmes.
-    static let movableDefaultOrder: [TodayBlock] = [.drinks, .challenge, .bonus, .log]
+    /// déplace pas. Un bloc nouveau s'insère ici à sa place (« Série », juste
+    /// avant le défi) : les dispositions enregistrées le reçoivent d'elles-mêmes.
+    static let movableDefaultOrder: [TodayBlock] = [.drinks, .streak, .challenge, .bonus, .log]
 
     var isMovable: Bool { Self.movableDefaultOrder.contains(self) }
 }

@@ -12,7 +12,7 @@
 
 import Foundation
 
-/// Les 18 propriétés `@AppStorage` qui lisent les réglages synchronisés
+/// Les 19 propriétés `@AppStorage` qui lisent les réglages synchronisés
 /// (`SyncedSettings.registry`). `HydrationManager` les porte ; un test en
 /// vérifie les clés par réflexion.
 protocol SyncedSettingsStorage: AnyObject {
@@ -34,6 +34,7 @@ protocol SyncedSettingsStorage: AnyObject {
     var snoozedUntilTimestamp: Double { get set }
     var weeklySummaryEnabled: Bool { get set }
     var hiddenDrinksRaw: String { get set }
+    var showStreak: Bool { get set }
 }
 
 enum SyncedStorage {
@@ -65,6 +66,7 @@ enum SyncedStorage {
             entry("remindersSnoozedUntil", \Root.snoozedUntilTimestamp),
             entry("weeklySummaryEnabled", \Root.weeklySummaryEnabled),
             entry("hiddenDrinks", \Root.hiddenDrinksRaw),
+            entry("showStreak", \Root.showStreak),
         ] + SyncedSettings.directKeys.sorted().map { key in
             // Lus à la demande (`SyncedSettings.directKeys`) : rien à recharger.
             Entry<Root>(key: key) { _, _ in false }

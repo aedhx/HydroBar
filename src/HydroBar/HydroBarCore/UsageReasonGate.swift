@@ -2,16 +2,16 @@
 //  UsageReasonGate.swift
 //  HydroBar
 //
-//  Raison d'utilisation « médical » (branche ios-onboarding-why, clé
-//  `usageReason`, valeur brute "medical"). Lue de façon défensive : la clé
-//  peut manquer (avant la fusion) ou avoir un autre type.
+//  Raison d'utilisation « médical » (`UsageReason.medical`, clé `usageReason`
+//  de `UsageReasonStore`). Lue de façon défensive : la clé peut manquer ou
+//  avoir un autre type.
 //
 
 import Foundation
 
 enum UsageReasonGate {
-    static let key = "usageReason"
-    static let medical = "medical"
+    static let key = UsageReasonStore.reasonKey
+    static let medical = UsageReason.medical.rawValue
 
     static func isMedical(defaults: UserDefaults) -> Bool {
         (defaults.object(forKey: key) as? String) == medical

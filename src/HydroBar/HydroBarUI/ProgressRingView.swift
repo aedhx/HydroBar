@@ -28,6 +28,12 @@ struct ProgressRingView: View {
     var diameter: CGFloat = 180
     var lineWidth: CGFloat = 12
     var isMiniature = false
+    /// Thème effectif ; l'iPhone garde le défaut et passe par son propre réglage.
+    var theme: RingTheme = .ocean
+
+    private var colors: (water: Color, waterLight: Color, goal: Color, goalLight: Color) {
+        Theme.ringColors(theme)
+    }
 
     private var progress: Double {
         guard manager.targetMl > 0 else { return 0 }
@@ -57,7 +63,7 @@ struct ProgressRingView: View {
             // Premier tour
             Circle()
                 .trim(from: 0, to: min(animatedProgress, 1))
-                .stroke(progress >= 1 ? gradient([Theme.goal, Theme.goalLight]) : gradient([Theme.water, Theme.waterLight]),
+                .stroke(progress >= 1 ? gradient([colors.goal, colors.goalLight]) : gradient([colors.water, colors.waterLight]),
                         style: StrokeStyle(lineWidth: lineWidth, lineCap: .round))
                 .rotationEffect(.degrees(-90))
 
@@ -66,7 +72,7 @@ struct ProgressRingView: View {
             if animatedProgress > 1 {
                 Circle()
                     .trim(from: 0, to: min(animatedProgress - 1, 1))
-                    .stroke(gradient([Theme.goalLight, Theme.goal]),
+                    .stroke(gradient([colors.goalLight, colors.goal]),
                             style: StrokeStyle(lineWidth: lineWidth, lineCap: .round))
                     .rotationEffect(.degrees(-90))
                     .shadow(color: .black.opacity(0.25), radius: 2)
@@ -88,7 +94,7 @@ struct ProgressRingView: View {
                 if progress >= 1.0 {
                     Image(systemName: "checkmark.circle.fill")
                         .font(.system(size: isMiniature ? 11 : 16, weight: .semibold))
-                        .foregroundColor(Theme.goal)
+                        .foregroundColor(colors.goal)
                         .symbolEffect(.bounce, value: celebrations)
                         .transition(.scale.combined(with: .opacity))
                 }
@@ -155,7 +161,7 @@ struct ProgressRingView: View {
                 let angle = Double(index) / 16 * 2 * .pi
                 let radius = (diameter / 2) + (burstExpanded ? 26 : 0)
                 Circle()
-                    .fill(Theme.goalLight)
+                    .fill(colors.goalLight)
                     .frame(width: index.isMultiple(of: 2) ? 6 : 4, height: index.isMultiple(of: 2) ? 6 : 4)
                     .offset(x: cos(angle) * radius, y: sin(angle) * radius)
                     .opacity(burstExpanded ? 0 : 1)

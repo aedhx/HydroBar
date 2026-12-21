@@ -31,50 +31,6 @@ private func today(_ amount: Double, goal: Double = 2000) -> HydrationStats.Toda
     HydrationStats.Today(date: now, amountMl: amount, targetMl: goal)
 }
 
-// MARK: - Série
-
-@Test func countsConsecutiveCompletedDaysBeforeToday() {
-    let history = [entry(1, 2000), entry(2, 2500), entry(3, 2100)]
-    #expect(HydrationStats.streak(history: history, today: today(0), calendar: utc) == 3)
-}
-
-@Test func aStartedButUnfinishedDayDoesNotBreakTheStreak() {
-    // Régression : le premier verre du matin remettait la série à zéro.
-    let history = [entry(1, 2000), entry(2, 2000)]
-    #expect(HydrationStats.streak(history: history, today: today(300), calendar: utc) == 2)
-}
-
-@Test func reachingTodaysGoalExtendsTheStreak() {
-    let history = [entry(1, 2000), entry(2, 2000)]
-    #expect(HydrationStats.streak(history: history, today: today(2000), calendar: utc) == 3)
-}
-
-@Test func stopsAtTheFirstMissedDay() {
-    let history = [entry(1, 2000), entry(2, 1500), entry(3, 2000)]
-    #expect(HydrationStats.streak(history: history, today: today(0), calendar: utc) == 1)
-}
-
-@Test func stopsAtTheFirstDayWithoutData() {
-    let history = [entry(1, 2000), entry(3, 2000)]
-    #expect(HydrationStats.streak(history: history, today: today(0), calendar: utc) == 1)
-}
-
-@Test func judgesEachDayAgainstItsOwnGoal() {
-    // L'objectif a changé entre-temps : 1500 suffisait avant-hier.
-    let history = [entry(1, 2000), entry(2, 1500, goal: 1500)]
-    #expect(HydrationStats.streak(history: history, today: today(0, goal: 3000), calendar: utc) == 2)
-}
-
-@Test func ignoresTheHistoryEntryForToday() {
-    // L'entrée du jour peut être en retard sur la valeur en mémoire.
-    let history = [entry(0, 2000), entry(1, 2000)]
-    #expect(HydrationStats.streak(history: history, today: today(100), calendar: utc) == 1)
-}
-
-@Test func emptyHistoryHasNoStreak() {
-    #expect(HydrationStats.streak(history: [], today: today(0), calendar: utc) == 0)
-}
-
 // MARK: - Total
 
 @Test func sumsTheLastSevenDaysIncludingToday() {

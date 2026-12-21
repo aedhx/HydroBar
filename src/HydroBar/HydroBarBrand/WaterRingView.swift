@@ -32,6 +32,7 @@ struct WaterRingState: Equatable {
 
 struct WaterRingView: View, Animatable {
     var state: WaterRingState
+    @Environment(\.ringColors) private var ring
     /// Texte du centre imposé par l'appelant ; nil : le pourcentage se lit
     /// sur la progression animée et défile avec l'eau.
     private let fixedPercentText: String?
@@ -164,7 +165,7 @@ struct WaterRingView: View, Animatable {
         // Premier tour. À 0, le bout rond laisserait un point : on le cache.
         Circle()
             .trim(from: 0, to: laps.first)
-            .stroke(state.isGoalReached ? Brand.goalGradient : Brand.waterGradient, style: style)
+            .stroke(state.isGoalReached ? ring.goalGradient : ring.waterGradient, style: style)
             .rotationEffect(.degrees(-90))
             .frame(width: radius * 2, height: radius * 2)
             .opacity(laps.first > 0.001 ? 1 : 0)
@@ -174,7 +175,7 @@ struct WaterRingView: View, Animatable {
         if laps.second > 0 {
             Circle()
                 .trim(from: 0, to: laps.second)
-                .stroke(state.isGoalReached ? Brand.goalLap2 : Brand.waterLap2, style: style)
+                .stroke(state.isGoalReached ? ring.goalLap2 : ring.waterLap2, style: style)
                 .shadow(color: .black.opacity(0.35), radius: thickness * 0.18)
                 .rotationEffect(.degrees(-90))
                 .frame(width: radius * 2, height: radius * 2)
@@ -198,6 +199,7 @@ struct WaterRingView: View, Animatable {
 /// de devant en dégradé avec un liseré clair, et des bulles au besoin. Tout
 /// tourne de `tiltRadians` autour du centre.
 private struct WaterSurface: View {
+    @Environment(\.ringColors) private var ring
     let state: WaterRingState
     let diameter: CGFloat
 
@@ -220,8 +222,8 @@ private struct WaterSurface: View {
             context.translateBy(x: size.width / 2, y: size.height / 2)
             context.rotate(by: .radians(state.tiltRadians))
 
-            let colors = state.isGoalReached ? (light: Brand.goalLight, deep: Brand.goal)
-                                             : (light: Brand.waterLight, deep: Brand.water)
+            let colors = state.isGoalReached ? (light: ring.goalLight, deep: ring.goal)
+                                             : (light: ring.waterLight, deep: ring.water)
 
             // Vague de fond : décalée, plus longue, translucide ; elle dépasse
             // derrière la vague de devant et donne de la profondeur.

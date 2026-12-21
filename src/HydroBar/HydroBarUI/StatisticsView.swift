@@ -222,20 +222,23 @@ struct StatisticsView: View {
     }
 
     /// Hors période et hors filtres, sous un intertitre discret : l'utilisateur
-    /// comprend qu'ils ne suivent pas le sélecteur.
+    /// comprend qu'ils ne suivent pas le sélecteur. L'intertitre n'apparaît
+    /// que s'il coiffe au moins une carte (bilan du mois ou série).
     @ViewBuilder
     private var always: some View {
-        Text("Always", comment: "Dashboard: heading of the cards that ignore the period and filters")
-            #if os(iOS)
-            .font(StatsFont.footnoteEmphasis)
-            .foregroundStyle(Brand.labelOnDark2)
-            #else
-            .font(Theme.Font.sectionTitle)
-            .foregroundColor(.secondary)
-            #endif
-            .textCase(.uppercase)
-            .accessibilityAddTraits(.isHeader)
-            .id(Self.alwaysAnchor)
+        if hasMonthlyRecap || manager.showStreak {
+            Text("Always", comment: "Dashboard: heading of the cards that ignore the period and filters")
+                #if os(iOS)
+                .font(StatsFont.footnoteEmphasis)
+                .foregroundStyle(Brand.labelOnDark2)
+                #else
+                .font(Theme.Font.sectionTitle)
+                .foregroundColor(.secondary)
+                #endif
+                .textCase(.uppercase)
+                .accessibilityAddTraits(.isHeader)
+                .id(Self.alwaysAnchor)
+        }
 
         if hasMonthlyRecap {
             #if os(iOS)
@@ -250,68 +253,13 @@ struct StatisticsView: View {
             #endif
         }
 
-        StreakCard(streak: manager.currentStreak)
-    }
-}
-
-// MARK: - Série
-
-/// La carte de la série, inchangée (spec § 7 : à la fusion, la version de
-/// `ios-gamification` la remplace, au même endroit).
-private struct StreakCard: View {
-    let streak: Int
-    #if os(macOS)
-    @Environment(\.cardStyle) private var cardStyle
-    #endif
-
-    var body: some View {
-        VStack(spacing: 4) {
-            Text(String(localized: "Current streak: \(streak) days 🔥", comment: "Current streak display with number of days"))
-                .font(.system(size: 15, weight: .bold, design: .rounded))
-                .foregroundColor(.primary)
-
-            if streak > 3 {
-                Text("You're unstoppable!", comment: "Motivational message for long streaks")
-                    #if os(iOS)
-                    .font(StatsFont.captionMedium)
-                    #else
-                    .font(Theme.Font.captionMedium)
-                    #endif
-                    .foregroundColor(Theme.goal)
+        // Série calme (jours réguliers) : la carte de ios-gamification, à la
+        // place de l'ancienne carte de série.
+        if manager.showStreak {
+            StatsSection(Text("Streak", comment: "Streak title: section, sheet or KPI label")) {
+                StreakKPIs(manager: manager)
             }
         }
-        .frame(maxWidth: .infinity)
-        .padding(.vertical, 10)
-        .padding(.horizontal, Theme.Spacing.tile)
-        #if os(iOS)
-        .statCardBackground()
-        #else
-        .background(
-            RoundedRectangle(cornerRadius: Theme.Radius.card)
-                .fill(
-                    LinearGradient(
-                        colors: [
-                            Theme.goal.opacity(0.1),
-                            Theme.water.opacity(0.05)
-                        ],
-                        startPoint: .leading,
-                        endPoint: .trailing
-                    )
-                )
-        )
-        .overlay(
-            // strokeBorder : le trait reste à l'intérieur du bloc, sur la
-            // même ligne que les autres (stroke débordait de 0,75 pt).
-            RoundedRectangle(cornerRadius: Theme.Radius.card)
-                .strokeBorder(
-                    // Contour : seul un filet ; les autres styles gardent le liseré coloré.
-                    cardStyle == .outline
-                        ? Color.primary.opacity(0.18)
-                        : (streak > 3 ? Theme.goal.opacity(0.3) : Theme.water.opacity(0.2)),
-                    lineWidth: cardStyle == .outline ? 1 : 1.5
-                )
-        )
-        #endif
     }
 }
 

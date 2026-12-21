@@ -18,6 +18,9 @@ struct GeneralSettingsPage: View {
     #endif
     @ObservedObject private var launchAtLogin = LaunchAtLoginManager.shared
     @State private var debugTapCount: Int = 0
+    @EnvironmentObject private var support: SupportStore
+    /// Un choix verrouillé a été tenté : la ligne d'aide s'affiche.
+    @State private var lockedHint = false
 
     var body: some View {
         SettingsPage {
@@ -34,19 +37,18 @@ struct GeneralSettingsPage: View {
     // MARK: - Barre des menus
 
     private var menuBarCard: some View {
-        SettingsCard {
+        SettingsCard(footer: lockedHint ? Text("Support pack: unlock it in Support.",
+                                               comment: "Settings: hint shown after picking a locked style or colour") : nil) {
             LabeledContent {
-                Picker(selection: Binding(
-                    get: { manager.menuBarIconStyle },
-                    set: { manager.menuBarIconStyle = $0 }
-                )) {
+                Picker(selection: packBinding(get: { manager.menuBarIconStyle },
+                                              set: { manager.menuBarIconStyle = $0 })) {
                     ForEach(MenuBarIconStyle.allCases, id: \.self) { style in
-                        Text(verbatim: style.localizedName).tag(style)
+                        Text(verbatim: packLabel(style.localizedName, style)).tag(style)
                     }
                 } label: {
                     menuBarIconLabel
                 }
-                .pickerStyle(.segmented)
+                .pickerStyle(.menu)
                 .labelsHidden()
                 .fixedSize()
             } label: {
@@ -57,7 +59,46 @@ struct GeneralSettingsPage: View {
                                  set: { manager.coloredMenuBarIcon = $0 })) {
                 Text("Colored icon", comment: "Toggle: show the menu bar icon in color instead of monochrome")
             }
+
+            LabeledContent {
+                Picker(selection: packBinding(get: { manager.ringTheme },
+                                              set: { manager.ringTheme = $0 })) {
+                    ForEach(RingTheme.allCases, id: \.self) { theme in
+                        Text(verbatim: packLabel(theme.localizedName, theme)).tag(theme)
+                    }
+                } label: {
+                    coloursLabel
+                }
+                .pickerStyle(.menu)
+                .labelsHidden()
+                .fixedSize()
+            } label: {
+                coloursLabel
+            }
         }
+    }
+
+    private var coloursLabel: Text {
+        Text("Colours", comment: "Settings row: colour theme of the ring and the water")
+    }
+
+    /// « Nom (Support pack) » tant que l'élément est verrouillé.
+    private func packLabel<Item: PackItem>(_ name: String, _ item: Item) -> String {
+        guard !SupportPack.canSelect(item, unlocked: support.isUnlocked) else { return name }
+        return name + " " + String(localized: "(Support pack)", comment: "Suffix on a locked style or colour in a picker")
+    }
+
+    /// Affiche ce qui est réellement utilisé (le défaut après un remboursement) ;
+    /// un choix verrouillé est ignoré et affiche l'aide à la place.
+    private func packBinding<Item: PackItem>(get: @escaping () -> Item, set: @escaping (Item) -> Void) -> Binding<Item> {
+        Binding(get: { SupportPack.effective(get(), unlocked: manager.supportUnlocked) }, set: { value in
+            if SupportPack.canSelect(value, unlocked: support.isUnlocked) {
+                lockedHint = false
+                set(value)
+            } else {
+                lockedHint = true
+            }
+        })
     }
 
     private var menuBarIconLabel: Text {
@@ -263,4 +304,16 @@ struct GeneralSettingsPage: View {
         }
     }
     #endif
+}
+
+private extension RingTheme {
+    var localizedName: String {
+        switch self {
+        case .ocean:  return String(localized: "Ocean", comment: "Ring colour name")
+        case .lagoon: return String(localized: "Lagoon", comment: "Ring colour, wallpaper and icon name")
+        case .amber:  return String(localized: "Amber", comment: "Ring colour and icon name")
+        case .coral:  return String(localized: "Coral", comment: "Ring colour and icon name")
+        case .violet: return String(localized: "Violet", comment: "Ring colour name")
+        }
+    }
 }

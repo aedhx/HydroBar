@@ -110,6 +110,11 @@ if strings "$APP/Contents/MacOS/HydroBar" | grep -q "api.github.com"; then
   echo "✗ Le binaire contient encore le vérificateur GitHub : APP_STORE n'a pas été pris en compte."
   exit 1
 fi
+# Aucun lien de paiement externe (guideline 3.1.1) : pas de GitHub Sponsors.
+if strings "$APP/Contents/MacOS/HydroBar" | grep -q "github.com/sponsors"; then
+  echo "✗ Le binaire contient le lien GitHub Sponsors : interdit sur le Mac App Store (guideline 3.1.1)."
+  exit 1
+fi
 # Sandbox présente, réseau absent, pour l'app comme pour le widget.
 for bundle in "$APP" "$APP/Contents/PlugIns/HydroBarWidgetExtension.appex"; do
   entitlements=$(codesign -d --entitlements - --xml "$bundle" 2>/dev/null || true)

@@ -24,19 +24,28 @@ import SwiftUI
 struct TodayView: View {
     /// Feuille à ouvrir au premier affichage : sert à l'argument de lancement
     /// Debug `-HBScreen` (captures de recette), `.none` sinon.
-    enum InitialSheet { case none, log, settings }
+    enum InitialSheet { case none, log, settings, streak }
 
     @ObservedObject var manager: HydrationManager
     let initialSheet: InitialSheet
+    /// Page des Réglages à pousser à l'ouverture (debug `-HBScreen appearance|support`).
+    let settingsDestination: SettingsDestination?
     /// Vrai quand l'accueil (fullScreenCover de RootView) couvre l'écran :
     /// gyroscope coupé et fête retenue, comme sous une feuille.
     let isCovered: Bool
     /// Bouton Statistiques : fait glisser le pager vers le tableau de bord.
     let onShowDashboard: () -> Void
-    @State private var showsSettings = false
+    @State var showsSettings = false
     @State var showsLog = false
     /// Le verre « Cul sec ! » (spec Sensations § 6.1).
     @State private var showsGlass = false
+    /// Page demandée par « Découvrir » ; effacée à la fermeture des Réglages.
+    @State var pendingSettingsDestination: SettingsDestination?
+    @EnvironmentObject var support: SupportStore
+    @AppStorage(SupportNudge.shownKey) var supportNudgeShown = false
+    @State var showsStreak = false
+    @ObservedObject var milestones: MilestoneTracker
+    @State var presentedMilestone: Milestone?
     @State private var didOpenInitialSheet = false
     /// Vrai pendant « Maintenir pour ajouter » : des bulles montent dans l'eau.
     @State private var isHolding = false
@@ -78,10 +87,13 @@ struct TodayView: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.accessibilityReduceMotion) var reduceMotion
 
-    init(manager: HydrationManager, initialSheet: InitialSheet = .none, isCovered: Bool = false,
+    init(manager: HydrationManager, initialSheet: InitialSheet = .none,
+         settingsDestination: SettingsDestination? = nil, isCovered: Bool = false,
          onShowDashboard: @escaping () -> Void = {}) {
         self.manager = manager
+        self.milestones = manager.milestones
         self.initialSheet = initialSheet
+        self.settingsDestination = settingsDestination
         self.isCovered = isCovered
         self.onShowDashboard = onShowDashboard
         _bonusCenter = ObservedObject(wrappedValue: GoalBonusCenter.shared)
@@ -106,8 +118,8 @@ struct TodayView: View {
     }
 
     /// Une feuille, l'accueil ou la page du tableau de bord cache l'écran Aujourd'hui.
-    private var isHidden: Bool {
-        isCovered || showsSettings || showsLog || showsGlass
+    var isHidden: Bool {
+        isCovered || showsSettings || showsLog || showsGlass || showsStreak
     }
 
     /// La disposition enregistrée, lue de façon tolérante (défaut si illisible).
@@ -132,6 +144,8 @@ struct TodayView: View {
         // La fête se sent : montée puis trois tapes (spec Sensations § 5.3).
         .onChange(of: shownBurstID) { HapticsService.shared.play(HapticPatterns.goalReached) }
         .modifier(ReviewPromptTrigger(celebration: shownBurstID, isCalm: isCalm, manager: manager))
+        .modifier(MilestonePresenter(manager: manager, milestones: milestones,
+                                     presented: $presentedMilestone, isHidden: isHidden))
         .onChange(of: manager.currentMl) { old, new in
             celebrator.totalChanged(from: old, to: new, goalMl: manager.targetMl, now: .now)
             noteChallengeDay()
@@ -147,8 +161,11 @@ struct TodayView: View {
         // Quitter l'écran (tableau de bord, accueil) ferme le mode Modifier.
         .onChange(of: isCovered) { if isCovered { isEditing = false } }
         .coordinateSpace(.named("today"))
-        .sheet(isPresented: $showsSettings) { SettingsSheet(manager: manager) }
+        .sheet(isPresented: $showsSettings, onDismiss: { pendingSettingsDestination = nil }) {
+            SettingsSheet(manager: manager, initialDestination: pendingSettingsDestination ?? settingsDestination)
+        }
         .sheet(isPresented: $showsLog) { TodayLogSheet(manager: manager) }
+        .sheet(isPresented: $showsStreak) { StreakSheet(manager: manager) }
         .fullScreenCover(isPresented: $showsGlass) { DrinkingGlassView(manager: manager) }
         .sheet(item: $editedKey) { PresetKeyEditor(manager: manager, index: $0.index) }
         .task { openInitialSheet() }
@@ -235,6 +252,7 @@ struct TodayView: View {
                             }
                             // Les bannières ponctuelles restent hors de l'édition, en fin de
                             // vitre ; une seule plaque à la fois (spec Boissons sous l'anneau § 4).
+                            invitationPlates
                             if showsPresetSuggestionPlate {
                                 PresetSuggestionPlate(manager: manager)
                                     .simultaneousGesture(TapGesture().onEnded { closePlateWindow() })
@@ -274,6 +292,8 @@ struct TodayView: View {
                 #endif
             }
 
+            safetyNotePlate
+
             // « +20 cl · Annuler » après un ajout fait ici : la plaque a sa
             // propre place entre le défilement et les touches. La zone qui
             // défile rétrécit d'autant ; le contenu remonte avec elle pour
@@ -311,6 +331,7 @@ struct TodayView: View {
     private func blockView(_ block: TodayBlock, layout: TodayLayout) -> some View {
         switch block {
         case .drinks: drinksRow(layout: layout)
+        case .streak: streakChip(layout: layout)
         case .challenge:
             if layout.isVisible(.challenge) {
                 ChallengeCard(manager: manager)
@@ -377,27 +398,6 @@ struct TodayView: View {
                 HapticsService.shared.play(HapticPatterns.ringLongPress)
                 showsGlass = true
             }
-    }
-
-    /// Le centre de la pastille ✓ : sur la ligne médiane de l'arc, à 45° du
-    /// haut vers la droite (vers 1 h 30), d'après la géométrie de
-    /// WaterRingView pour un anneau de ce cadre.
-    private static func badgeCenter(in size: CGSize) -> CGPoint {
-        let radius = WaterRingView.arcRadius(forDiameter: min(size.width, size.height))
-        let angle = Double.pi / 4
-        return CGPoint(x: size.width / 2 + radius * CGFloat(sin(angle)),
-                       y: size.height / 2 - radius * CGFloat(cos(angle)))
-    }
-
-    /// La pastille ✓ posée sur l'arc, en haut à droite, à l'objectif atteint.
-    private var goalBadge: some View {
-        Image(systemName: "checkmark")
-            .font(.system(size: 15, weight: .bold))
-            .foregroundStyle(.white)
-            .frame(width: 30, height: 30)
-            .background(Circle().fill(Brand.goal))
-            .accessibilityHidden(true)
-            .transition(.scale.combined(with: .opacity))
     }
 
     /// Quantité sur objectif et allure, avec les clés et formats de la
@@ -519,30 +519,19 @@ struct TodayView: View {
         }
     }
 
-    /// Identifiant de l'aperçu du journal dans le défilement de la vitre.
-    private static let logAnchor = "todayLog"
-    /// Fin du défilement de la vitre (capture de recette `-HBTodayAnchor end`).
-    private static let endAnchor = "todayEnd"
-
-    #if DEBUG
-    /// Debug : `-HBTodayAnchor log` fait défiler la vitre jusqu'à l'aperçu
-    /// du journal (captures de recette). La pastille du défi, sous
-    /// l'anneau, n'a plus besoin de défilement.
-    private func debugScroll(_ reader: ScrollViewProxy) async {
-        let anchor = UserDefaults.standard.string(forKey: "HBTodayAnchor")
-        guard anchor == "log" || anchor == "end" else { return }
-        try? await Task.sleep(for: .seconds(1.5))
-        reader.scrollTo(anchor == "end" ? Self.endAnchor : Self.logAnchor, anchor: .bottom)
-    }
-    #endif
-
     private func openInitialSheet() {
         guard !didOpenInitialSheet else { return }
         didOpenInitialSheet = true
+        #if DEBUG
+        if let raw = UserDefaults.standard.string(forKey: "HBMilestone"), let milestone = Milestone(rawValue: raw) {
+            milestones.force(milestone)
+        }
+        #endif
         switch initialSheet {
         case .none: break
         case .log: showsLog = true
         case .settings: showsSettings = true
+        case .streak: showsStreak = true
         }
     }
 }
@@ -553,12 +542,34 @@ private final class PointBox {
 }
 
 private extension TodayView {
+    /// Le centre de la pastille ✓ : sur la ligne médiane de l'arc, à 45° du
+    /// haut vers la droite (vers 1 h 30), d'après la géométrie de
+    /// WaterRingView pour un anneau de ce cadre.
+    private static func badgeCenter(in size: CGSize) -> CGPoint {
+        let radius = WaterRingView.arcRadius(forDiameter: min(size.width, size.height))
+        let angle = Double.pi / 4
+        return CGPoint(x: size.width / 2 + radius * CGFloat(sin(angle)),
+                       y: size.height / 2 - radius * CGFloat(cos(angle)))
+    }
+
+    /// La pastille ✓ posée sur l'arc, en haut à droite, à l'objectif atteint.
+    private var goalBadge: some View {
+        Image(systemName: "checkmark")
+            .font(.system(size: 15, weight: .bold))
+            .foregroundStyle(.white)
+            .frame(width: 30, height: 30)
+            .background(Circle().fill(Brand.goal))
+            .accessibilityHidden(true)
+            .transition(.scale.combined(with: .opacity))
+    }
+
     /// La plaque de suggestion n'est dessinée que hors du mode Modifier ; la touche visée la suit.
     var showsPresetSuggestionPlate: Bool { shownPlate == .presetSuggestion && !isEditing }
 
     /// Rien n'est ouvert ni en cours : la demande d'avis peut passer (spec 2026-12-17 § 3).
     var isCalm: Bool {
         !isHidden && !isHolding && !isEditing && editedKey == nil && addUndo.event == nil && scenePhase == .active
+            && presentedMilestone == nil
     }
 
     /// Les touches, sur une ou deux rangées. En mode Modifier, toucher une

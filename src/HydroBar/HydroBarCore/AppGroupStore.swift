@@ -106,6 +106,14 @@ enum AppUnit: String, CaseIterable, Codable {
 // These are minimal Codable value types — no dependency on HydrationManager or AppKit.
 // The widget reads these; HydrationManager writes them.
 
+/// La série telle que le widget l'affiche. Absente quand l'utilisateur a
+/// masqué la série, ou qu'il n'y a rien à montrer.
+struct StreakSnapshot: Codable, Equatable {
+    let current: Int
+    let todayRegular: Bool
+    let paused: Bool
+}
+
 struct HydrationSnapshot: Codable {
     let currentMl: Double
     let targetMl: Double
@@ -121,6 +129,11 @@ struct HydrationSnapshot: Codable {
     var presets: [SnapshotPreset]?
     /// Boissons proposées à Raccourcis : les visibles, et celles des touches.
     var drinks: [SnapshotDrink]?
+    /// Série calme. Optionnelle : les instantanés plus anciens n'en ont pas.
+    var streak: StreakSnapshot? = nil
+    /// Thème de l'anneau effectif (`RingTheme.rawValue`). Optionnel : absent des
+    /// anciens instantanés ; nil veut dire Océan.
+    var ringTheme: String? = nil
 
     var progress: Double { min(currentMl / max(targetMl, 1.0), 1.0) }
     var rawProgress: Double { currentMl / max(targetMl, 1.0) }
@@ -158,7 +171,10 @@ struct HydrationSnapshot: Codable {
             weekHistory: weekHistory,
             presetsMl: presetsMl,
             presets: presets,
-            drinks: drinks
+            drinks: drinks,
+            // Hier régulier reste dans la série ; aujourd'hui recommence en cours.
+            streak: streak.map { StreakSnapshot(current: $0.current, todayRegular: false, paused: $0.paused) },
+            ringTheme: ringTheme
         )
     }
 

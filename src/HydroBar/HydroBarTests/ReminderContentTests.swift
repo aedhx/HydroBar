@@ -62,8 +62,9 @@ private func day(current: Double, target: Double = 2000) -> ReminderContent.Day 
     #expect(ReminderContent.lastCallDate(now: at(21, 30), day: day(current: 400), calendar: utc) == nil)
 }
 
-@Test func theLastCallSaysWhatIsLeft() {
-    #expect(ReminderContent.lastCallBody(day: day(current: 1500), format: ml).contains("500 ml"))
+@Test func theLastCallDoesNotQuoteAnAmount() {
+    // Le Last Call ne chiffre plus le retard : il ne pousse pas au rattrapage du soir.
+    #expect(!ReminderContent.lastCallBody(day: day(current: 1500), format: ml).contains("500"))
 }
 
 // MARK: - Saisie

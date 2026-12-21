@@ -91,8 +91,14 @@ private struct SystemStyleObserver: UIViewRepresentable {
     }
 }
 
+/// Pages des Réglages qu'on peut ouvrir directement (captures de recette).
+enum SettingsDestination: Hashable {
+    case appearance, support
+}
+
 struct SettingsSheet: View {
     @ObservedObject var manager: HydrationManager
+    @State private var path: [SettingsDestination]
     @Environment(\.dismiss) private var dismiss
     @Environment(\.scenePhase) private var scenePhase
     @StateObject private var system = SystemScheme()
@@ -101,26 +107,27 @@ struct SettingsSheet: View {
     @State private var opensDebugDrinks = false
     /// Debug `-HBSettings data` : ouvre Réglages › Données (section iCloud).
     @State private var opensDebugData = false
-    /// Debug `-HBSettings appearance` : ouvre Réglages › Apparence.
-    @State private var opensDebugAppearance = false
     /// Le verre caché « Cul sec ! » (spec Sensations § 6.1).
     @State private var showsGlass = false
     /// Debug `-HBSettings health|adaptive|programs|challenges` : ouvre la page.
     @State private var debugSantePage: SantePage?
 
-    init(manager: HydrationManager) {
+    init(manager: HydrationManager, initialDestination: SettingsDestination? = nil) {
         self.manager = manager
+        var destination = initialDestination
         #if DEBUG
         let debug = UserDefaults.standard.string(forKey: "HBSettings")
         _opensDebugDrinks = State(initialValue: debug == "drinks" || debug == "newDrink")
         _opensDebugData = State(initialValue: debug == "data")
-        _opensDebugAppearance = State(initialValue: debug == "appearance")
+        // `-HBSettings appearance` : ouvre Réglages › Apparence.
+        if debug == "appearance" { destination = destination ?? .appearance }
         _debugSantePage = State(initialValue: debug.flatMap(SantePage.init(rawValue:)))
         #endif
+        _path = State(initialValue: destination.map { [$0] } ?? [])
     }
 
     var body: some View {
-        NavigationStack {
+        NavigationStack(path: $path) {
             Form {
                 Section {
                     NavigationLink { HydrationSettingsForm(manager: manager) } label: {
@@ -129,6 +136,9 @@ struct SettingsSheet: View {
                     NavigationLink { DrinksSettingsForm(manager: manager) } label: {
                         Label { Text("Drinks", comment: "Settings section and statistics card: drink types") }
                             icon: { Image(systemName: "cup.and.saucer.fill") }
+                    }
+                    NavigationLink { StreakSettingsForm(manager: manager) } label: {
+                        Label { Text("Streak", comment: "Streak title: section, sheet or KPI label") } icon: { Image(systemName: "drop.circle") }
                     }
                     NavigationLink { RemindersSettingsForm(manager: manager) } label: {
                         Label { Text("Reminders", comment: "Settings tab") } icon: { Image(systemName: "bell.fill") }
@@ -140,8 +150,15 @@ struct SettingsSheet: View {
                         Label { Text("Data", comment: "Settings section title for data export and import") }
                             icon: { Image(systemName: "externaldrive.fill") }
                     }
-                    NavigationLink { AppearanceSettingsForm() } label: {
-                        Label { Text("Appearance", comment: "Settings section: look of the app") } icon: { Image(systemName: "paintbrush.fill") }
+                    // Une seule page Apparence : thèmes, fonds et icônes du pack
+                    // Soutien, et styles de cartes (gratuits, par appareil).
+                    NavigationLink(value: SettingsDestination.appearance) {
+                        Label { Text("Appearance", comment: "Settings section: look of the app") }
+                            icon: { Image(systemName: "paintpalette.fill") }
+                    }
+                    NavigationLink(value: SettingsDestination.support) {
+                        Label { Text("Support HydroBar", comment: "Settings section: the optional support pack") }
+                            icon: { Image(systemName: "heart.fill") }
                     }
                 }
                 Section {
@@ -172,9 +189,14 @@ struct SettingsSheet: View {
             .navigationDestination(isPresented: $opensDebugData) {
                 DataSettingsForm(manager: manager)
             }
-            .navigationDestination(isPresented: $opensDebugAppearance) { AppearanceSettingsForm() }
             .navigationDestination(item: $debugSantePage) { page in
                 page.destination(manager: manager)
+            }
+            .navigationDestination(for: SettingsDestination.self) { destination in
+                switch destination {
+                case .appearance: AppearanceSettingsForm(manager: manager)
+                case .support: SupportSettingsForm(manager: manager)
+                }
             }
             .navigationTitle(Text("Settings", comment: "Title for settings view"))
             .navigationBarTitleDisplayMode(.inline)

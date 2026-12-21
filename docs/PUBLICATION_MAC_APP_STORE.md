@@ -143,7 +143,7 @@ définitive reste la recette TestFlight Mac (`docs/TESTFLIGHT_IOS.md` § 7).
 | **Classification par âge** | « Aucun » partout → 4+ |
 | **Catégories** | Principale : Santé et forme. Secondaire : Productivité |
 | **Droits sur le contenu** | Pas de contenu tiers |
-| **Prix et disponibilité** | 1,99 € (pays de référence : France ; Apple convertit pour les autres), réglé le 13 octobre 2026. Une app payante demande que l'accord « Apps payantes » soit actif (Activité › Accords, avec coordonnées bancaires et fiscales). Tous les pays. Le DMG de GitHub reste gratuit ; la fiche du Store n'en parle pas. |
+| **Prix et disponibilité** | 1,99 € (pays de référence : France ; Apple convertit pour les autres), réglé le 13 octobre 2026. **Ce prix change au lancement de l'iPhone :** la fiche passe alors à 0 € (voir « Passage au gratuit + pack Soutien » plus bas). Une app payante demande que l'accord « Apps payantes » soit actif (Activité › Accords, avec coordonnées bancaires et fiscales). Tous les pays. Le DMG de GitHub reste gratuit ; la fiche du Store n'en parle pas. |
 | **Coordonnées pour la review** | Ton nom, e-mail, téléphone. Pas de compte de démo : l'app n'a pas de connexion |
 
 ### Envoyer la fiche texte
@@ -359,3 +359,33 @@ La review prend en général 1 à 3 jours.
   conteneur, voire le refuser. À vérifier au test TestFlight (§ 6) ; en
   cas de doute, il reste la sauvegarde JSON, à faire avant et à restaurer
   après.
+
+## Passage au gratuit + pack Soutien
+
+À faire au lancement de l'app iPhone (décision du 16 décembre 2026 : l'app devient gratuite,
+avec un pack Soutien cosmétique optionnel). Détail dans la
+[spécification](superpowers/specs/2026-12-16-pack-soutien-design.md) § 9.
+
+- [ ] **Avant le lancement, App Store Connect :** créer les 3 achats intégrés non
+      consommables, avec **Partage familial** activé, une capture d'écran de revue et une
+      description pour chacun :
+  - `com.adxcool.HydroBar.support.small` à 2,99 € ;
+  - `com.adxcool.HydroBar.support.medium` à 4,99 € ;
+  - `com.adxcool.HydroBar.support.large` à 9,99 €.
+- [ ] **Choisir le jour du lancement, J** (iPhone et passage au gratuit du Mac).
+- [ ] **Avant J, dans la build soumise à l'App Review :** régler `SupportPack.paidEraEnd`
+      sur J dans `src/HydroBar/HydroBarCore/SupportPack.swift`. La build doit être validée
+      et prête à sortir avant J (l'App Review prend 1 à 3 jours).
+- [ ] **Programmer dans App Store Connect le passage du prix à 0 € pour J** (Prix et
+      disponibilité › changement de prix planifié), et publier la build datée le même jour.
+- **Pourquoi cet ordre :** si le prix passe à 0 € avant que la build datée soit en ligne,
+  les copies téléchargées gratuitement entre-temps tournent avec `paidEraEnd == nil`. Elles
+  comptent comme anciens acheteurs (mis en cache), puis perdent le pack quand la build
+  datée arrive : le contraire de la règle « on ne retire jamais le pack ». Avec la date
+  déjà dans la build en ligne à J, personne ne reçoit le pack par erreur. Les copies de
+  revue, TestFlight et sandbox ne sont jamais anciens acheteurs, quelle que soit la date.
+- [ ] **Mettre à jour le README** : prix, « gratuit, avec un pack Soutien optionnel ».
+- [ ] **Vérifier l'inscription au programme Small Business d'Apple** (commission de 15 %).
+- [ ] **Avant de publier un DMG** qui renvoie vers GitHub Sponsors : ouvrir GitHub Sponsors
+      pour `aedhx` (idée B-45 du [backlog](BACKLOG.md)). Les versions App Store n'affichent
+      aucun lien de paiement externe (règle 3.1.1).

@@ -13,11 +13,38 @@ struct HydroBariOSApp: App {
 
     init() {
         BrandFonts.register()
+        Self.applyDebugUsageReasonReset()
+        Self.applyDebugSupportNudgeReset()
+    }
+
+    /// Debug : `-HBResetUsageReason YES` efface la raison et le drapeau « déjà
+    /// demandé » enregistrés, avant le premier rendu, pour rejouer la carte
+    /// d'Aujourd'hui sans passer `-usageReasonAsked NO` (qui masquerait
+    /// l'écriture de « Plus tard »). Absent de Release.
+    private static func applyDebugUsageReasonReset() {
+        #if DEBUG
+        let defaults = UserDefaults.standard
+        guard defaults.bool(forKey: "HBResetUsageReason") else { return }
+        defaults.removeObject(forKey: "usageReason")
+        defaults.removeObject(forKey: "usageReasonAsked")
+        #endif
+    }
+
+    /// Debug : `-HBSupportNudge YES` efface le drapeau « mention déjà vue » et
+    /// force la carte Soutien d'Aujourd'hui, même sous 7 jours. Absent de Release.
+    private static func applyDebugSupportNudgeReset() {
+        #if DEBUG
+        let defaults = UserDefaults.standard
+        guard defaults.bool(forKey: "HBSupportNudge") else { return }
+        defaults.removeObject(forKey: SupportNudge.shownKey)
+        #endif
     }
 
     var body: some Scene {
         WindowGroup {
             RootView(manager: .shared)
+                // Créé et démarré par l'AppDelegate, à chaque lancement.
+                .environmentObject(appDelegate.support)
         }
         .backgroundTask(.appRefresh(BackgroundRefresh.identifier)) {
             await MainActor.run {
@@ -62,6 +89,7 @@ struct RootView: View {
         // reste continu pendant le geste.
         TabView(selection: $page) {
             TodayView(manager: manager, initialSheet: Self.debugInitialSheet,
+                      settingsDestination: Self.debugSettingsDestination,
                       isCovered: showsOnboarding || page != .today) {
                 withAnimation(reduceMotion ? nil : Brand.uiCurve(0.45)) { page = .dashboard }
             }
@@ -76,12 +104,14 @@ struct RootView: View {
                          selection: Binding(get: { page.rawValue },
                                             set: { page = Page(rawValue: $0) ?? .today }))
             }
-            .background { WallpaperView().ignoresSafeArea() }
+            .background { WallpaperView(style: manager.effectiveWallpaper).ignoresSafeArea() }
             // Vitre sombre partout (spec § 2), quel que soit le réglage du système.
             .preferredColorScheme(.dark)
             // Le style de carte effectif, hérité par les feuilles ; l'accueil,
             // plein écran hors de cette vue, le reçoit de son propre modificateur.
             .modifier(CardStyleRoot())
+            // Teinte de l'anneau et de l'eau (pack Soutien) ; les feuilles et l'accueil en héritent.
+            .ringTheme(manager.effectiveRingTheme)
             .modifier(LaunchVeil(isShown: showsLaunchVeil))
             .fullScreenCover(isPresented: $showsOnboarding) {
                 OnboardingView(manager: manager) {
@@ -164,11 +194,9 @@ struct RootView: View {
     /// Accueil forcé (`-HBScreen onboarding`) pour les captures, sans toucher
     /// à hasCompletedOnboarding ; sinon, seulement pour une installation vierge.
     private func onboardingIsNeeded() -> Bool {
-        Self.debugScreen == "onboarding" || OnboardingGate.isNeeded(
-            completed: UserDefaults.standard.bool(forKey: OnboardingGate.completedKey),
-            hasEvents: !manager.log.events.isEmpty,
-            hasStoredGoal: UserDefaults.standard.object(forKey: "targetMl") != nil,
-            hasStoredPresets: QuickPresetStorage.hasStored(in: .standard))
+        // Même règle que la carte « Qu'est-ce qui vous amène ? »
+        // (HydrationManager+UsageReason.swift).
+        Self.debugScreen == "onboarding" || !manager.onboardingIsSettled
     }
 
     /// L'écran de lancement est le bleu marine `LaunchBackground` ; l'app
@@ -181,7 +209,7 @@ struct RootView: View {
         withAnimation(Brand.uiCurve(0.4)) { showsLaunchVeil = false }
     }
 
-    /// Debug : l'argument de lancement `-HBScreen today|log|stats|settings|onboarding`
+    /// Debug : l'argument de lancement `-HBScreen today|log|stats|settings|streak|appearance|support|onboarding`
     /// (domaine des arguments de UserDefaults) ouvre directement un écran (stats : la page du tableau de bord),
     /// pour les captures au simulateur. Toujours nil en Release.
     private static var debugScreen: String? {
@@ -192,10 +220,19 @@ struct RootView: View {
         #endif
     }
 
+    private static var debugSettingsDestination: SettingsDestination? {
+        switch debugScreen {
+        case "appearance": .appearance
+        case "support": .support
+        default: nil
+        }
+    }
+
     private static var debugInitialSheet: TodayView.InitialSheet {
         switch debugScreen {
         case "log": .log
-        case "settings": .settings
+        case "settings", "appearance", "support": .settings
+        case "streak": .streak
         default: .none
         }
     }

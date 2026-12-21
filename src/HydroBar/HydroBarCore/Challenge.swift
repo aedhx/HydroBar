@@ -87,9 +87,6 @@ enum Challenge {
 
     static let length = 7
     static let successDays = 5
-    /// Duplique `StreakEngine.regularFraction` de la branche ios-gamification.
-    /// À la fusion, `regularDays` lira cette constante-là.
-    static let regularFraction = 0.5
     static let wakeWindow: TimeInterval = 3_600
     static let eveningHour = 18
     static let eveningShareLimit = 0.4
@@ -151,7 +148,8 @@ enum Challenge {
         case .lessAfternoonCoffee, .coffeeCap, .noSoda, .lessSugar, .noAlcohol:
             return isDrinkRuleMet(id, events: events, context: context)
         case .regularDays:
-            return goalMl > 0 && events.totalHydratedMl >= goalMl * regularFraction
+            // Même règle que la série calme : 50 % de l'objectif du jour.
+            return StreakEngine.isRegular(amountMl: events.totalHydratedMl, goalMl: goalMl)
         }
     }
 

@@ -38,9 +38,15 @@ struct AccessoryRectangularView: View {
             }
             .font(.headline)
             .widgetAccentable()
-            Text(verbatim: "/ " + unit.format(ml: snapshot.targetMl))
-                .font(.caption)
-                .foregroundStyle(.secondary)
+            HStack {
+                Text(verbatim: "/ " + unit.format(ml: snapshot.targetMl))
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                Spacer(minLength: 4)
+                if let streak = snapshot.streak {
+                    WidgetStreakLabel(streak: streak)
+                }
+            }
             Gauge(value: snapshot.progress) { EmptyView() }
                 .gaugeStyle(.accessoryLinearCapacity)
         }

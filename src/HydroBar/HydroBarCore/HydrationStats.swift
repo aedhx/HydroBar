@@ -36,29 +36,6 @@ enum HydrationStats {
         return total
     }
 
-    /// Jours consécutifs où l'objectif a été atteint, en remontant depuis hier.
-    /// Aujourd'hui s'y ajoute dès que l'objectif du jour est atteint.
-    ///
-    /// L'ancienne version renvoyait 0 dès le premier verre du matin : un jour
-    /// commencé mais pas encore terminé cassait la série. Il ne la casse plus
-    /// tant qu'il n'est pas fini.
-    static func streak(history: [HistoryEntry],
-                       today: Today,
-                       calendar: Calendar = .current) -> Int {
-        let start = calendar.startOfDay(for: today.date)
-        var streak = (today.targetMl > 0 && today.amountMl >= today.targetMl) ? 1 : 0
-
-        var day = start
-        while let previous = calendar.date(byAdding: .day, value: -1, to: day),
-              let entry = entry(on: previous, in: history, calendar: calendar),
-              entry.targetMl > 0,
-              entry.amountMl >= entry.targetMl {
-            streak += 1
-            day = previous
-        }
-        return streak
-    }
-
     // MARK: - Par heure (rendu possible par le journal, F5)
 
     /// Moyenne par heure (24 valeurs) et nombre de jours qui l'ont nourrie.

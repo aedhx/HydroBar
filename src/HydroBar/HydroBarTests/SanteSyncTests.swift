@@ -27,8 +27,19 @@ private func freshDefaults() -> UserDefaults {
     for (key, type) in added {
         #expect(SyncedSettings.registry[key] == type, "\(key)")
     }
-    #expect(SyncedSettings.directKeys == Set(added.keys))
-    #expect(SyncedSettings.keys.count == 24)
+    // `usageReason` (raison d'usage) est lue directement elle aussi.
+    #expect(SyncedSettings.directKeys == Set(added.keys).union(["usageReason"]))
+    #expect(SyncedSettings.keys.count == 26)
+}
+
+@Test func streakAndUsageReasonJoinTheSyncedSettings() {
+    // Fusion de la série calme et de la raison d'usage : la série et la raison
+    // suivent l'utilisateur ; « déjà demandé » et les jalons restent locaux.
+    #expect(SyncedSettings.registry["showStreak"] == .bool)
+    #expect(SyncedSettings.registry[UsageReasonStore.reasonKey] == .string)
+    #expect(SyncedSettings.registry[UsageReasonStore.askedKey] == nil)
+    #expect(UsageReasonGate.key == UsageReasonStore.reasonKey)
+    #expect(UsageReasonGate.medical == UsageReason.medical.rawValue)
 }
 
 @Test func santeSyncCarriesNoHealthNorWeatherKey() {

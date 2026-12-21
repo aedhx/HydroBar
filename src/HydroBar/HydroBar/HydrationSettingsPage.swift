@@ -22,6 +22,8 @@ struct HydrationSettingsPage: View {
     var body: some View {
         SettingsPage {
             goalCard
+            streakCard
+            reasonCard
             presetsCard
             weekdayGoalsCard
             bottleCard
@@ -33,10 +35,11 @@ struct HydrationSettingsPage: View {
 
     /// L'anneau du popover, à la progression du jour, et l'objectif en grand.
     private var goalCard: some View {
-        SettingsCard {
+        SettingsCard(footer: Text("If you're on treatment or a fluid restriction, ask your doctor.",
+                                  comment: "Medical note under the daily goal setting")) {
             HStack(spacing: 22) {
                 VStack(spacing: 5) {
-                    ProgressRingView(manager: manager, diameter: 88, lineWidth: 9, isMiniature: true)
+                    ProgressRingView(manager: manager, diameter: 88, lineWidth: 9, isMiniature: true, theme: manager.effectiveRingTheme)
                     Text(verbatim: "\(manager.displayValue(for: manager.currentMl)) / \(manager.displayValue(for: manager.targetMl))")
                         .font(Theme.Font.caption)
                         .foregroundStyle(.secondary)
@@ -64,6 +67,20 @@ struct HydrationSettingsPage: View {
                 Spacer(minLength: 0)
             }
             .padding(.vertical, 7)
+        }
+    }
+
+    private var streakCard: some View {
+        SettingsCard {
+            Toggle(isOn: Binding(get: { manager.showStreak }, set: { manager.setShowStreak($0) })) {
+                Text("Show streak and milestones", comment: "Settings toggle for the streak")
+            }
+        }
+    }
+
+    private var reasonCard: some View {
+        SettingsCard {
+            UsageReasonPicker(manager: manager)
         }
     }
 

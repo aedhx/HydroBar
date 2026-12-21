@@ -18,6 +18,8 @@ struct PhoneOnboardingView: View {
     @Binding var step: Int
     @Binding var weightText: String
     @Binding var remindersDenied: Bool
+    /// La raison de l'étape 1, partagée avec OnboardingView.
+    @Binding var reason: UsageReason?
     let stepCount: Int
     let goalSubtitle: String
     let presetsSubtitle: String
@@ -47,6 +49,7 @@ struct PhoneOnboardingView: View {
 
     /// Écrit à la main : avec des états `private`, l'implicite serait privé.
     init(manager: HydrationManager, step: Binding<Int>, weightText: Binding<String>, remindersDenied: Binding<Bool>,
+         reason: Binding<UsageReason?>,
          stepCount: Int, goalSubtitle: String, presetsSubtitle: String,
          remindersSubtitle: String, remindersDeniedLabel: String, suggestedGoal: Double?,
          displayRange: @escaping (ClosedRange<Double>) -> ClosedRange<Double>,
@@ -57,6 +60,7 @@ struct PhoneOnboardingView: View {
         _step = step
         _weightText = weightText
         _remindersDenied = remindersDenied
+        _reason = reason
         self.stepCount = stepCount
         self.goalSubtitle = goalSubtitle
         self.presetsSubtitle = presetsSubtitle
@@ -84,8 +88,9 @@ struct PhoneOnboardingView: View {
                 ZStack(alignment: .topLeading) {
                     Group {
                         switch step {
-                        case 0: iosGoalStep
-                        case 1: iosPresetsStep
+                        case 0: iosReasonStep
+                        case 1: iosGoalStep
+                        case 2: iosPresetsStep
                         default: iosRemindersStep
                         }
                     }
@@ -112,7 +117,7 @@ struct PhoneOnboardingView: View {
         .background { Color.clear.cardSurface(.card) }
         .padding(12)
         .frame(maxWidth: .infinity)
-        .background { WallpaperView().ignoresSafeArea() }
+        .background { WallpaperView(style: manager.effectiveWallpaper).ignoresSafeArea() }
         .foregroundStyle(Brand.labelOnDark)
         .tint(Brand.action)
         .environment(\.colorScheme, .dark)
@@ -131,7 +136,7 @@ extension PhoneOnboardingView {
 
     // MARK: Progression
 
-    /// Le petit anneau d'eau, rempli d'un tiers par étape, et « Step 1 of 3 ».
+    /// Le petit anneau d'eau, rempli d'un quart par étape, et « Step 1 of 4 ».
     private var progressRow: some View {
         let label = String(format: String(localized: "Step %lld of %lld", comment: "Onboarding progress for VoiceOver"),
                            step + 1, stepCount)
@@ -158,15 +163,89 @@ extension PhoneOnboardingView {
         .accessibilityLabel(label)
     }
 
-    // MARK: Étape 1 — objectif
+    // MARK: Étape 1 — raison
+
+    /// « Qu'est-ce qui vous amène ? » : cinq boutons pleine largeur, un seul
+    /// choix. Le choix ne règle rien tout de suite (spec § 3) ; il prépare
+    /// les étapes suivantes et n'est enregistré qu'à « Terminé ».
+    private var iosReasonStep: some View {
+        stepLayout(title: UsageReasonText.question, subtitle: UsageReasonText.onboardingSubtitle) {
+            VStack(spacing: 10) {
+                ForEach(UsageReason.allCases, id: \.self) { item in
+                    reasonButton(item)
+                }
+            }
+            .gatedSensoryFeedback(.selection, trigger: reason)
+        }
+    }
+
+    /// Une touche du site : `inset` au repos, `waterTint` et liseré d'eau
+    /// claire une fois choisie, avec une coche. VoiceOver l'annonce
+    /// « sélectionné ».
+    private func reasonButton(_ item: UsageReason) -> some View {
+        let isSelected = reason == item
+        let shape = RoundedRectangle(cornerRadius: 14, style: .continuous)
+        return Button {
+            withAnimation(reduceMotion ? nil : Brand.uiCurve(0.25)) { reason = item }
+        } label: {
+            HStack(spacing: 12) {
+                Text(verbatim: item.label)
+                    .font(BrandFonts.text(17, weight: .semibold, relativeTo: .body))
+                    .foregroundStyle(Brand.labelOnDark)
+                    .multilineTextAlignment(.leading)
+                    .fixedSize(horizontal: false, vertical: true)
+                Spacer(minLength: 0)
+                Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
+                    .font(.system(size: 20, weight: .semibold))
+                    .foregroundStyle(isSelected ? Brand.waterLight : Brand.labelOnDark2.opacity(0.6))
+                    .accessibilityHidden(true)
+            }
+            .padding(.horizontal, 16)
+            .padding(.vertical, 12)
+            .frame(maxWidth: .infinity, minHeight: 56, alignment: .leading)
+            .background(shape.fill(isSelected ? Brand.waterTint : Brand.inset))
+            .overlay {
+                if isSelected {
+                    shape.strokeBorder(Brand.waterLight.opacity(0.85), lineWidth: 2)
+                } else {
+                    shape.strokeBorder(Brand.keyRim, lineWidth: 1)
+                }
+            }
+            .contentShape(shape)
+        }
+        .buttonStyle(PressableStyle())
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
+    }
+
+    // MARK: Étape 2 — objectif
 
     private var iosGoalStep: some View {
         stepLayout(title: String(localized: "Your daily goal", comment: "Onboarding step title"),
                    subtitle: goalSubtitle) {
             unitPicker
             goalField
-            suggestionCard
+            if reason == .medical {
+                doctorNoteCard
+            } else {
+                suggestionCard
+            }
         }
+    }
+
+    /// Avis médical : la suggestion d'après le poids laisse place à la note
+    /// sur le médecin. Aucun calcul, rien ne pousse à boire plus.
+    private var doctorNoteCard: some View {
+        Label {
+            Text(verbatim: UsageReasonText.doctorNote)
+                .font(BrandFonts.text(16, weight: .semibold, relativeTo: .callout))
+                .fixedSize(horizontal: false, vertical: true)
+        } icon: {
+            Image(systemName: "stethoscope")
+                .foregroundStyle(Brand.waterLight)
+        }
+        .padding(16)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(Brand.inset))
     }
 
     /// Le contrôle segmenté du site : un puits `fill`, le segment choisi en
@@ -268,6 +347,14 @@ extension PhoneOnboardingView {
                     useSuggestionKey(suggestion)
                 }
             }
+            // Sport ou chaleur : la suggestion compte 500 ml de plus, et le dit.
+            if reason == .active {
+                Text(verbatim: UsageReasonText.activeExtraNote(
+                    amount: manager.displayValue(for: UsageReason.active.goalSuggestionExtraMl)))
+                    .font(BrandFonts.text(14, weight: .medium, relativeTo: .footnote))
+                    .foregroundStyle(Brand.waterLight)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
             Text("About 30 ml per kilogram. A starting point, not medical advice: activity, heat and diet change your needs. Your weight is not saved.",
                  comment: "Onboarding: goal suggestion disclaimer")
                 .font(BrandFonts.text(13, relativeTo: .footnote))
@@ -299,7 +386,7 @@ extension PhoneOnboardingView {
         .buttonStyle(PressableStyle())
     }
 
-    // MARK: Étape 2 — presets
+    // MARK: Étape 3 — presets
 
     private var iosPresetsStep: some View {
         stepLayout(title: String(localized: "Your usual glasses", comment: "Onboarding step title"),
@@ -417,7 +504,7 @@ extension PhoneOnboardingView {
         .accessibilityHidden(true)
     }
 
-    // MARK: Étape 3 — rappels
+    // MARK: Étape 4 — rappels
 
     private var iosRemindersStep: some View {
         stepLayout(title: String(localized: "Reminders", comment: "Onboarding step title"),
@@ -431,8 +518,16 @@ extension PhoneOnboardingView {
                         remindersDenied = newValue && !granted
                     }
                 })) {
-                Text(String(localized: "Enable reminders", comment: "Toggle label to enable reminders"))
-                    .font(BrandFonts.text(17, weight: .semibold, relativeTo: .body))
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(String(localized: "Enable reminders", comment: "Toggle label to enable reminders"))
+                        .font(BrandFonts.text(17, weight: .semibold, relativeTo: .body))
+                    // Une mention seulement : l'autorisation ne se demande qu'au geste.
+                    if reason?.suggestsReminders == true {
+                        Text(verbatim: UsageReasonText.recommended)
+                            .font(BrandFonts.text(14, weight: .medium, relativeTo: .footnote))
+                            .foregroundStyle(Brand.waterLight)
+                    }
+                }
             }
             .tint(Brand.action)
             .padding(.horizontal, 16)
@@ -510,7 +605,7 @@ extension PhoneOnboardingView {
             }
             Button { isLast ? finish() : go(to: step + 1) } label: {
                 Text(isLast ? String(localized: "Done", comment: "Onboarding navigation")
-                            : String(localized: "Next", comment: "Onboarding navigation"))
+                            : OnboardingView.nextTitle(step: step, reason: reason))
                     .font(BrandFonts.text(18, weight: .bold, relativeTo: .headline))
                     .foregroundStyle(.white)
                     .lineLimit(1)
@@ -535,7 +630,7 @@ extension PhoneOnboardingView {
 
     // MARK: Utilitaires iPhone
 
-    /// Mise en page commune aux trois étapes : le titre en haut, au même
+    /// Mise en page commune aux quatre étapes : le titre en haut, au même
     /// endroit d'une étape à l'autre, et le bloc interactif au milieu de la
     /// place qui reste. Quand le contenu dépasse (Dynamic Type, clavier), les
     /// marges tombent à leur minimum et l'étape défile.

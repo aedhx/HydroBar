@@ -65,7 +65,7 @@ struct DayDetailSheet: View {
         .padding(.bottom, 12)
         .drinkUndoPlate(undo, manager: manager, isAddingPastDrink: addsPastDrink)
         .presentationDetents([.medium, .large])
-        .presentationBackground { WallpaperView() }
+        .presentationBackground { WallpaperView(style: manager.effectiveWallpaper) }
         .preferredColorScheme(.dark)
     }
 
@@ -160,6 +160,8 @@ private struct DayEntryRow: View {
 private struct DayRing: View {
     let progress: Double
     let reachedGoal: Bool
+    /// Couleurs de l'anneau (pack Soutien), comme l'anneau d'Aujourd'hui.
+    @Environment(\.ringColors) private var ring
 
     var body: some View {
         ZStack {
@@ -167,7 +169,7 @@ private struct DayRing: View {
                 .stroke(Brand.track, lineWidth: 5)
             Circle()
                 .trim(from: 0, to: min(progress, 1))
-                .stroke(reachedGoal ? Brand.goalGradient : Brand.waterGradient,
+                .stroke(reachedGoal ? ring.goalGradient : ring.waterGradient,
                         style: StrokeStyle(lineWidth: 5, lineCap: .round))
                 .rotationEffect(.degrees(-90))
         }

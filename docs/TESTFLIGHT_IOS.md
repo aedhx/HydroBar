@@ -154,6 +154,30 @@ Le simulateur ne couvre pas tout ; à contrôler sur l'appareil :
   `com.apple.security.network.client` (spec § 8). Si elle ne fonctionne pas dans ce
   build seulement, c'est la première piste.
 - **DMG Developer ID** : même vérification de synchro avec la version notarisée.
+- **Série calme** : la puce passe à « régulier » avec un tic haptique au franchissement
+  de 50 % de l'objectif.
+- **Médaillon de jalon** : il apparaît après la gerbe de l'anneau, et le partage
+  produit une image nette.
+- **Pause de série** : une pause « Hier » couvre un jour manqué.
+- **Widget** : il montre la série et redevient neutre après minuit.
+- **Note de sécurité** : elle apparaît après 1,1 L en moins d'une heure, et ne revient
+  pas une fois fermée.
+- **Last Call** : la notification ne cite plus de montant.
+- **Accueil, étape 1** : VoiceOver annonce « sélectionné » sur la raison choisie ;
+  « Passer » remplace « Suivant » tant que rien n'est choisi.
+- **Raison `forget` ou `habit`** : « Recommandé pour vous » s'affiche à côté de
+  l'interrupteur des rappels, qui reste éteint ; l'autorisation ne se demande qu'au geste.
+- **Raison `track`** : la série n'est masquée qu'après « Terminé ». Revenir en arrière
+  et changer de raison ne masque rien.
+- **Carte d'Aujourd'hui** (iPhone déjà installé) : une raison ou « Plus tard » la fait
+  disparaître pour de bon, sans changer aucun réglage ; Dynamic Type au maximum.
+  Pour la voir au simulateur : `-HBResetUsageReason YES -hasCompletedOnboarding YES
+  -HBTodayAnchor reason` (sans `-usageReasonAsked NO` ni `-usageReason` : un argument
+  de lancement masque les lectures pour tout le processus). Pour vérifier que « Plus
+  tard » et un tap sur une raison font disparaître la carte, relancer ensuite l'app
+  SANS aucun argument qui remplace la raison.
+- **Médaillon** : la phrase de rappel s'affiche sous le titre, mais pas sur l'image
+  partagée.
 
 ## 8. Santé, Météo et défis (sous-projet 4)
 
@@ -655,20 +679,53 @@ passer par les Réglages. Attention : tant que l'app est lancée avec cet argu
   grandes tailles de texte (accessibilité) ; le liseré des pastilles de défi et de
   jour dans chaque style.
 
+## 16. Intégration : série calme, raison d'usage et pack Soutien dans Sensations
+
+Points propres à la fusion des deux lignées (la section 7 et « Pack Soutien »
+gardent le détail de chaque fonction) :
+
+- **Aujourd'hui** : le bloc « Série » se place avant la pastille de défi, se masque
+  et se déplace en mode Modifier ; un agencement déjà enregistré le reçoit avant le
+  défi. La question « Pourquoi » et le rappel Soutien sont des plaques : une seule à
+  la fois (ordre : bonus d'objectif, raison, suggestion de touche, Soutien), jamais
+  en mode Modifier. La note de sécurité s'affiche au-dessus de la capsule « Annuler ».
+- **Médaillon** : il attend que le tableau de bord, les réglages, le journal, le verre
+  et la feuille Série soient fermés ; la capsule « Annuler » ne se montre pas tant
+  qu'il est à l'écran.
+- **Tableau de bord** : « Toujours » n'apparaît que s'il y a un récapitulatif mensuel
+  ou si la série est affichée ; la carte Série vient dessous.
+- **Réglages iPhone** : une seule ligne Apparence (styles de cartes d'abord, puis
+  couleur de l'anneau, fond, icône), puis Soutenir HydroBar ; Vibrations et
+  « Cul sec ! » restent en place. Couper les vibrations coupe aussi celles de la
+  série, du médaillon et du choix de la raison.
+- **Couleurs du pack** : l'eau du verre « Cul sec ! », les anneaux du détail d'un jour
+  et le widget suivent la couleur choisie ; le fond choisi s'applique au pager, au
+  journal, au détail d'un jour et au verre.
+- **Synchronisation** : « Afficher la série » et la raison d'usage passent d'un
+  appareil à l'autre ; le verrou médical suit la raison reçue.
+- **À surveiller** : raison « Actif » (+500 ml à l'accueil) cumulée avec le bonus
+  sport adaptatif.
+
 ## Arguments de lancement de débogage
 
 Pour les captures de QA au simulateur, le build Debug (`#if DEBUG`, absent de Release)
 accepte ces arguments de `xcrun simctl launch` :
 
-- `-HBScreen today|log|stats|settings|onboarding` : ouvre directement un écran
-  (`stats` : la page du tableau de bord) ;
+- `-HBScreen today|log|stats|settings|streak|appearance|support|onboarding` : ouvre
+  directement un écran (`stats` : la page du tableau de bord ; `streak` : la feuille de la série ;
+  `appearance`, `support` : la page des Réglages) ;
 - `-HBPage dashboard` : ouvre l'app sur la page du tableau de bord ;
 - `-HBDashboard "period=quarter;drinks=coffee,tea;days=weekdays"` : impose la
   requête du tableau de bord (`period` : `week|month|quarter|half|year` ; `days` :
   `all|weekdays|weekend` ou des numéros, 1 = dimanche) ;
 - `-HBDayDetail -N` : ouvre le détail du jour d'il y a N jours ;
 - `-HBTilt <radians>` : fixe l'inclinaison de l'eau, sans gyroscope ;
-- `-HBOnboardingStep N` : ouvre l'accueil à l'étape N ;
+- `-HBOnboardingStep N` : ouvre l'accueil à l'étape N (1 à 4) ;
+- `-HBUsageReason forget|habit|active|medical|track` : présélectionne une raison
+  dans l'accueil ;
+- `-HBResetUsageReason YES` : efface la raison et `usageReasonAsked` enregistrées au
+  lancement, pour rejouer la carte ;
+- `-HBMilestone days30` : affiche directement le médaillon de jalon ;
 - `-HBLog form|undo|reset` : dans le journal, ouvre le formulaire de boisson oubliée,
   montre la plaque d'annulation ou la confirmation de « Réinitialiser ma journée » ;
 - `-HBToday undo|undolate|edit|editkey` : sur Aujourd'hui, `undo` montre la plaque « Annuler »
@@ -706,17 +763,70 @@ accepte ces arguments de `xcrun simctl launch` :
   jours précédents validés ; jour 0 (`wakeGlass:0`) : défi prévu, « Commence
   demain » ; `-HBChallenge end:<n>` : bilan avec n jours validés ;
 - `-HBChallengeDetail on|large` : ouvre le détail du défi en cours au lancement (avec `-HBChallenge`), à mi-hauteur ou en grand ;
-- `-HBTodayAnchor log|end` : fait défiler Aujourd'hui jusqu'à l'aperçu du journal (`log`) ou jusqu'au bas de la vitre (`end`, environ 28 pt avant le vrai bas : débogage seulement) ;
+- `-HBTodayAnchor log|reason|support|end` : fait défiler Aujourd'hui jusqu'à l'aperçu du journal (`log`), la carte de la raison (`reason`, avec `-HBResetUsageReason YES -hasCompletedOnboarding YES`), la mention Soutien (`support`, avec `-HBSupportNudge YES`) ou jusqu'au bas de la vitre (`end`, environ 28 pt avant le vrai bas : débogage seulement). La carte de la raison et la mention Soutien sont des plaques ponctuelles : une seule à la fois, après une plaque d'objectif adaptatif (§ 12) ;
 - Disposition et touches pour les captures : `-todayLayout '<json>'` et
   `-quickPresets '<json>'` ne s'appliquent **pas** au simulateur. Écrire plutôt les
   valeurs (des chaînes JSON) dans le domaine de l'app, puis relancer l'app :
   `xcrun simctl spawn <sim> defaults write com.adxcool.HydroBar todayLayout -string '{"hidden":["holdButton"],"order":["log","bonus","challenge"]}'`
+  (le bloc « Série », `streak`, absent d'une telle valeur, revient juste avant `challenge`)
   (de même `quickPresets -string '<json>'` et `holdDrinkID -string coffee`) ;
   les retirer ensuite avec
   `xcrun simctl spawn <sim> defaults delete com.adxcool.HydroBar todayLayout`
   (idem `quickPresets`, `holdDrinkID`) ;
 - `-challengeSuggestionShown YES` : sans défi actif, montre la pastille « Choisir un
   défi » sous l'anneau.
+
+## Pack Soutien
+
+Tout est gratuit ; le pack Soutien débloque seulement du cosmétique (couleurs de l'anneau,
+fonds d'écran, icônes d'app, styles de barre de menus sur Mac). Voir la
+[spécification](superpowers/specs/2026-12-16-pack-soutien-design.md).
+
+### Tester l'achat au simulateur (StoreKit local)
+
+1. Dans Xcode, ouvrez Product › Scheme › Edit Scheme (schéma `HydroBariOS`).
+2. Run › Options › **StoreKit Configuration** : choisissez `src/HydroBar/HydroBar.storekit`.
+3. Lancez sur le simulateur : les trois paliers (2,99 / 4,99 / 9,99 €) s'achètent sans
+   compte. Debug › StoreKit › Manage Transactions permet de rembourser ou de supprimer un
+   achat.
+
+**État par défaut en test :** une copie lancée depuis Xcode, TestFlight ou la sandbox
+(comme celle de l'App Review) n'est jamais « ancien acheteur ». Elle s'ouvre donc
+verrouillée, avec les trois paliers. Pour voir le remerciement des anciens acheteurs
+(« Merci d'avoir acheté HydroBar »), lancez en debug avec `-HBSupport legacy`. Une build
+de test plus ancienne a pu enregistrer « ancien acheteur » : il se corrige au lancement
+suivant si `AppTransaction` répond ; sinon, réinstallez l'app.
+
+### Arguments de lancement de débogage
+
+- `-HBSupport locked|unlocked|legacy` : force l'état du pack (verrouillé, débloqué,
+  ancien acheteur) ;
+- `-HBScreen appearance|support` : ouvre la page Apparence ou Soutenir ;
+- `-HBSupportNudge YES` : force l'affichage de la carte de mention sur Aujourd'hui (avec
+  `-hasCompletedOnboarding YES -usageReasonAsked YES`, sinon la carte « Pourquoi » la
+  masque) ; `-HBTodayAnchor support` y fait défiler.
+
+### Recette sur appareil (bac à sable)
+
+- [ ] **Achat de chaque palier** (2,99, 4,99 et 9,99 €) avec un compte testeur en bac à
+      sable : « Merci pour votre soutien ! » apparaît, les cadenas disparaissent.
+- [ ] **Restauration :** réinstallez l'app, puis « Restaurer mes achats » : le pack revient.
+- [ ] **Partage familial :** un membre de la famille a le pack sans acheter.
+- [ ] **État de départ :** sans `-HBSupport`, la page Soutenir affiche les cadenas et les
+      trois prix (jamais le remerciement d'ancien acheteur en TestFlight ou en sandbox).
+- [ ] **Remboursement en bac à sable :** les couleurs reviennent à Océan et le fond à
+      Origine. Le choix enregistré est gardé et revient après un nouvel achat. L'icône d'app
+      n'est pas changée : elle reste cochée dans Apparence, avec un cadenas.
+- [ ] **Changement d'icône :** les quatre icônes alternatives (Nuit, Lagon, Ambre, Corail)
+      s'appliquent, l'icône par défaut reste gratuite.
+- [ ] **Widget :** il prend la couleur du thème choisi (fond Origine inchangé).
+- [ ] **Mention unique :** la carte apparaît une fois après 7 jours réguliers, sans Pourquoi
+      affiché, disparaît avec « Découvrir » ou « Non merci », et ne revient jamais.
+- [ ] **Mac (App Store) :** l'icône colorée de la barre de menus suit chaque thème, avec les
+      styles Goutte et Jauge ; un élément verrouillé affiche « Pack Soutien : à débloquer
+      dans Soutenir ». Sur le DMG, tout est libre et l'onglet Soutenir renvoie vers GitHub
+      Sponsors et le Mac App Store. **Première build Mac en TestFlight :** vérifiez que les
+      prix s'affichent dans Soutenir (StoreKit sans l'entitlement `network.client`).
 
 ## Hors phase 1
 

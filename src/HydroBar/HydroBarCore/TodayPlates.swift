@@ -8,13 +8,12 @@
 //  « Annuler » n'en fait pas partie : elle a son propre emplacement
 //  au-dessus des touches et ne dure que quelques secondes. Pur.
 //
-//  Notes de fusion : le rappel du « pourquoi » (`UsageReasonPrompt`, branche
-//  ios-onboarding-why, la carte « Pourquoi ») s'insère entre `goalBonus` et
-//  `presetSuggestion` ; une demande d'autorisation des notifications, si elle
-//  apparaît, juste après `goalBonus`. La `SupportNudgeCard` de la branche
-//  Soutien devient un cas de `TodayPlate`. La `SafetyPlate` de la gamification
-//  se pose au-dessus des touches comme la plaque « Annuler » : l'arbitrage
-//  entre elles se décide à la fusion (`keepBottomVisible` ne réagit qu'à
+//  Après la fusion : le rappel du « pourquoi » (`UsageReasonPrompt`) passe
+//  entre `goalBonus` et `presetSuggestion`, la mention Soutien
+//  (`SupportNudgeCard`) en dernier. Une demande d'autorisation des
+//  notifications, si elle apparaît, irait juste après `goalBonus`. La
+//  `SafetyPlate` de la série se pose au-dessus des touches, hors arbitrage,
+//  comme la plaque « Annuler » (`keepBottomVisible` ne réagit qu'à
 //  `addUndo.event`). Chaque cas ajouté met à jour le test d'ordre.
 //
 
@@ -26,8 +25,13 @@ enum TodayPlate: String, CaseIterable {
     /// Chaleur ou sport, « Ajouter » : liée à l'heure (elle s'éteint deux
     /// heures avant la fin des heures actives), elle passe d'abord.
     case goalBonus
+    /// La carte « Qu'est-ce qui vous amène ? » (raison d'usage) : une seule
+    /// fois, sans échéance.
+    case usageReason
     /// « Vous ajoutez souvent 33 cl : en faire un preset ? » : sans échéance.
     case presetSuggestion
+    /// La mention unique du pack Soutien : la moins pressée, en dernier.
+    case supportNudge
 }
 
 enum TodayPlates {

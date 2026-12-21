@@ -16,13 +16,22 @@ enum MenuBarIconStyle: String, CaseIterable, Codable {
     // les renommer. L'affichage passe par `localizedName`.
     case pieRing = "Pie Ring"
     case percentage = "Percentage"
+    case drop = "Drop"
+    case gauge = "Gauge"
 
     var localizedName: String {
         switch self {
         case .pieRing:    return String(localized: "Pie Ring", comment: "Menu bar icon style: progress ring")
         case .percentage: return String(localized: "Percentage", comment: "Menu bar icon style: percentage text")
+        case .drop:       return String(localized: "Drop", comment: "Menu bar icon style: water drop that fills up (Support pack)")
+        case .gauge:      return String(localized: "Gauge", comment: "Menu bar icon style: vertical gauge that fills up (Support pack)")
         }
     }
+}
+
+extension MenuBarIconStyle: PackItem {
+    var isFree: Bool { self == .pieRing || self == .percentage }
+    static let defaultItem = MenuBarIconStyle.pieRing
 }
 
 // `AppUnit` est défini dans AppGroupStore.swift, partagé avec le widget.
@@ -318,6 +327,7 @@ class HydrationManager: ObservableObject {
         let calendar = Calendar.current
         historyEntries = log.dailyEntries(calendar: calendar, defaultGoal: targetMl)
         currentMl = log.total(on: Date(), calendar: calendar) + (holdSessionTotal ?? 0) * holdDrink.factor
+        refreshStreak()
     }
 
     /// Recopie le journal du store dans la propriété publiée, ce qui
@@ -337,6 +347,48 @@ class HydrationManager: ObservableObject {
     /// Une entrée par jour, avec l'objectif de ce jour-là. Dérivé du journal,
     /// jamais écrit directement.
     @Published private(set) var historyEntries: [HistoryEntry] = []
+
+    /// La série calme, dérivée du journal (cf. HydrationManager+Streak.swift).
+    @Published var streakStatus: StreakStatus = .empty
+
+    /// Jalons à célébrer sur cet appareil.
+    let milestones = MilestoneTracker()
+
+    /// Masquer la série ne supprime rien : le calcul continue en silence.
+    @AppStorage("showStreak") var showStreak: Bool = true {
+        willSet { objectWillChange.send() }
+    }
+
+    /// Pack Soutien débloqué, recopié depuis SupportStore par l'app (le manager
+    /// n'importe pas StoreKit) via `applySupportState(unlocked:)`. Réécrit le
+    /// cliché du widget avec le bon thème.
+    @Published private(set) var supportUnlocked = false {
+        didSet { if supportUnlocked != oldValue { writeWidgetSnapshot() } }
+    }
+
+    /// Le store a établi l'état de déblocage. Avant, `supportUnlocked == false`
+    /// veut dire « pas encore su » : le cliché du widget garde alors son thème,
+    /// au lieu de repasser un acheteur à Océan (rafraîchissement en arrière-plan,
+    /// action de notification, écriture avant la fin de la lecture StoreKit).
+    private(set) var supportStateKnown = false
+
+    /// Seule entrée de l'état du pack : à appeler avec chaque valeur établie du store.
+    func applySupportState(unlocked: Bool) {
+        let firstResolution = !supportStateKnown
+        supportStateKnown = true
+        if supportUnlocked != unlocked {
+            supportUnlocked = unlocked
+        } else if firstResolution && AppGroupStore.read().ringTheme != effectiveRingTheme.rawValue {
+            // Même valeur qu'au départ, mais le cliché porte peut-être encore
+            // le thème d'un achat remboursé, ou rien du tout.
+            writeWidgetSnapshot()
+        }
+    }
+
+    /// Choix d'apparence du pack, locaux à l'appareil (spec § 5.5). Lus via
+    /// `ringTheme` et `wallpaperStyle` (HydrationManager+Appearance.swift).
+    @AppStorage("ringTheme") var ringThemeRaw: String = RingTheme.ocean.rawValue
+    @AppStorage("wallpaperStyle") var wallpaperStyleRaw: String = WallpaperStyle.origin.rawValue
     @Published var showReminderBadge: Bool = false
     /// Notifications permises par le système sur cet appareil : en mémoire,
     /// jamais synchronisé (ReminderDeviceState.swift).
@@ -864,7 +916,7 @@ class HydrationManager: ObservableObject {
         content.title = String(localized: "Your week", comment: "Weekly summary notification title")
         var body = String(localized: "Goal reached \(summary.goalDays) days out of 7, \(displayValue(for: summary.averageMl)) a day on average.",
                               comment: "Weekly summary; first number is a day count, then an amount")
-        if currentStreak > 1 {
+        if showStreak && currentStreak > 1 {
             body += " " + String(localized: "Current streak: \(currentStreak) days.",
                                        comment: "Weekly summary streak; the number is the streak length")
         }
@@ -893,7 +945,7 @@ class HydrationManager: ObservableObject {
 
         let content = UNMutableNotificationContent()
         content.title = String(localized: "Goal reached!", comment: "Goal celebration notification title")
-        let streak = currentStreak
+        let streak = showStreak ? currentStreak : 0
         content.body = streak > 1
             ? String(localized: "\(streak) days in a row. Well done!",
                           comment: "Goal celebration body; the number is the streak length")
@@ -943,7 +995,8 @@ class HydrationManager: ObservableObject {
     /// hier »). Annulable. Une journée passée n'était jusqu'ici plus modifiable.
     func addPastDrink(amount: Double, at date: Date, drink: DrinkKind = DrinkCatalog.water) {
         rollOverIfNewDay()
-        guard journal.addPast(amountMl: amount, at: date, drink: drink, goalMl: targetMl) != nil else { return }
+        guard journal.addPast(amountMl: amount, at: date, drink: drink,
+                              goalMl: clampedGoal(plannedGoal(on: date))) != nil else { return }
         publishJournal()
         if let last = getLastWaterAddedDate(), date > last {
             lastWaterAddedDateString = DateFormat.iso8601.string(from: date)
@@ -1061,9 +1114,9 @@ class HydrationManager: ObservableObject {
         HydrationStats.monthlySummaries(history: historyEntries, today: todayForStats)
     }
 
-    /// Jours consécutifs où l'objectif est atteint (cf. `HydrationStats.streak`).
+    /// Jours réguliers d'affilée : la série calme (cf. `StreakEngine`).
     var currentStreak: Int {
-        HydrationStats.streak(history: historyEntries, today: todayForStats)
+        streakStatus.current
     }
 
     // MARK: - Allure
@@ -1253,53 +1306,6 @@ class HydrationManager: ObservableObject {
         pendingPersist?.cancel()
         pendingPersist = nil
         writeWidgetSnapshot()
-    }
-
-    private func writeWidgetSnapshot() {
-        let presets = quickPresets
-        AppGroupStore.write(HydrationSnapshot(
-            currentMl: currentMl,
-            targetMl: targetMl,
-            unit: selectedUnit.rawValue,
-            lastUpdated: Date(),
-            weekHistory: getLast7DaysSnapshotsForWidget(),
-            presetsMl: presets.map(\.ml),
-            presets: presets.map(snapshotPreset),
-            drinks: snapshotDrinks
-        ))
-        WidgetCenter.shared.reloadTimelines(ofKind: "HydroBarWidget")
-    }
-
-    /// Builds the last 7 days of HistoryEntrySnapshot values for the widget.
-    /// Uses historyEntries (30-day canonical source). Synthesizes today's entry from
-    /// currentMl + targetMl since today's write may not yet be flushed to historyEntries.
-    private func getLast7DaysSnapshotsForWidget() -> [HistoryEntrySnapshot] {
-        let calendar = Calendar.current
-        let today = calendar.startOfDay(for: Date())
-
-        var snapshots: [HistoryEntrySnapshot] = []
-
-        for dayOffset in (0..<7).reversed() {
-            guard let date = calendar.date(byAdding: .day, value: -dayOffset, to: today) else { continue }
-
-            if calendar.isDate(date, inSameDayAs: today) {
-                // Today: use live currentMl (not yet in historyEntries)
-                snapshots.append(HistoryEntrySnapshot(
-                    date: date,
-                    amountMl: currentMl,
-                    targetMl: targetMl
-                ))
-            } else if let entry = historyEntries.first(where: { calendar.isDate($0.date, inSameDayAs: date) }) {
-                snapshots.append(HistoryEntrySnapshot(
-                    date: entry.date,
-                    amountMl: entry.amountMl,
-                    targetMl: entry.targetMl
-                ))
-            }
-            // Days with no recorded data are omitted (widget handles empty weekHistory gracefully)
-        }
-
-        return snapshots
     }
 
     // MARK: - Debug Functions
