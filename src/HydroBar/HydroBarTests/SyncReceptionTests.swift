@@ -221,6 +221,7 @@ private func appStorageKeys(of object: Any) -> [String: String] {
         "goalBonus": "\"g1\"", "programWake": "true", "programBedtime": "true",
         "programBedtimeLeadMinutes": "30", "challengeActive": "\"a1\"", "challengeHistory": "\"c1\"",
         "showStreak": "false", "usageReason": "\"medical\"",
+        "streakPauses": "\"AQID\"", "celebratedMilestones": "[\"days7\"]",
     ]
     #expect(Set(received.keys) == SyncedSettings.keys)
     for (key, json) in received {
@@ -250,6 +251,9 @@ private func appStorageKeys(of object: Any) -> [String: String] {
     #expect(!model.showStreak)
     // La raison d'usage n'a pas de propriété : lue dans UserDefaults.
     #expect(defaults.string(forKey: "usageReason") == "medical")
+    // Les pauses (données) et les jalons fêtés (liste) non plus.
+    #expect(defaults.data(forKey: "streakPauses") == Data([1, 2, 3]))
+    #expect(defaults.stringArray(forKey: "celebratedMilestones") == ["days7"])
     // Les six réglages du sous-projet Santé n'ont pas de propriété : lus dans UserDefaults.
     #expect(defaults.string(forKey: "goalBonus") == "g1")
     #expect(defaults.bool(forKey: "programWake"))

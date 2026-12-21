@@ -2,8 +2,9 @@
 //  MilestoneTracker.swift
 //  HydroBar
 //
-//  Quel jalon reste à célébrer sur cet appareil. « Célébré » est local et ne
-//  se synchronise pas : le médaillon ne rejoue pas sur chaque appareil.
+//  Quel jalon reste à célébrer sur cet appareil. « Célébré » se synchronise
+//  par union (`SyncedSettings.unionKeys`) : un médaillon fêté sur un appareil
+//  ne se rejoue pas sur l'autre. « Amorcé » (`seededKey`) reste local.
 //
 //  Au premier calcul avec des données, tout ce qui est déjà acquis est marqué
 //  célébré sans rien jouer : un utilisateur ancien ne reçoit pas cinq

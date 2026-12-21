@@ -94,6 +94,8 @@ enum SyncMerge {
     /// valeur qui ne correspond pas au type du registre perd toujours : elle
     /// ne s'écrirait pas, et les appareils divergeraient pour de bon. La
     /// valeur locale, s'il y en a une, repart alors pour la remplacer.
+    /// Exception, `SyncedSettings.unionKeys` (jalons fêtés) : l'union des deux,
+    /// datée du plus récent ; la nôtre repart si l'autre appareil n'a pas tout.
     private static func mergeSetting(_ remote: SettingUpdate, local: (json: String, modifiedAt: Date)?,
                                      into outcome: inout Outcome) {
         let ref = SyncRecordRef.setting(remote.key)
@@ -107,6 +109,14 @@ enum SyncMerge {
         }
         guard local.json != remote.json else {
             markStale(ref, false, in: &outcome)
+            return
+        }
+        if isValid, let merged = SyncedSettings.union(local.json, remote.json, forKey: remote.key) {
+            if merged != local.json {
+                take(SettingUpdate(key: remote.key, json: merged, modifiedAt: max(local.modifiedAt, remote.modifiedAt)),
+                     into: &outcome)
+            }
+            markStale(ref, merged != remote.json, in: &outcome)
             return
         }
         let remoteWins = isValid && (remote.modifiedAt != local.modifiedAt

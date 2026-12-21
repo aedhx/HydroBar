@@ -13,12 +13,17 @@ import Foundation
 enum SyncedSettings {
     enum ValueType {
         case double, int, bool, string
+        /// Liste de chaînes (`stringArray(forKey:)`) : les jalons fêtés.
+        case stringArray
+        /// Données (`data(forKey:)`), en base64 dans le JSON : les pauses de la série.
+        case data
     }
 
-    /// Les 26 réglages partagés par l'iPhone et le Mac (spec § 6.2, spec
-    /// Santé pour six d'entre eux, et la série calme et la raison d'usage
-    /// depuis la fusion). Rien de ce qui vient de Santé ou de la météo n'y
-    /// entre (`DeviceOnlyKeys`).
+    /// Les 28 réglages partagés par l'iPhone et le Mac (spec § 6.2, spec
+    /// Santé pour six d'entre eux, la série calme et la raison d'usage depuis
+    /// la fusion, puis les pauses et les jalons fêtés, spec Accueil « Et
+    /// aussi » § 7 b). Rien de ce qui vient de Santé ou de la météo n'y entre
+    /// (`DeviceOnlyKeys`).
     static let registry: [String: ValueType] = [
         // Objectifs
         "targetMl": .double,
@@ -58,6 +63,11 @@ enum SyncedSettings {
         // « Qu'est-ce qui vous amène ? » : la raison, lue aussi par le verrou
         // médical de Santé (`UsageReasonGate`). « Déjà demandé » reste local.
         "usageReason": .string,
+        // Série calme, suite (spec Accueil « Et aussi » § 7 b) : les pauses
+        // (le plus récent gagne : « Reprendre » efface ou raccourcit) et les
+        // jalons fêtés (union, `unionKeys`). « Amorcé » reste local.
+        "streakPauses": .data,
+        "celebratedMilestones": .stringArray,
     ]
 
     /// Réglages sans `@AppStorage` : les extensions du manager les lisent et
@@ -65,8 +75,13 @@ enum SyncedSettings {
     /// pas modifié). Une réception n'a rien à recharger.
     static let directKeys: Set<String> = [
         "goalBonus", "programWake", "programBedtime", "programBedtimeLeadMinutes", "challengeActive", "challengeHistory",
-        "usageReason",
+        "usageReason", "streakPauses", "celebratedMilestones",
     ]
+
+    /// Réglages fusionnés par union plutôt que « le plus récent gagne » : des
+    /// listes où rien ne se retire (un jalon fêté le reste). `SyncMerge` les
+    /// unit quel que soit le tampon.
+    static let unionKeys: Set<String> = [MilestoneTracker.celebratedKey]
 
     static var keys: Set<String> { Set(registry.keys) }
 
@@ -81,6 +96,8 @@ enum SyncedSettings {
         case .int: data = (object as? NSNumber).flatMap { try? encoder.encode($0.intValue) }
         case .bool: data = (object as? NSNumber).flatMap { try? encoder.encode($0.boolValue) }
         case .string: data = (object as? String).flatMap { try? encoder.encode($0) }
+        case .stringArray: data = (object as? [String]).flatMap { try? encoder.encode($0) }
+        case .data: data = (object as? Data).flatMap { try? encoder.encode($0) }
         }
         return data.flatMap { String(data: $0, encoding: .utf8) }
     }
@@ -89,6 +106,17 @@ enum SyncedSettings {
     /// `write` l'accepterait.
     static func isValid(json: String, forKey key: String) -> Bool {
         decodedValue(json: json, forKey: key) != nil
+    }
+
+    /// L'union triée de deux listes, en JSON ; `nil` si `key` ne se fusionne
+    /// pas par union ou si l'un des JSON n'est pas une liste.
+    static func union(_ local: String, _ remote: String, forKey key: String) -> String? {
+        guard unionKeys.contains(key),
+              let mine = decodedValue(json: local, forKey: key) as? [String],
+              let theirs = decodedValue(json: remote, forKey: key) as? [String],
+              let data = try? JSONEncoder().encode(Set(mine).union(theirs).sorted())
+        else { return nil }
+        return String(data: data, encoding: .utf8)
     }
 
     /// Écrit une valeur reçue. `false` si la clé n'est pas synchronisée ou si
@@ -115,6 +143,10 @@ enum SyncedSettings {
             return try? decoder.decode(Bool.self, from: data)
         case .string:
             return try? decoder.decode(String.self, from: data)
+        case .stringArray:
+            return try? decoder.decode([String].self, from: data)
+        case .data:
+            return try? decoder.decode(Data.self, from: data)
         }
     }
 }

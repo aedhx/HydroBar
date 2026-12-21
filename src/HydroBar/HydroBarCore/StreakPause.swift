@@ -117,8 +117,9 @@ enum StreakPauses {
     }
 }
 
-/// Persistance des pauses, en JSON dans les préférences. Locale à l'appareil
-/// jusqu'à la synchronisation (sous-projet 2).
+/// Persistance des pauses, en JSON dans les préférences.
+/// Synchronisé (`SyncedSettings`, le plus récent gagne) : « Reprendre » efface
+/// ou raccourcit une pause, ce qu'une union annulerait.
 struct StreakPauseStore {
     static let key = "streakPauses"
     let defaults: UserDefaults
