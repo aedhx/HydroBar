@@ -109,7 +109,7 @@ struct SupportSettingsPage: View {
                     .frame(maxWidth: .infinity)
             }
             Button {
-                open("https://apps.apple.com/app/id6822246305")
+                NSWorkspace.shared.open(AppLinks.appStore)
             } label: {
                 Text("Buy on the Mac App Store", comment: "Support page, DMG build: opens the Mac App Store listing")
                     .frame(maxWidth: .infinity)
