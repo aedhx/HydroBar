@@ -35,7 +35,8 @@ struct PastDrinkForm: View {
         self.onDone = onDone
         // Maintenant par défaut (sur l'iPhone, c'est aussi le chemin d'une
         // boisson typée bue à l'instant) ; midi pour un jour passé.
-        let now = Date()
+        // (`displayedNow` : l'heure réelle, sauf l'heure figée des captures en Debug.)
+        let now = manager.displayedNow
         _date = State(initialValue: day.map { DayDetail.defaultEntryDate(for: $0, now: now, calendar: .current) } ?? now)
     }
 

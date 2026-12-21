@@ -1125,7 +1125,7 @@ class HydrationManager: ObservableObject {
     /// `nil` avant le début de la plage : rien n'est encore attendu.
     var expectedProgress: Double? {
         let rules = todayRules
-        return HydrationPace.expectedFraction(at: Date(), startHour: rules.startHour, endHour: rules.endHour)
+        return HydrationPace.expectedFraction(at: displayedNow, startHour: rules.startHour, endHour: rules.endHour)
     }
 
     /// Phrase complète pour VoiceOver : progression, quantités et allure. Partagée

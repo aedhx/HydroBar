@@ -6,20 +6,21 @@
 #   src/marketing/capture-ios.sh [--only <langue>] [--screen <écran>] [--force]
 #
 # Sortie : build/shots/ios/<langue fastlane>/<écran>.png (hors git).
-# Écrans : today drinks adapt challenges dashboard.
-# Barre d'état : l'heure du lancement, figée UNE fois pour tout l'exécution
-# (-HBDrinksAt la donne aussi à la démo : dernière prise 25 min avant). Total du
-# jour fixe, 75 % de l'objectif. Lancer entre 10 h et 18 h 20 : l'allure attendue
-# court de 8 h à 22 h, 75 % se lit « Dans les temps » avant 18 h 30. Hors de cette
-# fenêtre le script s'arrête, sauf avec --force. Idéal : vers 15 h 20 (le repère
-# d'allure du popover de l'écran 6 suit l'heure figée, écrite dans clock.txt).
-# La barre d'état est en 24 h dans toutes les langues (date ISO, voir STATUS_TIME).
-# --only / --screen : les autres langues ou écrans gardent leur ancienne heure ;
-# pour des captures cohérentes, refaire un passage complet dans la fenêtre.
+# Écrans : today drinks adapt challenges streak dashboard.
+# Barre d'état : 11:20, toujours (lisible pareil en 12 h et en 24 h). -HBDrinksAt 11:20
+# place la démo avant (dernière prise 25 min avant) et, en Debug, fige aussi l'heure
+# de l'allure dans l'app (`displayedNow` : repère de l'anneau, « Dans les temps »,
+# heure du formulaire de boisson oubliée) : 75 % à 11:20 se lit « Dans les temps »,
+# comme le popover de l'écran 2 (clock.txt). Lancer entre 11 h 25 et 23 h 30 : avant
+# 11 h 20, la démo et l'allure retomberaient sur l'heure réelle (rien dans le futur) ;
+# près de minuit, le jour changerait pendant l'exécution. Hors de cette fenêtre le
+# script s'arrête, sauf avec --force.
+# --only / --screen : les autres langues ou écrans gardent leur ancienne capture.
 # La capture brute contient la barre d'état (heure, réseau, batterie) et, si le
 # simulateur la dessine, l'îlot dynamique : le gabarit peut les recadrer ou les
 # recouvrir ; le script reprend la capture quand l'îlot apparaît à contretemps.
-# (L'écran 6 « gratuit » est composé depuis la capture `today`.)
+# (L'écran 2 « gratuit » est composé depuis la capture `today` ; l'écran 8
+# « partout » est une planche dessinée par template-ios.html, sans capture.)
 #
 # Seul le simulateur dédié « HydroBar Shots » est créé, démarré et utilisé ;
 # les autres simulateurs ne sont jamais touchés.
@@ -45,7 +46,7 @@ while [ $# -gt 0 ]; do
   esac
 done
 
-SCREENS_ALL=(today drinks adapt challenges dashboard)
+SCREENS_ALL=(today drinks adapt challenges streak dashboard)
 if [ -n "$SCREEN" ] && [[ ! " ${SCREENS_ALL[*]} " =~ " $SCREEN " ]]; then
   echo "Écran inconnu : $SCREEN (attendu : ${SCREENS_ALL[*]})" >&2; exit 2
 fi
@@ -67,27 +68,26 @@ if [ -n "$ONLY" ]; then
   fi
 fi
 
-# Heure figée une fois pour tout l'exécution, puis fenêtre de prise de vue.
-NOW="$(date +%s)"
-CLOCK="$(date -r "$NOW" +%H:%M)"
-MINUTES=$((10#${CLOCK%:*} * 60 + 10#${CLOCK#*:}))
-if [ "$MINUTES" -lt 600 ] || [ "$MINUTES" -gt 1100 ]; then
+# Heure affichée, la même pour toutes les langues, puis fenêtre de prise de vue.
+CLOCK="11:20"
+NOW_HM="$(date +%H:%M)"
+MINUTES=$((10#${NOW_HM%:*} * 60 + 10#${NOW_HM#*:}))
+if [ "$MINUTES" -lt 685 ] || [ "$MINUTES" -gt 1410 ]; then
   if [ "$FORCE" = 1 ]; then
-    echo "WARN : il est $CLOCK, hors de 10:00-18:20 (--force) : le journal du jour peut paraître creux ou « en retard »." >&2
+    echo "WARN : il est $NOW_HM, hors de 11:25-23:30 (--force) : le journal et l'allure suivent l'heure réelle." >&2
   else
-    echo "Il est $CLOCK : hors de 10:00-18:20, 75 % ne se lirait pas « Dans les temps ». Relance dans la fenêtre, ou avec --force." >&2
+    echo "Il est $NOW_HM : hors de 11:25-23:30, l'app ne peut pas afficher $CLOCK (rien dans le futur). Relance dans la fenêtre, ou avec --force." >&2
     exit 3
   fi
 fi
 if [ -n "$ONLY" ] || [ -n "$SCREEN" ]; then
-  echo "WARN : passage partiel ; les autres langues/écrans gardent leur ancienne heure (clock.txt est mis à jour)." >&2
+  echo "WARN : passage partiel ; les autres langues/écrans gardent leur ancienne capture." >&2
 fi
 
-# Heure de la barre d'état : simctl n'accepte plus qu'une date ISO complète, en UTC
-# avec millisecondes (« 13:14 » ou « 1:14 » sont refusés et laissent l'heure réelle).
-# Le simulateur l'affiche à l'heure locale, au format de sa région (24 h en fr_FR),
-# y compris pour en-US : le 12 h d'en-US n'est plus possible par ce biais.
-STATUS_TIME="$(date -u -r "$NOW" +%Y-%m-%dT%H:%M:00.000Z)"
+# Heure de la barre d'état : simctl n'accepte qu'une date ISO complète, en UTC avec
+# millisecondes (« 11:20 » seul est refusé et laisse l'heure réelle). On convertit
+# 11:20 locale d'aujourd'hui en UTC ; le simulateur l'affiche à l'heure locale.
+STATUS_TIME="$(date -u -r "$(date -j -f '%Y-%m-%d %H:%M:%S' "$(date +%Y-%m-%d) $CLOCK:00" +%s)" +%Y-%m-%dT%H:%M:00.000Z)"
 
 # Arguments communs : accueil terminé, synchro à l'arrêt, eau agitée (vivante),
 # style de cartes par défaut. -HBWaveEnergy 0.4 : vagues bien visibles sans déborder.
@@ -99,15 +99,17 @@ screen_args() {
   case "$1" in
     # Anneau partiel, rangée des boissons.
     today)      echo "-HBDrinks shots -HBScreen today";;
-    # Réglages › Boissons : chaque boisson par son nom, avec sa part d'eau
-    # (« Compte pour 90 % »), huit boissons variées : la légende de l'écran 2.
-    drinks)     echo "-HBDrinks shots -HBScreen settings -HBSettings drinks";;
+    # Journal du jour, formulaire d'ajout ouvert : le choix de la boisson (pastilles
+    # nommées), et chaque prise avec sa part d'eau (« +25 cl · compte 20 cl »).
+    drinks)     echo "-HBDrinks shots -HBScreen log -HBLog form";;
     # Plaque Chaleur (31 °C : +25 cl) sur Aujourd'hui. Pastille de série masquée :
     # elle pousserait la plaque sous les touches et cacherait « Ajouter 25 cl ».
     adapt)      echo "-HBDrinks shots -HBScreen today -HBBonus heat -showStreak NO";;
     # Défi « sans soda » au jour 4 (trois jours validés), feuille de détail en grand.
     challenges) echo "-HBDrinks shots -HBScreen today -HBChallenge noSoda:4 -HBChallengeDetail large";;
     # Tableau de bord, un an de données (« year » règle le même objectif rond que « shots »).
+    # La série calme : 14 jours réguliers, la règle (la moitié de l'objectif), la grâce, la pause.
+    streak)     echo "-HBDrinks shots -HBScreen streak";;
     dashboard)  echo "-HBDrinks year -HBPage dashboard -HBDashboard period=year";;
   esac
 }
@@ -154,7 +156,7 @@ done
 # 4. Langue × écran.
 SCREENS=("${SCREENS_ALL[@]}")
 [ -n "$SCREEN" ] && SCREENS=("$SCREEN")
-# L'heure figée, pour le popover de l'écran 6 (render.cjs --ios).
+# L'heure affichée, pour le repère d'allure du popover de l'écran 2 (render.cjs --ios).
 mkdir -p "$OUT"
 echo "$CLOCK" > "$OUT/clock.txt"
 MATCHED=0; FAILED=0

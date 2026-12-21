@@ -5,7 +5,7 @@
       "One click in your menu bar. The ring shows where you are, and where you should be by now."
     ],
     "notification": [
-      "Reminders you can act on",
+      "One reminder, one click, logged.",
       "See what's left, log a glass or type any amount, right from the notification."
     ],
     "days": [
@@ -13,7 +13,7 @@
       "Each with its own hours, reminders and goal. Your Work Focus can switch for you."
     ],
     "stats": [
-      "See your progress",
+      "Your habits, at a glance.",
       "From 7 days to a year: average, volume and calendar. Filter by drink or by day."
     ],
     "challenges": [
@@ -32,25 +32,33 @@
       "Drink enough. Without thinking about it.",
       "One tap to add. The water moves with your iPhone."
     ],
+    "iphone_free": [
+      "Free. No subscription. No account.",
+      "On iPhone and Mac, synced through iCloud. Your data stays with you."
+    ],
     "iphone_drinks": [
       "Everything you drink counts.",
-      "Coffee, tea, soup: each drink with its share of water."
+      "Coffee, tea, soup: each drink counts for its share of water."
     ],
     "iphone_adapt": [
       "A goal that follows your day.",
       "Heat, workouts: HydroBar offers to adjust, never imposes."
     ],
     "iphone_challenges": [
-      "Challenges that stay calm.",
+      "One more habit, in a week.",
       "A week without soda, steady days… Five days out of seven is enough."
+    ],
+    "iphone_streak": [
+      "A streak that forgives.",
+      "A day counts from half your goal. Pause whenever you like."
     ],
     "iphone_dashboard": [
       "Your progress, at a glance.",
       "Week, month, year: your habits and your drinks."
     ],
-    "iphone_free": [
-      "Free. No subscription. No account.",
-      "On iPhone and Mac, synced through iCloud. Your data stays with you."
+    "iphone_everywhere": [
+      "Without even opening the app.",
+      "Widget, Control Center and Siri: a glass in a single gesture."
     ]
   },
   "fr-FR": {
@@ -59,7 +67,7 @@
       "Un clic dans la barre des menus. L'anneau montre où vous en êtes, et où vous devriez être."
     ],
     "notification": [
-      "Des rappels utiles",
+      "Un rappel, un clic, c'est noté.",
       "Voyez ce qu'il reste, ajoutez un verre ou tapez une quantité, depuis la notification."
     ],
     "days": [
@@ -67,7 +75,7 @@
       "Chacun avec sa plage, ses rappels et son objectif. Votre concentration Travail peut basculer pour vous."
     ],
     "stats": [
-      "Suivez vos progrès",
+      "Vos habitudes, d'un coup d'œil.",
       "De 7 jours à un an : moyenne, volume et calendrier. Filtrez par boisson ou par jour."
     ],
     "challenges": [
@@ -86,25 +94,33 @@
       "Buvez assez. Sans y penser.",
       "Un geste pour ajouter. L'eau bouge avec votre iPhone."
     ],
+    "iphone_free": [
+      "Gratuit. Sans abonnement. Sans compte.",
+      "Sur iPhone et sur Mac, synchronisé par iCloud. Vos données restent chez vous."
+    ],
     "iphone_drinks": [
       "Tout ce que vous buvez compte.",
-      "Café, thé, soupe : chaque boisson avec sa part d'eau."
+      "Café, thé, soupe : chaque boisson compte pour sa part d'eau."
     ],
     "iphone_adapt": [
       "Un objectif qui suit votre journée.",
       "Chaleur, sport : HydroBar vous propose d'ajuster, sans rien imposer."
     ],
     "iphone_challenges": [
-      "Des défis qui restent calmes.",
+      "Une habitude de plus, en une semaine.",
       "Une semaine sans soda, des jours réguliers… Cinq jours sur sept suffisent."
+    ],
+    "iphone_streak": [
+      "Une série qui pardonne.",
+      "Un jour compte dès la moitié de l'objectif. Pause quand vous voulez."
     ],
     "iphone_dashboard": [
       "Vos progrès, d'un coup d'œil.",
       "Semaine, mois, année : vos habitudes et vos boissons."
     ],
-    "iphone_free": [
-      "Gratuit. Sans abonnement. Sans compte.",
-      "Sur iPhone et sur Mac, synchronisé par iCloud. Vos données restent chez vous."
+    "iphone_everywhere": [
+      "Sans même ouvrir l'app.",
+      "Widget, Centre de contrôle et Siri : un verre en un geste."
     ]
   },
   "de-DE": {
@@ -113,7 +129,7 @@
       "Ein Klick in der Menüleiste. Der Ring zeigt, wo du stehst – und wo du jetzt sein solltest."
     ],
     "notification": [
-      "Erinnerungen mit Aktionen",
+      "Eine Erinnerung, ein Klick, notiert.",
       "Sieh, was noch fehlt, und trag ein Glas oder eine beliebige Menge direkt in der Mitteilung ein."
     ],
     "days": [
@@ -121,7 +137,7 @@
       "Jeweils mit eigenen Zeiten, Erinnerungen und Ziel. Dein Arbeitsfokus kann für dich umschalten."
     ],
     "stats": [
-      "Deine Fortschritte",
+      "Deine Gewohnheiten auf einen Blick.",
       "Von 7 Tagen bis zu einem Jahr: Durchschnitt, Volumen und Kalender. Filtere nach Getränk oder Wochentag."
     ],
     "challenges": [
@@ -140,25 +156,33 @@
       "Genug trinken. Ganz nebenbei.",
       "Ein Tipp zum Hinzufügen. Das Wasser bewegt sich mit deinem iPhone."
     ],
+    "iphone_free": [
+      "Kostenlos. Ohne Abo. Ohne Konto.",
+      "Auf iPhone und Mac, per iCloud synchronisiert. Deine Daten bleiben bei dir."
+    ],
     "iphone_drinks": [
       "Alles, was du trinkst, zählt.",
-      "Kaffee, Tee, Suppe: jedes Getränk mit seinem Wasseranteil."
+      "Kaffee, Tee, Suppe: Jedes Getränk zählt mit seinem Wasseranteil."
     ],
     "iphone_adapt": [
       "Ein Ziel, das sich deinem Tag anpasst.",
       "Hitze, Sport: HydroBar schlägt Anpassungen vor, ohne etwas aufzuzwingen."
     ],
     "iphone_challenges": [
-      "Challenges, die entspannt bleiben.",
+      "Eine Gewohnheit mehr, in einer Woche.",
       "Eine Woche ohne Limo, regelmäßige Tage … Fünf von sieben Tagen reichen."
+    ],
+    "iphone_streak": [
+      "Eine Serie, die verzeiht.",
+      "Ein Tag zählt ab der Hälfte deines Ziels. Pausieren, wann du willst."
     ],
     "iphone_dashboard": [
       "Deine Fortschritte auf einen Blick.",
       "Woche, Monat, Jahr: deine Gewohnheiten und deine Getränke."
     ],
-    "iphone_free": [
-      "Kostenlos. Ohne Abo. Ohne Konto.",
-      "Auf iPhone und Mac, per iCloud synchronisiert. Deine Daten bleiben bei dir."
+    "iphone_everywhere": [
+      "Ohne die App zu öffnen.",
+      "Widget, Kontrollzentrum und Siri: ein Glas mit einer Geste."
     ]
   },
   "es-ES": {
@@ -167,7 +191,7 @@
       "Un clic en la barra de menús. El anillo muestra cómo vas y dónde deberías estar."
     ],
     "notification": [
-      "Recordatorios útiles",
+      "Un recordatorio, un clic, anotado.",
       "Mira lo que te queda, registra un vaso o escribe una cantidad desde la notificación."
     ],
     "days": [
@@ -175,7 +199,7 @@
       "Cada uno con sus horas, recordatorios y objetivo. Tu modo Trabajo puede cambiarlo por ti."
     ],
     "stats": [
-      "Sigue tu progreso",
+      "Tus hábitos, de un vistazo.",
       "De 7 días a un año: promedio, volumen y calendario. Filtra por bebida o por día."
     ],
     "challenges": [
@@ -194,25 +218,33 @@
       "Bebe lo suficiente. Sin pensarlo.",
       "Un gesto para añadir. El agua se mueve con tu iPhone."
     ],
+    "iphone_free": [
+      "Gratis. Sin suscripción. Sin cuenta.",
+      "En iPhone y en Mac, sincronizado con iCloud. Tus datos se quedan contigo."
+    ],
     "iphone_drinks": [
       "Todo lo que bebes cuenta.",
-      "Café, té, sopa: cada bebida con su parte de agua."
+      "Café, té, sopa: cada bebida cuenta por su parte de agua."
     ],
     "iphone_adapt": [
       "Un objetivo que sigue tu día.",
       "Calor, deporte: HydroBar te propone ajustar, sin imponer nada."
     ],
     "iphone_challenges": [
-      "Retos que siguen en calma.",
+      "Un hábito más, en una semana.",
       "Una semana sin refrescos, días regulares… Cinco días de siete bastan."
+    ],
+    "iphone_streak": [
+      "Una racha que perdona.",
+      "Un día cuenta desde la mitad de tu objetivo. Pausa cuando quieras."
     ],
     "iphone_dashboard": [
       "Tu progreso, de un vistazo.",
       "Semana, mes, año: tus hábitos y tus bebidas."
     ],
-    "iphone_free": [
-      "Gratis. Sin suscripción. Sin cuenta.",
-      "En iPhone y en Mac, sincronizado con iCloud. Tus datos se quedan contigo."
+    "iphone_everywhere": [
+      "Sin abrir siquiera la app.",
+      "Widget, Centro de control y Siri: un vaso en un gesto."
     ]
   },
   "it": {
@@ -221,7 +253,7 @@
       "Un clic nella barra dei menu. L'anello mostra a che punto sei e dove dovresti essere."
     ],
     "notification": [
-      "Promemoria utili",
+      "Un promemoria, un clic, registrato.",
       "Vedi quanto manca, registra un bicchiere o scrivi una quantità dalla notifica."
     ],
     "days": [
@@ -229,7 +261,7 @@
       "Ognuno con orari, promemoria e obiettivo propri. La modalità Lavoro può cambiare per te."
     ],
     "stats": [
-      "Segui i tuoi progressi",
+      "Le tue abitudini, a colpo d'occhio.",
       "Da 7 giorni a un anno: media, volume e calendario. Filtra per bevanda o per giorno."
     ],
     "challenges": [
@@ -248,25 +280,33 @@
       "Bevi il giusto. Senza pensarci.",
       "Un gesto per aggiungere. L'acqua si muove con il tuo iPhone."
     ],
+    "iphone_free": [
+      "Gratis. Senza abbonamento. Senza account.",
+      "Su iPhone e su Mac, sincronizzato con iCloud. I tuoi dati restano con te."
+    ],
     "iphone_drinks": [
       "Tutto ciò che bevi conta.",
-      "Caffè, tè, zuppa: ogni bevanda con la sua quota d'acqua."
+      "Caffè, tè, zuppa: ogni bevanda conta per la sua quota d'acqua."
     ],
     "iphone_adapt": [
       "Un obiettivo che segue la tua giornata.",
       "Caldo, sport: HydroBar ti propone di regolarlo, senza imporre nulla."
     ],
     "iphone_challenges": [
-      "Sfide che restano serene.",
+      "Un'abitudine in più, in una settimana.",
       "Una settimana senza bibite, giorni regolari… Bastano cinque giorni su sette."
+    ],
+    "iphone_streak": [
+      "Una serie che perdona.",
+      "Un giorno conta già da metà obiettivo. Metti in pausa quando vuoi."
     ],
     "iphone_dashboard": [
       "I tuoi progressi, a colpo d'occhio.",
       "Settimana, mese, anno: le tue abitudini e le tue bevande."
     ],
-    "iphone_free": [
-      "Gratis. Senza abbonamento. Senza account.",
-      "Su iPhone e su Mac, sincronizzato con iCloud. I tuoi dati restano con te."
+    "iphone_everywhere": [
+      "Senza nemmeno aprire l'app.",
+      "Widget, Centro di Controllo e Siri: un bicchiere in un gesto."
     ]
   },
   "ja": {
@@ -275,7 +315,7 @@
       "メニューバーからワンクリック。リングで今の状況と、今いるべき位置がわかります。"
     ],
     "notification": [
-      "操作できるリマインダー",
+      "通知からワンクリックで記録。",
       "残りの量を確認し、通知から一杯の記録や好きな量の入力ができます。"
     ],
     "days": [
@@ -283,7 +323,7 @@
       "それぞれに時間帯、リマインダー、目標。仕事の集中モードで自動切り替えも。"
     ],
     "stats": [
-      "進み具合をひと目で",
+      "習慣をひと目で。",
       "7日から1年まで、平均・量・カレンダーを表示。飲み物や曜日で絞り込めます。"
     ],
     "challenges": [
@@ -302,25 +342,33 @@
       "十分な水分補給を、意識せずに。",
       "タップひとつで記録。水は iPhone の動きに合わせて揺れます。"
     ],
+    "iphone_free": [
+      "無料。サブスクなし。アカウント不要。",
+      "iPhone と Mac で iCloud 同期。データはあなたの手元に残ります。"
+    ],
     "iphone_drinks": [
       "飲んだものはすべてカウント。",
-      "コーヒー、お茶、スープ。どの飲み物にも水分の割合があります。"
+      "コーヒー、お茶、スープ。どの飲み物も水分の割合でカウントします。"
     ],
     "iphone_adapt": [
       "1日に寄り添う目標。",
       "暑さや運動に合わせて、目標の調整を提案します。押しつけはしません。"
     ],
     "iphone_challenges": [
-      "穏やかに続けられるチャレンジ。",
+      "1週間で、習慣をひとつ。",
       "炭酸飲料なしの1週間、規則正しい日々。7日のうち5日でOKです。"
+    ],
+    "iphone_streak": [
+      "許してくれる連続記録。",
+      "目標の半分で1日にカウント。いつでも一時停止できます。"
     ],
     "iphone_dashboard": [
       "進み具合をひと目で。",
       "週、月、年ごとの習慣と飲み物がわかります。"
     ],
-    "iphone_free": [
-      "無料。サブスクなし。アカウント不要。",
-      "iPhone と Mac で iCloud 同期。データはあなたの手元に残ります。"
+    "iphone_everywhere": [
+      "アプリを開かなくても。",
+      "ウィジェット、コントロールセンター、Siri。ワンアクションで一杯を記録。"
     ]
   },
   "nl-NL": {
@@ -329,7 +377,7 @@
       "Eén klik in je menubalk. De ring laat zien waar je staat, en waar je nu zou moeten zijn."
     ],
     "notification": [
-      "Herinneringen met acties",
+      "Eén herinnering, één klik, genoteerd.",
       "Zie wat er nog over is, registreer een glas of typ een hoeveelheid, direct vanuit de melding."
     ],
     "days": [
@@ -337,7 +385,7 @@
       "Elk met eigen uren, herinneringen en doel. Je Werk-focus kan voor je wisselen."
     ],
     "stats": [
-      "Volg je voortgang",
+      "Je gewoonten in één oogopslag.",
       "Van 7 dagen tot een jaar: gemiddelde, volume en kalender. Filter op drankje of dag."
     ],
     "challenges": [
@@ -356,25 +404,33 @@
       "Genoeg drinken. Zonder erbij na te denken.",
       "Eén tik om toe te voegen. Het water beweegt mee met je iPhone."
     ],
+    "iphone_free": [
+      "Gratis. Geen abonnement. Geen account.",
+      "Op iPhone en Mac, gesynchroniseerd via iCloud. Je gegevens blijven bij jou."
+    ],
     "iphone_drinks": [
       "Alles wat je drinkt telt mee.",
-      "Koffie, thee, soep: elke drank met zijn deel water."
+      "Koffie, thee, soep: elke drank telt mee voor zijn deel water."
     ],
     "iphone_adapt": [
       "Een doel dat met je dag meebeweegt.",
       "Hitte, sport: HydroBar stelt een aanpassing voor, zonder iets op te leggen."
     ],
     "iphone_challenges": [
-      "Uitdagingen die rustig blijven.",
+      "Eén gewoonte erbij, in een week.",
       "Een week zonder frisdrank, regelmatige dagen… Vijf dagen van de zeven is genoeg."
+    ],
+    "iphone_streak": [
+      "Een reeks die vergeeft.",
+      "Een dag telt vanaf de helft van je doel. Pauzeer wanneer je wilt."
     ],
     "iphone_dashboard": [
       "Je voortgang in één oogopslag.",
       "Week, maand, jaar: je gewoonten en je drankjes."
     ],
-    "iphone_free": [
-      "Gratis. Geen abonnement. Geen account.",
-      "Op iPhone en Mac, gesynchroniseerd via iCloud. Je gegevens blijven bij jou."
+    "iphone_everywhere": [
+      "Zonder de app te openen.",
+      "Widget, Bedieningspaneel en Siri: een glas in één gebaar."
     ]
   },
   "pt-BR": {
@@ -383,7 +439,7 @@
       "Um clique na barra de menus. O anel mostra como você está e onde deveria estar."
     ],
     "notification": [
-      "Lembretes úteis",
+      "Um lembrete, um clique, anotado.",
       "Veja quanto falta, registre um copo ou digite uma quantidade direto na notificação."
     ],
     "days": [
@@ -391,7 +447,7 @@
       "Cada um com horários, lembretes e objetivo próprios. Seu Foco Trabalho pode trocar por você."
     ],
     "stats": [
-      "Acompanhe seu progresso",
+      "Seus hábitos, num relance.",
       "De 7 dias a um ano: média, volume e calendário. Filtre por bebida ou por dia."
     ],
     "challenges": [
@@ -410,25 +466,33 @@
       "Beba o suficiente. Sem pensar.",
       "Um gesto para adicionar. A água se move com o seu iPhone."
     ],
+    "iphone_free": [
+      "Grátis. Sem assinatura. Sem conta.",
+      "No iPhone e no Mac, sincronizado pelo iCloud. Seus dados ficam com você."
+    ],
     "iphone_drinks": [
       "Tudo o que você bebe conta.",
-      "Café, chá, sopa: cada bebida com a sua parte de água."
+      "Café, chá, sopa: cada bebida conta pela sua parte de água."
     ],
     "iphone_adapt": [
       "Uma meta que acompanha o seu dia.",
       "Calor, esporte: o HydroBar propõe ajustar, sem impor nada."
     ],
     "iphone_challenges": [
-      "Desafios que continuam tranquilos.",
+      "Um hábito a mais, em uma semana.",
       "Uma semana sem refrigerante, dias regulares… Cinco dias em sete bastam."
+    ],
+    "iphone_streak": [
+      "Uma sequência que perdoa.",
+      "Um dia conta a partir da metade da meta. Pause quando quiser."
     ],
     "iphone_dashboard": [
       "Seu progresso, num relance.",
       "Semana, mês, ano: seus hábitos e suas bebidas."
     ],
-    "iphone_free": [
-      "Grátis. Sem assinatura. Sem conta.",
-      "No iPhone e no Mac, sincronizado pelo iCloud. Seus dados ficam com você."
+    "iphone_everywhere": [
+      "Sem nem abrir o app.",
+      "Widget, Central de Controle e Siri: um copo num gesto."
     ]
   },
   "zh-Hans": {
@@ -437,7 +501,7 @@
       "在菜单栏一键记录。圆环显示你当前的进度，以及此刻应达到的位置。"
     ],
     "notification": [
-      "可直接操作的提醒",
+      "一条提醒，一次点击，记好了。",
       "查看还差多少，直接在通知中记录一杯水或输入任意数量。"
     ],
     "days": [
@@ -445,7 +509,7 @@
       "各自拥有时段、提醒和目标。“工作”专注模式可以自动切换。"
     ],
     "stats": [
-      "查看你的进度",
+      "你的习惯，一目了然。",
       "从 7 天到一年：平均值、饮水量和日历。可按饮品或星期筛选。"
     ],
     "challenges": [
@@ -464,6 +528,10 @@
       "喝够水，无需费心。",
       "轻点一下即可添加。水面随你的 iPhone 晃动。"
     ],
+    "iphone_free": [
+      "免费。无订阅。无需账户。",
+      "iPhone 与 Mac 通过 iCloud 同步。数据只属于你。"
+    ],
     "iphone_drinks": [
       "你喝的每一杯都算数。",
       "咖啡、茶、汤：每种饮品都按其含水量计入。"
@@ -473,16 +541,20 @@
       "天气热、做运动：HydroBar 会建议调整，从不强加。"
     ],
     "iphone_challenges": [
-      "轻松不焦虑的挑战。",
+      "一周，多养成一个好习惯。",
       "一周不喝汽水、规律的日子……七天里有五天就够了。"
+    ],
+    "iphone_streak": [
+      "宽容的连续记录。",
+      "达到目标的一半就算一天。随时可以暂停。"
     ],
     "iphone_dashboard": [
       "你的进度，一目了然。",
       "按周、月、年，查看你的习惯和饮品。"
     ],
-    "iphone_free": [
-      "免费。无订阅。无需账户。",
-      "iPhone 与 Mac 通过 iCloud 同步。数据只属于你。"
+    "iphone_everywhere": [
+      "无需打开 App。",
+      "小组件、控制中心和 Siri：一个动作记录一杯。"
     ]
   }
 }

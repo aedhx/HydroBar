@@ -42,7 +42,7 @@ async function shoot(browser, data, file, { width = 1440, height = 900, clip, sc
     const tooWide = (el) => el.scrollWidth > el.clientWidth + 1;
     // .fit : la boîte du titre et du sous-titre de l'iPhone, aussi contrôlée en hauteur.
     const tooTall = (el) => el.classList.contains('fit') && el.scrollHeight > el.clientHeight + 1;
-    return [...document.querySelectorAll('.copy h1, .copy p, .tab span, .preset, .hold, .menu .item, .mark, .fit')]
+    return [...document.querySelectorAll('.copy h1, .copy p, .tab span, .preset, .hold, .menu .item, .mark, .fit, .chk')]
       .filter((el) => tooWide(el) || tooTall(el)).map((el) => el.textContent);
   });
   if (overflow.length) console.warn(`  ⚠ ${path.basename(file)} : texte trop long → ${overflow.join(' | ')}`);
@@ -59,8 +59,9 @@ async function shoot(browser, data, file, { width = 1440, height = 900, clip, sc
     for (const locale of Object.keys(LOCALES)) {
       if (only && locale !== only) continue;
       for (const [index, [name, capture]] of IOS_SCREENS.entries()) {
-        const shot = path.join(REPO, 'build/shots/ios', locale, `${capture}.png`);
-        if (!fs.existsSync(shot)) throw new Error(`Capture absente : ${shot} (lance capture-ios.sh)`);
+        // « everywhere » : planche dessinée, sans capture du simulateur.
+        const shot = capture && path.join(REPO, 'build/shots/ios', locale, `${capture}.png`);
+        if (shot && !fs.existsSync(shot)) throw new Error(`Capture absente : ${shot} (lance capture-ios.sh)`);
         const file = path.join(ROOT, 'fastlane/screenshots_ios', locale, `iphone_${index + 1}_${name}.jpg`);
         await shoot(browser, buildIos(locale, name, capture), file, { width: 660, height: 1434, template: TEMPLATE_IOS });
       }

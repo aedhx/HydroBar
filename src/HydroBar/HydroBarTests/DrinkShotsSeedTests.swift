@@ -69,3 +69,15 @@ func shotsHaveNoEventAfterTheAnchor(hour: Int, minute: Int) {
     let log = DrinkDemo.shotsLog(now: now, anchor: min(anchor, now), calendar: utc, unit: .cl)
     #expect(log.events.allSatisfy { $0.date <= now })
 }
+
+@Test func displayedNowFollowsTheShotsAnchorOnly() {
+    let now = at(14, 5)
+    // Captures : l'allure se calcule à l'heure de la barre d'état.
+    #expect(DrinkDemo.displayedNow(mode: "shots", anchorArgument: "11:20", now: now, calendar: utc) == at(11, 20))
+    // Jamais après maintenant, comme le journal.
+    #expect(DrinkDemo.displayedNow(mode: "shots", anchorArgument: "18:00", now: now, calendar: utc) == now)
+    // Sans `shots` ou sans ancre valide : maintenant.
+    for (mode, raw) in [("demo", "11:20"), ("year", "11:20"), (nil, "11:20"), ("shots", nil), ("shots", "11h20")] as [(String?, String?)] {
+        #expect(DrinkDemo.displayedNow(mode: mode, anchorArgument: raw, now: now, calendar: utc) == now)
+    }
+}

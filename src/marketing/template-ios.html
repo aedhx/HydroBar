@@ -61,6 +61,83 @@
   body.free .mac .popover { background: #1d1f27; backdrop-filter: none; position: relative; left: 0; box-shadow: 0 30px 80px rgba(0, 0, 0, .6), 0 0 0 1px rgba(255, 255, 255, .06); }
   body.free .mac .popover::before { display: none; }
   body:not(.free) .mac { display: none; }
+
+  /* Écrans 3 à 7 (un seul téléphone) : l'iPhone ~15 % plus grand, posé sous le texte,
+     le bas coupé par le bord de l'image : l'interface reste lisible en vignette. */
+  body.single { --sw: 556px; }
+  body.single .copy { height: 296px; }
+  body.single .copy .icon { width: 52px; height: 52px; border-radius: 12px; margin-bottom: 16px; }
+  body.single .phone { bottom: auto; top: 304px; }
+
+  /* Écran 8 : planche « Partout », dessinée (widgets, Centre de contrôle, Siri). */
+  body.board .phone { display: none; }
+  body.board .copy { height: 330px; }
+  body:not(.board) .scene { display: none; }
+  @font-face { font-family: "Bricolage"; src: url("../HydroBar/HydroBarBrand/Fonts/BricolageGrotesque.ttf"); font-weight: 200 800; }
+  @font-face { font-family: "Instrument"; src: url("../HydroBar/HydroBarBrand/Fonts/InstrumentSans.ttf"); font-weight: 400 700; }
+  .scene { position: absolute; left: 0; right: 0; top: 330px; bottom: 0; --k: 1.6px; }
+  .scene, .scene * { font-family: "Instrument", -apple-system, "Hiragino Sans", "PingFang SC", sans-serif; }
+  /* Fond d'un widget : le fond d'écran du site (WallpaperView, style origine), vitre inset de 16 pt. */
+  .wdg {
+    position: absolute; border-radius: calc(22 * var(--k)); overflow: hidden; padding: calc(16 * var(--k));
+    background:
+      radial-gradient(circle at 10% 5%, rgba(106, 169, 143, .85), transparent 60%),
+      radial-gradient(circle at 20% 85%, rgba(42, 79, 176, .8), transparent 60%),
+      linear-gradient(160deg, #5c9f92 0%, #3f86a6 30%, #3060c0 65%, #22389e 100%);
+    box-shadow: 0 30px 70px rgba(0, 0, 0, .55), 0 0 0 1px rgba(255, 255, 255, .08);
+  }
+  .wdg .mat { width: 100%; height: 100%; border-radius: calc(18 * var(--k)); background: rgba(24, 26, 33, .62);
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .12); }
+  .wdg.small { width: calc(170 * var(--k)); height: calc(170 * var(--k)); }
+  .wdg.medium { width: calc(364 * var(--k)); height: calc(170 * var(--k)); }
+  .wdg.small .mat { padding: calc(6 * var(--k)); display: flex; flex-direction: column; gap: calc(6 * var(--k)); }
+  .wdg.small .ringbox { flex: 1; min-height: 0; display: grid; place-items: center; }
+  .wdg.medium .mat { padding: calc(10 * var(--k)); display: flex; gap: calc(14 * var(--k)); align-items: center; }
+  .wdg.medium .ringbox { height: 100%; aspect-ratio: 1; }
+  .wdg.medium .col { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: calc(4 * var(--k)); }
+  .wdg svg.wring { display: block; height: 100%; width: auto; overflow: visible; }
+  .keys { display: flex; gap: calc(6 * var(--k)); }
+  .keys span { flex: 1; display: grid; place-items: center; border-radius: calc(12 * var(--k)); background: rgba(10, 132, 255, .25);
+    color: #fff; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .small .keys span { height: calc(32 * var(--k)); font-size: calc(12 * var(--k)); }
+  .medium .keys span { height: calc(28 * var(--k)); font-size: calc(11 * var(--k)); }
+  .streak { display: inline-flex; align-items: center; gap: calc(3 * var(--k)); color: #c9d6ee; font-size: calc(11 * var(--k)); font-weight: 600; font-variant-numeric: tabular-nums; }
+  .streak svg { width: calc(8 * var(--k)); height: calc(10 * var(--k)); }
+  .small .streak { align-self: center; }
+  .amountline { display: flex; align-items: baseline; gap: calc(4 * var(--k)); }
+  .amountline b { font-family: "Bricolage", -apple-system, sans-serif; font-size: calc(26 * var(--k)); font-weight: 700; color: #fff; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .amountline i { font-style: normal; font-size: calc(12 * var(--k)); font-weight: 500; color: #c9d6ee; white-space: nowrap; }
+  .amountline .streak { margin-left: auto; }
+  .week { display: flex; gap: calc(4 * var(--k)); }
+  .week div { flex: 1; display: flex; flex-direction: column; align-items: center; gap: calc(2 * var(--k)); }
+  .week em { font-style: normal; font-size: calc(9 * var(--k)); font-weight: 600; color: #c9d6ee; line-height: 1.2; }
+  .week u { display: block; width: 100%; height: calc(16 * var(--k)); border-radius: calc(7 * var(--k)); }
+  /* Centre de contrôle, commande 2 × 1 : pastille de verre, symbole dans son disque, libellé. */
+  .ctl { position: absolute; display: flex; align-items: center; gap: calc(10 * var(--k));
+    height: calc(68 * var(--k)); padding: 0 calc(18 * var(--k)) 0 calc(8 * var(--k)); border-radius: calc(34 * var(--k));
+    background: rgba(60, 64, 76, .55); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .14), 0 24px 60px rgba(0, 0, 0, .5);
+    backdrop-filter: blur(20px); }
+  .ctl .glyph { width: calc(52 * var(--k)); height: calc(52 * var(--k)); border-radius: 50%; display: grid; place-items: center;
+    background: rgba(255, 255, 255, .16); }
+  .ctl .glyph svg { width: calc(18 * var(--k)); height: calc(23 * var(--k)); }
+  .ctl b { color: #fff; font-family: -apple-system, "SF Pro Text", Inter, sans-serif; font-size: calc(17 * var(--k)); font-weight: 600; white-space: nowrap; }
+  /* Siri : la lueur en bas, la phrase dite, puis la réponse de l'app. */
+  .siri { position: absolute; z-index: 1; left: 30px; right: 30px; display: flex; flex-direction: column; align-items: center; gap: 22px; }
+  .siri .ask { font-family: -apple-system, "SF Pro Display", Inter, sans-serif; font-size: 27px; font-weight: 600; color: #fff; text-align: center; line-height: 1.25; }
+  .siri .ask::before { content: "\201C"; } .siri .ask::after { content: "\201D"; }
+  :lang(fr) .siri .ask::before { content: "\00AB\202F"; } :lang(fr) .siri .ask::after { content: "\202F\00BB"; }
+  :lang(de) .siri .ask::before { content: "\201E"; } :lang(de) .siri .ask::after { content: "\201C"; }
+  :lang(ja) .siri .ask::before, :lang(zh-Hans) .siri .ask::before { content: "\300C"; }
+  :lang(ja) .siri .ask::after, :lang(zh-Hans) .siri .ask::after { content: "\300D"; }
+  .siri .reply { position: relative; display: flex; align-items: center; gap: 14px; max-width: 100%; padding: 14px 22px 14px 14px; border-radius: 26px;
+    background: rgba(38, 40, 48, .82); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .1), 0 24px 60px rgba(0, 0, 0, .5); }
+  .siri .reply img { width: 44px; height: 44px; border-radius: 10px; flex: none; }
+  .siri .reply span { font-family: -apple-system, "SF Pro Text", Inter, sans-serif; font-size: 21px; font-weight: 500; color: rgba(245, 245, 247, .92); white-space: nowrap; }
+  /* La lueur de Siri (iOS 18) : un liseré multicolore flou autour de la réponse. */
+  .siri .reply::before, .siri .reply::after { content: ""; position: absolute; inset: -3px; border-radius: 29px; z-index: -1;
+    background: conic-gradient(from 200deg, #ff5ea8, #a259ff, #3d8bff, #35d3ff, #ffb347, #ff6f61, #ff5ea8); }
+  .siri .reply::before { filter: blur(16px); opacity: .75; }
+  .siri .reply::after { opacity: .9; }
 </style>
 <link rel="stylesheet" href="popover.css">
 </head>
@@ -75,13 +152,125 @@
   <div class="screen"><img id="shot" alt=""><div class="island"></div></div>
 </div>
 <div class="mac" id="mac"></div>
+<div class="scene" id="scene"></div>
 
 <script src="popover.js"></script>
 <script>
+// Anneau d'eau des widgets (WaterRingView, sans repère d'allure ni bulles) : trait de 0,08 d,
+// piste grise, arc dégradé eau → eau claire, trou sombre, eau à vague figée, pourcentage.
+function waterRing(progress, percent, d, id, amountText) {
+  const t = d * 0.08, R = (d - t) / 2, hole = R - t * 0.9, c = d / 2, C = 2 * Math.PI * R;
+  const amp = d * 0.03, wl = d * 0.6, surface = hole * (1 - 2 * progress) + amp;
+  const wave = (y0, a, phase) => {
+    let p = `M ${c - hole} ${c + hole} L ${c - hole} ${c + y0}`;
+    for (let x = -hole; x <= hole + 0.5; x += 2) p += ` L ${c + x} ${c + y0 + Math.sin((x / wl) * 2 * Math.PI + phase) * a}`;
+    return p + ` L ${c + hole} ${c + hole} Z`;
+  };
+  const edge = (y0, a, phase) => {
+    let p = '';
+    for (let x = -hole; x <= hole + 0.5; x += 2) p += `${p ? ' L' : 'M'} ${c + x} ${c + y0 + Math.sin((x / wl) * 2 * Math.PI + phase) * a}`;
+    return p;
+  };
+  const fs = d * 0.2;
+  return `<svg class="wring" viewBox="0 0 ${d} ${d}" width="${d}" height="${d}">
+    <defs>
+      <linearGradient id="${id}a" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0a84ff"/><stop offset="1" stop-color="#64d2ff"/></linearGradient>
+      <linearGradient id="${id}w" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#64d2ff" stop-opacity=".92"/><stop offset=".45" stop-color="#0a84ff" stop-opacity=".88"/><stop offset="1" stop-color="#0a84ff" stop-opacity=".95"/></linearGradient>
+      <linearGradient id="${id}s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".32"/></linearGradient>
+      <linearGradient id="${id}r" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".22"/><stop offset="1" stop-color="#fff" stop-opacity=".04"/></linearGradient>
+      <clipPath id="${id}c"><circle cx="${c}" cy="${c}" r="${hole}"/></clipPath>
+    </defs>
+    <circle cx="${c}" cy="${c}" r="${hole}" fill="rgba(14,16,22,.36)"/>
+    <g clip-path="url(#${id}c)">
+      <path d="${wave(surface - amp * 0.9, amp * 0.9, 1.7)}" fill="rgba(100,210,255,.32)"/>
+      <path d="${wave(surface, amp, 0)}" fill="url(#${id}w)"/>
+      <path d="${wave(surface, amp, 0)}" fill="url(#${id}s)"/>
+      <path d="${edge(surface, amp, 0)}" fill="none" stroke="rgba(255,255,255,.6)" stroke-width="${Math.max(d * 0.006, 1)}"/>
+      <circle cx="${c}" cy="${c}" r="${hole}" fill="none" stroke="rgba(0,0,0,.28)" stroke-width="${d * 0.03}" style="filter: blur(${d * 0.015}px)"/>
+    </g>
+    <circle cx="${c}" cy="${c}" r="${hole - 0.5}" fill="none" stroke="url(#${id}r)" stroke-width="1"/>
+    <circle cx="${c}" cy="${c}" r="${R}" fill="none" stroke="rgba(142,142,147,.3)" stroke-width="${t}"/>
+    <circle cx="${c}" cy="${c}" r="${R}" fill="none" stroke="url(#${id}a)" stroke-width="${t}" stroke-linecap="round"
+      stroke-dasharray="${C * Math.min(progress, 1)} ${C}" transform="rotate(-90 ${c} ${c})"/>
+    <text x="${c}" y="${c}" text-anchor="middle" dominant-baseline="central" fill="#fff"
+      style="font: 700 ${fs}px Bricolage, -apple-system, sans-serif; font-variant-numeric: tabular-nums; filter: drop-shadow(0 2px 6px rgba(0,30,80,.45))">${esc(percent)}</text>
+    ${amountText ? `<text x="${c}" y="${c + d * 0.23}" text-anchor="middle" dominant-baseline="central" fill="#c9d6ee"
+      style="font: 500 ${d * 0.11}px Instrument, -apple-system, sans-serif; font-variant-numeric: tabular-nums">${esc(amountText)}</text>` : ''}
+  </svg>`;
+}
+
+const DROP = '<svg viewBox="0 0 16 20" fill="currentColor"><path d="M8 0C8 0 1 8.2 1 12.6A7 7 0 0 0 15 12.6C15 8.2 8 0 8 0z"/></svg>';
+
+// Couleur d'un jour du widget moyen (dayColor) : vert à l'objectif, sinon l'eau claire selon le ratio.
+const dayColor = (r) => r >= 1 ? '#30d158' : `rgba(100, 210, 255, ${0.25 + 0.6 * Math.min(r, 1)})`;
+
+function drawBoard(scene, B) {
+  const k = 1.6;
+  const streak = `<span class="streak chk">${DROP}${B.streak}</span>`;
+  const keys = (n) => `<div class="keys">${B.keys.slice(0, n).map((x) => `<span class="chk">${esc(x)}</span>`).join('')}</div>`;
+  // Widget moyen, en haut, centré.
+  const mw = 364 * k, mh = 170 * k;
+  scene.appendChild(h(`<div class="wdg medium" style="left:${(660 - mw) / 2}px; top:0">
+    <div class="mat">
+      <div class="ringbox">${waterRing(B.progress, B.percent, 118 * k, 'm')}</div>
+      <div class="col">
+        <div class="amountline"><b class="chk">${esc(B.current)}</b><i class="chk">/ ${esc(B.target)}</i>${streak}</div>
+        <div class="week">${B.week.map((d) => `<div><em>${esc(d.initial)}</em><u style="background:${dayColor(d.ratio)}"></u></div>`).join('')}</div>
+        ${keys(3)}
+      </div>
+    </div></div>`));
+  // Petit widget à gauche ; à droite, la commande du Centre de contrôle.
+  const sw = 170 * k, top2 = mh + 76;
+  scene.appendChild(h(`<div class="wdg small" style="left:${(660 - mw) / 2}px; top:${top2}px">
+    <div class="mat">
+      <div class="ringbox">${waterRing(B.progress, B.percent, 66 * k, 's', B.current)}</div>
+      ${streak}
+      ${keys(2)}
+    </div></div>`));
+  const cc = h(`<div class="ctl"><div class="glyph">${DROP}</div><b class="chk">${esc(B.control)}</b></div>`);
+  cc.style.left = `${(660 - mw) / 2 + sw + 34}px`;
+  cc.style.width = `${mw - sw - 34}px`;
+  cc.style.top = `${top2 + (sw - 68 * k) / 2}px`;
+  cc.querySelector('.glyph').style.color = '#fff';
+  scene.appendChild(cc);
+  // Siri, sous les widgets.
+  scene.appendChild(h(`<div class="siri" style="top:${top2 + sw + 100}px">
+    <div class="ask chk">${esc(B.siri.ask)}</div>
+    <div class="reply"><img src="../../Resources/HydroBar-icon.png" alt=""><span class="chk">${esc(B.siri.reply)}</span></div>
+  </div>`));
+  // L'ensemble est centré dans la hauteur qui reste sous le titre.
+  const bottom = Math.max(...[...scene.children].map((el) => el.offsetTop + el.offsetHeight));
+  scene.style.paddingTop = '0';
+  const shift = Math.max(0, (scene.clientHeight - bottom) / 2);
+  for (const el of scene.children) el.style.top = `${el.offsetTop + shift}px`;
+}
+</script>
+<script>
 document.documentElement.lang = D.lang;
 document.getElementById('headline').textContent = D.caption[0];
-document.getElementById('subhead').textContent = D.caption[1];
-document.getElementById('shot').src = D.ios.shot;
+// Chinois et japonais : une phrase (ou un membre clos par « …… », « ： ») ne se coupe
+// qu'à l'intérieur si elle ne tient pas seule sur une ligne. Sans cela, le chinois
+// (pas de découpage par expressions dans Chromium) laissait « 于你。 » seul en bas.
+if (['ja', 'zh-Hans'].includes(D.lang)) {
+  const sub = document.getElementById('subhead');
+  for (const part of D.caption[1].match(/[^。！？：]+?(?:[。！？：]|……|$)/gu) || [D.caption[1]]) {
+    const span = document.createElement('span');
+    span.style.display = 'inline-block';
+    span.textContent = part;
+    sub.appendChild(span);
+  }
+} else {
+  document.getElementById('subhead').textContent = D.caption[1];
+}
+if (D.ios.shot) document.getElementById('shot').src = D.ios.shot;
+
+// Écrans à un seul téléphone : plus grand, le bas coupé (voir body.single).
+if (['drinks', 'adapt', 'challenges', 'streak', 'dashboard'].includes(D.ios.name)) document.body.classList.add('single');
+
+if (D.ios.name === 'everywhere') {
+  document.body.classList.add('board');
+  drawBoard(document.getElementById('scene'), D.board);
+}
 
 if (D.ios.name === 'free') {
   document.body.classList.add('free');

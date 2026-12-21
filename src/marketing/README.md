@@ -2,8 +2,8 @@
 
 Ce dossier génère :
 
-- les **captures App Store**, 12 écrans × 9 langues : 6 Mac en 2880 × 1800 dans
-  `src/fastlane/screenshots/<langue>/`, 6 iPhone en 1320 × 2868 dans
+- les **captures App Store**, 14 écrans × 9 langues : 6 Mac en 2880 × 1800 dans
+  `src/fastlane/screenshots/<langue>/`, 8 iPhone en 1320 × 2868 dans
   `src/fastlane/screenshots_ios/<langue>/` (deux dossiers, deux envois : voir
   [PUBLICATION_MAC_APP_STORE.md](../../docs/PUBLICATION_MAC_APP_STORE.md) § 4) ;
 - les **images du README** et l'**aperçu social GitHub** dans `Resources/v2/`, à la racine du dépôt.
@@ -20,48 +20,53 @@ npm run readme                    # images du README
 ## Deux chaînes
 
 ```bash
-# iPhone (simulateur « HydroBar Shots », build Debug), entre 10 h et 18 h 20
+# iPhone (simulateur « HydroBar Shots », build Debug), entre 11 h 25 et 23 h 30
 src/marketing/capture-ios.sh            # --only <langue>, --screen <écran>, --force (hors fenêtre)
 node src/marketing/render.cjs --ios     # screenshots_ios/<langue>/iphone_<n>_<écran>.jpg, 1320 × 2868
 # Mac
 node src/marketing/render.cjs           # <n>_<écran>.jpg, 2880 × 1800
 ```
 
-Idéal : vers 15 h 20. Le script refuse de tourner hors de 10 h – 18 h 20 (sauf `--force`),
-écrit l'heure figée dans `build/shots/ios/clock.txt` (le repère d'allure du popover de
-l'écran 6 la suit), affiche l'heure de la barre d'état en 24 h dans toutes les langues (simctl n'accepte plus qu'une date ISO), et
-un passage partiel (`--only`, `--screen`) laisse aux autres langues leur ancienne heure.
+Le script refuse de tourner hors de 11 h 25 – 23 h 30 (sauf `--force`), affiche 11:20 dans
+la barre d'état de toutes les langues (simctl n'accepte qu'une date ISO UTC : le script
+convertit 11:20 locale), écrit cette heure dans `build/shots/ios/clock.txt` (le repère
+d'allure du popover de l'écran 2 la suit), et un passage partiel (`--only`, `--screen`)
+laisse aux autres langues et écrans leur ancienne capture.
 
-Pourquoi cette fenêtre : le total du jour de la démo est fixe (75 % de l'objectif) et
-l'allure attendue court linéairement de 8 h à 22 h (`HydrationPace`), donc 75 % ne se
-lit « Dans les temps » qu'avant 18 h 30 environ ; une exécution dure à peu près 5 min,
-d'où 18 h 20. L'heure de la barre d'état est figée au lancement et le journal du jour
-se place avant elle (dernière prise 25 min avant, première à 7 h 30 au plus tôt) :
-avant 10 h, ces prises n'ont plus que deux heures environ pour se répartir et se
-tassent. Il n'y a pas d'autre raison à 10 h.
+Pourquoi cette fenêtre : la barre d'état affiche toujours 11:20 (même lecture en 12 h
+et en 24 h), le journal du jour se place avant (`-HBDrinksAt 11:20` : dernière prise
+25 min avant, première à 7 h 30) et, en Debug, l'app calcule aussi l'allure à 11:20
+(`displayedNow` : repère de l'anneau, « Dans les temps », heure du formulaire de
+boisson oubliée) ; le popover des écrans iPhone 2 suit la même heure (`clock.txt`).
+À 11:20, 75 % se lit « Dans les temps » sur le téléphone comme sur le popover. Mais
+l'app ne met rien dans le futur : avant 11 h 20, journal et allure retomberaient sur
+l'heure réelle, d'où 11 h 25 ; près de minuit, le jour changerait pendant l'exécution
+(une dizaine de minutes), d'où 23 h 30.
 
 Toujours dans cet ordre : capture, puis `--ios`, puis Mac. Le popover est dessiné
-par `popover.js` / `popover.css`, partagés par les deux gabarits (l'écran 6
+par `popover.js` / `popover.css`, partagés par les deux gabarits (l'écran 2
 iPhone l'affiche aussi) : après toute modification du popover, refaire les deux
 rendus. Unités : onces en en-US, centilitres pour les langues européennes,
 millilitres en ja et zh-Hans.
 
-Les 12 écrans :
+Les 14 écrans (l'ordre iPhone suit la fiche : les trois premiers décident presque tout) :
 
 | Fichier | Écran | Titre (fr) |
 |---|---|---|
 | 1_today.jpg | Popover du jour | Buvez assez. Sans y penser. |
-| 2_notification.jpg | Notification et ses actions | Des rappels utiles |
+| 2_notification.jpg | Notification et ses actions | Un rappel, un clic, c'est noté. |
 | 3_days.jpg | Réglages › Rappels, jours off | Jours de travail. Jours off. |
-| 4_stats.jpg | Tableau de bord (30 jours, filtres) | Suivez vos progrès |
+| 4_stats.jpg | Tableau de bord (30 jours, filtres) | Vos habitudes, d'un coup d'œil. |
 | 5_challenges.jpg | Carte Défis du popover | Des défis qui restent calmes. |
 | 6_everywhere.jpg | Menu de l'icône, widget | Sur votre Mac. Et votre iPhone. |
 | iphone_1_today.jpg | Aujourd'hui : anneau, rangée des boissons | Buvez assez. Sans y penser. |
-| iphone_2_drinks.jpg | Réglages › Boissons (chaque boisson, sa part d'eau) | Tout ce que vous buvez compte. |
-| iphone_3_adapt.jpg | Aujourd'hui avec la plaque Chaleur | Un objectif qui suit votre journée. |
-| iphone_4_challenges.jpg | Détail d'un défi en cours | Des défis qui restent calmes. |
-| iphone_5_dashboard.jpg | Tableau de bord (un an de données) | Vos progrès, d'un coup d'œil. |
-| iphone_6_free.jpg | Capture iPhone + popover Mac | Gratuit. Sans abonnement. Sans compte. |
+| iphone_2_free.jpg | Capture iPhone + popover Mac | Gratuit. Sans abonnement. Sans compte. |
+| iphone_3_drinks.jpg | Journal du jour, formulaire d'ajout : choix de la boisson, part d'eau de chaque prise | Tout ce que vous buvez compte. |
+| iphone_4_adapt.jpg | Aujourd'hui avec la plaque Chaleur | Un objectif qui suit votre journée. |
+| iphone_5_challenges.jpg | Détail d'un défi en cours | Une habitude de plus, en une semaine. |
+| iphone_6_streak.jpg | Feuille Série (14 jours, règle, grâce, pause) | Une série qui pardonne. |
+| iphone_7_dashboard.jpg | Tableau de bord (un an de données) | Vos progrès, d'un coup d'œil. |
+| iphone_8_everywhere.jpg | Planche dessinée : widgets, Centre de contrôle, Siri | Sans même ouvrir l'app. |
 
 Titres et sous-titres des 9 langues : `captions.json` (clés `<écran>` pour le Mac,
 `iphone_<écran>` pour l'iPhone).
@@ -93,7 +98,11 @@ millilitres au Japon et en Chine.
 
 Les images Mac recréent l'interface ; elles ne sont pas des captures de l'app qui tourne.
 Les images iPhone, elles, partent de vraies captures du simulateur (le popover de
-l'écran 6 est une recréation).
+l'écran 2 est une recréation), sauf l'écran 8 « Partout » : une planche dessinée par
+`template-ios.html` (widgets petit et moyen d'après `HydroBarWidget.swift`, commande
+`AddWaterControl.swift`, phrase Siri « Add water in HydroBar » et sa traduction tirée
+de `AppShortcuts.xcstrings`, réponse « Today: %@ of %@ (%lld%%). » du catalogue).
+Les écrans 3 à 7 montrent un seul téléphone, 15 % plus grand, coupé par le bas.
 Avant de les envoyer, compare-les à l'app sur un Mac. Règle 2.3 de l'App Store
 (métadonnées exactes) : les captures doivent montrer l'app en usage. Légendes et
 popover sont donc à mettre à jour dès que l'interface change, puis les deux

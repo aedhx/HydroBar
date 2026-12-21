@@ -186,6 +186,17 @@ enum DrinkDemo {
         return log
     }
 
+    /// « Maintenant » tel que l'app l'affiche : avec `-HBDrinks shots` et une
+    /// ancre valide (`-HBDrinksAt HH:mm`), l'ancre, jamais après maintenant,
+    /// comme le journal ; sinon maintenant. Le repère de l'anneau, « Dans les
+    /// temps » et l'heure du formulaire de boisson oubliée suivent ainsi
+    /// l'heure de la barre d'état, et non l'heure réelle de la prise de vue.
+    static func displayedNow(mode: String?, anchorArgument: String?, now: Date, calendar: Calendar) -> Date {
+        guard mode == "shots", let anchor = anchor(arguments: anchorArgument, now: now, calendar: calendar)
+        else { return now }
+        return min(anchor, now)
+    }
+
     /// `-HBDrinksAt HH:mm` : l'heure d'aujourd'hui, ou `nil`.
     static func anchor(arguments: String?, now: Date, calendar: Calendar) -> Date? {
         guard let parts = arguments?.split(separator: ":").compactMap({ Int($0) }), parts.count == 2

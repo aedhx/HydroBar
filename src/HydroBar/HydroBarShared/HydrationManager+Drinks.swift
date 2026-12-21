@@ -170,6 +170,20 @@ extension HydrationManager {
     }
     #endif
 
+    /// « Maintenant » pour l'allure (repère de l'anneau, « Dans les temps ») et
+    /// l'heure proposée par le formulaire de boisson oubliée : l'heure réelle,
+    /// sauf en Debug avec `-HBDrinks shots -HBDrinksAt HH:mm`, où elle suit
+    /// l'heure figée de la barre d'état des captures (`DrinkDemo.displayedNow`).
+    var displayedNow: Date {
+        #if DEBUG
+        DrinkDemo.displayedNow(mode: UserDefaults.standard.string(forKey: "HBDrinks"),
+                               anchorArgument: UserDefaults.standard.string(forKey: "HBDrinksAt"),
+                               now: Date(), calendar: .current)
+        #else
+        Date()
+        #endif
+    }
+
     // MARK: - Instantané du widget
 
     func snapshotPreset(_ preset: QuickPreset) -> SnapshotPreset {

@@ -13,14 +13,14 @@ function appVersion() {
   return m[1];
 }
 
-// L'heure figée par capture-ios.sh (build/shots/ios/clock.txt, « HH:MM »), pour que le
-// repère d'allure du popover suive la barre d'état de l'iPhone ; 15:20 sans ce fichier.
+// L'heure figée par capture-ios.sh (build/shots/ios/clock.txt, « HH:MM », 11:20), pour que
+// le repère d'allure du popover suive la barre d'état de l'iPhone ; 11:20 sans ce fichier.
 function shotClock() {
   try {
     const m = fs.readFileSync(path.join(__dirname, '../../build/shots/ios/clock.txt'), 'utf8').trim().match(/^(\d{1,2}):(\d{2})$/);
     if (m) return [Number(m[1]), Number(m[2])];
   } catch (e) { /* pas de fichier : valeur par défaut */ }
-  return [15, 20];
+  return [11, 20];
 }
 
 const SCREENS = ['today', 'notification', 'days', 'stats', 'challenges', 'everywhere'];
@@ -197,16 +197,60 @@ function build(locale, screen, { paceAt = [15, 20] } = {}) {
   }
 }
 
-// Écrans iPhone : [nom du fichier de sortie, capture du simulateur utilisée].
-const IOS_SCREENS = [['today', 'today'], ['drinks', 'drinks'], ['adapt', 'adapt'],
-  ['challenges', 'challenges'], ['dashboard', 'dashboard'], ['free', 'today']];
+// Écrans iPhone, dans l'ordre de la fiche : [nom du fichier de sortie, capture du
+// simulateur utilisée]. Les trois premiers décident presque tout : l'accroche, la
+// gratuité, les boissons. « everywhere » n'a pas de capture : planche dessinée.
+const IOS_SCREENS = [['today', 'today'], ['free', 'today'], ['drinks', 'drinks'], ['adapt', 'adapt'],
+  ['challenges', 'challenges'], ['streak', 'streak'], ['dashboard', 'dashboard'], ['everywhere', null]];
 
-// Même contenu que le popover du Mac (écran 6), avec les légendes iPhone.
+// Phrases Siri de l'app (AppShortcuts.xcstrings), « ${applicationName} » remplacé.
+const shortcuts = JSON.parse(fs.readFileSync(
+  path.join(__dirname, '../HydroBar/HydroBarIntents/AppShortcuts.xcstrings'), 'utf8')).strings;
+function siriPhrase(locale, key) {
+  const lang = LOCALES[locale].app;
+  const value = lang === 'en' ? key : shortcuts[key]?.localizations?.[lang]?.stringUnit?.value;
+  if (!value) throw new Error(`Phrase Siri absente : ${key} (${lang})`);
+  return value.replace('${applicationName}', 'HydroBar');
+}
+
+// Planche « Partout » (écran 8) : widgets d'écran d'accueil (HydroBarWidget.swift, iosBody),
+// commande du Centre de contrôle (AddWaterControl.swift) et Siri (« Add water in HydroBar »,
+// LogPresetIntent : la première touche, puis le résumé du jour). Mêmes valeurs que les
+// captures : 75 % de l'objectif, touches 20/50/75 cl (8/16/24 oz, 200/500/750 ml), série de 14 jours.
+function board(locale) {
+  const t = translator(locale);
+  const intl = LOCALES[locale].intl;
+  const fmt = (ml) => amount(locale, ml);
+  const s = sample(locale);
+  const today = new Date();
+  // Les 7 derniers jours, en ratio de l'objectif (tous au-dessus de la moitié : série de 14 jours).
+  const ratios = [1.05, 0.9, 1.1, 0.7, 1.0, 1.15, s.current / s.target];
+  const week = ratios.map((ratio, i) => {
+    const date = new Date(today.getFullYear(), today.getMonth(), today.getDate() - (6 - i));
+    return { initial: new Intl.DateTimeFormat(intl, { weekday: 'narrow' }).format(date).toUpperCase(), ratio };
+  });
+  const after = s.current + s.presets[0];
+  return {
+    percent: `${Math.round((s.current / s.target) * 100)}%`,
+    progress: s.current / s.target,
+    current: fmt(s.current), target: fmt(s.target),
+    streak: 14, week,
+    keys: s.presets.map((p) => '+' + fmt(p)),
+    control: '+' + fmt(s.presets[0]),
+    siri: {
+      ask: siriPhrase(locale, 'Add water in ${applicationName}'),
+      reply: t('Today: %@ of %@ (%lld%%).', fmt(after), fmt(s.target), Math.round((after / s.target) * 100)),
+    },
+  };
+}
+
+// Même contenu que le popover du Mac (écran 2), avec les légendes iPhone.
 function buildIos(locale, name, capture) {
   return {
     ...build(locale, 'today', { paceAt: shotClock() }),
     caption: captions[locale][`iphone_${name}`],
-    ios: { name, shot: `../../build/shots/ios/${locale}/${capture}.png` },
+    ios: { name, shot: capture ? `../../build/shots/ios/${locale}/${capture}.png` : null },
+    ...(name === 'everywhere' ? { board: board(locale) } : {}),
   };
 }
 
