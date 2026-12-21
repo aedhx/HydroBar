@@ -64,16 +64,7 @@ struct ChallengeCard: View, Equatable {
             refresh()
         }
         .sheet(isPresented: $showsDetail) { ChallengeDetailSheet(manager: manager) }
-        .sheet(isPresented: $showsChooser) {
-            NavigationStack {
-                ChallengesSettingsForm(manager: manager)
-                    .toolbar {
-                        ToolbarItem(placement: .confirmationAction) {
-                            Button { showsChooser = false } label: { Text("Done", comment: "Button to close a sheet") }
-                        }
-                    }
-            }
-        }
+        .sheet(isPresented: $showsChooser) { ChallengeChooserSheet(manager: manager) }
     }
 
     private func refresh() {

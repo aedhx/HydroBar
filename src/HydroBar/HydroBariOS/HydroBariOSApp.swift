@@ -77,6 +77,10 @@ struct RootView: View {
     @State private var asksAboutNewAccount = false
     @Environment(\.scenePhase) private var scenePhase
     @State private var showsOnboarding = false
+    /// « Voir les défis » de l'accueil : le choix des défis s'ouvre une fois
+    /// l'accueil descendu (spec 2026-12-21 § 2.3, écart 1).
+    @State private var opensChallengesAfterOnboarding = false
+    @State private var showsChallengeChooser = false
     /// Le voile de lancement : visible au premier rendu, sauf s'il a déjà
     /// joué dans ce processus ou avec « Réduire les animations ».
     @State private var showsLaunchVeil = !Self.didPlayLaunchVeil && !UIAccessibility.isReduceMotionEnabled
@@ -90,7 +94,7 @@ struct RootView: View {
         TabView(selection: $page) {
             TodayView(manager: manager, initialSheet: Self.debugInitialSheet,
                       settingsDestination: Self.debugSettingsDestination,
-                      isCovered: showsOnboarding || page != .today) {
+                      isCovered: showsOnboarding || showsChallengeChooser || page != .today) {
                 withAnimation(reduceMotion ? nil : Brand.uiCurve(0.45)) { page = .dashboard }
             }
             .tag(Page.today)
@@ -113,17 +117,18 @@ struct RootView: View {
             // Teinte de l'anneau et de l'eau (pack Soutien) ; les feuilles et l'accueil en héritent.
             .ringTheme(manager.effectiveRingTheme)
             .modifier(LaunchVeil(isShown: showsLaunchVeil))
-            .fullScreenCover(isPresented: $showsOnboarding) {
-                OnboardingView(manager: manager) {
+            .fullScreenCover(isPresented: $showsOnboarding, onDismiss: openChallengesIfAsked) {
+                OnboardingView(manager: manager, onFinish: {
                     UserDefaults.standard.set(true, forKey: OnboardingGate.completedKey)
                     showsOnboarding = false
-                }
+                }, onShowChallenges: { opensChallengesAfterOnboarding = true })
                 .preferredColorScheme(.dark)
                 .modifier(CardStyleRoot())
                 // L'accueil s'ouvre au-dessus du voile de l'écran : il porte
                 // le sien, qui s'efface en même temps.
                 .modifier(LaunchVeil(isShown: showsLaunchVeil))
             }
+            .sheet(isPresented: $showsChallengeChooser) { ChallengeChooserSheet(manager: manager) }
             .alert(Text("New iCloud account. Merge your data with this account?",
                         comment: "Question when the device signs in to another iCloud account"),
                    isPresented: $asksAboutNewAccount) {
@@ -189,6 +194,13 @@ struct RootView: View {
             if !needsOnboarding { manager.refreshNotificationAuthorization() }
         }
         liftLaunchVeil()
+    }
+
+    /// Après « Voir les défis » : la feuille des défis, l'accueil fermé.
+    private func openChallengesIfAsked() {
+        guard opensChallengesAfterOnboarding else { return }
+        opensChallengesAfterOnboarding = false
+        showsChallengeChooser = true
     }
 
     /// Accueil forcé (`-HBScreen onboarding`) pour les captures, sans toucher
