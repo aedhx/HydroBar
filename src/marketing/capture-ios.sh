@@ -13,7 +13,7 @@
 # court de 8 h à 22 h, 75 % se lit « Dans les temps » avant 18 h 30. Hors de cette
 # fenêtre le script s'arrête, sauf avec --force. Idéal : vers 15 h 20 (le repère
 # d'allure du popover de l'écran 6 suit l'heure figée, écrite dans clock.txt).
-# En en-US la barre d'état est en 12 h (comme l'app), les autres langues en 24 h.
+# La barre d'état est en 24 h dans toutes les langues (date ISO, voir STATUS_TIME).
 # --only / --screen : les autres langues ou écrans gardent leur ancienne heure ;
 # pour des captures cohérentes, refaire un passage complet dans la fenêtre.
 # La capture brute contient la barre d'état (heure, réseau, batterie) et, si le
@@ -68,7 +68,8 @@ if [ -n "$ONLY" ]; then
 fi
 
 # Heure figée une fois pour tout l'exécution, puis fenêtre de prise de vue.
-CLOCK="$(date +%H:%M)"
+NOW="$(date +%s)"
+CLOCK="$(date -r "$NOW" +%H:%M)"
 MINUTES=$((10#${CLOCK%:*} * 60 + 10#${CLOCK#*:}))
 if [ "$MINUTES" -lt 600 ] || [ "$MINUTES" -gt 1100 ]; then
   if [ "$FORCE" = 1 ]; then
@@ -82,17 +83,11 @@ if [ -n "$ONLY" ] || [ -n "$SCREEN" ]; then
   echo "WARN : passage partiel ; les autres langues/écrans gardent leur ancienne heure (clock.txt est mis à jour)." >&2
 fi
 
-# Heure de la barre d'état : 12 h sans AM/PM en en-US (l'app y affiche « 3:20 PM »),
-# 24 h ailleurs. -HBDrinksAt reste toujours en 24 h.
-status_time() {
-  if [ "$1" = "en-US" ]; then
-    H=$((10#${CLOCK%:*} % 12)); [ "$H" = 0 ] && H=12
-    echo "$H:${CLOCK#*:}"
-  else
-    echo "$CLOCK"
-  fi
-}
-STATUS_TIME="$CLOCK"
+# Heure de la barre d'état : simctl n'accepte plus qu'une date ISO complète, en UTC
+# avec millisecondes (« 13:14 » ou « 1:14 » sont refusés et laissent l'heure réelle).
+# Le simulateur l'affiche à l'heure locale, au format de sa région (24 h en fr_FR),
+# y compris pour en-US : le 12 h d'en-US n'est plus possible par ce biais.
+STATUS_TIME="$(date -u -r "$NOW" +%Y-%m-%dT%H:%M:00.000Z)"
 
 # Arguments communs : accueil terminé, synchro à l'arrêt, eau agitée (vivante),
 # style de cartes par défaut. -HBWaveEnergy 0.4 : vagues bien visibles sans déborder.
@@ -107,8 +102,9 @@ screen_args() {
     # Réglages › Boissons : chaque boisson par son nom, avec sa part d'eau
     # (« Compte pour 90 % »), huit boissons variées : la légende de l'écran 2.
     drinks)     echo "-HBDrinks shots -HBScreen settings -HBSettings drinks";;
-    # Plaque Chaleur (31 °C : +25 cl) sur Aujourd'hui.
-    adapt)      echo "-HBDrinks shots -HBScreen today -HBBonus heat";;
+    # Plaque Chaleur (31 °C : +25 cl) sur Aujourd'hui. Pastille de série masquée :
+    # elle pousserait la plaque sous les touches et cacherait « Ajouter 25 cl ».
+    adapt)      echo "-HBDrinks shots -HBScreen today -HBBonus heat -showStreak NO";;
     # Défi « sans soda » au jour 4 (trois jours validés), feuille de détail en grand.
     challenges) echo "-HBDrinks shots -HBScreen today -HBChallenge noSoda:4 -HBChallengeDetail large";;
     # Tableau de bord, un an de données (« year » règle le même objectif rond que « shots »).
@@ -145,6 +141,10 @@ xcodebuild build -project src/HydroBar/HydroBar.xcodeproj -scheme HydroBariOS \
   || { tail -20 build/capture-xcodebuild.log >&2; echo "Build simulateur en échec" >&2; exit 1; }
 xcrun simctl terminate "$UDID" "$BUNDLE" 2>/dev/null || true
 xcrun simctl install "$UDID" "$APP"
+# Premier lancement à froid (après installation) : plus lent que les suivants. On le
+# fait une fois à blanc, sinon la première capture montre l'écran de lancement vide.
+xcrun simctl launch --terminate-running-process "$UDID" "$BUNDLE" "${COMMON[@]}" -HBDrinks shots >/dev/null
+sleep 10
 
 # 3. Autorisations : aucune alerte système ne doit apparaître.
 for service in notifications health location photos; do
@@ -163,7 +163,6 @@ for entry in "${LANGS[@]}"; do
   [ -n "$ONLY" ] && [ "$ONLY" != "$folder" ] && continue
   MATCHED=1
   mkdir -p "$OUT/$folder"
-  STATUS_TIME="$(status_time "$folder")"
   for s in "${SCREENS[@]}"; do
     # shellcheck disable=SC2046
     xcrun simctl launch --terminate-running-process "$UDID" "$BUNDLE" \

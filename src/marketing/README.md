@@ -29,7 +29,7 @@ node src/marketing/render.cjs           # <n>_<écran>.jpg, 2880 × 1800
 
 Idéal : vers 15 h 20. Le script refuse de tourner hors de 10 h – 18 h 20 (sauf `--force`),
 écrit l'heure figée dans `build/shots/ios/clock.txt` (le repère d'allure du popover de
-l'écran 6 la suit), affiche l'heure de la barre d'état en 12 h en en-US comme l'app, et
+l'écran 6 la suit), affiche l'heure de la barre d'état en 24 h dans toutes les langues (simctl n'accepte plus qu'une date ISO), et
 un passage partiel (`--only`, `--screen`) laisse aux autres langues leur ancienne heure.
 
 Pourquoi cette fenêtre : le total du jour de la démo est fixe (75 % de l'objectif) et
