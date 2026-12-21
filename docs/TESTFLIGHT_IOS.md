@@ -706,6 +706,66 @@ gardent le détail de chaque fonction) :
 - **À surveiller** : raison « Actif » (+500 ml à l'accueil) cumulée avec le bonus
   sport adaptatif.
 
+## 17. Accueil « Et aussi », astuces et correctifs de fusion (spec 2026-12-21)
+
+**Correctifs de fusion**
+
+1. Plaque « Qu'est-ce qui vous amène ? » (`-HBResetUsageReason YES -hasCompletedOnboarding YES -HBTodayAnchor reason`) :
+   icône, titre, « Un toucher suffit… », cinq choix pleine largeur, ✕, au style de carte choisi
+   (Réglages › Apparence). Un choix l'enregistre ; ✕ ou un balayage vers la gauche l'écartent
+   pour de bon (comme « Plus tard ») ; VoiceOver lit « Plus tard » sur ✕.
+2. Plaque Soutien (`-HBSupportNudge YES -usageReasonAsked YES -HBTodayAnchor support`) :
+   « 7 jours avec HydroBar », phrase, « Découvrir » (ouvre Soutenir HydroBar) et ✕ ; les deux,
+   comme le balayage, l'écartent pour de bon.
+3. Plaque Soutien vue seule sur Aujourd'hui, sur iPhone (le simulateur la masquait derrière la
+   suggestion de touche) : c'est bien une `PlateView` au style de carte choisi, avec ✕ et
+   balayage vers la gauche pour l'écarter ; la plaque « Pourquoi » se comporte de la même façon.
+4. Une seule plaque à la fois, toujours dans l'ordre : bonus d'objectif, raison, suggestion de
+   touche, Soutien.
+5. Série synchronisée (iPhone et Mac, même compte iCloud) : déclarer une pause sur l'iPhone →
+   elle apparaît sur le Mac après synchro ; « Reprendre » sur un appareil → la pause se
+   raccourcit ou disparaît sur l'autre (elle ne revient pas). Un médaillon fêté sur un appareil
+   ne se rejoue pas sur l'autre.
+6. Haptique : un jour où la même prise valide le jour du défi et débloque un jalon de série (par
+   exemple le premier anneau fermé, défi en cours) → le médaillon s'ouvre, aucune double tape
+   pendant qu'il est affiché ; la double tape du défi vient après sa fermeture (environ 0,6 s),
+   jamais en même temps. Sans jalon, la double tape suit le versement comme avant.
+
+**Page « Et aussi »**
+
+7. iPhone (`-HBScreen onboarding`) : 5 étapes ; l'étape des rappels dit « Étape 4 sur 5 » et
+   « Suivant » ; la page « Et aussi » porte « Terminé ». `-HBOnboardingStep 5` ouvre directement
+   la page. Aucun réglage n'est écrit par la page (Retour puis Terminé : rien ne change).
+8. Très grand texte (Réglages › Accessibilité › Affichage et taille du texte › Police plus grande,
+   au maximum) : les cartes défilent, le pied de page reste en place, rien n'est tronqué.
+9. « Envoyer le lien » ouvre la feuille de partage avec `https://apps.apple.com/app/id6822246305`.
+10. « Voir les défis » (étape 5 de l'accueil, puis l'astuce Défis sur Aujourd'hui) : depuis
+    l'accueil, l'anneau s'envole, l'accueil se ferme et le choix des défis s'ouvre ; depuis
+    l'astuce, Aujourd'hui reste en place et le choix s'ouvre ; aucun défi n'est lancé ;
+    « Terminé » ferme la feuille.
+11. Synchro : `-HBSync off` → la carte « L'autre appareil » ne parle plus de synchro ; sans
+    compte iCloud (ou `-HBSyncState noaccount`) → « Connectez-vous à iCloud dans Réglages pour
+    synchroniser. »
+12. Mac (premier lancement, ou `-HBOnboardingStep 5` sur un build Debug avec l'accueil affiché) :
+    la page tient dans la fenêtre 440 × 400 (zone défilante), aussi en allemand
+    (`-AppleLanguages "(de)"`) ; le code QR, scanné avec l'appareil photo de l'iPhone, ouvre la
+    fiche App Store ; « Ouvrir dans l'App Store » l'ouvre aussi. VoiceOver ignore le code QR.
+13. Siri en français : « Dis Siri, ajoute de l'eau dans HydroBar » ajoute un verre (phrase
+    traduite, `AppShortcuts.xcstrings`) ; idem en anglais avec « Add water in HydroBar ».
+
+**Astuces (iPhone)**
+
+14. `-HBTips show` : les trois astuces sous l'anneau, en français puis en anglais
+    (`-AppleLanguages "(en)"`) ; « Voir les défis » ouvre la feuille Défis.
+15. Sans argument, après `-HBTips reset` une fois : au plus une astuce par jour ; jamais avec une
+    plaque, une feuille, le mode Modifier, la capsule « Annuler », le médaillon, ni dans la minute
+    qui suit la fête de l'objectif ; jamais le jour de la demande d'avis ou de la mention Soutien.
+16. × ferme une astuce pour de bon (vérifier sans `-HBTips show`, qui remontre les astuces fermées).
+17. Ajouter un verre depuis le widget, le Centre de contrôle ou Siri → les astuces Widget et
+    « Sans ouvrir l'app » ne reviennent plus ; en particulier, un ajout depuis le Centre de
+    contrôle consomme à la fois l'astuce Widget et l'astuce Centre de contrôle/Siri ; commencer
+    un défi → l'astuce Défis ne revient plus.
+
 ## Arguments de lancement de débogage
 
 Pour les captures de QA au simulateur, le build Debug (`#if DEBUG`, absent de Release)
@@ -720,7 +780,10 @@ accepte ces arguments de `xcrun simctl launch` :
   `all|weekdays|weekend` ou des numéros, 1 = dimanche) ;
 - `-HBDayDetail -N` : ouvre le détail du jour d'il y a N jours ;
 - `-HBTilt <radians>` : fixe l'inclinaison de l'eau, sans gyroscope ;
-- `-HBOnboardingStep N` : ouvre l'accueil à l'étape N (1 à 4) ;
+- `-HBOnboardingStep N` : ouvre l'accueil à l'étape N (1 à 5, 5 = « Et aussi » ; iPhone et Mac) ;
+- `-HBTips show|reset` : `show` affiche les trois astuces d'Aujourd'hui ensemble, hors règles et
+  hors fréquence (TipKit remontre alors aussi les astuces fermées) ; `reset` efface la mémoire de
+  TipKit au lancement (astuces vues, fermées, fréquence) ;
 - `-HBUsageReason forget|habit|active|medical|track` : présélectionne une raison
   dans l'accueil ;
 - `-HBResetUsageReason YES` : efface la raison et `usageReasonAsked` enregistrées au
