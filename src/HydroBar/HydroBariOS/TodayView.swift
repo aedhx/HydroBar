@@ -142,6 +142,7 @@ struct TodayView: View {
         // La fête se sent : montée puis trois tapes (spec Sensations § 5.3).
         .onChange(of: shownBurstID) { HapticsService.shared.play(HapticPatterns.goalReached) }
         .modifier(ReviewPromptTrigger(celebration: shownBurstID, isCalm: isCalm, manager: manager))
+        .modifier(tipsHost(celebration: shownBurstID))
         .modifier(MilestonePresenter(manager: manager, milestones: milestones,
                                      presented: $presentedMilestone, isHidden: isHidden))
         // La double tape du défi, après le médaillon s'il y en a un.
@@ -244,6 +245,7 @@ struct TodayView: View {
                         if isEditing {
                             TodayEditPanel(manager: manager)
                         } else {
+                            tipSlot(isCalm: isCalm)
                             let layout = currentLayout
                             ForEach(layout.order, id: \.self) { block in
                                 blockView(block, layout: layout)

@@ -15,6 +15,8 @@ struct HydroBariOSApp: App {
         BrandFonts.register()
         Self.applyDebugUsageReasonReset()
         Self.applyDebugSupportNudgeReset()
+        // Avant tout rendu : TipKit doit être configuré avant la première astuce.
+        TodayTips.configure()
     }
 
     /// Debug : `-HBResetUsageReason YES` efface la raison et le drapeau « déjà
