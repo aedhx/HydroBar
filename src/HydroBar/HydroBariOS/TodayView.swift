@@ -57,8 +57,6 @@ struct TodayView: View {
     /// La fête affichée : elle rattrape `celebrator.burstID` quand plus rien
     /// ne couvre l'écran, pour ne pas jouer cachée derrière une feuille.
     @State private var shownBurstID = 0
-    /// Le jour du défi était déjà réussi : la double tape ne se joue qu'au passage.
-    @State private var challengeDoneToday = false
     @StateObject private var celebrator = GoalCelebrator()
     /// La proposition d'objectif adaptatif (spec Santé § 4.2).
     @ObservedObject var bonusCenter: GoalBonusCenter
@@ -146,9 +144,10 @@ struct TodayView: View {
         .modifier(ReviewPromptTrigger(celebration: shownBurstID, isCalm: isCalm, manager: manager))
         .modifier(MilestonePresenter(manager: manager, milestones: milestones,
                                      presented: $presentedMilestone, isHidden: isHidden))
+        // La double tape du défi, après le médaillon s'il y en a un.
+        .modifier(ChallengeDayHaptic(manager: manager, milestones: milestones, isHidden: isHidden))
         .onChange(of: manager.currentMl) { old, new in
             celebrator.totalChanged(from: old, to: new, goalMl: manager.targetMl, now: .now)
-            noteChallengeDay()
         }
         .onChange(of: celebrator.burstID) { playPendingBurst(after: 0) }
         // Après une feuille, on attend la fin de sa descente.
@@ -169,7 +168,6 @@ struct TodayView: View {
         .fullScreenCover(isPresented: $showsGlass) { DrinkingGlassView(manager: manager) }
         .sheet(item: $editedKey) { PresetKeyEditor(manager: manager, index: $0.index) }
         .task { openInitialSheet() }
-        .task { challengeDoneToday = Challenge.isTodayDone(manager.challengeProgress()) }
         #if DEBUG
         .task { await debugOfferUndoLater() }
         #endif
@@ -491,17 +489,6 @@ struct TodayView: View {
     private func didAdd(_ event: IntakeEvent) {
         addUndo.offer(event, manager: manager)
         HapticsService.shared.play(HapticPatterns.pour(volumeMl: event.amountMl))
-    }
-
-    /// Le jour du défi vient d'être réussi pendant que l'écran est visible :
-    /// la double tape, après le versement.
-    private func noteChallengeDay() {
-        let done = Challenge.isTodayDone(manager.challengeProgress())
-        defer { challengeDoneToday = done }
-        guard done, !challengeDoneToday, !isHidden else { return }
-        DispatchQueue.main.asyncAfter(deadline: .now() + 1.1) {
-            HapticsService.shared.play(HapticPatterns.challengeDay)
-        }
     }
 
     /// Joue une fois la fête en attente, l'écran découvert. Le jour est déjà
