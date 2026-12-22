@@ -37,23 +37,13 @@ struct MonthDrops: Equatable {
         else { return MonthDrops(rowCount: 0, drops: []) }
         let leading = (calendar.component(.weekday, from: first) - calendar.firstWeekday + 7) % 7
         let todayStart = calendar.startOfDay(for: today.date)
-        var byDay: [Date: HistoryEntry] = [:]
-        for entry in history where calendar.isDate(entry.date, equalTo: first, toGranularity: .month) {
-            byDay[calendar.startOfDay(for: entry.date)] = entry
-        }
+        // Filtré une fois : le journal peut couvrir des années.
+        let ofMonth = history.filter { calendar.isDate($0.date, equalTo: first, toGranularity: .month) }
 
         let drops = (0..<dayCount).compactMap { offset -> Drop? in
             guard let date = DayMath.day(offset, after: first, calendar: calendar), date <= todayStart else { return nil }
-            let share: Double
-            if date == todayStart {
-                // La journée en cours fait foi plutôt que son entrée d'historique.
-                share = FeltWaves.share(amountMl: today.amountMl, targetMl: today.targetMl)
-            } else if let entry = byDay[date] {
-                share = FeltWaves.share(amountMl: entry.amountMl, targetMl: entry.targetMl)
-            } else {
-                share = 0
-            }
-            let level: Level = share <= 0 ? .empty : (share >= 1 ? .reached : .partial(share))
+            let share = FeltWaves.share(on: date, history: ofMonth, today: today, calendar: calendar)
+            let level: Level = share <= 0 ? .empty : (GoalReach.isReached(ratio: share) ? .reached : .partial(share))
             return Drop(day: offset + 1, row: (leading + offset) / 7, column: (leading + offset) % 7, level: level)
         }
         return MonthDrops(rowCount: (leading + dayCount + 6) / 7, drops: drops)

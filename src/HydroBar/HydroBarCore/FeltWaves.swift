@@ -69,15 +69,23 @@ enum FeltWaves {
         return min(max(amountMl / targetMl, 0), 1)
     }
 
-    /// Les parts des 7 derniers jours, aujourd'hui en dernier. Un jour absent
-    /// du journal vaut 0.
-    static func shares(history: [HistoryEntry], today: HydrationStats.Today, calendar: Calendar) -> [Double] {
-        let past = (1..<count).reversed().map { offset -> Double in
-            guard let day = DayMath.day(-offset, after: today.date, calendar: calendar),
-                  let entry = history.last(where: { calendar.isDate($0.date, inSameDayAs: day) }) else { return 0 }
-            return share(amountMl: entry.amountMl, targetMl: entry.targetMl)
+    /// La part d'objectif d'un jour donné. La journée en cours fait foi plutôt
+    /// que son entrée d'historique ; un autre jour prend sa dernière entrée, et
+    /// vaut 0 s'il est absent du journal.
+    static func share(on day: Date, history: [HistoryEntry], today: HydrationStats.Today, calendar: Calendar) -> Double {
+        if calendar.isDate(day, inSameDayAs: today.date) {
+            return share(amountMl: today.amountMl, targetMl: today.targetMl)
         }
-        return past + [share(amountMl: today.amountMl, targetMl: today.targetMl)]
+        guard let entry = history.last(where: { calendar.isDate($0.date, inSameDayAs: day) }) else { return 0 }
+        return share(amountMl: entry.amountMl, targetMl: entry.targetMl)
+    }
+
+    /// Les parts des 7 derniers jours, aujourd'hui en dernier.
+    static func shares(history: [HistoryEntry], today: HydrationStats.Today, calendar: Calendar) -> [Double] {
+        (0..<count).reversed().map { offset -> Double in
+            guard let day = DayMath.day(-offset, after: today.date, calendar: calendar) else { return 0 }
+            return share(on: day, history: history, today: today, calendar: calendar)
+        }
     }
 
     /// Sept vagues, quel que soit le nombre de parts reçues : les plus

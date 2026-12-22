@@ -83,6 +83,29 @@ private func month(_ year: Int, _ month: Int, history: [HistoryEntry] = [], firs
         #expect(drops.drops.first?.level == .empty)
     }
 
+    /// « Atteint » comme partout dans l'app : l'arrondi en virgule flottante
+    /// passe, un vrai millilitre de moins non.
+    @Test func reachedIsJudgedLikeEverywhere() {
+        let history = [HistoryEntry(date: date(2026, 12, 1), amountMl: 1999.9999999999998, targetMl: 2000),
+                       HistoryEntry(date: date(2026, 12, 2), amountMl: 1999, targetMl: 2000)]
+        let drops = month(2026, 12, history: history)
+        #expect(drops.drops.prefix(2).map(\.level) == [.reached, .partial(0.9995)])
+    }
+
+    @Test func anEntryInTheAfternoonCountsForItsDay() {
+        let history = [HistoryEntry(date: date(2026, 12, 3, 15), amountMl: 500, targetMl: 2000)]
+        let drops = month(2026, 12, history: history)
+        #expect(drops.drops.prefix(4).map(\.level) == [.empty, .empty, .partial(0.25), .empty])
+    }
+
+    @Test func anyDateOfTheMonthGivesTheWholeMonth() {
+        let history = [HistoryEntry(date: date(2026, 12, 1), amountMl: 2000, targetMl: 2000)]
+        let today = HydrationStats.Today(date: date(2027, 1, 5), amountMl: 0, targetMl: 2000)
+        let fromTheMiddle = MonthDrops.make(month: date(2026, 12, 17, 15), history: history, today: today, calendar: paris())
+        #expect(fromTheMiddle == month(2026, 12, history: history))
+        #expect(fromTheMiddle.drops.first?.level == .reached)
+    }
+
     /// Mars et octobre 2026 changent d'heure : 31 jours, chacun à sa place.
     @Test(arguments: [3, 10])
     func aClockChangeKeepsEveryDay(number: Int) {
