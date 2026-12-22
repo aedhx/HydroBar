@@ -45,7 +45,7 @@ enum CardPNG {
                             drops: .make(month: first, history: history, today: later, calendar: utc),
                             average: "1,9 L", averageCaption: "par jour en moyenne",
                             goalLine: "Objectif atteint 11 jours sur 31",
-                            drinksLine: "Eau 80\u{202F}% · Café 15\u{202F}% · Thé 5\u{202F}%",
+                            drinksLines: ["Eau 80\u{202F}% · Café 15\u{202F}% · Thé 5\u{202F}%"],
                             streakLine: "Série en cours\u{202F}: 14 jours.")
     }
 
@@ -84,6 +84,25 @@ enum CardPNG {
     @Test func theRecapIsReadInOneGo() {
         #expect(Self.recap(month: 12, name: "Décembre").spoken
                 == "Décembre, 1,9 L par jour en moyenne, Objectif atteint 11 jours sur 31")
+    }
+
+    /// Chaque ligne perd la dernière boisson nommée de la précédente, versée
+    /// dans « Autres » : la somme reste 100, et la première boisson reste nommée.
+    @Test func shorterDrinkLinesPourTheLastDrinkIntoOthers() {
+        func lines(_ parts: [(String?, Int)]) -> [String] {
+            MonthlyRecap.drinksLines(parts.map { .init(drinkID: $0.0, percent: $0.1) }) { $0 ?? "Autres" }
+        }
+        func line(_ parts: [(String, Int)]) -> String {
+            parts.map { $0.0 + " " + DrinkBreakdown.percentText($0.1) }.joined(separator: " · ")
+        }
+        #expect(lines([("A", 50), ("B", 30), ("C", 15), (nil, 5)]) == [
+            line([("A", 50), ("B", 30), ("C", 15), ("Autres", 5)]),
+            line([("A", 50), ("B", 30), ("Autres", 20)]),
+            line([("A", 50), ("Autres", 50)]),
+        ])
+        #expect(lines([("A", 60), ("B", 40)]) == [line([("A", 60), ("B", 40)]), line([("A", 60), ("Autres", 40)])])
+        #expect(lines([("A", 100)]) == [line([("A", 100)])])
+        #expect(lines([]).isEmpty)
     }
 
     @Test(.enabled(if: SourceCatalog.isReadable))

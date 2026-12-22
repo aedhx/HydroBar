@@ -17,7 +17,9 @@ struct MonthlyRecap: Equatable {
     let average: String
     let averageCaption: String
     let goalLine: String
-    var drinksLine: String?
+    /// La ligne des boissons, de la plus complète à la plus courte : la carte
+    /// montre la première qui tient. Vide si le mois n'a vu que de l'eau.
+    var drinksLines: [String] = []
     var streakLine: String?
 
     /// VoiceOver : le mois, la moyenne, les jours atteints.
@@ -29,6 +31,23 @@ struct MonthlyRecap: Equatable {
         style.timeZone = timeZone
         let name = month.formatted(style)
         return name.prefix(1).uppercased(with: locale) + name.dropFirst()
+    }
+
+    /// « Eau 80 % · Café 15 % · Thé 5 % », puis la même ligne où la dernière
+    /// boisson nommée passe dans « Autres », et ainsi de suite jusqu'à une
+    /// seule. `name(nil)` : « Autres ».
+    static func drinksLines(_ parts: [DrinkBreakdown.SharePart], name: (String?) -> String) -> [String] {
+        guard !parts.isEmpty else { return [] }
+        let named = parts.filter { $0.drinkID != nil }
+        return (1...max(named.count, 1)).reversed().map { count in
+            let kept = Array(named.prefix(count))
+            let others = parts.count > kept.count
+                ? [DrinkBreakdown.SharePart(drinkID: nil, percent: parts.map(\.percent).reduce(0, +) - kept.map(\.percent).reduce(0, +))]
+                : []
+            // Nom puis part, dans toutes les langues : « Café 15 % ».
+            return (kept + others).map { name($0.drinkID) + " " + DrinkBreakdown.percentText($0.percent) }
+                .joined(separator: " · ")
+        }
     }
 }
 
@@ -127,7 +146,7 @@ struct MonthlyRecapCard: View {
             .foregroundStyle(FeltColor.cream)
             .lineLimit(1)
             line(recap.goalLine, color: FeltColor.goalLine)
-            if let drinks = recap.drinksLine { line(drinks, color: FeltColor.caption) }
+            if !recap.drinksLines.isEmpty { drinks }
             HStack(alignment: .lastTextBaseline, spacing: 24) {
                 if let streak = recap.streakLine { line(streak, color: FeltColor.caption) }
                 Spacer(minLength: 0)
@@ -146,11 +165,46 @@ struct MonthlyRecapCard: View {
         }
     }
 
+    /// Des noms de boissons perso peuvent dépasser même à la plus petite
+    /// échelle : la carte passe alors à une ligne qui en nomme moins. Trois
+    /// essais écrits en dur (`shareLimit`) : `ViewThatFits` plante sur un `ForEach`.
+    private var drinks: some View {
+        ViewThatFits(in: .horizontal) {
+            drinks(0)
+            drinks(1)
+            drinks(2)
+        }
+    }
+
+    private func drinks(_ index: Int) -> some View {
+        ShrinkingLine { line(recap.drinksLines[min(index, recap.drinksLines.count - 1)], color: FeltColor.caption) }
+    }
+
+    /// La plus petite échelle d'une ligne de texte.
+    static let smallestScale = 0.5
+
     private func line(_ text: String, color: Color) -> some View {
         Text(verbatim: text)
             .font(CardFont.text(35))
             .foregroundStyle(color)
             .lineLimit(1)
-            .minimumScaleFactor(0.5)
+            .minimumScaleFactor(Self.smallestScale)
+    }
+}
+
+/// Une ligne qui annonce à `ViewThatFits` sa largeur à la plus petite échelle,
+/// et non sa largeur entière : elle convient tant qu'elle peut rétrécir sans
+/// être coupée.
+private struct ShrinkingLine: Layout {
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout Void) -> CGSize {
+        guard let line = subviews.first else { return .zero }
+        var size = line.sizeThatFits(proposal)
+        // Un rien au-dessus de l'échelle : l'arrondi des glyphes ne coupe pas la fin.
+        if proposal.width == nil { size.width *= MonthlyRecapCard.smallestScale + 0.01 }
+        return size
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout Void) {
+        subviews.first?.place(at: bounds.origin, proposal: ProposedViewSize(bounds.size))
     }
 }

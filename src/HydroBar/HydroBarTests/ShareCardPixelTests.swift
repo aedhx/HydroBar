@@ -118,6 +118,46 @@ struct CardPixels {
     }
 }
 
+// MARK: - Gouttes du bilan du mois
+
+@Suite @MainActor struct MonthDropPixelTests {
+    private static let orange = SIMD3(0xF2, 0x70, 0x3F)
+    private static let paleBlue = SIMD3(0xA9, 0xDC, 0xF0)
+    private static let water = SIMD3(0x1C, 0x67, 0xD0)
+    /// La trame assombrit un aplat de 35 niveaux au plus.
+    private static let weave = 45
+
+    /// Orange à l'objectif, claire sans prise, bleue en bas et claire en haut
+    /// quand l'objectif est atteint en partie.
+    @Test func eachDropShowsItsDay() throws {
+        let recap = ShareCardTests.recap(month: 12, name: "Décembre")
+        let card = try CardPixels(MonthlyRecapCard(recap: recap))
+        /// La couleur de la goutte à une hauteur donnée (0 en haut, 1 en bas).
+        func color(_ drop: MonthDrops.Drop, at height: Double) -> SIMD3<Int> {
+            let frame = recap.drops.frame(of: drop)
+            let x = Int(frame.midX), y = Int(frame.y + frame.height * height)
+            return card.average(x - 5..<x + 5, y - 5..<y + 5)
+        }
+        var reached = 0, empty = 0, partial = 0
+        for drop in recap.drops.drops {
+            switch drop.level {
+            case .reached:
+                reached += 1
+                #expect(CardPixels.gap(color(drop, at: 0.5), Self.orange) < Self.weave, "jour \(drop.day)")
+            case .empty:
+                empty += 1
+                #expect(CardPixels.gap(color(drop, at: 0.5), Self.paleBlue) < Self.weave, "jour \(drop.day)")
+            case .partial(let share) where (0.3...0.7).contains(share):
+                partial += 1
+                #expect(CardPixels.gap(color(drop, at: 0.85), Self.water) < Self.weave, "jour \(drop.day), en bas")
+                #expect(CardPixels.gap(color(drop, at: 0.2), Self.paleBlue) < Self.weave, "jour \(drop.day), en haut")
+            case .partial: break
+            }
+        }
+        #expect(reached > 0 && empty > 0 && partial > 0, "\(reached), \(empty), \(partial)")
+    }
+}
+
 // MARK: - Textes du bilan du mois
 
 /// Les plus longs textes que la carte du mois puisse porter, dans une langue.
@@ -154,7 +194,7 @@ private struct LongestRecap {
         // 1er décembre 2026, minuit UTC.
         let december = MonthlyRecap.monthName(Date(timeIntervalSince1970: 1_796_083_200), locale: locale, timeZone: .gmt)
         return MonthlyRecap(monthName: december, drops: month.drops, average: average, averageCaption: caption, goalLine: goalLine,
-                            drinksLine: drinksLine, streakLine: streakLine)
+                            drinksLines: [drinksLine], streakLine: streakLine)
     }
 }
 
@@ -165,7 +205,7 @@ private struct LongestRecap {
     private static let blank = ShareCardTests.recap(month: 12, name: " ")
     private static let empty = Result {
         try CardPixels(MonthlyRecapCard(recap: MonthlyRecap(
-            monthName: " ", drops: blank.drops, average: " ", averageCaption: " ", goalLine: " ", drinksLine: " ", streakLine: " ")))
+            monthName: " ", drops: blank.drops, average: " ", averageCaption: " ", goalLine: " ", drinksLines: [" "], streakLine: " ")))
     }
 
     /// La goutte de l'icône disparaît derrière la vague : un texte qui reste
@@ -190,6 +230,9 @@ private struct LongestRecap {
                     right = max(right, x)
                 }
             }
+            // La ligne la plus longue passe la moitié de la carte : sans texte
+            // dessiné, ou presque, les marges ne prouveraient rien.
+            #expect(right > left + 540, "\(average) : textes trouvés de \(left) à \(right)")
             #expect(gapToSeam >= 6, "\(average) : \(gapToSeam) px sous la couture")
             #expect(left >= 66, "\(average)")
             #expect(right <= 1014, "\(average)")
@@ -217,5 +260,37 @@ private struct LongestRecap {
         }
         #expect(width(longest.drinksLine, text) * 0.6 < room, "\(longest.drinksLine)")
         #expect(width(longest.streakLine, text) < room - 24 - width("HydroBar", display) * 0.36, "\(longest.streakLine)")
+    }
+
+    /// Trois boissons perso aux noms de 30 caractères : la ligne entière ne
+    /// tient pas, même à la plus petite échelle. La carte montre alors la
+    /// première ligne plus courte qui tient, au lieu de couper.
+    @Test(arguments: ["Infusion maison verveine menthe", "MMMMMMMMMMMMMMMMMMMMMMMMMMMMMM"])
+    func aDrinksLineIsNeverCut(name: String) throws {
+        let name = String(name.prefix(DrinkCatalog.maxNameLength))
+        let parts = [40, 30, 20].enumerated().map { DrinkBreakdown.SharePart(drinkID: "\($0.offset)", percent: $0.element) }
+            + [.init(drinkID: nil, percent: 10)]
+        let lines = MonthlyRecap.drinksLines(parts) { $0 == nil ? "Autres" : name }
+        #expect(lines.count == 3)
+
+        let font = try #require(NSFont(name: MacCardFonts.text, size: 35 * MonthlyRecapCard.smallestScale))
+        let room = FeltCard.width - 140
+        let fits = lines.map { NSAttributedString(string: $0, attributes: [.font: font]).size().width <= room }
+        #expect(fits.first == false, "le cas n'éprouve rien")
+        let shown = try #require(fits.firstIndex(of: true))
+
+        func pixels(_ lines: [String]) throws -> CardPixels {
+            var recap = Self.blank
+            recap.drinksLines = lines
+            return try CardPixels(MonthlyRecapCard(recap: recap), png: "month-long-drinks-\(name.prefix(3))-\(lines.count)")
+        }
+        func differences(_ one: CardPixels, _ two: CardPixels) -> Int {
+            var count = 0
+            for y in 1000..<one.height { for x in 0..<one.width where one.color(x, y) != two.color(x, y) { count += 1 } }
+            return count
+        }
+        let card = try pixels(lines)
+        #expect(differences(card, try pixels([lines[shown]])) == 0)
+        #expect(differences(card, try pixels([lines[0]])) > 0)
     }
 }

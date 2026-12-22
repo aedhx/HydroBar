@@ -17,7 +17,9 @@ import AppKit
 
 struct MonthlyRecapView: View {
     @ObservedObject var manager: HydrationManager
-    @State private var card: CGImage?
+    /// La dernière image, avec le bilan qu'elle montre : le bilan affiché peut
+    /// avoir changé depuis.
+    @State private var rendered: (recap: MonthlyRecap, image: CGImage)?
 
     var body: some View {
         if let month = manager.monthlySummaries.last, month.trackedDays > 0 {
@@ -25,9 +27,11 @@ struct MonthlyRecapView: View {
             VStack(alignment: .leading, spacing: Theme.Spacing.title) {
                 preview(recap)
                 if let best = month.bestDay { bestDay(best) }
-                if let card {
-                    HStack(spacing: Theme.Spacing.title) { actions(card) }
+                if let rendered {
+                    HStack(spacing: Theme.Spacing.title) { actions(rendered.image) }
                         .controlSize(.small)
+                        // Jamais partager une image en retard sur le bilan.
+                        .disabled(rendered.recap != recap)
                         #if os(iOS)
                         .tint(Brand.labelOnDark)
                         #endif
@@ -45,8 +49,8 @@ struct MonthlyRecapView: View {
         let shape = RoundedRectangle(cornerRadius: Theme.Radius.card)
         #endif
         return Group {
-            if let card {
-                Image(decorative: card, scale: 1).resizable().interpolation(.high)
+            if let image = rendered?.image {
+                Image(decorative: image, scale: 1).resizable().interpolation(.high)
             } else {
                 FeltColor.yellow
             }
@@ -102,12 +106,15 @@ struct MonthlyRecapView: View {
 
     /// La première image vient tout de suite ; les suivantes attendent que le
     /// total se pose (« Maintenir pour ajouter » le change 20 fois par seconde).
+    /// Rien à refaire si le bilan est déjà celui de l'image.
     private func render(_ recap: MonthlyRecap) async {
-        if card != nil {
+        guard rendered?.recap != recap else { return }
+        if rendered != nil {
             try? await Task.sleep(for: .milliseconds(300))
             guard !Task.isCancelled else { return }
         }
-        card = FeltCardRenderer.image(MonthlyRecapCard(recap: recap))
+        guard let image = FeltCardRenderer.image(MonthlyRecapCard(recap: recap)) else { return }
+        rendered = (recap, image)
     }
 }
 
@@ -121,25 +128,20 @@ extension HydrationManager {
             averageCaption: String(localized: "a day on average", comment: "Monthly recap: under the average amount"),
             goalLine: String(localized: "Goal reached \(summary.goalDays) of \(summary.trackedDays) days",
                              comment: "Monthly recap; goal days out of tracked days"),
-            drinksLine: recapDrinksLine(month: summary.month),
+            drinksLines: recapDrinksLines(month: summary.month),
             streakLine: showStreak && currentStreak > 1
                 ? String(localized: "Current streak: \(currentStreak) days.",
                          comment: "Weekly summary streak; the number is the streak length")
                 : nil)
     }
 
-    /// « Eau 80 % · Café 15 % · Thé 5 % » en part comptée, `nil` si le mois
-    /// n'a vu que de l'eau (même règle que la carte « Boissons »).
-    private func recapDrinksLine(month: Date) -> String? {
+    /// En part comptée ; vide si le mois n'a vu que de l'eau (même règle que
+    /// la carte « Boissons »).
+    private func recapDrinksLines(month: Date) -> [String] {
         let slices = DrinkBreakdown.slices(month: month, events: log.events, calendar: .current)
-        let parts = DrinkBreakdown.shareParts(slices)
-        guard !parts.isEmpty else { return nil }
-        return parts.map { part in
-            let name = part.drinkID.map { drinkName(drink(withID: $0)) }
+        return MonthlyRecap.drinksLines(DrinkBreakdown.shareParts(slices)) { drinkID in
+            drinkID.map { drinkName(drink(withID: $0)) }
                 ?? String(localized: "Others", comment: "Monthly recap drinks line: the drinks beyond the first three")
-            // Nom puis part, dans toutes les langues : « Café 15 % ».
-            return name + " " + DrinkBreakdown.percentText(part.percent)
         }
-        .joined(separator: " · ")
     }
 }
