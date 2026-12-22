@@ -39,8 +39,11 @@ enum SyncMerge {
     ///   - settingKeys: les clés synchronisées connues ; les autres sont ignorées.
     ///   - localSetting: JSON et tampon d'un réglage local, `nil` s'il n'a
     ///     jamais été écrit sur cet appareil.
+    ///   - keepingCopy: appelé seulement si un total v1 est en double ; le
+    ///     double n'est retiré que si le journal est copié.
     static func apply(_ records: [SyncRecord], to log: IntakeLog, settingKeys: Set<String>,
-                      localSetting: (String) -> (json: String, modifiedAt: Date)?) -> Outcome {
+                      localSetting: (String) -> (json: String, modifiedAt: Date)?,
+                      keepingCopy: () -> Bool = { false }) -> Outcome {
         var outcome = Outcome(log: log)
         for record in records {
             switch SyncMapper.decode(record) {
@@ -69,14 +72,14 @@ enum SyncMerge {
                 continue
             }
         }
-        dropLegacyDuplicates(in: &outcome)
+        dropLegacyDuplicates(in: &outcome, keepingCopy: keepingCopy)
         return outcome
     }
 
-    /// Un seul total v1 par jour, comme à l'import. La pierre tombale part, y
-    /// compris pour un total déjà dans iCloud.
-    private static func dropLegacyDuplicates(in outcome: inout Outcome) {
-        let duplicates = outcome.log.collapseLegacyAggregates()
+    /// Un total v1 en double est retiré, comme à l'import. Sa pierre tombale
+    /// part, y compris s'il est déjà dans iCloud. Sans copie : ni l'un ni l'autre.
+    private static func dropLegacyDuplicates(in outcome: inout Outcome, keepingCopy: () -> Bool) {
+        let duplicates = outcome.log.collapseLegacyAggregates(keepingCopy: keepingCopy)
         guard !duplicates.isEmpty else { return }
         outcome.logChanged = true
         let ids = Set(duplicates.map(\.id))

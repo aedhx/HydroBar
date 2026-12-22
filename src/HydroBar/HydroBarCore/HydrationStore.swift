@@ -245,15 +245,15 @@ final class HydrationStore {
     }
 
     /// Fusionne une sauvegarde : seules les prises absentes sont ajoutées, et
-    /// une prise supprimée ici ne revient pas.
+    /// une prise supprimée ici ne revient pas. Copie du journal impossible :
+    /// tout est fusionné, un total v1 en double reste visible.
     /// - Returns: le nombre de prises ajoutées.
     @discardableResult
     func importBackup(_ backup: IntakeLog) -> Int {
         guard !isReadOnly else { return 0 }
         var merged = log
-        let added = merged.merge(backup)
+        let added = merged.merge(backup, keepingCopy: keepCopyBeforeDedup)
         guard added > 0 || merged != log else { return 0 }
-        keepCopyIfATotalLeaves(for: merged)
         log = merged
         save()
         changes.send(.merged(count: added))
@@ -306,7 +306,6 @@ final class HydrationStore {
     func applyRemote(_ newLog: IntakeLog) -> Bool {
         guard !isReadOnly, !newLog.isFromNewerVersion, newLog != log else { return false }
         rollOverIfNewDay()
-        keepCopyIfATotalLeaves(for: newLog)
         log = newLog
         save()
         return true
@@ -350,8 +349,8 @@ final class HydrationStore {
     func collapseLegacyDuplicates(keepingCopy: () -> Bool) -> Int {
         guard !isReadOnly else { return 0 }
         var repaired = log
-        let removed = repaired.collapseLegacyAggregates()
-        guard !removed.isEmpty, keepingCopy() else { return 0 }
+        let removed = repaired.collapseLegacyAggregates(keepingCopy: keepingCopy)
+        guard !removed.isEmpty else { return 0 }
         log = repaired
         save()
         // Désigne les fiches à envoyer : la date qui part est celle de la
@@ -360,14 +359,11 @@ final class HydrationStore {
         return removed.count
     }
 
-    /// Une fusion peut remplacer un total v1 d'ici par un plus grand : le
-    /// journal d'avant est gardé, une seule fois. Sans copie possible, la
-    /// fusion continue ; la refuser perdrait ce qui arrive.
-    private func keepCopyIfATotalLeaves(for newLog: IntakeLog) {
-        guard let persistence else { return }
-        let kept = Set(newLog.events.lazy.filter(\.isAggregate).map(\.id))
-        guard log.events.contains(where: { $0.isAggregate && !kept.contains($0.id) }) else { return }
-        persistence.keepCopy(named: IntakeLogStore.beforeDedupFileName)
+    /// À appeler avant de retirer un total v1 en double : garde le journal tel
+    /// qu'il est sur le disque, une seule fois.
+    /// - Returns: `false` si la copie est impossible ; le double reste alors.
+    func keepCopyBeforeDedup() -> Bool {
+        persistence?.keepCopy(named: IntakeLogStore.beforeDedupFileName) ?? true
     }
 
     // MARK: - Annulation

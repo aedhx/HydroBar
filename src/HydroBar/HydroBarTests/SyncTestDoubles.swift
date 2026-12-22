@@ -145,6 +145,14 @@ final class SyncFakeHost: SyncHost {
         backups += 1
         return backupSucceeds
     }
+
+    var dedupCopySucceeds = true
+    private(set) var dedupCopies = 0
+
+    func keepCopyBeforeDedup() -> Bool {
+        dedupCopies += 1
+        return dedupCopySucceeds
+    }
 }
 
 final class SyncTestClock {

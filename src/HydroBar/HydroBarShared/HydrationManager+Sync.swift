@@ -51,6 +51,8 @@ extension HydrationManager: SyncHost {
         syncToAppGroup()
     }
 
+    func keepCopyBeforeDedup() -> Bool { journal.keepCopyBeforeDedup() }
+
     func writeSyncBackup() -> Bool {
         do {
             let data = try DataPortability.backupJSON(from: journal.log)

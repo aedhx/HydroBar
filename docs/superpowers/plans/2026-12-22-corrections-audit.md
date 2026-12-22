@@ -16,7 +16,7 @@
    - *Santé* : `HealthReconciler.diff` supprime tout échantillon inscrit au registre dont la prise n'est plus dans le journal. Un journal perdu ou vide efface donc de Santé l'eau écrite par HydroBar. La Task 2 ne supprime plus que ce qui a une pierre tombale.
    - *Taille des lots* : `CloudSyncEngine.batchSize = 300`. L'en-tête `CKSyncEngine.h` du SDK Xcode 27.0 annonce 250 fiches au plus par lot, sinon `limitExceeded` ; `CKError.h` parle encore de 400. Rien n'a été essayé contre le vrai iCloud. La Task 4 descend à 200 et traite `limitExceeded` en réduisant le lot.
 2. **UUID déterministe des totaux v1** : il porte le jour **et** la quantité. Avec le jour seul, deux Mac aux totaux différents auraient eu la même fiche avec deux contenus, sans jamais converger (`mergeIntake` garde le corps local).
-3. **Un seul total v1 par jour, le plus grand.** L'audit disait « ignorer l'agrégat entrant » ; cette règle dépend de l'ordre d'arrivée, donc deux appareils pourraient garder chacun le leur. Limite assumée : deux Mac qui ont tenu **séparément** un historique v1 gardent, pour un même jour, le plus grand des deux totaux et non leur somme. Une copie du journal est faite avant la première réparation.
+3. **Une copie du même total v1 ne compte qu'une fois ; deux totaux différents restent.** Règle changée après la relecture de la Task 3. La première version gardait le plus grand total du jour. Or la v1 datait chaque journée de minuit sur place et la v2.0.2 l'a rangée dans le fuseau du moment : un aller-retour New York, Paris, New York sur un seul Mac laisse deux vraies journées sous le même midi, et la réparation en supprimait une, sans rien dire et jusque dans iCloud. Un double visible vaut mieux qu'une journée effacée. Voir l'encadré de la Task 3.
 4. **`paidEraEnd`** : le plan ne choisit pas la date ; il empêche seulement une archive de l'oublier. L'archive iPhone se fait à la main dans Xcode : la garde y est une étape de la documentation, pas un blocage.
 5. **Libellé « behind your pace »** : la clé morte du catalogue est « You're behind your pace for today. Time for a glass! ». C'est elle qui est retirée.
 6. **« Empêche l'App Nap »** (minuteur de Concentration) est exagéré : un minuteur avec tolérance ne l'interdit pas. Le minuteur inutile est quand même supprimé (Task 10).
@@ -637,11 +637,23 @@ Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>"
 
 ---
 
-### Task 3: Un seul total v1 par jour
+### Task 3: Un total v1 ne compte pas deux fois
 
 La migration v1 donne à chaque total un UUID aléatoire. Importer l'ancien historique, ou fusionner deux Mac migrés depuis la même copie, compte donc chaque journée deux fois.
 
-**Sans perte :** le journal est copié (`intakeLog.before-dedup.json`) avant la première réparation d'un journal déjà doublé ; sans copie, pas de réparation. Les vraies prises ne sont jamais touchées, seuls les totaux v1 entre eux. **Idempotent et convergent :** le choix ne dépend que du contenu (quantité, puis UUID), la pierre tombale est datée du total lui-même : deux appareils posent la même, dans n'importe quel ordre, et un second passage ne trouve plus rien.
+> **Règle changée après relecture (22 décembre 2026).** « Le plus grand total du jour gagne » effaçait de vraies journées : voyage aller-retour vers l'est sur un seul Mac, copie migrée dans un autre fuseau, deux Mac aux historiques séparés. La règle livrée ne retire un total v1 que si une copie en reste :
+>
+> - même quantité, arrondie au millilitre ;
+> - moins de douze heures d'écart ;
+> - au moins un des deux porte un UUID aléatoire (migré avant cette version). Deux identifiants déterministes ne se remplacent jamais.
+>
+> Chaque total est comparé à tous ceux qui sont gardés, pas seulement au dernier. Reste l'identifiant déterministe, sinon le plus petit UUID ; jamais la quantité, dont une fraction de millilitre suffirait à ce que deux appareils effacent chacun la copie de l'autre. Dans un même fichier v1, deux entrées d'un même jour restent si elles diffèrent. Une entrée v1 garde aussi son jour d'origine quand elle est relue dans un autre fuseau.
+>
+> **Limites :** deux vraies journées égales au millilitre et rangées sous le même midi passent encore pour une copie ; une copie décalée ou différente reste comptée en double, visible, à supprimer à la main.
+>
+> Les blocs de code des Steps 1 à 4 montrent la première version. Le code et `LegacyAggregateTests.swift` font foi.
+
+**Sans copie, rien n'est retiré :** le journal est copié (`intakeLog.before-dedup.json`) avant tout retrait, au lancement, à l'import et à la réception. Si la copie échoue, la fusion a lieu quand même, le double reste visible et aucune pierre tombale ne part ; un lancement ou une fusion ultérieurs réessaient. Les vraies prises ne sont jamais touchées. **Idempotent et convergent :** le choix ne dépend que de l'identifiant, la pierre tombale est datée du total lui-même : deux appareils posent la même, et un second passage ne trouve plus rien.
 
 **Files:**
 - Modify: `HydroBarCore/IntakeLog.swift`, `HydroBarCore/SyncMerge.swift`, `HydroBarCore/HydrationStore.swift`, `HydroBarShared/HydrationManager+Journal.swift`
@@ -650,7 +662,7 @@ La migration v1 donne à chaque total un UUID aléatoire. Importer l'ancien hist
 
 **Interfaces:**
 - Consumes: `IntakeLogStore.keepCopy(named:)` (Task 2)
-- Produces: `IntakeLog.legacyAggregateID(dayKey: String, amountMl: Double) -> UUID`, `mutating IntakeLog.collapseLegacyAggregates() -> [IntakeEvent]` (les perdants), `HydrationStore.collapseLegacyDuplicates(keepingCopy: () -> Bool) -> Int`, `HydrationManager.repairDoubledLegacyHistory()`
+- Produces: `IntakeLog.legacyAggregateID(dayKey: String, amountMl: Double) -> UUID`, `mutating IntakeLog.collapseLegacyAggregates() -> [IntakeEvent]` (les perdants), `HydrationStore.collapseLegacyDuplicates(keepingCopy: () -> Bool) -> Int`, `HydrationManager.repairDoubledLegacyHistory()` ; ajoutés après relecture : le paramètre `keepingCopy` (par défaut, rien n'est retiré) de `IntakeLog.merge` et de `SyncMerge.apply`, `keepCopyBeforeDedup()` sur `HydrationStore` et `SyncHost`
 
 - [ ] **Step 1: Tests rouges**
 
@@ -2692,8 +2704,8 @@ JSON sur chaque appareil avant de commencer.
 **Données et iCloud**
 
 1. Mise à jour par-dessus la version précédente, iPhone et Mac : même nombre de prises, mêmes
-   totaux, même série qu'avant. Un Mac qui avait importé son historique v1 en double retrouve des
-   journées justes ; `intakeLog.before-dedup.json` est à côté du journal.
+   totaux, même série qu'avant. Un Mac qui avait importé son historique v1 en double, dans le même
+   fuseau, retrouve des journées justes ; `intakeLog.before-dedup.json` est à côté du journal.
 2. Journal perdu : HydroBar fermé sur le Mac, renommer `intakeLog.json`, rouvrir. L'historique
    revient d'iCloud, sans journée doublée, et l'état passe de « Synchronisation » à « À jour ».
 3. Santé activée sur l'iPhone, noter trois verres. Dans Xcode (Devices and Simulators), télécharger
@@ -2816,7 +2828,7 @@ Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>"
 
 1. **La date de `paidEraEnd`.** Rien ne part en version gratuite sans elle.
 2. **Plafond du maintien** : 2 000 ml proposés (dix secondes d'appui) ; l'audit disait 5 000. Une constante, `HoldToAdd.sessionLimitMl`.
-3. **Deux Mac aux historiques v1 tenus séparément** : le plus grand total du jour reste, l'autre est retiré (copie gardée). La somme aurait été juste dans ce cas précis, fausse dans tous les autres.
+3. **Deux totaux v1 différents pour un même jour** : les deux restent et s'additionnent. C'est juste pour deux Mac tenus séparément ou deux journées de voyage, trop pour une copie décalée ou plus ancienne ; ce double se voit et se supprime à la main. La première règle (« le plus grand gagne ») a été abandonnée après relecture : elle effaçait de vraies journées.
 4. **Guillemets français** : le script y met aussi une espace fine (U+202F). La règle donnée ne citait que `; : ? ! %` ; retirer `»` et `OPENING` pour revenir en arrière.
 5. **Pourcentage compact « 62% »** gardé dans l'anneau et la barre de menu, faute de place.
 6. **Relire tout iCloud après un changement de format** (première moitié de N12) : non prévu ici. À décider avec le prochain changement de schéma.

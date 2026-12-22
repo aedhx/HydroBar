@@ -35,6 +35,9 @@ protocol SyncHost: AnyObject {
     func remoteSettingsDidChange()
     /// Sauvegarde JSON complète avant la première synchro ; `false` si elle échoue.
     func writeSyncBackup() -> Bool
+    /// Copie du journal avant qu'une réception n'en retire un total v1 en
+    /// double ; `false` si elle échoue, et le double reste.
+    func keepCopyBeforeDedup() -> Bool
 }
 
 @MainActor
@@ -308,7 +311,8 @@ final class SyncCoordinator: ObservableObject {
         guard !records.isEmpty else { return }
         let settings = host.settingsSync
         var outcome = SyncMerge.apply(records, to: host.syncLog, settingKeys: SyncedSettings.keys,
-                                      localSetting: { settings.syncedValue(forKey: $0) })
+                                      localSetting: { settings.syncedValue(forKey: $0) },
+                                      keepingCopy: host.keepCopyBeforeDedup)
         outcome.isInitialSync = !store.firstSyncDone
         if outcome.sawNewerSchema {
             sawNewerSchema = true
