@@ -54,6 +54,7 @@ enum DeepLinkError: String, Error, Equatable {
     case nothingToUndo
     case logUnavailable
     case newerVersion
+    case notLogged
 
     init(_ refusal: JournalRefusal) {
         switch refusal {
@@ -88,6 +89,8 @@ enum DeepLinkError: String, Error, Equatable {
         case .newerVersion:
             return String(localized: "This data comes from a newer version of HydroBar. Update HydroBar on this device to keep logging.",
                           comment: "Notice when the intake log was written by a newer version")
+        case .notLogged:
+            return String(localized: "Nothing was logged. Open HydroBar to see why.", comment: "Intent error: the drink was refused")
         }
     }
 }

@@ -51,6 +51,9 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
         let bonusMl = userInfo[WorkoutReminder.bonusMlInfo] as? Double
         let issuedAt = response.notification.date
         await MainActor.run {
+            // L'app a pu dormir depuis hier : l'instantané écrit plus bas doit
+            // porter le total d'aujourd'hui et les touches du widget.
+            HydrationManager.shared.prepareForOutsideAction()
             if action == WorkoutReminder.dismissAction {
                 // « Non merci » : l'item est écarté, la plaque ne le reproposera pas.
                 if let bonusKey, HydrationManager.shared.dismissWorkoutBonusFromNotification(key: bonusKey, issuedAt: issuedAt) {

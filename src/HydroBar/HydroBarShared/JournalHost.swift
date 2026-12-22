@@ -39,6 +39,8 @@ protocol JournalHost: AnyObject {
     @discardableResult func applyPendingWidgetDrinks() -> Bool
     @discardableResult func addDrink(amount: Double, drink: DrinkKind, bottle: Int?) -> IntakeEvent?
     func setBottleLevel(_ fraction: Double)
+    /// Retire les rappels restés dans le Centre de notifications.
+    func clearDeliveredReminders()
 }
 
 extension JournalHost {
@@ -134,8 +136,8 @@ extension JournalHost {
             addOrQueue(presets[index].ml, at: date)
         case .bottleLevel(let fraction):
             if journal.isReadOnly {
-                pendingDrinks.enqueue(PendingDrink(date: date, amountMl: fraction * bottleCapacityMl,
-                                                   bottle: currentBottle, bottleCapacityMl: bottleCapacityMl))
+                queue(PendingDrink(date: date, amountMl: fraction * bottleCapacityMl,
+                                   bottle: currentBottle, bottleCapacityMl: bottleCapacityMl))
             } else {
                 setBottleLevel(fraction)
             }
@@ -144,9 +146,16 @@ extension JournalHost {
 
     private func addOrQueue(_ ml: Double, at date: Date) {
         if journal.isReadOnly {
-            pendingDrinks.enqueue(PendingDrink(date: date, amountMl: ml))
+            queue(PendingDrink(date: date, amountMl: ml))
         } else {
             addDrink(amount: ml, drink: DrinkCatalog.water, bottle: nil)
         }
+    }
+
+    /// Les rappels affichés partent, comme pour une prise notée : toucher un
+    /// second « Gourde finie » compterait une gourde de plus.
+    private func queue(_ drink: PendingDrink) {
+        pendingDrinks.enqueue(drink)
+        clearDeliveredReminders()
     }
 }

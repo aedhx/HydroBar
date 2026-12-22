@@ -111,6 +111,8 @@ extension HydrationManager: JournalHost {
     var pendingDrinks: PendingDrinkQueue { AppGroupStore.pendingDrinks }
 
     func journalDidReturn() {
+        // Les réglages aussi pouvaient se lire vides au lancement.
+        knownBottleCapacityMl = bottleCapacityMl
         updateLastResetDate()
         // La synchro d'abord : elle doit voir passer les prises du widget.
         journalAvailability.send()

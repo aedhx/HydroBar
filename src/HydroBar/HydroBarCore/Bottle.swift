@@ -43,6 +43,12 @@ enum Bottle {
         return drunkMl / capacityMl >= 0.999 || amountToReach(fraction: 1, drunkMl: drunkMl, capacityMl: capacityMl) == nil
     }
 
+    /// Finie sous l'ancienne contenance, plus sous la nouvelle : ses premiers
+    /// niveaux seraient « déjà atteints », il faut une gourde neuve.
+    static func isOutgrown(drunkMl: Double, from oldCapacityMl: Double, to newCapacityMl: Double) -> Bool {
+        isFinished(drunkMl: drunkMl, capacityMl: oldCapacityMl) && !isFinished(drunkMl: drunkMl, capacityMl: newCapacityMl)
+    }
+
     /// Le numéro noté aujourd'hui, ou un plus grand déjà dans le journal (autre
     /// appareil, notification).
     static func current(stored: Int, events: [IntakeEvent], on day: Date, calendar: Calendar) -> Int {

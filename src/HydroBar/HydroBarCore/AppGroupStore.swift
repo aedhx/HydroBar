@@ -208,6 +208,14 @@ struct HydrationSnapshot: Codable {
     )
 }
 
+/// Raccourcis peut donner n'importe quelle quantité à l'intent du widget : le
+/// refus se dit, avec le texte de l'app, dans le catalogue du widget.
+enum WidgetTapError: Error, CustomLocalizedStringResourceConvertible {
+    case amountOutOfRange
+
+    var localizedStringResource: LocalizedStringResource { "Invalid or out-of-range amount." }
+}
+
 struct HistoryEntrySnapshot: Codable {
     let date: Date
     let amountMl: Double

@@ -77,6 +77,20 @@ enum WorkoutReminder {
             && GoalBonus.isOpen(inputs, calendar: calendar) && !inputs.decisions.keys.contains(key)
     }
 
+    /// « Ajouter » refusé parce que le journal ne s'écrit pas : la notification
+    /// a disparu avec le toucher, il faut donc le dire. La plaque
+    /// d'Aujourd'hui propose encore l'ajout.
+    static func refusalText(_ refusal: JournalRefusal) -> String {
+        switch refusal {
+        case .unavailable:
+            return String(localized: "Today's goal was not changed: HydroBar can't read your log right now. Open HydroBar to try again.",
+                          comment: "Notification after tapping Add to Today's Goal while the log cannot be read")
+        case .newerVersion:
+            return String(localized: "This data comes from a newer version of HydroBar. Update HydroBar on this device to keep logging.",
+                          comment: "Notice when the intake log was written by a newer version")
+        }
+    }
+
     /// Registre des séances déjà vues : une séance ne donne qu'une notification.
     static func remember(_ id: String, in seen: [String]) -> [String] {
         guard !seen.contains(id) else { return seen }

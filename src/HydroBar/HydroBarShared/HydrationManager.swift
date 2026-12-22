@@ -537,7 +537,11 @@ class HydrationManager: ObservableObject {
     }
     @AppStorage("bottleCapacityMl") var bottleCapacityMl: Double = Bottle.defaultCapacityMl {
         willSet { objectWillChange.send() }
+        didSet { bottleCapacityDidChange() }
     }
+    /// Dernière contenance vue ici : une contenance reçue d'iCloud est déjà
+    /// dans les réglages quand on l'apprend.
+    var knownBottleCapacityMl = UserDefaults.standard.object(forKey: "bottleCapacityMl") as? Double ?? Bottle.defaultCapacityMl
     /// Numéro de la gourde en cours, valable pour `bottleDayKey` seulement :
     /// chaque journée repart de la première gourde.
     @AppStorage("bottleNumber") var bottleNumber: Int = 1

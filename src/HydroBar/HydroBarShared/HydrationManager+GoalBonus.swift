@@ -71,12 +71,26 @@ extension HydrationManager {
     #if os(iOS)
     /// « Ajouter … à l'objectif du jour » depuis la notification « Après le
     /// sport » : la porte commune relue au toucher, puis `acceptGoalBonus`.
+    /// L'appelant a rattrapé le retard (`prepareForOutsideAction`) ; si le
+    /// journal refuse encore les écritures, une notification le dit.
     @discardableResult
     func acceptWorkoutBonusFromNotification(key: String, amountMl: Double, issuedAt: Date, now: Date = Date()) -> Bool {
+        if let refusal = journal.refusal {
+            tellBonusWasRefused(refusal)
+            return false
+        }
         guard WorkoutReminder.canAccept(key: key, amountMl: amountMl, issuedAt: issuedAt, goalBonusInputs(now: now), calendar: .current)
         else { return false }
         acceptGoalBonus(key: key, amountMl: amountMl, now: now)
         return true
+    }
+
+    private func tellBonusWasRefused(_ refusal: JournalRefusal) {
+        let content = UNMutableNotificationContent()
+        content.title = "HydroBar"
+        content.body = WorkoutReminder.refusalText(refusal)
+        let request = UNNotificationRequest(identifier: "GOAL_BONUS_REFUSED", content: content, trigger: nil)
+        UNUserNotificationCenter.current().add(request)
     }
 
     /// « Non merci » depuis la notification : l'item est écarté pour la journée.

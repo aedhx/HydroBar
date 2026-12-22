@@ -50,6 +50,21 @@ struct DeepLinkLogEntry: Identifiable {
     let outcome: String
 }
 
+// MARK: - Refus
+
+extension DeepLinkError {
+    /// Le code d'un refus venu du parseur, du journal ou de la prise ; `nil`
+    /// pour une erreur qu'aucun lien n'est censé provoquer.
+    init?(reporting error: Error) {
+        switch error {
+        case let error as DeepLinkError: self = error
+        case let refusal as JournalRefusal: self.init(refusal)
+        case HydroBarIntentError.notLogged: self = .notLogged
+        default: return nil
+        }
+    }
+}
+
 // MARK: - Routeur
 
 final class DeepLinkRouter: ObservableObject {
@@ -131,16 +146,14 @@ final class DeepLinkRouter: ObservableObject {
             let added = try execute(action)
             record(url, outcome: "ok")
             succeed(url: url, added: added)
-        } catch let refusal as JournalRefusal {
-            let error = DeepLinkError(refusal)
-            record(url, outcome: error.rawValue)
-            fail(url: url, error: error)
-        } catch let error as DeepLinkError {
-            record(url, outcome: error.rawValue)
-            fail(url: url, error: error)
         } catch {
-            record(url, outcome: "unexpected")
-            Self.logger.error("Deep link inattendu: \(error.localizedDescription, privacy: .public)")
+            guard let known = DeepLinkError(reporting: error) else {
+                record(url, outcome: "unexpected")
+                Self.logger.error("Deep link inattendu: \(error.localizedDescription, privacy: .public)")
+                return
+            }
+            record(url, outcome: known.rawValue)
+            fail(url: url, error: known)
         }
     }
 

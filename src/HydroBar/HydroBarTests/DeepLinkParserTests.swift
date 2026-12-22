@@ -150,3 +150,14 @@ private func error(_ string: String) -> DeepLinkError? {
 @Test func undoNeedsNoParameters() throws {
     #expect(try parse("hydrobar://undo") == .undo)
 }
+
+/// Chaque refus connu passe par `fail`, qui ouvre `x-error` ; le reste est inattendu.
+@Test func everyKnownRefusalHasADeepLinkCode() {
+    #expect(DeepLinkError(reporting: HydroBarIntentError.notLogged) == .notLogged)
+    #expect(DeepLinkError(reporting: JournalRefusal.unavailable) == .logUnavailable)
+    #expect(DeepLinkError(reporting: JournalRefusal.newerVersion) == .newerVersion)
+    #expect(DeepLinkError(reporting: DeepLinkError.userCancelled) == .userCancelled)
+    #expect(DeepLinkError(reporting: CocoaError(.fileNoSuchFile)) == nil)
+    #expect(DeepLinkError.notLogged.rawValue == "notLogged")
+    #expect(!DeepLinkError.notLogged.localizedMessage.isEmpty)
+}

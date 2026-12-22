@@ -91,6 +91,27 @@ private func todaySummary(_ manager: HydrationManager) -> String {
                   percent)
 }
 
+/// Les réponses qui nomment des quantités. `format` : l'unité choisie.
+enum IntentDialog {
+    /// Un jour off, un objectif du jour de la semaine ou un bonus : celui
+    /// d'aujourd'hui peut être différent, et avoir changé lui aussi.
+    static func goalSet(defaultMl: Double, todayMl: Double, format: (Double) -> String) -> String {
+        let set = format(defaultMl)
+        let today = format(todayMl)
+        guard set != today else {
+            return String(format: String(localized: "Daily goal set to %@.", comment: "Intent result; %@ is an amount"), set)
+        }
+        return String(format: String(localized: "Daily goal set to %1$@. Today's goal is %2$@.",
+                                     comment: "Intent result when today has its own goal; both are amounts"), set, today)
+    }
+
+    /// Ce qui est parti, puis le total qui reste.
+    static func removed(ml: Double, summary: String, format: (Double) -> String) -> String {
+        String(format: String(localized: "Drink removed: %@.", comment: "Undo Last Drink intent result; %@ is the amount removed"),
+               format(ml)) + " " + summary
+    }
+}
+
 // MARK: - Ajouter une quantité
 
 struct LogWaterIntent: AppIntent {
@@ -183,11 +204,12 @@ struct UndoLastDrinkIntent: AppIntent {
         let manager = HydrationManager.shared
         try manager.requireWritableJournal()
         // Pas `undo()` : après une suppression, il remettrait une boisson.
-        guard manager.removeLatestDrinkToday() != nil else { throw HydroBarIntentError.nothingToUndo }
+        guard let removed = manager.removeLatestDrinkToday() else { throw HydroBarIntentError.nothingToUndo }
         #if os(iOS)
         manager.flushPendingWrites()
         #endif
-        return .result(dialog: "\(todaySummary(manager))")
+        let dialog = IntentDialog.removed(ml: removed.amountMl, summary: todaySummary(manager), format: manager.displayValue(for:))
+        return .result(dialog: "\(dialog)")
     }
 }
 
@@ -223,14 +245,7 @@ struct SetDailyGoalIntent: AppIntent {
         #if os(iOS)
         manager.flushPendingWrites()
         #endif
-        // Un jour off, un objectif du jour de la semaine ou un bonus : celui
-        // d'aujourd'hui peut rester différent.
-        let set = manager.displayValue(for: manager.defaultTargetMl)
-        let today = manager.displayValue(for: manager.targetMl)
-        let dialog = set == today
-            ? String(format: String(localized: "Daily goal set to %@.", comment: "Intent result; %@ is an amount"), set)
-            : String(format: String(localized: "Daily goal set to %1$@. Today's goal stays at %2$@.",
-                                    comment: "Intent result when today has its own goal; both are amounts"), set, today)
+        let dialog = IntentDialog.goalSet(defaultMl: manager.defaultTargetMl, todayMl: manager.targetMl, format: manager.displayValue(for:))
         return .result(dialog: "\(dialog)")
     }
 }
@@ -284,6 +299,9 @@ struct HydroBarFocusFilter: SetFocusFilterIntent {
     func perform() async throws -> some IntentResult {
         // Concentration désactivée : le système rappelle le filtre sans valeur.
         let manager = HydrationManager.shared
+        // Réveillée en arrière-plan : l'objectif et le widget qui suivent
+        // partent du bon jour et des touches en attente.
+        manager.prepareForOutsideAction()
         manager.setFocusFilterQuiet(remindersAsBadge ?? false)
         manager.setFocusDayKind(dayType?.dayKind)
         return .result()

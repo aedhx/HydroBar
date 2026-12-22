@@ -24,6 +24,7 @@ final class DrinkDeletionUndo: ObservableObject {
     @Published private(set) var removedAmountMl: Double?
     @Published private(set) var kind: Kind = .drink
     private var token = 0
+    private var check: DeletionPlateCheck?
 
     /// `isShown` : plaque visible d'emblée (capture de recette `-HBLog undo`).
     init(isShown: Bool = false) {
@@ -35,7 +36,7 @@ final class DrinkDeletionUndo: ObservableObject {
         kind = .drink
         removedAmountMl = event.amountMl
         manager.removeEvent(id: event.id)
-        offer(message: message(manager))
+        offer(manager)
     }
 
     /// « Réinitialiser ma journée » (spec Personnalisation § 5) : retire les
@@ -47,7 +48,7 @@ final class DrinkDeletionUndo: ObservableObject {
         kind = .day
         removedAmountMl = manager.currentMl
         manager.resetDay()
-        offer(message: message(manager))
+        offer(manager)
     }
 
     /// « Drink deleted · 20 cl » ou « Day reset · 1,2 L » : la quantité
@@ -61,10 +62,15 @@ final class DrinkDeletionUndo: ObservableObject {
     }
 
     /// Le bouton de la plaque : rend la prise supprimée, ou toute la journée
-    /// après une réinitialisation.
+    /// après une réinitialisation. Rien si le journal a bougé depuis.
     func undo(_ manager: HydrationManager) {
-        _ = manager.undo()
+        if stillOffers(manager) { _ = manager.undo() }
         isShown = false
+    }
+
+    /// Le journal est-il encore tel que la suppression l'a laissé ?
+    func stillOffers(_ manager: HydrationManager) -> Bool {
+        check?.stillOffers(eventCount: manager.log.events.count) ?? false
     }
 
     /// Retire la plaque et périme son minuteur.
@@ -75,9 +81,10 @@ final class DrinkDeletionUndo: ObservableObject {
 
     /// La plaque reste cinq secondes (dix avec VoiceOver, le temps
     /// d'atteindre le bouton) ; une nouvelle suppression la relance.
-    private func offer(message: String) {
+    private func offer(_ manager: HydrationManager) {
+        check = DeletionPlateCheck(eventCount: manager.log.events.count)
         isShown = true
-        AccessibilityNotification.Announcement(message).post()
+        AccessibilityNotification.Announcement(message(manager)).post()
         token += 1
         let current = token
         let delay = UndoPlateTiming.duration(voiceOverRunning: UIAccessibility.isVoiceOverRunning)
@@ -112,10 +119,10 @@ private struct DrinkUndoPlate: ViewModifier {
             }
             .animation(reduceMotion ? nil : Brand.uiCurve(0.45), value: undo.isShown)
             // `undo()` annule la dernière action : dès qu'une prise est ajoutée
-            // (ou que le formulaire s'ouvre pour en ajouter une), « Annuler »
-            // retirerait cette prise au lieu de rendre celle supprimée.
+            // ou retirée ailleurs (Siri), ou que le formulaire s'ouvre pour en
+            // ajouter une, « Annuler » ne rendrait plus celle supprimée.
             .onChange(of: isAddingPastDrink) { if isAddingPastDrink { undo.withdraw() } }
-            .onChange(of: manager.log.events.count) { old, new in if new > old { undo.withdraw() } }
+            .onChange(of: manager.log.events.count) { if !undo.stillOffers(manager) { undo.withdraw() } }
     }
 }
 

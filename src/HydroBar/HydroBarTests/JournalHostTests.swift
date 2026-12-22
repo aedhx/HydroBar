@@ -77,6 +77,9 @@ private final class FakeJournalHost: JournalHost {
         applyPendingWidgetDrinks()
     }
 
+    private(set) var clearedReminders = 0
+    func clearDeliveredReminders() { clearedReminders += 1 }
+
     @discardableResult
     func rollOverIfNewDay() -> Bool { journal.rollOverIfNewDay() }
 
@@ -331,6 +334,19 @@ private final class FakeJournalHost: JournalHost {
         #expect(host.journal.log.events.last?.bottle == 3)
         #expect(host.journal.log.events.last?.amountMl == 200)
         #expect(host.pendingDrinks.consume().isEmpty)
+    }
+
+    /// Une prise mise en attente retire les rappels affichés, comme une prise
+    /// notée : un second « Gourde finie » compterait une gourde de plus.
+    @Test func aQueuedDrinkClearsTheDeliveredReminders() throws {
+        let host = try makeUnavailableHost()
+        host.logFromNotification(.bottleLevel(1))
+        #expect(host.clearedReminders == 1)
+        host.logFromNotification(.amount(250))
+        #expect(host.clearedReminders == 2)
+        // Rien en attente, rien à retirer.
+        host.logFromNotification(.preset(9))
+        #expect(host.clearedReminders == 2)
     }
 
     @Test func aPendingBottleLevelSurvivesStorageAndOldEntriesStillRead() {

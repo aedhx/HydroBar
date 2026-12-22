@@ -31,6 +31,14 @@ extension HydrationManager {
         addWater(amount: next.amountMl, bottle: next.bottle)
     }
 
+    /// Contenance réglée ici ou reçue d'iCloud. Une gourde finie qui ne l'est
+    /// plus laisse place à une neuve.
+    func bottleCapacityDidChange() {
+        let old = knownBottleCapacityMl
+        knownBottleCapacityMl = bottleCapacityMl
+        if Bottle.isOutgrown(drunkMl: bottleDrunkMl, from: old, to: bottleCapacityMl) { startNewBottle() }
+    }
+
     func startNewBottle() {
         objectWillChange.send()
         let next = currentBottle + 1

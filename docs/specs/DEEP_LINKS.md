@@ -188,6 +188,7 @@ inexpliqué est indébuggable.
 | `nothingToUndo` | Pile d'undo vide | 409 |
 | `logUnavailable` | Journal illisible pour l'instant, rien n'a été noté : réessayer plus tard | 503 |
 | `newerVersion` | Journal écrit par une version plus récente de HydroBar, en lecture seule | 409 |
+| `notLogged` | La prise a été refusée, rien n'a été noté | 409 |
 
 ## 6. Implémentation
 
@@ -290,7 +291,7 @@ enum DeepLinkAction: Equatable {
 enum DeepLinkError: String, Error {
     case unknownAction, invalidAmount, ambiguousUnit, presetOutOfRange
     case confirmationRequired, userCancelled, rateLimited, nothingToUndo
-    case logUnavailable, newerVersion
+    case logUnavailable, newerVersion, notLogged
 }
 
 struct DeepLinkParser {

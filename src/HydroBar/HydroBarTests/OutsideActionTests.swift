@@ -141,11 +141,20 @@ import Testing
         #expect(!Bottle.isFinished(drunkMl: 0, capacityMl: 0))
     }
 
-    /// Contenance changée en cours de gourde : plus grande, elle se continue ;
-    /// plus petite que ce qui est bu, elle est finie.
+    /// Contenance changée en cours de gourde : plus grande, elle se continue,
+    /// ou laisse place à une neuve si elle était finie ; plus petite que ce
+    /// qui est bu, elle est finie.
     @Test func theCapacityCanChangeUnderABottle() throws {
-        let bigger = try #require(Bottle.next(toward: 1, bottle: 1, drunkMl: 750, capacityMl: 1000))
-        #expect(bigger.bottle == 1 && bigger.amountMl == 250)
+        #expect(!Bottle.isOutgrown(drunkMl: 500, from: 750, to: 1000))
+        let bigger = try #require(Bottle.next(toward: 1, bottle: 1, drunkMl: 500, capacityMl: 1000))
+        #expect(bigger.bottle == 1 && bigger.amountMl == 500)
+        // Finie avant d'agrandir : sans gourde neuve, ¼, ½ et ¾ ne feraient rien.
+        #expect(Bottle.next(toward: 0.5, bottle: 1, drunkMl: 750, capacityMl: 1000) == nil)
+        #expect(Bottle.isOutgrown(drunkMl: 750, from: 750, to: 1000))
+        // Encore finie sous la nouvelle contenance : elle le reste, avec « Nouvelle gourde ».
+        #expect(!Bottle.isOutgrown(drunkMl: 750, from: 750, to: 500))
+        #expect(!Bottle.isOutgrown(drunkMl: 591, from: AppUnit.oz.toMl(20), to: 591))
+        #expect(!Bottle.isOutgrown(drunkMl: 750, from: 750, to: 750))
         let smaller = try #require(Bottle.next(toward: 0.5, bottle: 1, drunkMl: 750, capacityMl: 500))
         #expect(smaller.bottle == 2 && smaller.amountMl == 250)
     }
@@ -161,14 +170,79 @@ import Testing
         #expect(Bottle.current(stored: 1, events: events, on: at(16, 0), calendar: utc) == 1)
     }
 
+    // MARK: Plaque « Boisson supprimée »
+
+    /// Siri retire une autre prise pendant que la plaque est affichée :
+    /// `undo()` rendrait celle de Siri. Un ajout la périme aussi.
+    @Test func theDeletionPlateGoesAwayWhenTheLogMoves() {
+        let morning = IntakeEvent(date: at(15, 9), amountMl: 250)
+        let store = makeStore([morning, IntakeEvent(date: at(15, 12), amountMl: 500)])
+        store.remove(id: morning.id)
+        let plate = DeletionPlateCheck(eventCount: store.log.events.count)
+        #expect(plate.stillOffers(eventCount: store.log.events.count))
+        store.removeLatestToday()
+        #expect(!plate.stillOffers(eventCount: store.log.events.count))
+        store.undo()
+        store.add(amountMl: 330, goalMl: 2000)
+        #expect(!plate.stillOffers(eventCount: store.log.events.count))
+    }
+
+    // MARK: Réponses
+
+    /// 2 L et 400 ml de bonus, objectif mis à 2,5 L : celui du jour passe à
+    /// 2,9 L, il ne « reste » pas.
+    @Test func theGoalAnswerStatesTodaysGoalWithoutSayingItStays() {
+        let answer = IntentDialog.goalSet(defaultMl: 2500, todayMl: 2900) { "<\(Int($0))>" }
+        #expect(answer.contains("<2500>") && answer.contains("<2900>"))
+        #expect(answer == String(format: String(localized: "Daily goal set to %1$@. Today's goal is %2$@."), "<2500>", "<2900>"))
+        #expect(!IntentDialog.goalSet(defaultMl: 2500, todayMl: 2500) { "<\(Int($0))>" }.contains(". <"))
+        #expect(IntentDialog.goalSet(defaultMl: 2500, todayMl: 2500) { "<\(Int($0))>" }
+                == String(format: String(localized: "Daily goal set to %@."), "<2500>"))
+    }
+
+    @Test func theUndoAnswerNamesTheRemovedAmountThenTheTotal() {
+        let answer = IntentDialog.removed(ml: 250, summary: "TOTAL") { "<\(Int($0))>" }
+        #expect(answer.contains("<250>") && answer.hasSuffix(" TOTAL"))
+    }
+
+    /// « Ajouter à l'objectif » refusé parce que le journal ne se lit pas : dit.
+    @Test func aRefusedBonusIsExplained() {
+        let unavailable = WorkoutReminder.refusalText(.unavailable)
+        #expect(!unavailable.isEmpty && unavailable != WorkoutReminder.refusalText(.newerVersion))
+    }
+
     // MARK: Textes
+
+    /// Le widget dit son refus avec son propre catalogue.
+    @Test(.enabled(if: SourceCatalog.isReadable))
+    func theWidgetRefusalIsTranslatedInItsOwnCatalog() {
+        let key = WidgetTapError.amountOutOfRange.localizedStringResource.key
+        let strings = SourceCatalog.strings("HydroBarWidget/Localizable.xcstrings")
+        for language in SourceCatalog.languages {
+            #expect(SourceCatalog.value(strings, key: key, language: language)?.isEmpty == false, "\(language)")
+        }
+        #expect(SourceCatalog.source("HydroBarWidget/AddWaterIntent.swift").contains("throw WidgetTapError.amountOutOfRange"))
+    }
+
+    @Test(.enabled(if: SourceCatalog.isReadable))
+    func theBonusRefusalIsTranslated() {
+        let strings = SourceCatalog.strings(SourceCatalog.localizable)
+        let key = "Today's goal was not changed: HydroBar can't read your log right now. Open HydroBar to try again."
+        #expect(SourceCatalog.source("HydroBarCore/WorkoutReminder.swift").contains("\"\(key)\""))
+        for language in SourceCatalog.languages {
+            #expect(SourceCatalog.value(strings, key: key, language: language)?.isEmpty == false, "\(language)")
+        }
+        for text in [key, "Drink removed: %@."] {
+            #expect(SourceCatalog.hasFrenchSpacing(SourceCatalog.value(strings, key: text, language: "fr") ?? ":"), "\(text)")
+        }
+    }
 
     @Test(.enabled(if: SourceCatalog.isReadable))
     func theIntentTextsAreTranslated() {
         let strings = SourceCatalog.strings(SourceCatalog.localizable)
         let intents = SourceCatalog.source("HydroBarIntents/HydroBarIntents.swift")
         for key in ["Nothing was logged. Open HydroBar to see why.", "Removes the most recent drink logged today in HydroBar.",
-                    "Daily goal set to %@.", "Daily goal set to %1$@. Today's goal stays at %2$@."] {
+                    "Daily goal set to %@.", "Daily goal set to %1$@. Today's goal is %2$@.", "Drink removed: %@."] {
             #expect(intents.contains("\"\(key)\""), "\(key)")
             for language in SourceCatalog.languages {
                 #expect(SourceCatalog.value(strings, key: key, language: language)?.isEmpty == false, "\(key) [\(language)]")

@@ -30,7 +30,9 @@ struct AddWaterIntent: AppIntent {
     @MainActor
     func perform() async throws -> some IntentResult {
         let now = Date()
-        guard let updated = AppGroupStore.read().adding(ml: amountMl, drinkID: drink?.id, now: now) else { return .result() }
+        guard let updated = AppGroupStore.read().adding(ml: amountMl, drinkID: drink?.id, now: now) else {
+            throw WidgetTapError.amountOutOfRange
+        }
         AppGroupStore.write(updated)
         // L'heure du tap voyage avec la prise : l'app peut ne l'appliquer que
         // des heures plus tard (iPhone suspendu).

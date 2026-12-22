@@ -35743,60 +35743,6 @@
         }
       }
     },
-    "Daily goal set to %1$@. Today's goal stays at %2$@." : {
-      "comment" : "Intent result when today has its own goal; both are amounts",
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tagesziel auf %1$@ gesetzt. Das heutige Ziel bleibt bei %2$@."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Objetivo diario fijado en %1$@. El de hoy sigue siendo %2$@."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Objectif quotidien fixé à %1$@. Celui d'aujourd'hui reste à %2$@."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Obiettivo giornaliero impostato a %1$@. Quello di oggi resta %2$@."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "1日の目標を %1$@ に設定しました。今日の目標は %2$@ のままです。"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dagdoel ingesteld op %1$@. Het doel van vandaag blijft %2$@."
-          }
-        },
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Meta diária definida como %1$@. A de hoje continua em %2$@."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "每日目标已设为 %1$@。今天的目标仍为 %2$@。"
-          }
-        }
-      }
-    },
     "Silence HydroBar reminders during this Focus." : {
       "comment" : "iPhone Focus filter description",
       "extractionState" : "manual",
@@ -36009,6 +35955,168 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "专注模式过滤器正在静音提醒。"
+          }
+        }
+      }
+    },
+    "Daily goal set to %1$@. Today's goal is %2$@." : {
+      "comment" : "Intent result when today has its own goal; both are amounts",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tagesziel auf %1$@ gesetzt. Das heutige Ziel ist %2$@."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Objetivo diario fijado en %1$@. El de hoy es %2$@."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Objectif quotidien fixé à %1$@. Celui d'aujourd'hui est de %2$@."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Obiettivo giornaliero impostato a %1$@. Quello di oggi è %2$@."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1日の目標を %1$@ に設定しました。今日の目標は %2$@ です。"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dagdoel ingesteld op %1$@. Het doel van vandaag is %2$@."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Meta diária definida como %1$@. A de hoje é %2$@."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "每日目标已设为 %1$@。今天的目标是 %2$@。"
+          }
+        }
+      }
+    },
+    "Drink removed: %@." : {
+      "comment" : "Undo Last Drink intent result; %@ is the amount removed",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Getränk entfernt: %@."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bebida eliminada: %@."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Boisson retirée : %@."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bevanda rimossa: %@."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "飲み物を削除しました：%@。"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Drankje verwijderd: %@."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bebida removida: %@."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已移除饮品：%@。"
+          }
+        }
+      }
+    },
+    "Today's goal was not changed: HydroBar can't read your log right now. Open HydroBar to try again." : {
+      "comment" : "Notification after tapping Add to Today's Goal while the log cannot be read",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das heutige Ziel wurde nicht geändert: HydroBar kann dein Protokoll gerade nicht lesen. Öffne HydroBar, um es erneut zu versuchen."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El objetivo de hoy no ha cambiado: HydroBar no puede leer tu registro en este momento. Abre HydroBar para volver a intentarlo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L'objectif du jour n'a pas changé : HydroBar ne peut pas lire votre journal pour le moment. Ouvrez HydroBar pour réessayer."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L'obiettivo di oggi non è cambiato: HydroBar non riesce a leggere il tuo diario in questo momento. Apri HydroBar per riprovare."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "今日の目標は変更されていません。現在、記録を読み取れません。HydroBar を開いてもう一度お試しください。"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Het doel van vandaag is niet gewijzigd: HydroBar kan je logboek nu niet lezen. Open HydroBar om het opnieuw te proberen."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A meta de hoje não mudou: o HydroBar não consegue ler seu registro agora. Abra o HydroBar para tentar novamente."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "今天的目标没有更改：HydroBar 目前无法读取你的记录。打开 HydroBar 重试。"
           }
         }
       }

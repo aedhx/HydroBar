@@ -68,6 +68,8 @@ extension HydrationManager: SyncHost {
 
     func reloadSyncedStorage() {
         SyncedStorage.reload(self, from: .standard)
+        // Lue en direct, une valeur jamais écrite ici change sans `didSet`.
+        bottleCapacityDidChange()
     }
 }
 
