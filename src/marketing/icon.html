@@ -1,0 +1,42 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>HydroBar icon</title>
+<style>html, body { margin: 0; width: 1024px; height: 1024px; overflow: hidden; background: transparent; }</style>
+</head>
+<body>
+<script>
+// L'icône : la goutte en feutrine posée sur un carré de feutrine.
+// ?sky=f79a63   couleur du fond
+// &drop=0.84    hauteur de la goutte, en part du carré
+// &mac=1        découpe arrondie de macOS (iOS arrondit lui-même)
+// &gray=1       niveaux de gris, pour l'icône teintée d'iOS
+const Q = new URLSearchParams(location.search);
+const sky = Q.get('sky');
+const height = 1024 * Number(Q.get('drop') || 0.84);
+const width = height * 644 / 916;
+const mac = Q.has('mac') ? 'mask="url(#mac)"' : '';
+const tone = Q.has('gray') ? 'grayscale(1) brightness(1.35) contrast(1.1)' : 'none';
+document.body.innerHTML = `<svg width="1024" height="1024" style="display:block">
+  <defs>
+    <filter id="felt" x="-60" y="-60" width="1150" height="1150" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+      <feTurbulence type="fractalNoise" baseFrequency=".34 .4" numOctaves="4" seed="28" result="n"/>
+      <feDiffuseLighting in="n" surfaceScale="2" diffuseConstant="1.22" lighting-color="#fff" result="l">
+        <feDistantLight azimuth="235" elevation="58"/>
+      </feDiffuseLighting>
+      <feComposite in="SourceGraphic" in2="l" operator="arithmetic" k1="1.02" k2=".03"/>
+    </filter>
+    <filter id="shadow" x="-30%" y="-30%" width="160%" height="160%">
+      <feDropShadow dx="0" dy="20" stdDeviation="20" flood-color="#1a0a2a" flood-opacity=".5"/>
+    </filter>
+    <mask id="mac" style="mask-type:luminance"><image href="assets/mac-icon-mask.png" width="1024" height="1024"/></mask>
+  </defs>
+  <g ${mac}><g style="filter:${tone}">
+    <rect x="-40" y="-40" width="1110" height="1110" fill="#${sky}" filter="url(#felt)"/>
+    <image href="assets/drop.png" x="${512 - width / 2}" y="${506 - height / 2}" width="${width}" height="${height}" filter="url(#shadow)"/>
+  </g></g>
+</svg>`;
+</script>
+</body>
+</html>

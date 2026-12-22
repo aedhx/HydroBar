@@ -15,6 +15,7 @@ npx playwright install chromium   # une seule fois
 npm run screenshots               # captures App Store Mac (ou : node render.cjs --only fr-FR)
 npm run screenshots:ios           # captures App Store iPhone (après capture-ios.sh)
 npm run readme                    # images du README
+node render-icons.cjs             # icônes iPhone, pack Soutien et Mac (icon.html)
 ```
 
 ## Deux chaînes

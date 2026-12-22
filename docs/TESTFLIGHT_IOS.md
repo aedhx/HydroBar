@@ -28,10 +28,10 @@ developer.apple.com › Identifiers : vérifier que `com.adxcool.HydroBar` et
 `com.adxcool.HydroBar.HydroBarWidget` ont la capacité **App Groups** avec
 `group.com.adxcool.HydroBar` (Xcode le fait en signature automatique).
 
-## 3. Remplacer l'icône provisoire
+## 3. L'icône
 
-Remplacer `src/HydroBar/HydroBariOS/Assets.xcassets/AppIcon.appiconset/AppIcon-1024.png`
-par l'icône iPhone définitive : 1024 × 1024, sans transparence.
+Rien à remplacer : l'icône définitive (goutte sur feutrine orange) est en place. Pour la
+refaire, ainsi que celles du pack Soutien et du Mac : `node src/marketing/render-icons.cjs`.
 
 ## 4. Archiver et envoyer
 
