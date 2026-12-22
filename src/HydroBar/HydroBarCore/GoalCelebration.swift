@@ -13,6 +13,7 @@ enum GoalCelebration {
     /// le total affiché, qui inclut un appui « Hold to Add » en cours et
     /// rendait la célébration impossible pour un ajout par appui (AUDIT § R3-15).
     static func justReached(previousTotalMl: Double, newTotalMl: Double, goalMl: Double) -> Bool {
-        goalMl > 0 && previousTotalMl < goalMl && newTotalMl >= goalMl
+        goalMl > 0 && !GoalReach.isReached(amountMl: previousTotalMl, goalMl: goalMl)
+            && GoalReach.isReached(amountMl: newTotalMl, goalMl: goalMl)
     }
 }

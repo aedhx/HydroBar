@@ -304,6 +304,10 @@ struct HydroBarFocusFilter: SetFocusFilterIntent {
         manager.prepareForOutsideAction()
         manager.setFocusFilterQuiet(remindersAsBadge ?? false)
         manager.setFocusDayKind(dayType?.dayKind)
+        #if os(iOS)
+        // L'objectif du jour a pu changer : le widget le montre tout de suite.
+        manager.flushPendingWrites()
+        #endif
         return .result()
     }
 }

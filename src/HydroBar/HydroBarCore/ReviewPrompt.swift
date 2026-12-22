@@ -51,8 +51,8 @@ enum ReviewPrompt {
         let totals = Dictionary(grouping: log.events) { IntakeLog.dayKey(for: $0.date, calendar: calendar) }
             .mapValues(\.totalHydratedMl)
         return totals.filter { key, total in
-            guard let goal = log.dayGoal(forKey: key)?.ml, goal > 0 else { return false }
-            return total >= goal
+            guard let goal = log.dayGoal(forKey: key)?.ml else { return false }
+            return GoalReach.isReached(amountMl: total, goalMl: goal)
         }.count
     }
 

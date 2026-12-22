@@ -40,6 +40,8 @@ struct ProgressRingView: View {
         return manager.currentMl / manager.targetMl
     }
 
+    private var isGoalReached: Bool { GoalReach.isReached(ratio: progress) }
+
     private var percentage: Int {
         ProgressPercent.whole(progress)
     }
@@ -63,7 +65,7 @@ struct ProgressRingView: View {
             // Premier tour
             Circle()
                 .trim(from: 0, to: min(animatedProgress, 1))
-                .stroke(progress >= 1 ? gradient([colors.goal, colors.goalLight]) : gradient([colors.water, colors.waterLight]),
+                .stroke(isGoalReached ? gradient([colors.goal, colors.goalLight]) : gradient([colors.water, colors.waterLight]),
                         style: StrokeStyle(lineWidth: lineWidth, lineCap: .round))
                 .rotationEffect(.degrees(-90))
 
@@ -91,7 +93,7 @@ struct ProgressRingView: View {
                 // Objectif atteint : une coche, pas seulement le passage au vert.
                 // Bleu et vert sont les deux couleurs les plus confondues en
                 // deutéranopie (roadmap F7).
-                if progress >= 1.0 {
+                if isGoalReached {
                     Image(systemName: "checkmark.circle.fill")
                         .font(.system(size: isMiniature ? 11 : 16, weight: .semibold))
                         .foregroundColor(colors.goal)
@@ -131,7 +133,7 @@ struct ProgressRingView: View {
             withAnimation(Theme.motion(Theme.Motion.ring, reduceMotion: reduceMotion)) {
                 animatedProgress = newValue
             }
-            if oldValue < 1, newValue >= 1, !isMiniature { celebrate() }
+            if !GoalReach.isReached(ratio: oldValue), GoalReach.isReached(ratio: newValue), !isMiniature { celebrate() }
         }
         .onChange(of: isBehind) { _, behind in
             if behind { behindPulses += 1 }

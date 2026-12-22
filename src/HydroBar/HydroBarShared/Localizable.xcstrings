@@ -36186,7 +36186,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Restablecer"
+            "value" : "Reiniciar"
           }
         },
         "fr" : {
@@ -36198,7 +36198,7 @@
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Reimposta"
+            "value" : "Azzera"
           }
         },
         "ja" : {
@@ -36216,7 +36216,7 @@
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Redefinir"
+            "value" : "Zerar"
           }
         },
         "zh-Hans" : {

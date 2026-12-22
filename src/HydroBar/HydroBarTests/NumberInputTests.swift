@@ -224,6 +224,26 @@ private func committedMl(_ state: NumberFieldState, current: String, ml: ClosedR
     #expect(ml == 250)
 }
 
+@Test func retypingTheOldDigitsAfterAnEmptiedFieldIsAnEntry() throws {
+    // 70 oz enregistrés, effacés ; l'unité passe en ml, puis « 70 » est retapé.
+    var state = field(showing: "70", typing: "")
+    state.follow(from: .oz, to: .ml, current: "2070", locale: french)
+    #expect(state.text == "")
+    #expect(state.entry(current: "2070", range: 1...5_000, unit: .ml, clearable: true, locale: french) == .cleared)
+    #expect(state.entry(current: "2070", range: 1...5_000, unit: .ml, clearable: false, locale: french) == .refused)
+    state.text = "70"
+    #expect(state.entry(current: "2070", range: 1...5_000, unit: .ml, clearable: false, locale: french) == .value(70))
+}
+
+@Test func aFieldThatWasAlreadyEmptyIsStillUntouched() {
+    // Vide au départ, tapé puis effacé : une valeur reçue d'iCloud n'est pas effacée.
+    var state = field(showing: "", typing: "2500")
+    state.follow(from: .ml, to: .cl, current: "", locale: french)
+    state.text = ""
+    state.follow(from: .cl, to: .ml, current: "300", locale: french)
+    #expect(state.entry(current: "300", range: 1...5_000, unit: .ml, clearable: true, locale: french) == .unchanged)
+}
+
 @Test func aFieldOnlySelectedKeepsTheValueJustReceived() {
     // Le champ montre 250 ; iCloud apporte 300 pendant qu'il est sélectionné.
     var state = NumberFieldState()

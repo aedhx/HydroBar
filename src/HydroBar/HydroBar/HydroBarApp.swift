@@ -51,7 +51,7 @@ struct MenuBarIconView: View {
     }
     
     private var isGoalReached: Bool {
-        progress >= 1.0
+        GoalReach.isReached(ratio: progress)
     }
 
     /// Le style effectif : un style du pack verrouillé retombe sur l'anneau.
@@ -370,7 +370,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCenterDele
                 button.imagePosition = .imageOnly
                 button.title = ""
             }
-            let tint = progress >= 1 ? ringColors.goal : ringColors.water
+            let tint = GoalReach.isReached(ratio: progress) ? ringColors.goal : ringColors.water
             button.image = style == .drop
                 ? MenuBarIconRenderer.drop(progress: progress, showBadge: manager.showReminderBadge, tint: tint)
                 : MenuBarIconRenderer.gauge(progress: progress, showBadge: manager.showReminderBadge, tint: tint)
@@ -385,7 +385,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCenterDele
             }
             // Une image texte coûte peu : elle est redessinée à chaque changement.
             let percentage = ProgressPercent.whole(progress)
-            let isGoalReached = target > 0 && manager.currentMl >= target
+            let isGoalReached = GoalReach.isReached(ratio: progress)
             button.image = createPercentageImage(percentage: percentage,
                                                  isGoalReached: isGoalReached,
                                                  showBadge: manager.showReminderBadge,

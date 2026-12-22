@@ -26,7 +26,7 @@ struct DashboardDay: Equatable, Identifiable {
     /// le calendrier l'estompe au lieu de le retirer.
     let isIncluded: Bool
 
-    var reachedGoal: Bool { goalMl > 0 && hydratedMl >= goalMl }
+    var reachedGoal: Bool { GoalReach.isReached(amountMl: hydratedMl, goalMl: goalMl) }
     var id: Date { date }
 }
 

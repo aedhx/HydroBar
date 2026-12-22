@@ -56,6 +56,8 @@ enum HydrationPace {
                           expectedFraction: Double?) -> Double? {
         guard let expectedFraction, targetMl > 0 else { return nil }
         let deficit = expectedFraction * targetMl - currentMl
-        return deficit > 0 ? deficit : nil
+        // Même tolérance que l'objectif : jamais « 0 oz de retard ».
+        let caughtUp = GoalReach.isReached(amountMl: currentMl, goalMl: targetMl, share: expectedFraction)
+        return deficit > 0 && !caughtUp ? deficit : nil
     }
 }

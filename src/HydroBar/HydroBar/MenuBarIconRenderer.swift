@@ -43,7 +43,7 @@ enum MenuBarIconRenderer {
                 arc.stroke()
             }
 
-            if progress >= 1 {
+            if GoalReach.isReached(ratio: progress) {
                 let check = NSBezierPath()
                 check.move(to: NSPoint(x: center.x - 2.8, y: center.y + 0.1))
                 check.line(to: NSPoint(x: center.x - 0.8, y: center.y - 1.9))

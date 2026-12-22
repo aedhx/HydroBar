@@ -21,6 +21,8 @@ enum ReminderContent {
         var targetMl: Double
         var startHour: Int
         var endHour: Int
+
+        var isGoalReached: Bool { GoalReach.isReached(amountMl: currentMl, goalMl: targetMl) }
     }
 
     struct Message: Equatable {
@@ -36,7 +38,7 @@ enum ReminderContent {
     static func message(at date: Date, now: Date, day: Day, calendar: Calendar,
                         format: (Double) -> String) -> Message {
         // Un rappel d'un autre jour ne sait rien de ce jour-là.
-        guard calendar.isDate(date, inSameDayAs: now), day.targetMl > 0, day.currentMl < day.targetMl else {
+        guard calendar.isDate(date, inSameDayAs: now), day.targetMl > 0, !day.isGoalReached else {
             return Message(body: String(localized: "Time to hydrate!", comment: "Notification body message"),
                            isBehind: false)
         }
@@ -72,7 +74,7 @@ enum ReminderContent {
 
     /// Heure du dernier appel aujourd'hui, `nil` s'il est passé ou sans objet.
     static func lastCallDate(now: Date, day: Day, calendar: Calendar) -> Date? {
-        guard day.targetMl > 0, day.currentMl < day.targetMl,
+        guard day.targetMl > 0, !day.isGoalReached,
               let end = endOfDay(on: now, endHour: day.endHour, calendar: calendar),
               day.startHour < day.endHour
         else { return nil }

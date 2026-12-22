@@ -54,7 +54,7 @@ struct HydroRing: View {
 
     private var ringColor: Color {
         if progress <= 0 { return Color(white: 0.78) }
-        return progress >= 1.0 ? .green : .blue
+        return GoalReach.isReached(ratio: progress) ? .green : .blue
     }
 
     var body: some View {
@@ -279,7 +279,7 @@ private struct WidgetRing: View {
     var body: some View {
         WaterRingView(
             state: WaterRingState(progress: snapshot.rawProgress, paceFraction: nil, tiltRadians: 0,
-                                  wavePhase: 0, isGoalReached: snapshot.rawProgress >= 1, bubbles: false),
+                                  wavePhase: 0, isGoalReached: GoalReach.isReached(ratio: snapshot.rawProgress), bubbles: false),
             percentText: "\(ProgressPercent.whole(snapshot.rawProgress))%",
             accessibilityLabel: ProgressPercent.localized(snapshot.rawProgress)
                 + ", \(formatMl(snapshot.currentMl, unit: snapshot.unit)) / \(formatMl(snapshot.targetMl, unit: snapshot.unit))")
@@ -376,7 +376,7 @@ extension MediumWidgetView {
     /// Couleur d'un jour : l'eau selon le pourcentage, le vert seulement à l'objectif.
     fileprivate func dayColor(_ day: HistoryEntrySnapshot) -> Color {
         guard day.amountMl > 0 else { return Brand.emptyCell }
-        if day.amountMl >= day.targetMl { return Brand.goal }
+        if day.isComplete { return Brand.goal }
         let ratio = min(day.amountMl / max(day.targetMl, 1), 1)
         return Brand.waterLight.opacity(0.25 + 0.6 * ratio)
     }

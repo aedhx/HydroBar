@@ -449,7 +449,7 @@ extension HydrationManager {
             intervalMinutes: reminderIntervalMinutes,
             activeStartHour: activeHoursStart,
             activeEndHour: activeHoursEnd,
-            goalReachedToday: targetMl > 0 && today >= targetMl,
+            goalReachedToday: GoalReach.isReached(amountMl: today, goalMl: targetMl),
             behindPace: adaptiveReminders && behind,
             notBefore: remindersSnoozedUntil,
             calendar: calendar,

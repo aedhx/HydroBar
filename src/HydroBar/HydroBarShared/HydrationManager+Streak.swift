@@ -75,7 +75,8 @@ extension HydrationManager {
         guard showStreak, streakStatus.current > 0 || streakStatus.today == .paused else { return nil }
         return StreakSnapshot(current: streakStatus.current,
                               todayRegular: streakStatus.today == .regular,
-                              paused: streakStatus.today == .paused)
+                              paused: streakStatus.today == .paused,
+                              computedOn: Date())
     }
 
     // MARK: - Plafond de sécurité

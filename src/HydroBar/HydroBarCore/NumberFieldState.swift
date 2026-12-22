@@ -23,7 +23,8 @@ struct NumberFieldState: Equatable {
     /// Le contenu du champ.
     var text = ""
     /// Dernier texte posé par le champ lui-même : le distingue d'une saisie.
-    private(set) var shownText = ""
+    /// `nil` : plus aucun, tout ce qui sera tapé en est une.
+    private(set) var shownText: String? = ""
     private(set) var draft: UnitDraft?
 
     mutating func show(_ newText: String) {
@@ -42,7 +43,9 @@ struct NumberFieldState: Equatable {
         // Un champ vidé le reste : la validation en décidera.
         guard !text.trimmingCharacters(in: .whitespaces).isEmpty else {
             // La saisie d'avant est effacée : ce qui sera retapé ne la vaut pas.
+            // L'ancien nombre non plus : retapé, il vaut dans la nouvelle unité.
             draft = nil
+            if text != shownText { shownText = nil }
             return
         }
         guard let next = UnitDraft.following(draft, text: text, from: old, to: new, locale: locale) else {

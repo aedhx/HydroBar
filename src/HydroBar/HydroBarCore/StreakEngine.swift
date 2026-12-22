@@ -48,13 +48,13 @@ struct StreakStatus: Equatable {
 }
 
 enum StreakEngine {
-    static let regularFraction = 0.5
+    static let regularFraction = GoalReach.regularShare
     static let maxGrace = 2
     static let regularDaysPerGrace = 7
     static let recentDayCount = 7
 
     static func isRegular(amountMl: Double, goalMl: Double) -> Bool {
-        goalMl > 0 && amountMl >= goalMl * regularFraction
+        GoalReach.isReached(amountMl: amountMl, goalMl: goalMl, share: regularFraction)
     }
 
     /// - Parameters:

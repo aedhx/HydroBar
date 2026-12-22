@@ -29,7 +29,7 @@ enum DataPortability {
         var lines = ["date,amount_ml,target_ml,goal_reached,volume_ml"]
         let volumes = log.dailyVolumes(calendar: calendar)
         for entry in log.dailyEntries(calendar: calendar, defaultGoal: defaultGoal) {
-            let reached = entry.targetMl > 0 && entry.amountMl >= entry.targetMl
+            let reached = GoalReach.isReached(amountMl: entry.amountMl, goalMl: entry.targetMl)
             lines.append([
                 IntakeLog.dayKey(for: entry.date, calendar: calendar),
                 number(entry.amountMl),

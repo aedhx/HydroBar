@@ -10,15 +10,37 @@ import Foundation
 /// 100 % à un verre de l'objectif.
 enum ProgressPercent {
     static func whole(_ ratio: Double) -> Int {
+        Int(min(points(ratio), 9_999).rounded(.down))
+    }
+
+    /// Avant troncature, avec la tolérance de `whole` et de `GoalReach` :
+    /// 0,29 × 100 vaut 28,999… en virgule flottante.
+    fileprivate static func points(_ ratio: Double) -> Double {
         guard ratio.isFinite, ratio > 0 else { return 0 }
-        // 0,29 × 100 vaut 28,999… en virgule flottante.
-        return Int(min(ratio * 100 + 1e-6, 9_999).rounded(.down))
+        return ratio * 100 + 1e-6
     }
 
     /// Dans une phrase et pour VoiceOver : écrit selon la langue. Les anneaux
     /// et la barre de menu gardent la forme compacte « 62% ».
     static func localized(_ ratio: Double, locale: Locale = .current) -> String {
         (Double(whole(ratio)) / 100).formatted(.percent.precision(.fractionLength(0)).locale(locale))
+    }
+}
+
+/// « Objectif atteint », le même partout : exactement quand le pourcentage
+/// affiché dit 100. Dix verres de 8 oz pour 80 oz tombent 4,5e-13 ml en
+/// dessous ; un vrai millilitre de moins ne passe pas. Un objectif nul n'est
+/// jamais atteint.
+enum GoalReach {
+    /// Part de l'objectif qui rend un jour régulier (`StreakEngine`).
+    static let regularShare = 0.5
+
+    static func isReached(amountMl: Double, goalMl: Double, share: Double = 1) -> Bool {
+        goalMl > 0 && isReached(ratio: amountMl / goalMl, share: share)
+    }
+
+    static func isReached(ratio: Double, share: Double = 1) -> Bool {
+        ProgressPercent.points(ratio) >= share * 100
     }
 }
 
@@ -130,6 +152,20 @@ struct StreakSnapshot: Codable, Equatable {
     let current: Int
     let todayRegular: Bool
     let paused: Bool
+    /// Quand l'app a calculé la série. Absent des anciens instantanés.
+    var computedOn: Date?
+
+    /// Après une touche du widget : passé la moitié de l'objectif, le jour est
+    /// régulier et compte un de plus, comme `StreakEngine` le fera. Seulement
+    /// si l'app a calculé la série aujourd'hui : dans un instantané d'hier, ni
+    /// la grâce de la veille ni l'objectif du jour ne sont connus. En pause,
+    /// l'app tranche.
+    func afterTap(totalMl: Double, goalMl: Double, now: Date, calendar: Calendar) -> StreakSnapshot {
+        guard !todayRegular, !paused, let computedOn, calendar.isDate(computedOn, inSameDayAs: now),
+              GoalReach.isReached(amountMl: totalMl, goalMl: goalMl, share: GoalReach.regularShare)
+        else { return self }
+        return StreakSnapshot(current: current + 1, todayRegular: true, paused: false, computedOn: computedOn)
+    }
 }
 
 struct HydrationSnapshot: Codable {
@@ -191,7 +227,7 @@ struct HydrationSnapshot: Codable {
             presets: presets,
             drinks: drinks,
             // Hier régulier reste dans la série ; aujourd'hui recommence en cours.
-            streak: streak.map { StreakSnapshot(current: $0.current, todayRegular: false, paused: $0.paused) },
+            streak: streak.map { StreakSnapshot(current: $0.current, todayRegular: false, paused: $0.paused, computedOn: $0.computedOn) },
             ringTheme: ringTheme
         )
     }
@@ -213,7 +249,9 @@ struct HydrationSnapshot: Codable {
         week.append(HistoryEntrySnapshot(date: calendar.startOfDay(for: now), amountMl: total, targetMl: targetMl))
         return HydrationSnapshot(currentMl: total, targetMl: targetMl, unit: unit, lastUpdated: now,
                                  weekHistory: Array(week.suffix(7)), presetsMl: presetsMl, presets: presets,
-                                 drinks: drinks, streak: base.streak, ringTheme: ringTheme)
+                                 drinks: drinks,
+                                 streak: base.streak?.afterTap(totalMl: total, goalMl: targetMl, now: now, calendar: calendar),
+                                 ringTheme: ringTheme)
     }
 
     // Placeholder for widget gallery preview
@@ -238,7 +276,7 @@ struct HistoryEntrySnapshot: Codable {
     let date: Date
     let amountMl: Double
     let targetMl: Double
-    var isComplete: Bool { amountMl >= targetMl }
+    var isComplete: Bool { GoalReach.isReached(amountMl: amountMl, goalMl: targetMl) }
 }
 
 /// Une boisson telle que le widget l'affiche. Ce fichier est compilé seul dans

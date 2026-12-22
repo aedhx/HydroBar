@@ -30,7 +30,7 @@ struct DayDetail: Equatable {
     let goalMl: Double
     let hasRecordedGoal: Bool
 
-    var reachedGoal: Bool { goalMl > 0 && hydratedMl >= goalMl }
+    var reachedGoal: Bool { GoalReach.isReached(amountMl: hydratedMl, goalMl: goalMl) }
     var progress: Double { goalMl > 0 ? hydratedMl / goalMl : 0 }
 
     static func make(log: IntakeLog, day: Date, calendar: Calendar, defaultGoalMl: Double) -> DayDetail {

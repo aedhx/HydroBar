@@ -411,6 +411,8 @@ class HydrationManager: ObservableObject {
             objectWillChange.send()
             storedSelectedUnitRaw = newValue.rawValue
             refreshNotificationCategories()
+            // Le texte des rappels déjà programmés cite des quantités dans l'ancienne unité.
+            scheduleNotifications()
             syncToAppGroup()
         }
     }

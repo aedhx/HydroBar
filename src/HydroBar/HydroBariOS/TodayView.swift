@@ -112,7 +112,7 @@ struct TodayView: View {
     }
 
     private var isGoalReached: Bool {
-        manager.targetMl > 0 && manager.currentMl >= manager.targetMl
+        GoalReach.isReached(amountMl: manager.currentMl, goalMl: manager.targetMl)
     }
 
     /// Une feuille, l'accueil ou la page du tableau de bord cache l'écran Aujourd'hui.

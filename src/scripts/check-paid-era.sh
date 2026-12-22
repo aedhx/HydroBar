@@ -8,22 +8,25 @@
 set -euo pipefail
 
 file="${1:-src/HydroBar/HydroBarCore/SupportPack.swift}"
+declaration='^[[:space:]]*static let paidEraEnd: Date\?[[:space:]]*='
 
-if ! grep -qE 'static let paidEraEnd: Date\?[[:space:]]*=' "$file"; then
+if ! grep -qE "$declaration" "$file"; then
   echo "✗ paidEraEnd introuvable dans $file : la garde est à mettre à jour." >&2
   exit 1
 fi
-if ! grep -qE 'static let paidEraEnd: Date\?[[:space:]]*=[[:space:]]*nil' "$file"; then
+# Une vraie date, sur la même ligne : ni nil, ni .none, ni Date() (l'heure du lancement).
+if grep -qE "$declaration"'[[:space:]]*Date\([^)]' "$file"; then
   echo "✓ paidEraEnd est renseignée."
   exit 0
 fi
 if [[ "${APP_STILL_PAID:-0}" == "1" ]]; then
-  echo "⚠ paidEraEnd vaut nil : permis, l'app est déclarée encore payante."
+  echo "⚠ paidEraEnd n'a pas de date : permis, l'app est déclarée encore payante."
   exit 0
 fi
 cat >&2 <<'MSG'
-✗ SupportPack.paidEraEnd vaut nil.
-  Version gratuite : renseignez la date du passage au gratuit.
+✗ SupportPack.paidEraEnd n'a pas de date.
+  Version gratuite : renseignez la date du passage au gratuit, sur la même
+  ligne : = Date(timeIntervalSince1970: …)
   App encore payante : relancez avec APP_STILL_PAID=1.
 MSG
 exit 1

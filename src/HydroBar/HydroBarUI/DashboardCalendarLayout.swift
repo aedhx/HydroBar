@@ -45,8 +45,8 @@ enum DashboardCalendarLayout {
             return .partial(maxMl > 0 ? min(day.hydratedMl / maxMl, 1) : 0)
         }
         let ratio = day.goalMl > 0 ? day.hydratedMl / day.goalMl : 0
-        if ratio >= 1.5 { return .beyond }
-        if ratio >= 1 { return .goal }
+        if GoalReach.isReached(ratio: ratio, share: 1.5) { return .beyond }
+        if GoalReach.isReached(ratio: ratio) { return .goal }
         return .partial(ratio)
     }
 

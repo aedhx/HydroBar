@@ -128,12 +128,12 @@ enum HydrationStats {
 
     static func weekSummary(history: [HistoryEntry], today: Today, calendar: Calendar = .current) -> WeekSummary {
         let start = calendar.startOfDay(for: today.date)
-        var goalDays = (today.targetMl > 0 && today.amountMl >= today.targetMl) ? 1 : 0
+        var goalDays = GoalReach.isReached(amountMl: today.amountMl, goalMl: today.targetMl) ? 1 : 0
         for offset in 1..<7 {
             guard let day = calendar.date(byAdding: .day, value: -offset, to: start),
                   let entry = entry(on: day, in: history, calendar: calendar)
             else { continue }
-            if entry.targetMl > 0, entry.amountMl >= entry.targetMl { goalDays += 1 }
+            if GoalReach.isReached(amountMl: entry.amountMl, goalMl: entry.targetMl) { goalDays += 1 }
         }
         let total = self.total(lastDays: 7, history: history, today: today, calendar: calendar)
         return WeekSummary(goalDays: goalDays, averageMl: total / 7)
@@ -226,7 +226,7 @@ enum HydrationStats {
                 month: month,
                 averageMl: inMonth.isEmpty ? 0 : total / Double(inMonth.count),
                 trackedDays: inMonth.count,
-                goalDays: inMonth.filter { $0.targetMl > 0 && $0.amountMl >= $0.targetMl }.count,
+                goalDays: inMonth.filter { GoalReach.isReached(amountMl: $0.amountMl, goalMl: $0.targetMl) }.count,
                 bestDay: inMonth.max { $0.amountMl < $1.amountMl }
             )
         }

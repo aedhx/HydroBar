@@ -38,7 +38,7 @@ enum Milestones {
 
     /// Vrai si un jour du journal, ou aujourd'hui, a fermé l'anneau.
     static func hasClosedRing(entries: [HistoryEntry], todayAmountMl: Double, todayGoalMl: Double) -> Bool {
-        (todayGoalMl > 0 && todayAmountMl >= todayGoalMl)
-            || entries.contains { $0.targetMl > 0 && $0.amountMl >= $0.targetMl }
+        GoalReach.isReached(amountMl: todayAmountMl, goalMl: todayGoalMl)
+            || entries.contains { GoalReach.isReached(amountMl: $0.amountMl, goalMl: $0.targetMl) }
     }
 }
