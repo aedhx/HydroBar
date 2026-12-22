@@ -565,6 +565,10 @@ class HydrationManager: ObservableObject {
             storedSelectedUnitRaw = newValue.rawValue
             refreshNotificationCategories()
             syncToAppGroup()
+            #if os(iOS)
+            // Le bilan programmé écrit des quantités.
+            scheduleNotifications()
+            #endif
         }
     }
     
@@ -705,7 +709,9 @@ class HydrationManager: ObservableObject {
             self?.rollOverIfNewDay()
             self?.resumeRemindersIfSnoozeEnded()
             self?.replanRemindersIfNeeded()
+            #if os(macOS)
             self?.sendWeeklySummaryIfDue()
+            #endif
             // Filet de sécurité si une notification Darwin du widget s'est perdue.
             self?.applyPendingWidgetDrinks()
             self?.checkReminderStatus()
@@ -865,34 +871,10 @@ class HydrationManager: ObservableObject {
 
     @AppStorage("weeklySummaryEnabled") var weeklySummaryEnabled: Bool = true {
         willSet { objectWillChange.send() }
+        didSet { scheduleNotifications() }
     }
-    @AppStorage("lastWeeklySummaryWeek") private var lastWeeklySummaryWeek: String = ""
-
-    /// Appelée par le minuteur : le dernier jour de la semaine, une heure avant
-    /// la fin de la plage active, une notification résume la semaine.
-    private func sendWeeklySummaryIfDue() {
-        guard isJournalAvailable, remindersActive, weeklySummaryEnabled, !isQuietMode else { return }
-        let now = Date()
-        let hour = max(todayRules.endHour - 1, todayRules.startHour)
-        guard let key = HydrationStats.weeklySummaryKeyIfDue(now: now, hour: hour,
-                                                            lastSentKey: lastWeeklySummaryWeek)
-        else { return }
-        lastWeeklySummaryWeek = key
-
-        let summary = HydrationStats.weekSummary(history: historyEntries, today: todayForStats)
-        let content = UNMutableNotificationContent()
-        content.title = String(localized: "Your week", comment: "Weekly summary notification title")
-        var body = String(localized: "Goal reached \(summary.goalDays) days out of 7, \(displayValue(for: summary.averageMl)) a day on average.",
-                              comment: "Weekly summary; first number is a day count, then an amount")
-        if showStreak && currentStreak > 1 {
-            body += " " + String(localized: "Current streak: \(currentStreak) days.",
-                                       comment: "Weekly summary streak; the number is the streak length")
-        }
-        content.body = body
-        content.sound = .default
-        let request = UNNotificationRequest(identifier: "WEEKLY_SUMMARY", content: content, trigger: nil)
-        UNUserNotificationCenter.current().add(request)
-    }
+    /// Semaine du dernier bilan envoyé par le minuteur (cf. HydrationManager+WeeklySummary.swift).
+    @AppStorage("lastWeeklySummaryWeek") var lastWeeklySummaryWeek: String = ""
 
     // MARK: - Objectif atteint
 
@@ -992,6 +974,8 @@ class HydrationManager: ObservableObject {
     func importBackup(_ backup: IntakeLog) -> Int {
         let added = journal.importBackup(backup)
         publishJournal()
+        // Les rappels et le bilan programmé portent les chiffres du journal.
+        scheduleNotifications()
         syncToAppGroup()
         return added
     }
@@ -1066,7 +1050,7 @@ class HydrationManager: ObservableObject {
     
     // MARK: - Computed Properties for Statistics
     
-    private var todayForStats: HydrationStats.Today {
+    var todayForStats: HydrationStats.Today {
         HydrationStats.Today(date: Date(), amountMl: currentMl, targetMl: targetMl)
     }
 

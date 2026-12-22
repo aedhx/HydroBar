@@ -131,6 +131,10 @@ struct RemindersSettingsForm: View {
                     Toggle(isOn: Binding(get: { manager.doNotDisturb }, set: { manager.doNotDisturb = $0 })) {
                         Text("Do Not Disturb Mode", comment: "Toggle label for Do Not Disturb mode")
                     }
+                    if manager.focusFilterQuiet {
+                        Text("A Focus filter is silencing reminders.", comment: "Shown while the HydroBar Focus filter is active on iPhone")
+                            .foregroundStyle(.secondary)
+                    }
                 }
             }
         }

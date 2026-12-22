@@ -149,9 +149,55 @@ enum HydrationStats {
         guard calendar.component(.weekday, from: now) == lastWeekday,
               calendar.component(.hour, from: now) >= hour
         else { return nil }
+        // La semaine est désignée par son dernier jour, en clé grégorienne.
+        let key = DayKey.string(for: now, calendar: calendar)
+        // Ancienne forme (année du calendrier de l'utilisateur et numéro de
+        // semaine) : un bilan envoyé avant la mise à jour ne repart pas.
         let parts = calendar.dateComponents([.yearForWeekOfYear, .weekOfYear], from: now)
-        let key = String(format: "%04d-W%02d", parts.yearForWeekOfYear ?? 0, parts.weekOfYear ?? 0)
-        return key == lastSentKey ? nil : key
+        let legacyKey = String(format: "%04d-W%02d", parts.yearForWeekOfYear ?? 0, parts.weekOfYear ?? 0)
+        return key == lastSentKey || legacyKey == lastSentKey ? nil : key
+    }
+
+    /// Prochain bilan : le dernier jour de la semaine de la locale, à l'heure
+    /// que `hour` donne pour ce jour-là. Toujours postérieur à `now`.
+    static func nextWeeklySummary(now: Date, calendar: Calendar, hour: (Date) -> Int) -> Date? {
+        let lastWeekday = (calendar.firstWeekday + 5) % 7 + 1
+        for offset in 0...7 {
+            guard let day = DayMath.day(offset, after: now, calendar: calendar),
+                  calendar.component(.weekday, from: day) == lastWeekday,
+                  let date = ActiveWindow.wallClock(hour: hour(day), on: day, calendar: calendar),
+                  date > now
+            else { continue }
+            return date
+        }
+        return nil
+    }
+
+    /// Le bilan à programmer : `nextWeeklySummary`, sans redoubler celui de la
+    /// semaine s'il est déjà parti.
+    /// - Parameters:
+    ///   - lastPlanned: date du dernier bilan programmé. Passée, il a sonné :
+    ///     une plage active repoussée ensuite n'en fait pas un second.
+    ///   - lastSentKey: semaine envoyée par le minuteur d'une version précédente.
+    static func unsentWeeklySummary(now: Date, calendar: Calendar, lastPlanned: Date?, lastSentKey: String,
+                                    hour: (Date) -> Int) -> Date? {
+        guard let date = nextWeeklySummary(now: now, calendar: calendar, hour: hour) else { return nil }
+        // Moins de trois jours d'écart : la même semaine, même après un voyage.
+        let rang = lastPlanned.map { $0 <= now && date.timeIntervalSince($0) < 3 * 86_400 } ?? false
+        let sent = weeklySummaryKeyIfDue(now: date, hour: 0, lastSentKey: lastSentKey, calendar: calendar) == nil
+        guard rang || sent else { return date }
+        return DayMath.day(1, after: date, calendar: calendar)
+            .flatMap { nextWeeklySummary(now: $0, calendar: calendar, hour: hour) }
+    }
+
+    /// La dernière journée d'un bilan daté de `date`. Un jour à venir compte
+    /// pour zéro, avec son objectif `targetMl` : les prises déjà notées sont
+    /// dans `history`.
+    /// - Returns: `nil` sans aucune prise sur les sept jours.
+    static func summaryDay(on date: Date, today: Today, targetMl: Double, history: [HistoryEntry],
+                           calendar: Calendar = .current) -> Today? {
+        let day = calendar.isDate(date, inSameDayAs: today.date) ? today : Today(date: date, amountMl: 0, targetMl: targetMl)
+        return total(lastDays: 7, history: history, today: day, calendar: calendar) > 0 ? day : nil
     }
 
     // MARK: - Par mois

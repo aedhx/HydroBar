@@ -192,3 +192,112 @@ private let waterPresets = [200.0, 500, 750].map(QuickPreset.water)
     #expect(august.trackedDays == 1)
     #expect(august.averageMl == 2500)
 }
+
+// MARK: - Clé de semaine grégorienne
+
+private func buddhist(firstWeekday: Int) -> Calendar {
+    var calendar = Calendar(identifier: .buddhist)
+    calendar.timeZone = utc.timeZone
+    calendar.firstWeekday = firstWeekday
+    calendar.minimumDaysInFirstWeek = 4
+    return calendar
+}
+
+@Test func theWeeklyKeyIsAGregorianDay() {
+    let key = HydrationStats.weeklySummaryKeyIfDue(now: sunday(21), hour: 21, lastSentKey: "",
+                                                   calendar: buddhist(firstWeekday: 2))
+    #expect(key == "2026-09-13")
+}
+
+/// Envoyé avant la mise à jour sous l'ancienne forme (année du calendrier de
+/// l'utilisateur et numéro de semaine) : pas de second bilan.
+@Test func aSummarySentBeforeTheUpdateIsNotSentAgain() {
+    let thai = buddhist(firstWeekday: 2)
+    let parts = thai.dateComponents([.yearForWeekOfYear, .weekOfYear], from: sunday(21))
+    let old = String(format: "%04d-W%02d", parts.yearForWeekOfYear ?? 0, parts.weekOfYear ?? 0)
+    #expect(HydrationStats.weeklySummaryKeyIfDue(now: sunday(22), hour: 21, lastSentKey: old, calendar: thai) == nil)
+}
+
+// MARK: - Bilan programmé (iPhone)
+
+@Suite struct NextWeeklySummaryTests {
+    private func paris(firstWeekday: Int = 2) -> Calendar {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "Europe/Paris")!
+        calendar.firstWeekday = firstWeekday
+        return calendar
+    }
+
+    private func at(_ day: Int, _ hour: Int, _ minute: Int = 0) -> Date {
+        paris().date(from: DateComponents(year: 2026, month: 9, day: day, hour: hour, minute: minute))!
+    }
+
+    private func next(_ now: Date, firstWeekday: Int = 2, hour: Int = 21) -> Date? {
+        HydrationStats.nextWeeklySummary(now: now, calendar: paris(firstWeekday: firstWeekday), hour: { _ in hour })
+    }
+
+    private func unsent(_ now: Date, lastPlanned: Date?, key: String = "", hour: Int = 21) -> Date? {
+        HydrationStats.unsentWeeklySummary(now: now, calendar: paris(), lastPlanned: lastPlanned,
+                                           lastSentKey: key, hour: { _ in hour })
+    }
+
+    /// Semaine qui commence le lundi : dimanche 20 septembre 2026.
+    @Test func itFallsOnTheLastDayOfTheWeek() {
+        #expect(next(at(16, 10)) == at(20, 21))
+        #expect(next(at(20, 20)) == at(20, 21))
+        #expect(next(at(20, 21)) == at(27, 21))
+    }
+
+    /// Semaine qui commence le dimanche : le samedi.
+    @Test func theLastDayFollowsTheLocale() {
+        #expect(next(at(16, 10), firstWeekday: 1) == at(19, 21))
+    }
+
+    /// Les heures d'un jour off sont celles du dimanche, pas d'aujourd'hui.
+    @Test func itUsesTheHoursOfThatDay() {
+        let calendar = paris()
+        let hour: (Date) -> Int = { calendar.component(.weekday, from: $0) == 1 ? 19 : 21 }
+        #expect(HydrationStats.nextWeeklySummary(now: at(16, 10), calendar: calendar, hour: hour) == at(20, 19))
+    }
+
+    /// La plage repoussée après le bilan de 21 h n'en fait pas partir un second.
+    @Test func aLaterHourDoesNotRingTwice() {
+        #expect(unsent(at(20, 21, 30), lastPlanned: at(20, 21), hour: 23) == at(27, 23))
+        #expect(unsent(at(20, 20), lastPlanned: at(20, 21), hour: 23) == at(20, 23))
+        #expect(unsent(at(20, 20), lastPlanned: at(13, 21)) == at(20, 21))
+        #expect(unsent(at(16, 10), lastPlanned: nil) == at(20, 21))
+    }
+
+    /// Envoyé par le minuteur de la version précédente.
+    @Test func aWeekAlreadySentIsSkipped() {
+        #expect(unsent(at(20, 21, 30), lastPlanned: nil, key: "2026-09-20", hour: 23) == at(27, 23))
+    }
+
+    private func week(on date: Date, now: Date, todayMl: Double, history: [HistoryEntry]) -> HydrationStats.Today? {
+        HydrationStats.summaryDay(on: date,
+                                  today: HydrationStats.Today(date: now, amountMl: todayMl, targetMl: 2000),
+                                  targetMl: 2500, history: history, calendar: paris())
+    }
+
+    /// Daté de dimanche, calculé mercredi : les prises d'aujourd'hui comptent,
+    /// les jours d'ici là comptent pour zéro.
+    @Test func aSummaryAheadCountsTodayFromTheHistory() throws {
+        let history = [HistoryEntry(date: at(16, 0), amountMl: 2100, targetMl: 2000)]
+        let day = try #require(week(on: at(20, 21), now: at(16, 10), todayMl: 2100, history: history))
+        #expect(day.amountMl == 0 && day.targetMl == 2500 && day.date == at(20, 21))
+        let summary = HydrationStats.weekSummary(history: history, today: day, calendar: paris())
+        #expect(summary == HydrationStats.WeekSummary(goalDays: 1, averageMl: 300))
+    }
+
+    @Test func aSummaryForTodayUsesTheCurrentTotal() throws {
+        let day = try #require(week(on: at(20, 21), now: at(20, 10), todayMl: 700, history: []))
+        #expect(day.amountMl == 700 && day.targetMl == 2000)
+    }
+
+    /// Rien sur sept jours : pas de « 0 jour sur 7 ».
+    @Test func aWeekWithoutDrinksSendsNothing() {
+        #expect(week(on: at(20, 21), now: at(16, 10), todayMl: 0, history: []) == nil)
+        let older = [HistoryEntry(date: at(13, 0), amountMl: 2000, targetMl: 2000)]
+        #expect(week(on: at(20, 21), now: at(16, 10), todayMl: 0, history: older) == nil)
+    }
+}

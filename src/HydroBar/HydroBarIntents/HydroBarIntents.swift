@@ -247,10 +247,19 @@ struct SetDailyGoalIntent: AppIntent {
 /// paramètre optionnel.
 struct HydroBarFocusFilter: SetFocusFilterIntent {
     static let title: LocalizedStringResource = "HydroBar Reminders"
+    // Sur iPhone, pas de barre de menu : les rappels se taisent. Le nom de la
+    // propriété identifie le réglage déjà posé, il ne change pas.
+    #if os(iOS)
+    static let description: IntentDescription? = IntentDescription("Silence HydroBar reminders during this Focus.")
+
+    @Parameter(title: "Silence Reminders")
+    var remindersAsBadge: Bool?
+    #else
     static let description: IntentDescription? = IntentDescription("Show HydroBar reminders as a menu bar badge instead of notifications during this Focus.")
 
     @Parameter(title: "Reminders as a Badge")
     var remindersAsBadge: Bool?
+    #endif
 
     /// Une Concentration « Travail » programmée sait déjà quand on travaille :
     /// elle peut décider du type de journée.
@@ -258,7 +267,12 @@ struct HydroBarFocusFilter: SetFocusFilterIntent {
     var dayType: IntentDayType?
 
     var displayRepresentation: DisplayRepresentation {
-        let reminders: LocalizedStringResource = remindersAsBadge == true ? "Reminders as a badge" : "Reminders unchanged"
+        #if os(iOS)
+        let active: LocalizedStringResource = "Reminders silenced"
+        #else
+        let active: LocalizedStringResource = "Reminders as a badge"
+        #endif
+        let reminders = remindersAsBadge == true ? active : "Reminders unchanged"
         switch dayType {
         case .work: return DisplayRepresentation(title: reminders, subtitle: "Work Day")
         case .off: return DisplayRepresentation(title: reminders, subtitle: "Day Off")

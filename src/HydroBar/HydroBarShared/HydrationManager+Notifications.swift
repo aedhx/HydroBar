@@ -156,6 +156,8 @@ extension HydrationManager {
     /// Journal illisible pour l'instant : ceux déjà programmés restent, sauf
     /// ce que l'utilisateur a coupé ou mis en pause.
     func scheduleNotifications() {
+        // Coupé par l'utilisateur : retiré même sans journal lisible.
+        if !weeklySummaryEnabled { cancelWeeklySummary() }
         // Mode Ne pas déranger : la pastille remplace la notification. En
         // appel, les rappels attendent la fin de l'appel.
         let allowed = remindersActive && !isQuietMode && !isUserAway && !isInCall
@@ -195,6 +197,9 @@ extension HydrationManager {
             add(reminder: reminder.body, at: reminder.date, now: now, identifier: reminder.identifier,
                 sound: reminder.playsSound, title: title)
         }
+        #if os(iOS)
+        scheduleWeeklySummary(now: now)
+        #endif
     }
 
     /// - Parameter sound: seulement quand le rappel compte (retard, dernier
@@ -227,8 +232,11 @@ extension HydrationManager {
             + (0..<Self.plannedReminderCount).map { "\(Self.reminderIdentifierPrefix)_\($0)" }
     }
 
+    /// Bilan programmé compris. Une pause, elle, ne le retire pas
+    /// (`removePendingReminders(dueBefore:)`).
     func removePendingReminders() {
         UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: Self.plannedIdentifiers)
+        cancelWeeklySummary()
     }
 
     /// Pause posée pendant que le journal est illisible : seuls les rappels

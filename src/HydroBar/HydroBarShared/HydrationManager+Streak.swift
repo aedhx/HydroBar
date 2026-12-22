@@ -37,6 +37,10 @@ extension HydrationManager {
     func setShowStreak(_ visible: Bool) {
         showStreak = visible
         syncToAppGroup()
+        #if os(iOS)
+        // Le bilan programmé peut citer la série.
+        scheduleNotifications()
+        #endif
     }
 
     @discardableResult
