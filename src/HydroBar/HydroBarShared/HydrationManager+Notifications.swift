@@ -121,6 +121,7 @@ extension HydrationManager {
     /// Réponse à un bouton d'une notification. `typedText` : texte saisi pour
     /// l'action « Autre quantité ».
     func handleNotificationAction(_ identifier: String, typedText: String?) {
+        prepareForOutsideAction()
         switch identifier {
         case NotificationID.snoozeAction:
             snoozeReminders(.oneHour)

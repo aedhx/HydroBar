@@ -16,7 +16,8 @@ extension HydrationManager {
     func writeWidgetSnapshot() {
         guard isJournalAvailable else { return }
         let presets = quickPresets
-        AppGroupStore.write(HydrationSnapshot(
+        let previous = AppGroupStore.read()
+        let snapshot = HydrationSnapshot(
             currentMl: currentMl,
             targetMl: targetMl,
             unit: selectedUnit.rawValue,
@@ -28,9 +29,17 @@ extension HydrationManager {
             streak: streakSnapshot,
             ringTheme: SupportPack.snapshotRingTheme(known: supportStateKnown,
                                                      effective: effectiveRingTheme,
-                                                     previous: AppGroupStore.read().ringTheme)
-        ))
-        WidgetCenter.shared.reloadTimelines(ofKind: "HydroBarWidget")
+                                                     previous: previous.ringTheme)
+        )
+        AppGroupStore.write(snapshot)
+        WidgetCenter.shared.reloadTimelines(ofKind: WidgetKeys.widgetKind)
+        // La touche du Centre de contrôle affiche la première touche de l'app.
+        #if compiler(>=6.2)
+        if #available(macOS 26.0, iOS 18.0, *),
+           previous.widgetPresets.first != snapshot.widgetPresets.first || previous.unit != snapshot.unit {
+            ControlCenter.shared.reloadControls(ofKind: WidgetKeys.controlKind)
+        }
+        #endif
     }
 
     /// Builds the last 7 days of HistoryEntrySnapshot values for the widget.

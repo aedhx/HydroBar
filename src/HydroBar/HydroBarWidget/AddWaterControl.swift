@@ -15,10 +15,8 @@ import AppIntents
 #if compiler(>=6.2)
 @available(macOS 26.0, iOS 18.0, *)
 struct AddWaterControl: ControlWidget {
-    static let kind = "com.adxcool.HydroBar.AddWaterControl"
-
     var body: some ControlWidgetConfiguration {
-        StaticControlConfiguration(kind: Self.kind) {
+        StaticControlConfiguration(kind: WidgetKeys.controlKind) {
             let snapshot = AppGroupStore.read()
             let preset = snapshot.widgetPresets.first ?? .water(HydrationSnapshot.defaultPresetsMl[0])
             let unit = AppUnit(rawValue: snapshot.unit) ?? .cl

@@ -465,7 +465,7 @@ struct HydroBarWidgetEntryView: View {
 // MARK: - Widget Configuration
 
 struct HydroBarWidget: Widget {
-    let kind = "HydroBarWidget"
+    let kind = WidgetKeys.widgetKind
 
     /// iPhone : configurable (« Modifier le widget »), même `kind` pour
     /// garder les widgets déjà posés. Mac : inchangé.

@@ -167,13 +167,8 @@ final class HydrationStore {
         guard !isReadOnly, drink.amountMl > 0, drink.amountMl.isFinite else { return nil }
         let date = min(drink.date, current)
         let kind = DrinkCatalog.resolve(drink.drinkID, custom: log.customDrinks)
-        var amountMl = drink.amountMl
-        if let bottle = drink.bottle {
-            let drunk = Bottle.drunkMl(events: log.events, bottle: bottle, on: date, calendar: calendar)
-            guard let missing = Bottle.amountToReach(fraction: 1, drunkMl: drunk, capacityMl: amountMl) else { return nil }
-            amountMl = missing
-        }
-        let event = Self.makeEvent(amountMl: amountMl, date: date, bottle: drink.bottle, drink: kind)
+        guard let intake = pendingIntake(drink, on: date) else { return nil }
+        let event = Self.makeEvent(amountMl: intake.amountMl, date: date, bottle: intake.bottle, drink: kind)
         log.add(event)
         if calendar.isDate(date, inSameDayAs: current) || log.goal(on: date, calendar: calendar) == nil {
             noteGoal(goalMl, on: date)
@@ -182,6 +177,22 @@ final class HydrationStore {
         save()
         changes.send(.added(event))
         return event
+    }
+
+    /// La quantité d'une prise en attente. Pour un niveau de gourde, noté sans
+    /// connaître le journal : la gourde en cours ce jour-là selon le journal
+    /// relu, ou la suivante si elle était finie.
+    private func pendingIntake(_ drink: PendingDrink, on date: Date) -> (bottle: Int?, amountMl: Double)? {
+        guard let noted = drink.bottle else { return (nil, drink.amountMl) }
+        guard let capacityMl = drink.bottleCapacityMl, capacityMl.isFinite, capacityMl > 0 else {
+            // Entrée sans contenance : on ne sait pas si la gourde était finie.
+            let drunk = Bottle.drunkMl(events: log.events, bottle: noted, on: date, calendar: calendar)
+            return Bottle.amountToReach(fraction: 1, drunkMl: drunk, capacityMl: drink.amountMl).map { (noted, $0) }
+        }
+        let bottle = Bottle.current(stored: noted, events: log.events, on: date, calendar: calendar)
+        let drunk = Bottle.drunkMl(events: log.events, bottle: bottle, on: date, calendar: calendar)
+        return Bottle.next(toward: drink.amountMl / capacityMl, bottle: bottle, drunkMl: drunk, capacityMl: capacityMl)
+            .map { ($0.bottle, $0.amountMl) }
     }
 
     /// Applique des prises en attente, chacune jugée sur l'objectif de son
@@ -223,6 +234,16 @@ final class HydrationStore {
         save()
         changes.send(.removed([removed], deletedAt: deletedAt))
         return removed
+    }
+
+    /// « Annuler la dernière boisson » : la prise la plus récente du jour, quel
+    /// que soit l'appareil ou l'ordre des gestes. Un total repris de la v1
+    /// n'est pas une boisson.
+    @discardableResult
+    func removeLatestToday() -> IntakeEvent? {
+        rollOverIfNewDay()
+        guard let latest = log.events(on: now(), calendar: calendar).last(where: { !$0.isAggregate }) else { return nil }
+        return remove(id: latest.id)
     }
 
     /// Retire les prises du jour. Annulable : l'annulation les remet toutes.

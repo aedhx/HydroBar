@@ -119,6 +119,20 @@ extension HydrationManager: JournalHost {
         syncToAppGroup()
     }
 
+    /// « Annuler la dernière boisson » (Siri, Raccourcis) : la dernière prise du
+    /// jour, pas la dernière action comme `undo()`. S'annule dans l'app, comme
+    /// toute suppression.
+    /// - Returns: `nil` s'il n'y a rien à retirer aujourd'hui.
+    @discardableResult
+    func removeLatestDrinkToday() -> IntakeEvent? {
+        prepareForOutsideAction()
+        guard let removed = journal.removeLatestToday() else { return nil }
+        publishJournal()
+        scheduleNotifications()
+        syncToAppGroup()
+        return removed
+    }
+
     #if os(iOS)
     func observeProtectedData() {
         NotificationCenter.default.addObserver(forName: UIApplication.protectedDataDidBecomeAvailableNotification,

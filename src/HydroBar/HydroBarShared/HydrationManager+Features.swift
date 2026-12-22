@@ -13,7 +13,9 @@ extension HydrationManager {
     // MARK: - Mode gourde
 
     var currentBottle: Int {
-        bottleDayKey == IntakeLog.dayKey(for: Date(), calendar: .current) ? bottleNumber : 1
+        let now = Date()
+        let stored = bottleDayKey == IntakeLog.dayKey(for: now, calendar: .current) ? bottleNumber : 1
+        return Bottle.current(stored: stored, events: log.events, on: now, calendar: .current)
     }
 
     /// Quantité déjà bue dans la gourde en cours.
@@ -21,11 +23,12 @@ extension HydrationManager {
         Bottle.drunkMl(events: log.events, bottle: currentBottle, on: Date(), calendar: .current)
     }
 
-    /// Enregistre ce qui manque pour que la gourde soit à `fraction`.
+    /// Enregistre ce qui manque pour que la gourde soit à `fraction`. Finie,
+    /// elle laisse place à la suivante.
     func setBottleLevel(_ fraction: Double) {
-        guard let amount = Bottle.amountToReach(fraction: fraction, drunkMl: bottleDrunkMl,
-                                                capacityMl: bottleCapacityMl) else { return }
-        addWater(amount: amount, bottle: currentBottle)
+        guard let next = Bottle.next(toward: fraction, bottle: currentBottle, drunkMl: bottleDrunkMl,
+                                     capacityMl: bottleCapacityMl) else { return }
+        addWater(amount: next.amountMl, bottle: next.bottle)
     }
 
     func startNewBottle() {

@@ -18647,58 +18647,6 @@
         }
       }
     },
-    "Undoes the last change made in HydroBar." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Widerruft die letzte Änderung in HydroBar."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Deshace el último cambio realizado en HydroBar."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Annule la dernière modification faite dans HydroBar."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Annulla l'ultima modifica fatta in HydroBar."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "HydroBar で最後に行った変更を取り消します。"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Maakt de laatste wijziging in HydroBar ongedaan."
-          }
-        },
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Desfaz a última alteração feita no HydroBar."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "撤销在 HydroBar 中的上一次更改。"
-          }
-        }
-      }
-    },
     "Unit" : {
       "comment" : "Settings row: unit used to display amounts",
       "localizations" : {
@@ -35629,6 +35577,222 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "HydroBar 目前无法读取你的记录。恢复读取后即可继续记录。"
+          }
+        }
+      }
+    },
+    "Nothing was logged. Open HydroBar to see why." : {
+      "comment" : "Intent error: the drink was refused",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Es wurde nichts eingetragen. Öffne HydroBar, um zu sehen, warum."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se registró nada. Abre HydroBar para saber por qué."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rien n'a été noté. Ouvrez HydroBar pour savoir pourquoi."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Non è stato registrato nulla. Apri HydroBar per capire perché."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "何も記録されませんでした。HydroBar を開いて理由を確認してください。"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Er is niets genoteerd. Open HydroBar om te zien waarom."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nada foi registrado. Abra o HydroBar para saber por quê."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未记录任何内容。打开 HydroBar 查看原因。"
+          }
+        }
+      }
+    },
+    "Removes the most recent drink logged today in HydroBar." : {
+      "comment" : "Undo Last Drink intent description",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Entfernt das zuletzt heute in HydroBar eingetragene Getränk."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elimina la bebida más reciente registrada hoy en HydroBar."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Retire la boisson la plus récente notée aujourd'hui dans HydroBar."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rimuove la bevanda più recente registrata oggi in HydroBar."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "今日 HydroBar に記録した最新の飲み物を削除します。"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verwijdert het laatste drankje dat vandaag in HydroBar is genoteerd."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remove a bebida mais recente registrada hoje no HydroBar."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "移除今天在 HydroBar 中记录的最近一杯。"
+          }
+        }
+      }
+    },
+    "Daily goal set to %@." : {
+      "comment" : "Intent result; %@ is an amount",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tagesziel auf %@ gesetzt."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Objetivo diario fijado en %@."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Objectif quotidien fixé à %@."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Obiettivo giornaliero impostato a %@."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1日の目標を %@ に設定しました。"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dagdoel ingesteld op %@."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Meta diária definida como %@."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "每日目标已设为 %@。"
+          }
+        }
+      }
+    },
+    "Daily goal set to %1$@. Today's goal stays at %2$@." : {
+      "comment" : "Intent result when today has its own goal; both are amounts",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tagesziel auf %1$@ gesetzt. Das heutige Ziel bleibt bei %2$@."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Objetivo diario fijado en %1$@. El de hoy sigue siendo %2$@."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Objectif quotidien fixé à %1$@. Celui d'aujourd'hui reste à %2$@."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Obiettivo giornaliero impostato a %1$@. Quello di oggi resta %2$@."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1日の目標を %1$@ に設定しました。今日の目標は %2$@ のままです。"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dagdoel ingesteld op %1$@. Het doel van vandaag blijft %2$@."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Meta diária definida como %1$@. A de hoje continua em %2$@."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "每日目标已设为 %1$@。今天的目标仍为 %2$@。"
           }
         }
       }

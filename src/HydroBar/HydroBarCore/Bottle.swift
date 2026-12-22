@@ -35,4 +35,28 @@ enum Bottle {
         let delta = (fraction * capacityMl - drunkMl).rounded()
         return delta >= 1 ? delta : nil
     }
+
+    /// Finie aussi quand il ne reste rien à noter : les prises sont arrondies
+    /// au ml, et 118 ml dans une gourde de 4 oz ne font que 99,8 %.
+    static func isFinished(drunkMl: Double, capacityMl: Double) -> Bool {
+        guard capacityMl > 0 else { return false }
+        return drunkMl / capacityMl >= 0.999 || amountToReach(fraction: 1, drunkMl: drunkMl, capacityMl: capacityMl) == nil
+    }
+
+    /// Le numéro noté aujourd'hui, ou un plus grand déjà dans le journal (autre
+    /// appareil, notification).
+    static func current(stored: Int, events: [IntakeEvent], on day: Date, calendar: Calendar) -> Int {
+        let logged = events.filter { calendar.isDate($0.date, inSameDayAs: day) }.compactMap(\.bottle).max() ?? 1
+        return max(stored, logged, 1)
+    }
+
+    /// Prise à noter pour atteindre `fraction`. Une gourde finie laisse place à
+    /// la suivante ; `nil` si le niveau est déjà atteint.
+    static func next(toward fraction: Double, bottle: Int, drunkMl: Double,
+                     capacityMl: Double) -> (bottle: Int, amountMl: Double)? {
+        let finished = isFinished(drunkMl: drunkMl, capacityMl: capacityMl)
+        let drunk = finished ? 0 : drunkMl
+        guard let amount = amountToReach(fraction: fraction, drunkMl: drunk, capacityMl: capacityMl) else { return nil }
+        return (finished ? bottle + 1 : bottle, amount)
+    }
 }

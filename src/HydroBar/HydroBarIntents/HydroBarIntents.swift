@@ -52,6 +52,7 @@ enum HydroBarIntentError: Error, CustomLocalizedStringResourceConvertible {
     case presetNotFound
     case nothingToUndo
     case daysOffDisabled
+    case notLogged
 
     // Mêmes textes que les erreurs de deep links : déjà traduits.
     var localizedStringResource: LocalizedStringResource {
@@ -60,6 +61,7 @@ enum HydroBarIntentError: Error, CustomLocalizedStringResourceConvertible {
         case .presetNotFound:   return "This preset does not exist."
         case .nothingToUndo:    return "Nothing to undo."
         case .daysOffDisabled:  return "Turn on Days Off in HydroBar's settings first."
+        case .notLogged:        return "Nothing was logged. Open HydroBar to see why."
         }
     }
 }
@@ -173,14 +175,15 @@ struct GetHydrationStatusIntent: AppIntent {
 
 struct UndoLastDrinkIntent: AppIntent {
     static let title: LocalizedStringResource = "Undo Last Drink"
-    static let description = IntentDescription("Undoes the last change made in HydroBar.")
+    static let description = IntentDescription("Removes the most recent drink logged today in HydroBar.")
     static let openAppWhenRun = false
 
     @MainActor
     func perform() async throws -> some IntentResult & ProvidesDialog {
         let manager = HydrationManager.shared
         try manager.requireWritableJournal()
-        guard manager.undo() else { throw HydroBarIntentError.nothingToUndo }
+        // Pas `undo()` : après une suppression, il remettrait une boisson.
+        guard manager.removeLatestDrinkToday() != nil else { throw HydroBarIntentError.nothingToUndo }
         #if os(iOS)
         manager.flushPendingWrites()
         #endif
@@ -220,7 +223,15 @@ struct SetDailyGoalIntent: AppIntent {
         #if os(iOS)
         manager.flushPendingWrites()
         #endif
-        return .result(dialog: "\(todaySummary(manager))")
+        // Un jour off, un objectif du jour de la semaine ou un bonus : celui
+        // d'aujourd'hui peut rester différent.
+        let set = manager.displayValue(for: manager.defaultTargetMl)
+        let today = manager.displayValue(for: manager.targetMl)
+        let dialog = set == today
+            ? String(format: String(localized: "Daily goal set to %@.", comment: "Intent result; %@ is an amount"), set)
+            : String(format: String(localized: "Daily goal set to %1$@. Today's goal stays at %2$@.",
+                                    comment: "Intent result when today has its own goal; both are amounts"), set, today)
+        return .result(dialog: "\(dialog)")
     }
 }
 

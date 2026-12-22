@@ -178,6 +178,26 @@ struct HydrationSnapshot: Codable {
         )
     }
 
+    /// Même borne que l'app (`HydrationLimits.single`), que le widget ne
+    /// compile pas (vérifié par un test).
+    static let maxTapMl: Double = 5_000
+
+    /// L'instantané après une touche du widget, en attendant que l'app note la
+    /// prise : total et case du jour avancent ensemble. `nil` : quantité refusée.
+    func adding(ml: Double, drinkID: String?, now: Date, calendar: Calendar = .current) -> HydrationSnapshot? {
+        guard ml.isFinite, ml > 0, ml <= Self.maxTapMl else { return nil }
+        // Un verre ajouté après minuit ne s'additionne pas au total d'hier.
+        let base = asOf(now, calendar: calendar)
+        // L'anneau montre la part comptée, comme l'app.
+        let factor = drinkID.flatMap { id in drinks?.first { $0.id == id }?.factor } ?? 1
+        let total = base.currentMl + ml * factor
+        var week = weekHistory.filter { !calendar.isDate($0.date, inSameDayAs: now) }
+        week.append(HistoryEntrySnapshot(date: calendar.startOfDay(for: now), amountMl: total, targetMl: targetMl))
+        return HydrationSnapshot(currentMl: total, targetMl: targetMl, unit: unit, lastUpdated: now,
+                                 weekHistory: Array(week.suffix(7)), presetsMl: presetsMl, presets: presets,
+                                 drinks: drinks, streak: base.streak, ringTheme: ringTheme)
+    }
+
     // Placeholder for widget gallery preview
     static let placeholder = HydrationSnapshot(
         currentMl: 1200,
@@ -248,6 +268,10 @@ struct WidgetKeyChoice: Equatable {
 }
 
 enum WidgetKeys {
+    /// Identifiants de WidgetKit : le widget se déclare avec, l'app le recharge avec.
+    static let widgetKind = "HydroBarWidget"
+    static let controlKind = "com.adxcool.HydroBar.AddWaterControl"
+
     /// Boutons par taille : une seule rangée, la place du libellé de série
     /// (branche gamification) reste libre.
     static let smallCount = 2
@@ -379,27 +403,32 @@ struct PendingDrink: Equatable {
     /// calcule avec le journal (`HydrationStore.addPending`). Seule l'app
     /// l'écrit, quand son journal est illisible.
     let bottle: Int?
+    /// Contenance de cette gourde : le journal relu peut la trouver finie, le
+    /// niveau vaut alors pour la suivante. `nil` : entrée d'avant ce champ.
+    let bottleCapacityMl: Double?
 
     /// Valeur stockée : `[date en secondes depuis 2001, ml]` pour l'eau,
-    /// `[date, ml, drinkID]` pour une autre boisson et `[date, ml, "", gourde]`
-    /// pour un niveau de gourde. Un tableau de deux nombres, écrit par un
-    /// widget d'avant les boissons, reste lu comme de l'eau.
+    /// `[date, ml, drinkID]` pour une autre boisson et `[date, ml, "", gourde,
+    /// contenance]` pour un niveau de gourde (quatre valeurs avant la
+    /// contenance). Un tableau de deux nombres, écrit par un widget d'avant
+    /// les boissons, reste lu comme de l'eau.
     var storedValue: [Any] {
         let base: [Any] = [date.timeIntervalSinceReferenceDate, amountMl]
-        if let bottle { return base + [drinkID ?? "", bottle] }
+        if let bottle { return base + [drinkID ?? "", bottle] + (bottleCapacityMl.map { [$0] } ?? []) }
         return drinkID.map { base + [$0] } ?? base
     }
 
-    init(date: Date, amountMl: Double, drinkID: String? = nil, bottle: Int? = nil) {
+    init(date: Date, amountMl: Double, drinkID: String? = nil, bottle: Int? = nil, bottleCapacityMl: Double? = nil) {
         self.date = date
         self.amountMl = amountMl
         self.drinkID = drinkID
         self.bottle = bottle
+        self.bottleCapacityMl = bottleCapacityMl
     }
 
     /// `nil` pour une valeur illisible ou une quantité invalide.
     init?(storedValue: Any?) {
-        guard let values = storedValue as? [Any], (2...4).contains(values.count),
+        guard let values = storedValue as? [Any], (2...5).contains(values.count),
               let time = (values[0] as? NSNumber)?.doubleValue,
               let ml = (values[1] as? NSNumber)?.doubleValue,
               time.isFinite, ml.isFinite, ml > 0
@@ -410,7 +439,8 @@ struct PendingDrink: Equatable {
             if let id = values[2] as? String, !id.isEmpty { drinkID = id }
         }
         self.init(date: Date(timeIntervalSinceReferenceDate: time), amountMl: ml, drinkID: drinkID,
-                  bottle: values.count == 4 ? (values[3] as? NSNumber)?.intValue : nil)
+                  bottle: values.count >= 4 ? (values[3] as? NSNumber)?.intValue : nil,
+                  bottleCapacityMl: values.count == 5 ? (values[4] as? NSNumber)?.doubleValue : nil)
     }
 }
 

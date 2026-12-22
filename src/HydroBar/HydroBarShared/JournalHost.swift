@@ -33,6 +33,10 @@ protocol JournalHost: AnyObject {
     /// Le journal vient de redevenir lisible : synchro, prises en attente,
     /// rappels, widget.
     func journalDidReturn()
+    /// Passe à la nouvelle journée si la date a changé.
+    @discardableResult func rollOverIfNewDay() -> Bool
+    /// Note les prises du widget qui attendent.
+    @discardableResult func applyPendingWidgetDrinks() -> Bool
     @discardableResult func addDrink(amount: Double, drink: DrinkKind, bottle: Int?) -> IntakeEvent?
     func setBottleLevel(_ fraction: Double)
 }
@@ -75,23 +79,31 @@ extension JournalHost {
 
     // MARK: - Raccourci, lien, intention
 
-    /// Relit le journal s'il le faut, et lève `JournalRefusal` s'il refuse
+    /// Avant d'agir ou de répondre depuis Siri, Raccourcis ou une notification :
+    /// l'app a pu dormir depuis hier, et des touches du widget attendre.
+    func prepareForOutsideAction() {
+        reloadJournalIfUnavailable()
+        rollOverIfNewDay()
+        applyPendingWidgetDrinks()
+    }
+
+    /// Rattrape le retard, et lève `JournalRefusal` si le journal refuse
     /// encore les écritures.
     func requireWritableJournal() throws {
-        reloadJournalIfUnavailable()
+        prepareForOutsideAction()
         if let refusal = journal.refusal { throw refusal }
     }
 
     /// Pour ce qui annonce le total du jour sans toucher au journal : illisible,
     /// il vaudrait 0.
     func requireReadableJournal() throws {
-        reloadJournalIfUnavailable()
+        prepareForOutsideAction()
         if journal.isUnavailable { throw JournalRefusal.unavailable }
     }
 
     func logWater(ml: Double) throws {
         try requireWritableJournal()
-        addDrink(amount: ml, drink: DrinkCatalog.water, bottle: nil)
+        guard addDrink(amount: ml, drink: DrinkCatalog.water, bottle: nil) != nil else { throw HydroBarIntentError.notLogged }
     }
 
     /// Les touches se lisent après le journal, qui porte les boissons perso.
@@ -102,7 +114,8 @@ extension JournalHost {
         let presets = quickPresets
         guard presets.indices.contains(index) else { return nil }
         let preset = presets[index]
-        addDrink(amount: preset.ml, drink: DrinkCatalog.resolve(preset.drinkID, custom: journal.log.customDrinks), bottle: nil)
+        let drink = DrinkCatalog.resolve(preset.drinkID, custom: journal.log.customDrinks)
+        guard addDrink(amount: preset.ml, drink: drink, bottle: nil) != nil else { throw HydroBarIntentError.notLogged }
         return preset
     }
 
@@ -111,7 +124,7 @@ extension JournalHost {
     /// Une notification ne peut pas répondre « refusé » : la prise attend dans
     /// la file du widget, appliquée une fois, à l'heure du toucher.
     func logFromNotification(_ drink: NotificationDrink, at date: Date = Date()) {
-        reloadJournalIfUnavailable()
+        prepareForOutsideAction()
         switch drink {
         case .amount(let ml):
             addOrQueue(ml, at: date)
@@ -121,7 +134,8 @@ extension JournalHost {
             addOrQueue(presets[index].ml, at: date)
         case .bottleLevel(let fraction):
             if journal.isReadOnly {
-                pendingDrinks.enqueue(PendingDrink(date: date, amountMl: fraction * bottleCapacityMl, bottle: currentBottle))
+                pendingDrinks.enqueue(PendingDrink(date: date, amountMl: fraction * bottleCapacityMl,
+                                                   bottle: currentBottle, bottleCapacityMl: bottleCapacityMl))
             } else {
                 setBottleLevel(fraction)
             }

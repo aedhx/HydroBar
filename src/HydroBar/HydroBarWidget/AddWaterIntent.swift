@@ -3,6 +3,7 @@
 
 import AppIntents
 import Foundation
+import WidgetKit
 
 struct AddWaterIntent: AppIntent {
     static var title: LocalizedStringResource = "Add Water"
@@ -24,32 +25,19 @@ struct AddWaterIntent: AppIntent {
         self.drink = preset.isWater ? nil : DrinkEntity(id: preset.drinkID, name: preset.name, symbol: preset.symbol)
     }
 
+    /// Sur le fil principal : deux touches rapides ne lisent pas le même
+    /// instantané, la seconde s'ajoute à la première.
+    @MainActor
     func perform() async throws -> some IntentResult {
-        guard amountMl > 0 else { return .result() }
         let now = Date()
-        // asOf : un verre ajouté après minuit ne s'additionne pas au total d'hier.
-        let current = AppGroupStore.read().asOf(now)
-        // L'anneau montre la part comptée, comme l'app.
-        let factor = drink.flatMap { chosen in current.drinks?.first { $0.id == chosen.id }?.factor } ?? 1
-        let updated = HydrationSnapshot(
-            currentMl: current.currentMl + amountMl * factor,
-            targetMl: current.targetMl,
-            unit: current.unit,
-            lastUpdated: now,
-            weekHistory: current.weekHistory,
-            presetsMl: current.presetsMl,
-            presets: current.presets,
-            drinks: current.drinks,
-            streak: current.streak,
-            // Le thème reste celui écrit par l'app : un ajout depuis le widget
-            // ne doit pas ramener l'anneau à Océan.
-            ringTheme: current.ringTheme
-        )
+        guard let updated = AppGroupStore.read().adding(ml: amountMl, drinkID: drink?.id, now: now) else { return .result() }
         AppGroupStore.write(updated)
         // L'heure du tap voyage avec la prise : l'app peut ne l'appliquer que
         // des heures plus tard (iPhone suspendu).
         AppGroupStore.addPendingDrink(amountMl, drinkID: drink?.id, at: now)
         AppGroupStore.postWidgetDidAddWater()
+        // Depuis le Centre de contrôle, rien d'autre ne redessine le widget.
+        WidgetCenter.shared.reloadTimelines(ofKind: WidgetKeys.widgetKind)
         return .result()
     }
 }

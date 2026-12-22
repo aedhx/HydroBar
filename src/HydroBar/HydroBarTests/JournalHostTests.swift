@@ -25,7 +25,13 @@ private final class FakeJournalHost: JournalHost {
     let settings: UserDefaults
     let pendingDrinks: PendingDrinkQueue
     let bottleCapacityMl = 800.0
-    let currentBottle = 2
+    var storedBottle = 2
+    var currentBottle: Int {
+        Bottle.current(stored: storedBottle, events: journal.log.events, on: Date(), calendar: journal.calendar)
+    }
+    /// L'heure du journal ; `nil` : maintenant.
+    let clock = Clock()
+    final class Clock { var now: Date? }
     private(set) var returns = 0
     /// Retours déjà comptés à chaque réparation : 0, elle est passée avant.
     private(set) var returnsAtRepair: [Int] = []
@@ -37,7 +43,7 @@ private final class FakeJournalHost: JournalHost {
         let name = "HydroBarTests.journalHost.\(UUID().uuidString)"
         file = IntakeLogStore(directory: FileManager.default.temporaryDirectory.appendingPathComponent(name, isDirectory: true))
         try file.save(IntakeLog(events: events, dailyGoals: goals, customDrinks: [kombucha]))
-        journal = HydrationStore(persistence: file)
+        journal = HydrationStore(persistence: file, now: { [clock] in clock.now ?? Date() })
         settings = UserDefaults(suiteName: name)!
         settings.removePersistentDomain(forName: name)
         settingsSync = SettingsSyncStore(defaults: settings)
@@ -68,7 +74,15 @@ private final class FakeJournalHost: JournalHost {
 
     func journalDidReturn() {
         returns += 1
-        journal.applyPending(journal.consumePendingDrinks(from: pendingDrinks), goalOn: { _ in 2000 })
+        applyPendingWidgetDrinks()
+    }
+
+    @discardableResult
+    func rollOverIfNewDay() -> Bool { journal.rollOverIfNewDay() }
+
+    @discardableResult
+    func applyPendingWidgetDrinks() -> Bool {
+        !journal.applyPending(journal.consumePendingDrinks(from: pendingDrinks), goalOn: { _ in 2000 }).isEmpty
     }
 
     func addDrink(amount: Double, drink: DrinkKind, bottle: Int?) -> IntakeEvent? {
@@ -77,8 +91,8 @@ private final class FakeJournalHost: JournalHost {
 
     func setBottleLevel(_ fraction: Double) {
         let drunk = Bottle.drunkMl(events: journal.log.events, bottle: currentBottle, on: Date(), calendar: journal.calendar)
-        guard let amount = Bottle.amountToReach(fraction: fraction, drunkMl: drunk, capacityMl: bottleCapacityMl) else { return }
-        _ = addDrink(amount: amount, drink: DrinkCatalog.water, bottle: currentBottle)
+        guard let next = Bottle.next(toward: fraction, bottle: currentBottle, drunkMl: drunk, capacityMl: bottleCapacityMl) else { return }
+        _ = addDrink(amount: next.amountMl, drink: DrinkCatalog.water, bottle: next.bottle)
     }
 }
 
@@ -182,6 +196,76 @@ private final class FakeJournalHost: JournalHost {
         #expect(try String(contentsOf: host.file.fileURL, encoding: .utf8) == newer)
     }
 
+    // MARK: - Rattrapage
+
+    /// Une touche du widget attend encore : l'état annoncé la compte, une
+    /// seule fois.
+    @Test func whatIsAnnouncedCountsTheWaitingWidgetDrinks() throws {
+        let host = try FakeJournalHost()
+        host.loadLog()
+        host.pendingDrinks.enqueue(PendingDrink(date: Date(), amountMl: 250))
+        try host.requireReadableJournal()
+        #expect(host.journal.log.events.map(\.amountMl) == [250])
+        try host.requireReadableJournal()
+        try host.logWater(ml: 330)
+        #expect(host.journal.log.events.map(\.amountMl) == [250, 330])
+    }
+
+    /// « Annuler la dernière boisson » vise la touche du widget en attente :
+    /// sinon la précédente partirait, et celle-là reviendrait ensuite.
+    @Test func undoingTakesTheWaitingWidgetDrinkFirst() throws {
+        let earlier = IntakeEvent(date: Date().addingTimeInterval(-1).wholeSeconds, amountMl: 500)
+        let host = try FakeJournalHost(events: [earlier])
+        host.loadLog()
+        host.pendingDrinks.enqueue(PendingDrink(date: Date(), amountMl: 250))
+        try host.requireWritableJournal()
+        #expect(host.journal.removeLatestToday()?.amountMl == 250)
+        try host.requireWritableJournal()
+        #expect(host.journal.log.events == [earlier])
+        #expect(host.pendingDrinks.consume().isEmpty)
+    }
+
+    /// L'app dort depuis hier : la journée bascule avant de répondre.
+    @Test func theDayRollsOverBeforeAnswering() throws {
+        let host = try FakeJournalHost()
+        host.loadLog()
+        try host.logWater(ml: 250)
+        #expect(host.journal.canUndo)
+        host.clock.now = Date().addingTimeInterval(26 * 3600)
+        try host.requireReadableJournal()
+        #expect(!host.journal.canUndo)
+        #expect(host.journal.todayTotal == 0)
+        #expect(host.journal.removeLatestToday() == nil)
+    }
+
+    /// Une notification aussi : la touche en attente d'abord, à son heure.
+    @Test func aNotificationDrinkCatchesUpTheWidgetFirst() throws {
+        let host = try FakeJournalHost()
+        host.loadLog()
+        host.pendingDrinks.enqueue(PendingDrink(date: Date(), amountMl: 400, bottle: 2, bottleCapacityMl: 800))
+        host.logFromNotification(.bottleLevel(0.75))
+        #expect(host.journal.log.events.map(\.amountMl) == [400, 200])
+    }
+
+    /// Journal illisible : refus, et la touche du widget attend toujours.
+    @Test func aRefusalLeavesTheWaitingDrinksInTheQueue() throws {
+        let host = try makeUnavailableHost()
+        host.pendingDrinks.enqueue(PendingDrink(date: Date(), amountMl: 250))
+        #expect(throws: JournalRefusal.unavailable) { try host.requireWritableJournal() }
+        #expect(throws: JournalRefusal.unavailable) { try host.requireReadableJournal() }
+        host.setReadable(true)
+        try host.requireWritableJournal()
+        #expect(host.journal.log.events.map(\.amountMl) == [250])
+    }
+
+    /// Rien de noté : jamais un succès annoncé.
+    @Test func aDrinkThatWasNotLoggedIsReported() throws {
+        let host = try FakeJournalHost()
+        #expect(throws: HydroBarIntentError.notLogged) { try host.logWater(ml: 0) }
+        #expect(throws: Never.self) { try host.logWater(ml: 1) }
+        #expect(host.journal.log.events.count == 1)
+    }
+
     // MARK: - Notification
 
     @Test func aNotificationDrinkWaitsAndIsAppliedExactlyOnce() throws {
@@ -230,8 +314,30 @@ private final class FakeJournalHost: JournalHost {
         #expect(host.journal.log.events.allSatisfy { $0.bottle == 2 })
     }
 
+    /// « Moitié » touchée quand le journal ne se lit pas : à son retour, la
+    /// gourde était finie, ou une plus récente ouverte. Le niveau vaut pour la
+    /// suivante au lieu de se perdre.
+    @Test func aQueuedLevelOnAFinishedBottleOpensTheNext() throws {
+        let host = try makeUnavailableHost(events: [IntakeEvent(date: Date().wholeSeconds, amountMl: 800, bottle: 1)])
+        host.storedBottle = 1
+        host.logFromNotification(.bottleLevel(0.5))
+        host.logFromNotification(.bottleLevel(1))
+        host.setReadable(true)
+        host.reloadJournalIfUnavailable()
+        #expect(host.journal.log.events.map(\.amountMl) == [800, 400, 400])
+        #expect(host.journal.log.events.map(\.bottle) == [1, 2, 2])
+        // La gourde 2 est finie à son tour : le toucher suivant, journal lisible.
+        host.logFromNotification(.bottleLevel(0.25))
+        #expect(host.journal.log.events.last?.bottle == 3)
+        #expect(host.journal.log.events.last?.amountMl == 200)
+        #expect(host.pendingDrinks.consume().isEmpty)
+    }
+
     @Test func aPendingBottleLevelSurvivesStorageAndOldEntriesStillRead() {
         let date = Date(timeIntervalSinceReferenceDate: 800_000_000)
+        let full = PendingDrink(date: date, amountMl: 400, bottle: 2, bottleCapacityMl: 800)
+        #expect(PendingDrink(storedValue: full.storedValue) == full)
+        #expect(full.storedValue.count == 5)
         let level = PendingDrink(date: date, amountMl: 400, bottle: 2)
         #expect(PendingDrink(storedValue: level.storedValue) == level)
         #expect(PendingDrink(storedValue: [800_000_000.0, 250.0]) == PendingDrink(date: date, amountMl: 250))

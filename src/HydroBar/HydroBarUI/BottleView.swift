@@ -15,7 +15,7 @@ struct BottleView: View {
     private var drunk: Double { manager.bottleDrunkMl }
     private var capacity: Double { max(manager.bottleCapacityMl, 1) }
     private var fraction: Double { min(drunk / capacity, 1) }
-    private var isFinished: Bool { fraction >= 0.999 }
+    private var isFinished: Bool { Bottle.isFinished(drunkMl: drunk, capacityMl: capacity) }
 
     var body: some View {
         HStack(alignment: .center, spacing: 14) {
