@@ -35,6 +35,9 @@ refaire, ainsi que celles du pack Soutien et du Mac : `node src/marketing/render
 
 ## 4. Archiver et envoyer
 
+`build-appstore.sh` refuse l'archive sans la date `SupportPack.paidEraEnd` ; l'archive iPhone,
+faite dans Xcode, n'est pas bloquée : lancer `bash src/scripts/check-paid-era.sh` juste avant.
+
 Dans Xcode : schéma **HydroBariOS**, destination « Any iOS Device », Product ›
 Archive, puis Distribute App › App Store Connect › Upload.
 

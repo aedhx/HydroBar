@@ -24,11 +24,14 @@
 #   ASC_KEY_PATH, ASC_KEY_ID, ASC_ISSUER_ID
 #                     clé d'API App Store Connect (.p8). Sans elle, Xcode
 #                     utilise le compte connecté dans Réglages › Comptes.
+#   APP_STILL_PAID=1  l'app soumise est encore payante (voir check-paid-era.sh)
 
 set -euo pipefail
 
 # Les chemins ci-dessous partent de la racine du dépôt, où que le script soit lancé.
 cd "$(dirname "$0")/../.."
+
+bash src/scripts/check-paid-era.sh
 
 SCHEME="HydroBar"
 PROJECT="src/HydroBar/HydroBar.xcodeproj"

@@ -281,6 +281,10 @@ déposer dans Settings › General › Social preview du dépôt.
 UPLOAD=1 ./src/scripts/build-appstore.sh
 ```
 
+Le script s'arrête si `SupportPack.paidEraEnd` vaut `nil`. Tant que l'app est payante, dis-le :
+`APP_STILL_PAID=1 ./src/scripts/build-appstore.sh`. Pour la version gratuite, renseigne la date
+(voir « Passage au gratuit + pack Soutien ») ; n'utilise jamais `APP_STILL_PAID=1` pour elle.
+
 - Chaque envoi demande un **numéro de build nouveau** :
   `BUILD_NUMBER=5 UPLOAD=1 ./src/scripts/build-appstore.sh`. Pense à reporter le numéro
   dans le projet (`CURRENT_PROJECT_VERSION`) après coup.
@@ -380,7 +384,9 @@ avec un pack Soutien cosmétique optionnel). Détail dans la
       la sortie, donc J est le jour où l'iPhone sort et où le Mac passe à 0 €.
 - [ ] **Avant J, dans la build soumise à l'App Review :** régler `SupportPack.paidEraEnd`
       sur J dans `src/HydroBar/HydroBarCore/SupportPack.swift`. La build doit être validée
-      et prête à sortir avant J (l'App Review prend 1 à 3 jours).
+      et prête à sortir avant J (l'App Review prend 1 à 3 jours). `build-appstore.sh` refuse
+      l'archive sans cette date ; l'archive iPhone, faite dans Xcode, n'est pas bloquée : lancer
+      `bash src/scripts/check-paid-era.sh` juste avant.
 - [ ] **Programmer dans App Store Connect le passage du prix à 0 € pour J** (Prix et
       disponibilité › changement de prix planifié), et publier la build datée le même jour.
 - **Pourquoi cet ordre :** si le prix passe à 0 € avant que la build datée soit en ligne,
