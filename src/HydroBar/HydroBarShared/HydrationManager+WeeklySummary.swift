@@ -57,12 +57,10 @@ extension HydrationManager {
         return content
     }
 
-    /// `nil` si le bilan de cette journée ne doit pas partir.
-    private func weeklySummaryBody(on date: Date) -> WeeklySummary.Body? {
-        let quiet = WeeklySummary.Quiet(snoozedUntil: remindersSnoozedUntil,
-                                        remindersEnabled: dayRules(on: date).remindersEnabled,
-                                        pauses: streakPauses, leave: declaredLeave)
-        return WeeklySummary.body(on: date, today: todayForStats, history: historyEntries, quiet: quiet)
+    private func weeklySummaryQuiet(on date: Date) -> WeeklySummary.Quiet {
+        WeeklySummary.Quiet(snoozedUntil: remindersSnoozedUntil,
+                            remindersEnabled: dayRules(on: date).remindersEnabled,
+                            pauses: streakPauses, leave: declaredLeave)
     }
 
     private func weeklySummaryRequest(_ body: WeeklySummary.Body, dueAt date: Date,
@@ -81,14 +79,16 @@ extension HydrationManager {
         let hour = max(todayRules.endHour - 1, todayRules.startHour)
         guard let key = HydrationStats.weeklySummaryKeyIfDue(now: now, hour: hour,
                                                             lastSentKey: lastWeeklySummaryWeek),
-              let body = weeklySummaryBody(on: now)
+              let body = WeeklySummary.sentBody(today: todayForStats, history: historyEntries,
+                                                quiet: weeklySummaryQuiet(on: now))
         else { return }
         lastWeeklySummaryWeek = key
         UNUserNotificationCenter.current().add(weeklySummaryRequest(body, dueAt: now, trigger: nil))
     }
     #else
     /// iPhone : programmé, et refait à chaque reprogrammation des rappels (donc
-    /// à chaque prise) : avec les chiffres le dernier jour, sans avant.
+    /// à chaque prise). Sans chiffres : une prise notée depuis le widget ne le
+    /// refait pas.
     /// Appelée seulement quand les rappels peuvent partir.
     func scheduleWeeklySummary(now: Date) {
         guard weeklySummaryEnabled else { return }
@@ -98,7 +98,10 @@ extension HydrationManager {
             let rules = self.dayRules(on: day)
             return max(rules.endHour - 1, rules.startHour)
         }
-        guard let date = next, let body = weeklySummaryBody(on: date) else { return }
+        guard let date = next,
+              let body = WeeklySummary.scheduledBody(on: date, today: todayForStats, history: historyEntries,
+                                                     quiet: weeklySummaryQuiet(on: date))
+        else { return }
         let trigger = ReminderTrigger.confirmed(ReminderTrigger.make(at: date, now: now, calendar: calendar),
                                                 at: date, now: now)
         let mark = WeeklySummary.Mark(date: date, calendar: calendar)

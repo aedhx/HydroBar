@@ -28,25 +28,37 @@ enum WeeklySummary {
     }
 
     enum Body: Equatable {
-        /// Sans chiffres : d'ici là, des prises peuvent être notées sans que
-        /// le bilan soit refait (widget).
+        /// Sans chiffres : écrit d'avance, avant des prises que l'app ne voit
+        /// pas toujours (widget).
         case neutral
         /// `goalDays` : `nil` sans aucun jour d'objectif, qu'on ne dit pas.
         case figures(goalDays: Int?, averageMl: Double)
     }
 
-    /// Ce que peut dire un bilan daté de `date`, calculé à `today.date`.
-    /// - Returns: `nil` s'il ne doit pas partir : journée silencieuse, ou
-    ///   aucune prise sur les sept jours.
-    static func body(on date: Date, today: HydrationStats.Today, history: [HistoryEntry], quiet: Quiet,
-                     calendar: Calendar = .current) -> Body? {
-        guard !quiet.silences(date, calendar: calendar) else { return nil }
-        let isToday = calendar.isDate(date, inSameDayAs: today.date)
-        let day = isToday ? today : HydrationStats.Today(date: date, amountMl: 0, targetMl: 0)
-        guard HydrationStats.total(lastDays: 7, history: history, today: day, calendar: calendar) > 0 else { return nil }
-        guard isToday else { return .neutral }
-        let summary = HydrationStats.weekSummary(history: history, today: day, calendar: calendar)
+    /// iPhone : le bilan daté de `date`, écrit à `today.date`, ne donne jamais
+    /// de chiffres, même le jour même.
+    /// - Returns: `nil` s'il ne doit pas partir.
+    static func scheduledBody(on date: Date, today: HydrationStats.Today, history: [HistoryEntry], quiet: Quiet,
+                              calendar: Calendar = .current) -> Body? {
+        mayLeave(on: date, today: today, history: history, quiet: quiet, calendar: calendar) ? .neutral : nil
+    }
+
+    /// Mac : le bilan qui part maintenant, avec les chiffres du moment.
+    /// - Returns: `nil` s'il ne doit pas partir.
+    static func sentBody(today: HydrationStats.Today, history: [HistoryEntry], quiet: Quiet,
+                         calendar: Calendar = .current) -> Body? {
+        guard mayLeave(on: today.date, today: today, history: history, quiet: quiet, calendar: calendar) else { return nil }
+        let summary = HydrationStats.weekSummary(history: history, today: today, calendar: calendar)
         return .figures(goalDays: summary.goalDays > 0 ? summary.goalDays : nil, averageMl: summary.averageMl)
+    }
+
+    /// Ni journée silencieuse, ni sept jours sans aucune prise.
+    private static func mayLeave(on date: Date, today: HydrationStats.Today, history: [HistoryEntry], quiet: Quiet,
+                                 calendar: Calendar) -> Bool {
+        guard !quiet.silences(date, calendar: calendar) else { return false }
+        // Un jour à venir n'a encore aucune prise.
+        let day = calendar.isDate(date, inSameDayAs: today.date) ? today : HydrationStats.Today(date: date, amountMl: 0, targetMl: 0)
+        return HydrationStats.total(lastDays: 7, history: history, today: day, calendar: calendar) > 0
     }
 
     /// Le bilan programmé, à l'heure de l'horloge comme son déclencheur : après

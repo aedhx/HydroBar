@@ -31,22 +31,37 @@ private func at(_ day: Int, _ hour: Int, _ minute: Int = 0, _ zone: Calendar = p
 
     private func body(now: Date, history: [HistoryEntry]? = nil, todayMl: Double = 0,
                       quiet: WeeklySummary.Quiet? = nil) -> WeeklySummary.Body? {
-        WeeklySummary.body(on: at(20, 21),
+        WeeklySummary.scheduledBody(on: at(20, 21),
                            today: HydrationStats.Today(date: now, amountMl: todayMl, targetMl: 2000),
                            history: history ?? drunk, quiet: quiet ?? free, calendar: paris)
     }
 
-    /// Calculé mercredi, les jours d'ici dimanche sont inconnus.
-    @Test func aSummaryAheadStatesNoFigures() {
-        #expect(body(now: at(16, 10)) == .neutral)
+    private func sent(todayMl: Double, history: [HistoryEntry]? = nil,
+                      quiet: WeeklySummary.Quiet? = nil) -> WeeklySummary.Body? {
+        WeeklySummary.sentBody(today: HydrationStats.Today(date: at(20, 21), amountMl: todayMl, targetMl: 2000),
+                               history: history ?? drunk, quiet: quiet ?? free, calendar: paris)
     }
 
-    @Test func onTheLastDayItStatesTheFigures() {
-        #expect(body(now: at(20, 10), todayMl: 700) == .figures(goalDays: 1, averageMl: 400))
+    /// Écrit d'avance, il sonnera après des prises que l'app n'a pas vues.
+    @Test(arguments: [16, 20])
+    func aScheduledSummaryStatesNoFigures(_ day: Int) {
+        #expect(body(now: at(day, 10), todayMl: 700) == .neutral)
+    }
+
+    @Test func aSentSummaryStatesTheFigures() {
+        #expect(sent(todayMl: 700) == .figures(goalDays: 1, averageMl: 400))
     }
 
     @Test func noGoalDayIsNotMentioned() {
-        #expect(body(now: at(20, 10), history: [], todayMl: 700) == .figures(goalDays: nil, averageMl: 100))
+        #expect(sent(todayMl: 700, history: []) == .figures(goalDays: nil, averageMl: 100))
+    }
+
+    /// Les silences valent aussi pour le Mac, qui envoie le jour même.
+    @Test func aSilentDaySendsNothing() {
+        var quiet = free
+        quiet.remindersEnabled = false
+        #expect(sent(todayMl: 700, quiet: quiet) == nil)
+        #expect(sent(todayMl: 0, history: []) == nil)
     }
 
     @Test func aWeekWithoutDrinksSendsNothing() {

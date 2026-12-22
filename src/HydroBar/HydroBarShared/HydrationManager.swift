@@ -569,10 +569,6 @@ class HydrationManager: ObservableObject {
             storedSelectedUnitRaw = newValue.rawValue
             refreshNotificationCategories()
             syncToAppGroup()
-            #if os(iOS)
-            // Le bilan programmé écrit des quantités.
-            scheduleNotifications()
-            #endif
         }
     }
     
@@ -982,7 +978,7 @@ class HydrationManager: ObservableObject {
     func importBackup(_ backup: IntakeLog) -> Int {
         let added = journal.importBackup(backup)
         publishJournal()
-        // Les rappels et le bilan programmé portent les chiffres du journal.
+        // Les rappels portent les chiffres du journal, le bilan en dépend.
         scheduleNotifications()
         syncToAppGroup()
         return added
