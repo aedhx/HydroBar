@@ -48,10 +48,7 @@ struct ValidatedNumberField: View {
     var rejection: Binding<Bool>?
     let onCommit: (Double) -> Void
 
-    @State private var text = ""
-    /// Dernier texte posé par le champ lui-même : le distingue d'une saisie.
-    @State private var shownText = ""
-    @State private var draft: UnitDraft?
+    @State private var field = NumberFieldState()
     @State private var rejected = false
     @FocusState private var isFocused: Bool
 
@@ -67,7 +64,7 @@ struct ValidatedNumberField: View {
                     .onChange(of: isFocused) { _, focused in
                         if !focused { commit() }
                     }
-                    .onAppear { show(currentText) }
+                    .onAppear { field.show(currentText) }
                     // Fermeture de la feuille pendant la saisie : la valeur
                     // valide est gardée (`commit` ignore un texte inchangé et
                     // rétablit un texte hors bornes).
@@ -75,11 +72,11 @@ struct ValidatedNumberField: View {
                     // Avant le suivi de la valeur, qui change avec l'unité.
                     .onChange(of: unit) { old, new in
                         guard let old, let new, old != new else { return }
-                        follow(from: old, to: new)
+                        field.follow(from: old, to: new, current: currentText)
                     }
                     .onChange(of: value) { _, _ in
                         // Ne pas écraser ce que l'utilisateur est en train de taper.
-                        if !isFocused { show(currentText) }
+                        if !isFocused { field.show(currentText) }
                     }
                     .frame(width: fieldWidth)
 
@@ -100,15 +97,15 @@ struct ValidatedNumberField: View {
 
     @ViewBuilder
     private var styledField: some View {
-        let field = TextField("", text: $text, prompt: placeholder.map { Text(verbatim: $0) })
+        let input = TextField("", text: $field.text, prompt: placeholder.map { Text(verbatim: $0) })
             #if os(iOS)
             .keyboardType(.decimalPad)
             #endif
         if isBordered {
-            field.textFieldStyle(.roundedBorder)
+            input.textFieldStyle(.roundedBorder)
         } else {
             let well = RoundedRectangle(cornerRadius: Theme.Radius.row, style: .continuous)
-            field
+            input
                 .textFieldStyle(.plain)
                 .padding(.horizontal, 6)
                 .padding(.vertical, 2)
@@ -123,51 +120,27 @@ struct ValidatedNumberField: View {
                format(range.lowerBound), format(range.upperBound))
     }
 
-    private func show(_ newText: String) {
-        text = newText
-        shownText = newText
-        draft = nil
-    }
-
-    private func follow(from old: AppUnit, to new: AppUnit) {
-        // Rien de tapé : la valeur enregistrée, dans la nouvelle unité.
-        guard text != shownText else { return show(currentText) }
-        // Un champ vidé le reste : la validation en décidera.
-        guard !text.trimmingCharacters(in: .whitespaces).isEmpty else { return }
-        guard let next = UnitDraft.following(draft, text: text, from: old, to: new) else { return show(currentText) }
-        // Reste une saisie : bornée et écrite à la validation.
-        draft = next
-        text = next.shown
-    }
-
     private func setRejected(_ value: Bool) {
         rejected = value
         rejection?.wrappedValue = value
     }
 
     private func commit() {
-        // Entrer puis sortir d'un champ sans le modifier ne doit rien écrire :
-        // une valeur arrondie à l'affichage (6,76 oz) serait sinon réécrite et
-        // dériverait un peu plus à chaque passage.
-        guard text != currentText else {
+        switch field.entry(current: currentText, range: range, unit: unit, clearable: onClear != nil) {
+        case .unchanged:
             setRejected(false)
-            show(currentText)
-            return
-        }
-        let isEmpty = text.trimmingCharacters(in: .whitespaces).isEmpty
-        if isEmpty, let onClear {
+            field.show(currentText)
+        case .cleared:
             setRejected(false)
-            show("")
-            onClear()
-            return
+            field.show("")
+            onClear?()
+        case .refused:
+            setRejected(!field.text.trimmingCharacters(in: .whitespaces).isEmpty)
+            field.show(currentText)
+        case .value(let value):
+            setRejected(false)
+            onCommit(value)
+            field.show(format(value))
         }
-        guard let parsed = NumberInput.parse(text), range.contains(parsed) else {
-            setRejected(!isEmpty)
-            show(currentText)
-            return
-        }
-        setRejected(false)
-        onCommit(parsed)
-        show(format(parsed))
     }
 }

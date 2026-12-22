@@ -102,3 +102,110 @@ private let english = Locale(identifier: "en_US")
     #expect(edited.shown == "2000")
     #expect(UnitDraft.following(liters, text: "", from: .liter, to: .ml, locale: french) == nil)
 }
+
+// MARK: - État du champ
+
+/// Un champ qui montre `stored` et dans lequel on a tapé `typed`.
+private func field(showing stored: String, typing typed: String) -> NumberFieldState {
+    var state = NumberFieldState()
+    state.show(stored)
+    state.text = typed
+    return state
+}
+
+private func bounds(_ ml: ClosedRange<Double>, in unit: AppUnit) -> ClosedRange<Double> {
+    unit.fromMl(ml.lowerBound)...unit.fromMl(ml.upperBound)
+}
+
+private func committedMl(_ state: NumberFieldState, current: String, ml: ClosedRange<Double>,
+                         unit: AppUnit) -> Double? {
+    let entry = state.entry(current: current, range: bounds(ml, in: unit), unit: unit,
+                            clearable: false, locale: french)
+    guard case .value(let value) = entry else { return nil }
+    return unit.toMl(value)
+}
+
+@Test func aConvertedEntryIsSavedAsTypedNotAsShown() throws {
+    var state = field(showing: "250", typing: "125")
+    state.follow(from: .ml, to: .liter, current: "0,25", locale: french)
+    #expect(state.text == "0,12")
+    let ml = try #require(committedMl(state, current: "0,25", ml: HydrationLimits.single, unit: .liter))
+    #expect(abs(ml - 125) < 1e-9)
+}
+
+@Test func aConvertedEntryShownLikeTheStoredValueIsStillSaved() throws {
+    // 120 ml enregistrés, 125 tapés : les deux s'affichent « 0,12 ».
+    var state = field(showing: "120", typing: "125")
+    state.follow(from: .ml, to: .liter, current: "0,12", locale: french)
+    let ml = try #require(committedMl(state, current: "0,12", ml: HydrationLimits.single, unit: .liter))
+    #expect(abs(ml - 125) < 1e-9)
+}
+
+@Test func aTypedBoundIsAcceptedInAnyUnit() throws {
+    var goal = field(showing: "2000", typing: "200")
+    goal.follow(from: .ml, to: .ozUK, current: "70,4", locale: french)
+    #expect(goal.text == "7")
+    let low = try #require(committedMl(goal, current: "70,4", ml: HydrationLimits.goal, unit: .ozUK))
+    #expect(abs(low - 200) < 1e-9)
+
+    var preset = field(showing: "250", typing: "5000")
+    preset.follow(from: .ml, to: .oz, current: "8,5", locale: french)
+    #expect(preset.text == "169,1")
+    let high = try #require(committedMl(preset, current: "8,5", ml: HydrationLimits.single, unit: .oz))
+    #expect(abs(high - 5_000) < 1e-9)
+}
+
+@Test func aBoundSurvivesEveryUnitRoundTrip() {
+    for limit in [HydrationLimits.goal.lowerBound, HydrationLimits.goal.upperBound] {
+        for unit in AppUnit.allCases {
+            var state = field(showing: "1", typing: NumberInput.fieldText(limit, fractionDigits: 0...0, locale: french))
+            state.follow(from: .ml, to: unit, current: "x", locale: french)
+            if unit != .ml {
+                #expect(committedMl(state, current: "x", ml: HydrationLimits.goal, unit: unit) != nil, "\(limit) \(unit)")
+            }
+        }
+    }
+}
+
+@Test func aSecondUnitSwitchKeepsTheTypedAmount() throws {
+    // 250 ml enregistrés, 2500 tapés : en cl le champ montre « 250 ».
+    var state = field(showing: "250", typing: "2500")
+    state.follow(from: .ml, to: .cl, current: "25", locale: french)
+    #expect(state.text == "250")
+    state.follow(from: .cl, to: .liter, current: "0,25", locale: french)
+    #expect(state.text == "2,5")
+    state.follow(from: .liter, to: .ml, current: "250", locale: french)
+    #expect(state.text == "2500")
+    let ml = try #require(committedMl(state, current: "250", ml: HydrationLimits.single, unit: .ml))
+    #expect(ml == 2_500)
+}
+
+@Test func anUntouchedFieldShowsTheStoredValueInTheNewUnit() {
+    var state = field(showing: "250", typing: "250")
+    state.follow(from: .ml, to: .cl, current: "25", locale: french)
+    #expect(state.text == "25")
+    #expect(state.entry(current: "25", range: 1...500, unit: .cl, clearable: false, locale: french) == .unchanged)
+}
+
+@Test func aDecimalCommaFollowsTheUnit() {
+    var state = field(showing: "1", typing: "2,5")
+    state.follow(from: .liter, to: .cl, current: "100", locale: french)
+    #expect(state.text == "250")
+    state.follow(from: .cl, to: .liter, current: "1", locale: french)
+    #expect(state.text == "2,5")
+}
+
+@Test func anEmptiedFieldStaysEmpty() {
+    var state = field(showing: "250", typing: "")
+    state.follow(from: .ml, to: .cl, current: "25", locale: french)
+    #expect(state.text == "")
+    #expect(state.entry(current: "25", range: 1...500, unit: .cl, clearable: true, locale: french) == .cleared)
+    #expect(state.entry(current: "25", range: 1...500, unit: .cl, clearable: false, locale: french) == .refused)
+}
+
+@Test func anInvalidEntryGivesWayToTheStoredValue() {
+    var state = field(showing: "250", typing: "abc")
+    #expect(state.entry(current: "250", range: 1...5_000, unit: .ml, clearable: false, locale: french) == .refused)
+    state.follow(from: .ml, to: .cl, current: "25", locale: french)
+    #expect(state.text == "25")
+}

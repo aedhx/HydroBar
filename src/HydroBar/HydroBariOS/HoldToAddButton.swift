@@ -138,7 +138,10 @@ struct HoldToAddButton: View {
                     .updating($isPressed) { _, state, _ in state = true }
             )
             .onChange(of: isPressed) { _, pressed in
-                if pressed { start() } else { stop() }
+                guard pressed else { return stop() }
+                // Un appui VoiceOver coule encore : le doigt reprend la prise,
+                // son arrêt différé ne la coupera plus.
+                if isHolding { sessionID += 1 } else { start() }
             }
             .accessibilityElement()
             .accessibilityLabel(Text(verbatim: label))

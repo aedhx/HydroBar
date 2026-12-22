@@ -445,12 +445,9 @@ class HydrationManager: ObservableObject {
         guard let total = holdSessionTotal else { return nil }
         holdSessionTotal = nil
         holdTotalMl = 0
-        var event: IntakeEvent?
-        if total > 0 {
-            event = addDrink(amount: total, drink: holdDrink)
-        } else {
-            refreshDerivedState()
-        }
+        let event = total > 0 ? addDrink(amount: total, drink: holdDrink) : nil
+        // Rien de noté : l'anneau revient au total du journal.
+        if event == nil { refreshDerivedState() }
         holdDrink = DrinkCatalog.water
         flushPendingWrites()
         return event

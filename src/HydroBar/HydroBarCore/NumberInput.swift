@@ -72,6 +72,12 @@ struct UnitDraft: Equatable {
     /// Ce que le champ montre depuis la conversion.
     let shown: String
 
+    /// La saisie d'origine dans `new`, sans l'arrondi de l'affichage.
+    func value(in new: AppUnit, locale: Locale = .current) -> Double? {
+        guard let typed = NumberInput.parse(text, locale: locale) else { return nil }
+        return new == unit ? typed : new.fromMl(unit.toMl(typed))
+    }
+
     /// - Parameter text: le contenu du champ au moment du changement. S'il
     ///   n'a pas bougé depuis `previous`, on repart de la saisie d'origine.
     static func following(_ previous: UnitDraft?, text: String, from old: AppUnit, to new: AppUnit,
