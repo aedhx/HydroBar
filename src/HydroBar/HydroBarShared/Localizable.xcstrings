@@ -1,9 +1,6 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
-    "" : {
-
-    },
     "%@" : {
       "shouldTranslate" : false
     },
@@ -42,7 +39,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@ / %2$@ (%3$lld %% de l'objectif) le %4$@"
+            "value" : "%1$@ / %2$@ (%3$lld %% de l'objectif) le %4$@"
           }
         },
         "it" : {
@@ -662,13 +659,13 @@
               "one" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "%lld jour d'affilée. Bravo !"
+                  "value" : "%lld jour d'affilée. Bravo !"
                 }
               },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "%lld jours d'affilée. Bravo !"
+                  "value" : "%lld jours d'affilée. Bravo !"
                 }
               }
             }
@@ -1688,7 +1685,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Une concentration peut choisir le type de journée : ajoutez le filtre HydroBar à votre concentration Travail. L'app Raccourcis peut aussi le fixer avec « Définir le type de journée »."
+            "value" : "Une concentration peut choisir le type de journée : ajoutez le filtre HydroBar à votre concentration Travail. L'app Raccourcis peut aussi le fixer avec « Définir le type de journée »."
           }
         },
         "it" : {
@@ -1794,7 +1791,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Une concentration est active : les rappels s'affichent en pastille."
+            "value" : "Une concentration est active : les rappels s'affichent en pastille."
           }
         },
         "it" : {
@@ -1848,7 +1845,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Un verre avant la fin de la journée ? Selon votre soif."
+            "value" : "Un verre avant la fin de la journée ? Selon votre soif."
           }
         },
         "it" : {
@@ -2242,7 +2239,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Environ 30 ml par kilo. Un point de départ, pas un avis médical : l'activité, la chaleur et l'alimentation changent vos besoins. Votre poids n'est pas enregistré."
+            "value" : "Environ 30 ml par kilo. Un point de départ, pas un avis médical : l'activité, la chaleur et l'alimentation changent vos besoins. Votre poids n'est pas enregistré."
           }
         },
         "it" : {
@@ -2929,7 +2926,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Déjà utilisé par « %@ »."
+            "value" : "Déjà utilisé par « %@ »."
           }
         },
         "it" : {
@@ -3677,7 +3674,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Meilleur jour : %1$@, %2$@"
+            "value" : "Meilleur jour : %1$@, %2$@"
           }
         },
         "it" : {
@@ -3942,7 +3939,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Gourde finie. Bravo !"
+            "value" : "Gourde finie. Bravo !"
           }
         },
         "it" : {
@@ -4154,7 +4151,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Appel terminé. Un verre ?"
+            "value" : "Appel terminé. Un verre ?"
           }
         },
         "it" : {
@@ -4260,7 +4257,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Modifier votre objectif quotidien ?"
+            "value" : "Modifier votre objectif quotidien ?"
           }
         },
         "it" : {
@@ -5003,13 +5000,13 @@
               "one" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Série actuelle : %lld jour 🔥"
+                  "value" : "Série actuelle : %lld jour 🔥"
                 }
               },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Série actuelle : %lld jours 🔥"
+                  "value" : "Série actuelle : %lld jours 🔥"
                 }
               }
             }
@@ -5146,13 +5143,13 @@
               "one" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Série en cours : %lld jour."
+                  "value" : "Série en cours : %lld jour."
                 }
               },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Série en cours : %lld jours."
+                  "value" : "Série en cours : %lld jours."
                 }
               }
             }
@@ -6028,7 +6025,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Vous buvez dans une gourde ? Indiquez où vous en êtes — un quart, la moitié, trois quarts — et HydroBar enregistre la différence."
+            "value" : "Vous buvez dans une gourde ? Indiquez où vous en êtes — un quart, la moitié, trois quarts — et HydroBar enregistre la différence."
           }
         },
         "it" : {
@@ -6703,7 +6700,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Premier jour régulier à 50 %"
+            "value" : "Premier jour régulier à 50 %"
           }
         },
         "it" : {
@@ -7535,7 +7532,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Objectif atteint !"
+            "value" : "Objectif atteint !"
           }
         },
         "it" : {
@@ -7834,13 +7831,13 @@
                   "one" : {
                     "stringUnit" : {
                       "state" : "translated",
-                      "value" : "Jour de grâce : %arg sur %2$lld"
+                      "value" : "Jour de grâce : %arg sur %2$lld"
                     }
                   },
                   "other" : {
                     "stringUnit" : {
                       "state" : "translated",
-                      "value" : "Jours de grâce : %arg sur %2$lld"
+                      "value" : "Jours de grâce : %arg sur %2$lld"
                     }
                   }
                 }
@@ -7965,7 +7962,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Masquée, rien n'est perdu : HydroBar continue de compter discrètement."
+            "value" : "Masquée, rien n'est perdu : HydroBar continue de compter discrètement."
           }
         },
         "it" : {
@@ -8453,7 +8450,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Hydratation : %1$lld pour cent, %2$@ sur %3$@"
+            "value" : "Hydratation : %1$lld pour cent, %2$@ sur %3$@"
           }
         },
         "it" : {
@@ -9311,7 +9308,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Inactif : une autre app utilise ce raccourci."
+            "value" : "Inactif : une autre app utilise ce raccourci."
           }
         },
         "it" : {
@@ -10547,7 +10544,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Jalon atteint : %@"
+            "value" : "Jalon atteint : %@"
           }
         },
         "it" : {
@@ -11418,7 +11415,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Vous hésitez ? Obtenez une suggestion à partir de votre poids."
+            "value" : "Vous hésitez ? Obtenez une suggestion à partir de votre poids."
           }
         },
         "it" : {
@@ -12594,7 +12591,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Plus d'un litre en une heure. Inutile de se presser : buvez selon votre soif, tout au long de la journée."
+            "value" : "Plus d'un litre en une heure. Inutile de se presser : buvez selon votre soif, tout au long de la journée."
           }
         },
         "it" : {
@@ -14697,7 +14694,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Réinitialiser la consommation du jour ?"
+            "value" : "Réinitialiser la consommation du jour ?"
           }
         },
         "it" : {
@@ -14910,7 +14907,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "La restauration ajoute les entrées que vous n'avez pas encore : importer deux fois la même sauvegarde ne change rien."
+            "value" : "La restauration ajoute les entrées que vous n'avez pas encore : importer deux fois la même sauvegarde ne change rien."
           }
         },
         "it" : {
@@ -16518,7 +16515,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Série : %1$@. %2$@"
+            "value" : "Série : %1$@. %2$@"
           }
         },
         "it" : {
@@ -16783,7 +16780,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Pack Soutien : à débloquer dans Soutenir."
+            "value" : "Pack Soutien : à débloquer dans Soutenir."
           }
         },
         "it" : {
@@ -17044,7 +17041,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Merci d'avoir acheté HydroBar : le pack Soutien vous est offert."
+            "value" : "Merci d'avoir acheté HydroBar : le pack Soutien vous est offert."
           }
         },
         "it" : {
@@ -17097,7 +17094,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Merci pour votre soutien !"
+            "value" : "Merci pour votre soutien !"
           }
         },
         "it" : {
@@ -17799,7 +17796,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "C'est l'heure de boire !"
+            "value" : "C'est l'heure de boire !"
           }
         },
         "it" : {
@@ -18017,7 +18014,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Aujourd'hui : jour off"
+            "value" : "Aujourd'hui : jour off"
           }
         },
         "it" : {
@@ -18232,7 +18229,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Aujourd'hui : %1$@ sur %2$@ (%3$lld %%)."
+            "value" : "Aujourd'hui : %1$@ sur %2$@ (%3$lld %%)."
           }
         },
         "it" : {
@@ -19092,7 +19089,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Utilisée par le repère d'allure sur l'anneau : il indique où vous devriez en être à cette heure de la journée."
+            "value" : "Utilisée par le repère d'allure sur l'anneau : il indique où vous devriez en être à cette heure de la journée."
           }
         },
         "it" : {
@@ -19635,7 +19632,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Qu'est-ce qui vous amène ?"
+            "value" : "Qu'est-ce qui vous amène ?"
           }
         },
         "it" : {
@@ -20114,7 +20111,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Vous ajoutez souvent %@. En faire un preset ?"
+            "value" : "Vous ajoutez souvent %@. En faire un preset ?"
           }
         },
         "it" : {
@@ -20167,7 +20164,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Vous avez atteint votre objectif du jour. Bravo !"
+            "value" : "Vous avez atteint votre objectif du jour. Bravo !"
           }
         },
         "it" : {
@@ -20423,59 +20420,6 @@
         }
       }
     },
-    "You're behind your pace for today. Time for a glass!" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Du liegst heute hinter deinem Tempo. Zeit für ein Glas!"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Vas por detrás de tu ritmo de hoy. ¡Hora de un vaso!"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Vous êtes en retard sur votre allure du jour. C'est l'heure d'un verre !"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sei indietro rispetto al ritmo di oggi. È ora di un bicchiere!"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "今日のペースより遅れています。一杯飲みましょう！"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Je loopt achter op je tempo van vandaag. Tijd voor een glas!"
-          }
-        },
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Você está atrás do seu ritmo de hoje. Hora de um copo!"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "今天的进度落后了。该喝一杯了！"
-          }
-        }
-      }
-    },
     "You're following your doctor's goal." : {
       "comment" : "Usage reason reminder line (Streak sheet, milestone)",
       "extractionState" : "manual",
@@ -20608,7 +20552,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Vous êtes inarrêtable !"
+            "value" : "Vous êtes inarrêtable !"
           }
         },
         "it" : {
@@ -20821,7 +20765,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Votre plus long creux : %1$@ – %2$@."
+            "value" : "Votre plus long creux : %1$@ – %2$@."
           }
         },
         "it" : {
@@ -22706,7 +22650,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nouveau compte iCloud. Fusionner vos données avec ce compte ?"
+            "value" : "Nouveau compte iCloud. Fusionner vos données avec ce compte ?"
           }
         },
         "it" : {
@@ -22868,7 +22812,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "« Garder séparé » coupe la synchronisation iCloud sur cet appareil. Vos données restent ici."
+            "value" : "« Garder séparé » coupe la synchronisation iCloud sur cet appareil. Vos données restent ici."
           }
         },
         "it" : {
@@ -32690,7 +32634,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Les défis comme « %1$@ » ou « %2$@ » en tiennent compte."
+            "value" : "Les défis comme « %1$@ » ou « %2$@ » en tiennent compte."
           }
         },
         "it" : {
@@ -32852,7 +32796,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Aucune boisson ne contient encore d'alcool : activez « Alcool » en créant ou en modifiant une boisson."
+            "value" : "Aucune boisson ne contient encore d'alcool : activez « Alcool » en créant ou en modifiant une boisson."
           }
         },
         "it" : {
@@ -32906,7 +32850,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Aucun Soda de la liste des boissons, avec au moins une prise dans la journée. Pour vos boissons perso sucrées, voyez « Moins de sucre »."
+            "value" : "Aucun Soda de la liste des boissons, avec au moins une prise dans la journée. Pour vos boissons perso sucrées, voyez « Moins de sucre »."
           }
         },
         "it" : {
@@ -33224,7 +33168,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Arrêter « %1$@ » et commencer « %2$@ » ?"
+            "value" : "Arrêter « %1$@ » et commencer « %2$@ » ?"
           }
         },
         "it" : {
@@ -34250,7 +34194,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Des défis d'une semaine, à votre rythme. Par exemple : « %@ »."
+            "value" : "Des défis d'une semaine, à votre rythme. Par exemple : « %@ »."
           }
         },
         "it" : {
@@ -34466,7 +34410,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ajoutez un verre depuis le widget, le Centre de contrôle ou Siri : « %@ »."
+            "value" : "Ajoutez un verre depuis le widget, le Centre de contrôle ou Siri : « %@ »."
           }
         },
         "it" : {
@@ -35330,7 +35274,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Par exemple « %1$@ » ou « %2$@ ». Une semaine, à votre rythme."
+            "value" : "Par exemple « %1$@ » ou « %2$@ ». Une semaine, à votre rythme."
           }
         },
         "it" : {
@@ -35438,7 +35382,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ajoutez un verre depuis le Centre de contrôle, ou dites à Siri : « %@ »."
+            "value" : "Ajoutez un verre depuis le Centre de contrôle, ou dites à Siri : « %@ »."
           }
         },
         "it" : {
