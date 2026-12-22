@@ -37,7 +37,7 @@ struct DayDetailView: View {
             summary(detail)
 
             if manager.isLogReadOnly {
-                ReadOnlyNotice()
+                ReadOnlyNotice(isUnavailable: !manager.isJournalAvailable)
             }
 
             if detail.entries.isEmpty {

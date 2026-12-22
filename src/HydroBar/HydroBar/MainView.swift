@@ -253,7 +253,7 @@ struct MainContentView: View {
                     .padding(.horizontal, 20)
             }
 
-            if manager.isLogReadOnly { ReadOnlyNotice().padding(.horizontal, 20) }
+            if manager.isLogReadOnly { ReadOnlyNotice(isUnavailable: !manager.isJournalAvailable).padding(.horizontal, 20) }
 
             // Touches : de 3 à 6, sur une ou deux rangées (spec Personnalisation § 3.3).
             VStack(spacing: 12) {

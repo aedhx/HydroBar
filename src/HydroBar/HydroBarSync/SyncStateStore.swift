@@ -17,7 +17,7 @@ final class SyncStateStore {
 
     enum Key {
         static let enabled = "syncEnabled"
-        static let firstSyncDone = "syncFirstSyncDone"
+        static let firstSyncDone = JournalRecovery.firstSyncKey
         static let backupDone = "syncBackupDone"
         static let lastSync = "syncLastSync"
         static let accountID = "syncAccountID"
@@ -66,6 +66,12 @@ final class SyncStateStore {
     var firstSyncDone: Bool {
         get { defaults.bool(forKey: Key.firstSyncDone) }
         set { defaults.set(newValue, forKey: Key.firstSyncDone) }
+    }
+
+    /// Le journal local a été perdu depuis la dernière synchro.
+    var journalWasLost: Bool {
+        get { defaults.bool(forKey: JournalRecovery.lossKey) }
+        set { defaults.set(newValue, forKey: JournalRecovery.lossKey) }
     }
 
     /// La sauvegarde d'avant la première synchro est écrite.

@@ -55,8 +55,10 @@ final class HealthWriteEngine {
         defaults.set(false, forKey: DeviceOnlyKeys.healthWriteEnabled)
     }
 
-    /// `wanted` est relu à chaque passage : le journal a pu changer.
-    func reconcile(wanted: @escaping @MainActor (_ activation: Date, _ registered: Set<String>) -> [HealthReconciler.Sample]) async {
+    /// `deleted` (les UUID portant une pierre tombale) et `wanted` sont relus
+    /// à chaque passage : le journal a pu changer.
+    func reconcile(deleted: @escaping @MainActor () -> Set<String>,
+                   wanted: @escaping @MainActor (_ activation: Date, _ registered: Set<String>) -> [HealthReconciler.Sample]) async {
         guard isEnabled, activationDate != nil else { return }
         if let running {
             needsAnotherPass = true
@@ -68,7 +70,7 @@ final class HealthWriteEngine {
                 needsAnotherPass = false
                 guard isEnabled, let activation = activationDate else { break }
                 let registry = HealthReconciler.decodeRegistry(defaults.string(forKey: DeviceOnlyKeys.healthWritten))
-                await pass(generation: generation, wanted: wanted(activation, Set(registry.keys)))
+                await pass(generation: generation, deleted: deleted(), wanted: wanted(activation, Set(registry.keys)))
             } while needsAnotherPass && isEnabled
             // Sans suspension entre le dernier test et ici : aucune demande ne se perd.
             running = nil
@@ -93,9 +95,10 @@ final class HealthWriteEngine {
         return true
     }
 
-    private func pass(generation startedAt: Int, wanted: [HealthReconciler.Sample]) async {
+    private func pass(generation startedAt: Int, deleted: Set<String>, wanted: [HealthReconciler.Sample]) async {
         let diff = HealthReconciler.diff(wanted: wanted,
-                                         written: HealthReconciler.decodeRegistry(defaults.string(forKey: DeviceOnlyKeys.healthWritten)))
+                                         written: HealthReconciler.decodeRegistry(defaults.string(forKey: DeviceOnlyKeys.healthWritten)),
+                                         deleted: deleted)
         // Un échec d'écriture n'empêche pas les suppressions (et inversement).
         for batch in HealthReconciler.batches(diff.toWrite) {
             guard generation == startedAt else { return }

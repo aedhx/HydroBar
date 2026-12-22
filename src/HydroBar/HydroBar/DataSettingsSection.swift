@@ -40,15 +40,15 @@ struct DataSettingsSection: View {
         layout {
             Button(String(localized: "Export as CSV…", comment: "Button: export daily totals as CSV"),
                    action: exportCSV)
-                .disabled(manager.log.isFromNewerVersion)
+                .disabled(manager.isLogReadOnly)
             Button(String(localized: "Back Up (JSON)…", comment: "Button: export the full intake log as JSON"),
                    action: exportBackup)
-                .disabled(manager.log.isFromNewerVersion)
+                .disabled(manager.isLogReadOnly)
             if spread { Spacer(minLength: 0) }
             // Journal en lecture seule : rien ne s'y importe.
             Button(String(localized: "Restore from Backup…", comment: "Button: import a JSON backup"),
                    action: importBackup)
-                .disabled(manager.log.isFromNewerVersion)
+                .disabled(manager.isLogReadOnly)
         }
     }
 

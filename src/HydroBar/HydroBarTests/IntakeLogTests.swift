@@ -177,11 +177,10 @@ private func temporaryStore() throws -> IntakeLogStore {
     try FileManager.default.createDirectory(at: store.directory, withIntermediateDirectories: true)
     try Data("{ pas du json".utf8).write(to: store.fileURL)
 
-    guard case .corrupt(let backupName) = store.load() else {
+    guard case .corrupt(let name) = store.load() else {
         Issue.record("Un fichier illisible doit être signalé")
         return
     }
-    let name = try #require(backupName)
     #expect(FileManager.default.fileExists(atPath: store.directory.appendingPathComponent(name).path))
     #expect(!FileManager.default.fileExists(atPath: store.fileURL.path))
 }

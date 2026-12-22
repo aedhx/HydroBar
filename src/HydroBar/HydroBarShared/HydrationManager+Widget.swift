@@ -11,7 +11,10 @@ import Foundation
 import WidgetKit
 
 extension HydrationManager {
+    /// Journal illisible pour l'instant : l'instantané précédent reste, plutôt
+    /// qu'un total à zéro.
     func writeWidgetSnapshot() {
+        guard isJournalAvailable else { return }
         let presets = quickPresets
         AppGroupStore.write(HydrationSnapshot(
             currentMl: currentMl,

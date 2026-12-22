@@ -16,8 +16,9 @@ extension HydrationManager: SyncHost {
 
     var journalChanges: AnyPublisher<HydrationStore.Change, Never> { journal.changes.eraseToAnyPublisher() }
 
-    /// Le journal vient d'une version plus récente de HydroBar : rien ne
-    /// s'écrit, ni ici ni vers iCloud (le coordinateur ne démarre pas).
+    /// Le journal vient d'une version plus récente de HydroBar, ou ne se lit
+    /// pas pour l'instant (`isJournalAvailable`) : rien ne s'écrit, ni ici ni
+    /// vers iCloud (le coordinateur ne démarre pas).
     var isLogReadOnly: Bool { journal.isReadOnly }
 
     /// Une réception (spec § 5.4) : la logique est dans `SyncReception`.

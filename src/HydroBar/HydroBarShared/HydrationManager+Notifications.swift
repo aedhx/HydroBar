@@ -151,7 +151,9 @@ extension HydrationManager {
     #endif
 
     /// Programme les prochains rappels et le dernier appel du soir.
+    /// Journal illisible pour l'instant : ceux déjà programmés restent.
     func scheduleNotifications() {
+        guard isJournalAvailable else { return }
         removePendingReminders()
 
         // Mode Ne pas déranger : la pastille remplace la notification. En
@@ -254,7 +256,7 @@ extension HydrationManager {
     /// avec une minute de battement pour raccrocher.
     func callDidEnd() {
         scheduleNotifications()
-        guard remindersActive, !isQuietMode, !isUserAway,
+        guard isJournalAvailable, remindersActive, !isQuietMode, !isUserAway,
               ReminderPlanner.isDue(reminderContext(now: Date()))
         else { return }
         let now = Date()

@@ -19,6 +19,11 @@ protocol SyncHost: AnyObject {
     var syncLog: IntakeLog { get }
     var settingsSync: SettingsSyncStore { get }
     var journalChanges: AnyPublisher<HydrationStore.Change, Never> { get }
+    /// Faux tant que le fichier du journal ne se lit pas : `syncLog` est vide
+    /// sans l'être vraiment, rien ne démarre.
+    var isJournalAvailable: Bool { get }
+    /// Le journal vient de redevenir lisible : la synchro peut démarrer.
+    var journalBecameAvailable: AnyPublisher<Void, Never> { get }
     /// Applique un lot fusionné : journal, réglages (`settingsSync.applyRemote`)
     /// et effets (spec § 5.4).
     func applyRemoteSync(_ outcome: SyncMerge.Outcome)
@@ -147,7 +152,14 @@ final class SyncCoordinator: ObservableObject {
 
     private func run(_ generation: Int) async {
         defer { if generation == runGeneration { isStarting = false } }
+        guard host.isJournalAvailable else { return setState(.error) }
         guard !host.syncLog.isFromNewerVersion else { return setState(.newerVersionElsewhere) }
+        if store.journalWasLost {
+            // Tout relire : l'état du moteur dit que cet appareil a déjà tout.
+            // Rien ne se perd, les fiches inconnues repartent après la récupération.
+            store.clear()
+            store.journalWasLost = false
+        }
         let status = await driver.accountStatus()
         // Pendant l'attente : interrupteur coupé, question de compte, quota,
         // autre démarrage. Rien ne démarre alors.
@@ -457,6 +469,9 @@ final class SyncCoordinator: ObservableObject {
             .sink { [weak self] change in
                 Self.onMain { self?.enqueue(change) }
             }
+            .store(in: &cancellables)
+        host.journalBecameAvailable
+            .sink { [weak self] in Self.onMain { self?.activate() } }
             .store(in: &cancellables)
         host.settingsSync.onLocalChange = { [weak self] key in
             Self.onMain { self?.enqueue(refs: [.setting(key)]) }

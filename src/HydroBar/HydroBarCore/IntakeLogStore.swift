@@ -51,39 +51,78 @@ struct IntakeLogStore {
         /// Aucun journal : premier lancement, ou migration à faire.
         case missing
         case loaded(IntakeLog)
-        /// Fichier présent mais illisible, mis de côté sous ce nom (`nil` si le
-        /// renommage a échoué lui aussi).
-        case corrupt(backupName: String?)
+        /// Des prises mal formées ont été sautées ; le fichier d'origine est
+        /// déjà copié sous `copyName`, le réécrire ne perd donc rien.
+        case loadedPartially(IntakeLog, skipped: Int, copyName: String)
+        /// Fichier lu mais abîmé, mis de côté sous ce nom.
+        case corrupt(backupName: String)
         /// Écrit par une version plus récente : ni mis de côté, ni réécrit.
         /// Le journal est celui qu'on a pu lire, ou un journal vide qui porte
         /// la version du fichier.
         case newerVersion(IntakeLog)
+        /// Le fichier est là mais ne se lit pas, ou ne peut être ni copié ni
+        /// mis de côté : il est resté intact, et rien ne doit l'écraser.
+        case unreadable
     }
 
     func load() -> LoadResult {
-        guard fileManager.fileExists(atPath: fileURL.path) else {
+        let data: Data
+        do {
+            // L'erreur, et non `fileExists` : un dossier refusé ferait passer
+            // le journal pour absent.
+            data = try Data(contentsOf: fileURL)
+        } catch let error as CocoaError where error.code == .fileReadNoSuchFile {
             // Rien sur le disque : aucun fichier d'avant la v3 à garder.
             diskVersion.markCurrent()
             return .missing
-        }
-        guard let data = try? Data(contentsOf: fileURL) else {
-            return .corrupt(backupName: quarantine(fileURL))
+        } catch {
+            // iPhone pas encore déverrouillé depuis son démarrage, droits,
+            // disque. Ce n'est pas une corruption : on n'y touche pas, on
+            // réessaiera.
+            return .unreadable
         }
         if let version = Self.storedVersion(of: data), version > IntakeLog.currentVersion {
             let log = (try? Self.decoder.decode(IntakeLog.self, from: data))
                 ?? .placeholder(forNewerVersion: version)
             return .newerVersion(log)
         }
+        let report = LossyIntakeReport()
+        let decoder = Self.decoder
+        decoder.userInfo[.lossyIntakes] = report
+        guard let log = try? decoder.decode(IntakeLog.self, from: data) else {
+            // Mise de côté impossible : ne rien écrire par-dessus.
+            guard let name = quarantine(fileURL) else { return .unreadable }
+            return .corrupt(backupName: name)
+        }
+        if log.version < IntakeLog.currentVersion {
+            keepPreviousVersion(data)
+        } else {
+            diskVersion.markCurrent()
+        }
+        guard report.skipped > 0 else { return .loaded(log) }
+        let copyName = "intakeLog.partial-\(Int(Date().timeIntervalSince1970)).json"
+        guard keepCopy(named: copyName) else { return .unreadable }
+        return .loadedPartially(log, skipped: report.skipped, copyName: copyName)
+    }
+
+    /// Copie le fichier actuel sous `name`, une seule fois. À appeler avant une
+    /// réparation : `false` si la copie n'existe pas à la sortie, et la
+    /// réparation attend alors.
+    @discardableResult
+    func keepCopy(named name: String) -> Bool {
+        let copy = directory.appendingPathComponent(name)
+        if fileManager.fileExists(atPath: copy.path) { return true }
+        guard fileManager.fileExists(atPath: fileURL.path) else { return true }
+        // Renommée une fois complète : une copie interrompue (disque plein) ne
+        // passe jamais pour la bonne au prochain essai.
+        let draft = directory.appendingPathComponent(".\(name).\(UUID().uuidString)")
         do {
-            let log = try Self.decoder.decode(IntakeLog.self, from: data)
-            if log.version < IntakeLog.currentVersion {
-                keepPreviousVersion(data)
-            } else {
-                diskVersion.markCurrent()
-            }
-            return .loaded(log)
+            try fileManager.copyItem(at: fileURL, to: draft)
+            try fileManager.moveItem(at: draft, to: copy)
+            return true
         } catch {
-            return .corrupt(backupName: quarantine(fileURL))
+            try? fileManager.removeItem(at: draft)
+            return false
         }
     }
 
@@ -96,6 +135,7 @@ struct IntakeLogStore {
 
     /// Avant d'écraser un fichier plus ancien que la v3, s'assure que sa copie
     /// existe. Si la copie échoue, l'écriture échoue : le v2 n'est jamais perdu.
+    /// Un fichier présent mais illisible la fait échouer aussi.
     /// Le fichier n'est relu qu'une fois : dès qu'il est en v3 (lu ou écrit
     /// ainsi), plus aucune écriture ne le relit.
     private func ensurePreviousVersionBackup() throws {
@@ -103,9 +143,13 @@ struct IntakeLogStore {
         let backup = directory.appendingPathComponent(Self.previousVersionBackupFileName)
         guard !fileManager.fileExists(atPath: backup.path) else { return }
         diskVersion.noteProbeRead()
-        guard let data = try? Data(contentsOf: fileURL),
-              let version = Self.storedVersion(of: data), version < IntakeLog.currentVersion
-        else { return }
+        let data: Data
+        do {
+            data = try Data(contentsOf: fileURL)
+        } catch let error as CocoaError where error.code == .fileReadNoSuchFile {
+            return
+        }
+        guard let version = Self.storedVersion(of: data), version < IntakeLog.currentVersion else { return }
         try data.write(to: backup, options: [.atomic])
     }
 

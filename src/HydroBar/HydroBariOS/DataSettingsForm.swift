@@ -42,7 +42,7 @@ struct DataSettingsForm: View {
                         message = error.localizedDescription
                     }
                 }
-                .disabled(manager.log.isFromNewerVersion)
+                .disabled(manager.isLogReadOnly)
                 Button(String(localized: "Back Up (JSON)…", comment: "Button: export the full intake log as JSON")) {
                     do {
                         export = (ExportFile(data: try DataPortability.backupJSON(from: manager.log)), .json, fileName("json"))
@@ -50,12 +50,12 @@ struct DataSettingsForm: View {
                         message = error.localizedDescription
                     }
                 }
-                .disabled(manager.log.isFromNewerVersion)
+                .disabled(manager.isLogReadOnly)
                 // Journal en lecture seule : rien ne s'y importe.
                 Button(String(localized: "Restore from Backup…", comment: "Button: import a JSON backup")) {
                     importing = true
                 }
-                .disabled(manager.log.isFromNewerVersion)
+                .disabled(manager.isLogReadOnly)
             } footer: {
                 Text("Restoring adds the entries you don't have yet: importing the same backup twice changes nothing.",
                      comment: "Explanation under the data import button")

@@ -26,6 +26,8 @@ final class SyncFakeDriver: SyncEngineDriving {
     var onFetch: (@MainActor () -> Void)?
     private(set) var isRunning = false
     private(set) var startCount = 0
+    /// L'état du moteur remis au dernier démarrage.
+    private(set) var startedWithState: Data?
     private(set) var zoneRequests = 0
     private(set) var fetchCount = 0
     private(set) var sendCount = 0
@@ -54,7 +56,11 @@ final class SyncFakeDriver: SyncEngineDriving {
         held?.resume(returning: status)
     }
 
-    func start(stateData: Data?) { isRunning = true; startCount += 1 }
+    func start(stateData: Data?) {
+        isRunning = true
+        startCount += 1
+        startedWithState = stateData
+    }
     func stop() { isRunning = false; pending.removeAll() }
     func ensureZone() { zoneRequests += 1 }
     func enqueueSaves(_ ids: [CKRecord.ID]) {
@@ -102,6 +108,9 @@ final class SyncFakeHost: SyncHost {
     let settingsSync: SettingsSyncStore
     let changes = PassthroughSubject<HydrationStore.Change, Never>()
     var journalChanges: AnyPublisher<HydrationStore.Change, Never> { changes.eraseToAnyPublisher() }
+    var isJournalAvailable = true
+    let availability = PassthroughSubject<Void, Never>()
+    var journalBecameAvailable: AnyPublisher<Void, Never> { availability.eraseToAnyPublisher() }
     let defaults: UserDefaults
     var backupSucceeds = true
     private(set) var backups = 0

@@ -73,7 +73,7 @@ private func makeEngine(_ store: FakeHealthStore) -> (HealthWriteEngine, UserDef
     engine.activate(now: since)
     store.holdsNextSave = true
     let wanted = samples(3)
-    let pass = Task { await engine.reconcile { _, _ in wanted } }
+    let pass = Task { await engine.reconcile(deleted: { [] }) { _, _ in wanted } }
     await store.waitUntilHolding()
     let removal = Task { await engine.removeAll() }
     await Task.yield()
@@ -94,7 +94,7 @@ private func makeEngine(_ store: FakeHealthStore) -> (HealthWriteEngine, UserDef
     engine.activate(now: since)
     store.holdsNextSave = true
     let wanted = samples(HealthReconciler.batchSize + 20)
-    let pass = Task { await engine.reconcile { _, _ in wanted } }
+    let pass = Task { await engine.reconcile(deleted: { [] }) { _, _ in wanted } }
     await store.waitUntilHolding()
     engine.deactivate()
     store.release()
@@ -108,7 +108,7 @@ private func makeEngine(_ store: FakeHealthStore) -> (HealthWriteEngine, UserDef
     let store = FakeHealthStore()
     let (engine, defaults) = makeEngine(store)
     engine.activate(now: since)
-    await engine.reconcile { _, _ in samples(2) }
+    await engine.reconcile(deleted: { [] }) { _, _ in samples(2) }
     engine.deactivate()
     let later = since.addingTimeInterval(3_600)
     engine.activate(now: later)
@@ -124,12 +124,16 @@ private func makeEngine(_ store: FakeHealthStore) -> (HealthWriteEngine, UserDef
     let kept = IntakeEvent(id: UUID(), date: since.addingTimeInterval(120), amountMl: 250)
     var log = IntakeLog(events: [mistaken, kept])
     engine.activate(now: since)
-    await engine.reconcile { activation, registered in HealthReconciler.wanted(from: log, since: activation, registered: registered) }
+    await engine.reconcile(deleted: { Set(log.deletedIDs.keys) }) { activation, registered in
+        HealthReconciler.wanted(from: log, since: activation, registered: registered)
+    }
     #expect(store.present == [mistaken.id, kept.id])
     engine.deactivate()
-    log = IntakeLog(events: [kept])
+    log.remove(id: mistaken.id, at: since.addingTimeInterval(1_800))
     engine.activate(now: since.addingTimeInterval(3_600))
-    await engine.reconcile { activation, registered in HealthReconciler.wanted(from: log, since: activation, registered: registered) }
+    await engine.reconcile(deleted: { Set(log.deletedIDs.keys) }) { activation, registered in
+        HealthReconciler.wanted(from: log, since: activation, registered: registered)
+    }
     #expect(store.present == [kept.id])
 }
 
@@ -140,11 +144,11 @@ private func makeEngine(_ store: FakeHealthStore) -> (HealthWriteEngine, UserDef
     let whileOff = IntakeEvent(id: UUID(), date: since.addingTimeInterval(1_800), amountMl: 500)
     var log = IntakeLog(events: [before])
     engine.activate(now: since)
-    await engine.reconcile { activation, registered in HealthReconciler.wanted(from: log, since: activation, registered: registered) }
+    await engine.reconcile(deleted: { [] }) { activation, registered in HealthReconciler.wanted(from: log, since: activation, registered: registered) }
     engine.deactivate()
     log = IntakeLog(events: [before, whileOff])
     engine.activate(now: since.addingTimeInterval(3_600))
-    await engine.reconcile { activation, registered in HealthReconciler.wanted(from: log, since: activation, registered: registered) }
+    await engine.reconcile(deleted: { [] }) { activation, registered in HealthReconciler.wanted(from: log, since: activation, registered: registered) }
     #expect(store.present == [before.id])
 }
 
@@ -156,10 +160,10 @@ private func makeEngine(_ store: FakeHealthStore) -> (HealthWriteEngine, UserDef
     // La fermeture lit l'état courant, comme le journal réel.
     var current = samples(1)
     let all = current + samples(1)
-    let pass = Task { await engine.reconcile { _, _ in current } }
+    let pass = Task { await engine.reconcile(deleted: { [] }) { _, _ in current } }
     await store.waitUntilHolding()
     current = all
-    let again = Task { await engine.reconcile { _, _ in current } }
+    let again = Task { await engine.reconcile(deleted: { [] }) { _, _ in current } }
     await Task.yield()
     store.release()
     await pass.value
@@ -176,7 +180,7 @@ private func makeEngine(_ store: FakeHealthStore) -> (HealthWriteEngine, UserDef
     let gone = UUID()
     defaults.set(HealthReconciler.encodeRegistry([gone.uuidString: 1]), forKey: DeviceOnlyKeys.healthWritten)
     store.failSaves = true
-    await engine.reconcile { _, _ in kept }
+    await engine.reconcile(deleted: { [gone.uuidString] }) { _, _ in kept }
     #expect(store.events == ["delete 1"])
     let registry = HealthReconciler.decodeRegistry(defaults.string(forKey: DeviceOnlyKeys.healthWritten))
     #expect(registry.isEmpty)

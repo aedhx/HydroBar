@@ -64,8 +64,13 @@ final class HydrationStore {
 
     // MARK: - Lecture
 
-    /// Journal écrit par une version plus récente : rien ne le modifie.
-    var isReadOnly: Bool { log.isFromNewerVersion }
+    /// Le fichier existe mais ne se lit pas pour l'instant : le journal en
+    /// mémoire est vide sans l'être vraiment. Rien ne s'écrit.
+    private(set) var isUnavailable = false
+
+    /// Journal indisponible, ou écrit par une version plus récente : rien ne
+    /// le modifie.
+    var isReadOnly: Bool { isUnavailable || log.isFromNewerVersion }
 
     var canUndo: Bool { !undoStack.isEmpty }
 
@@ -287,9 +292,18 @@ final class HydrationStore {
     /// Remplace le journal entier (chargement, migration, données de debug).
     /// Vide la pile d'annulation et n'émet aucun changement.
     func replaceLog(_ newLog: IntakeLog, persist: Bool) {
+        isUnavailable = false
         log = newLog
         undoStack.removeAll()
         if persist { save() }
+    }
+
+    /// Le fichier ne se lit pas pour l'instant. Seul `replaceLog` en sort,
+    /// une fois le journal relu.
+    func markUnavailable() {
+        log = IntakeLog()
+        undoStack.removeAll()
+        isUnavailable = true
     }
 
     /// Écrit le journal tout de suite : une écriture différée exposerait le

@@ -86,7 +86,7 @@ extension HydrationManager {
     /// fermeture du bilan, au retour au premier plan (iPhone) et à
     /// l'ouverture du popover (Mac).
     func recordFinishedChallenge(now: Date = Date()) {
-        guard let progress = challengeProgress(now: now), progress.isFinished else { return }
+        guard isJournalAvailable, let progress = challengeProgress(now: now), progress.isFinished else { return }
         if let record = Challenge.record(for: progress, calendar: .current) {
             let history = challengeHistory
             let updated = ChallengeHistory.appending(record, to: history)

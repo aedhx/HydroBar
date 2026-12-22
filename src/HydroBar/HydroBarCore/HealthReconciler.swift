@@ -49,7 +49,9 @@ enum HealthReconciler {
         }
     }
 
-    static func diff(wanted: [Sample], written: [String: Int]) -> Diff {
+    /// `deleted` : UUID portant une pierre tombale. Une prise simplement
+    /// absente (journal perdu, pas encore rendu par iCloud) reste dans Santé.
+    static func diff(wanted: [Sample], written: [String: Int], deleted: Set<String>) -> Diff {
         var toWrite: [Sample] = []
         var unchanged = 0
         for sample in wanted {
@@ -60,7 +62,8 @@ enum HealthReconciler {
             }
         }
         let wantedIDs = Set(wanted.map(\.id.uuidString))
-        let toDelete = written.keys.filter { !wantedIDs.contains($0) }.sorted().compactMap(UUID.init(uuidString:))
+        let toDelete = written.keys.filter { !wantedIDs.contains($0) && deleted.contains($0) }
+            .sorted().compactMap(UUID.init(uuidString:))
         return Diff(toWrite: toWrite, toDelete: toDelete, unchanged: unchanged)
     }
 

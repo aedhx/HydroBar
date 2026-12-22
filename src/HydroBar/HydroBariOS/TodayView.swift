@@ -447,7 +447,7 @@ struct TodayView: View {
 
     private var controls: some View {
         VStack(spacing: 12) {
-            if manager.isLogReadOnly { ReadOnlyNotice() }
+            if manager.isLogReadOnly { ReadOnlyNotice(isUnavailable: !manager.isJournalAvailable) }
             keyRow
             if currentLayout.isVisible(.holdButton) {
                 HoldToAddButton(manager: manager,

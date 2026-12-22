@@ -2,20 +2,28 @@
 //  ReadOnlyNotice.swift
 //  HydroBar
 //
-//  Le journal vient d'une version plus récente (spec § 4) : rien ne
-//  s'enregistre. On le dit au-dessus des touches plutôt que d'ignorer les
+//  Le journal vient d'une version plus récente (spec § 4), ou ne se lit pas
+//  pour l'instant : rien ne s'enregistre. On le dit au-dessus des touches plutôt que d'ignorer les
 //  taps sans explication.
 //
 
 import SwiftUI
 
 struct ReadOnlyNotice: View {
+    /// Le fichier existe mais ne se lit pas ; sinon, il est trop récent.
+    var isUnavailable = false
+
     var body: some View {
         Label {
-            Text("This data comes from a newer version of HydroBar. Update HydroBar on this device to keep logging.",
-                 comment: "Notice when the intake log was written by a newer version")
+            if isUnavailable {
+                Text("HydroBar can't read your log right now. Logging will resume as soon as it can.",
+                     comment: "Notice when the log file exists but cannot be read for now")
+            } else {
+                Text("This data comes from a newer version of HydroBar. Update HydroBar on this device to keep logging.",
+                     comment: "Notice when the intake log was written by a newer version")
+            }
         } icon: {
-            Image(systemName: "arrow.down.app")
+            Image(systemName: isUnavailable ? "exclamationmark.triangle" : "arrow.down.app")
         }
         #if os(iOS)
         .font(BrandFonts.text(14, weight: .medium, relativeTo: .footnote))

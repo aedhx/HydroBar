@@ -1,0 +1,219 @@
+//
+//  JournalRecoveryTests.swift
+//  HydroBarTests
+//
+//  Journal illisible, abîmé ou perdu : rien n'est écrasé, et iCloud rend ce
+//  qu'il connaît.
+//
+
+import Foundation
+import Testing
+@testable import HydroBar
+
+@Suite struct JournalRecoveryTests {
+    private func makeStore() throws -> IntakeLogStore {
+        let directory = FileManager.default.temporaryDirectory
+            .appendingPathComponent("HydroBarTests.journal.\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        return IntakeLogStore(directory: directory)
+    }
+
+    private func files(_ store: IntakeLogStore) throws -> [String] {
+        try FileManager.default.contentsOfDirectory(atPath: store.directory.path).sorted()
+    }
+
+    private func setPermissions(_ mode: Int, _ path: String) throws {
+        try FileManager.default.setAttributes([.posixPermissions: mode], ofItemAtPath: path)
+    }
+
+    private func makeDefaults() -> UserDefaults {
+        let name = "HydroBarTests.journal.\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: name)!
+        defaults.removePersistentDomain(forName: name)
+        return defaults
+    }
+
+    private let good = #"{"id":"6F9619FF-8B86-4011-B42D-00C04FC964FF","date":"2026-09-15T09:00:00Z","amountMl":250}"#
+    private var partlyMalformed: Data {
+        Data(#"{"version":3,"events":[\#(good),{"id":"pas-un-uuid","amountMl":100}]}"#.utf8)
+    }
+
+    // MARK: - Lecture refusée
+
+    @Test func aRefusedReadIsNotACorruption() throws {
+        let store = try makeStore()
+        try store.save(IntakeLog(events: [IntakeEvent(date: Date(timeIntervalSince1970: 1_790_000_000), amountMl: 250)]))
+        let path = store.fileURL.path
+        try setPermissions(0, path)
+        defer { try? setPermissions(0o644, path) }
+
+        #expect(store.load() == .unreadable)
+        #expect(try files(store) == [IntakeLogStore.fileName])
+
+        try setPermissions(0o644, path)
+        guard case .loaded(let log) = store.load() else {
+            Issue.record("Le journal doit se relire une fois l'accès revenu")
+            return
+        }
+        #expect(log.events.count == 1)
+    }
+
+    /// Dossier inaccessible : le fichier paraît absent sans l'être. Le croire
+    /// absent ferait écrire un journal vide par-dessus.
+    @Test func aRefusedFolderIsNotAFirstLaunch() throws {
+        let store = try makeStore()
+        try store.save(IntakeLog())
+        try setPermissions(0, store.directory.path)
+        defer { try? setPermissions(0o700, store.directory.path) }
+        #expect(store.load() == .unreadable)
+    }
+
+    /// Même sans lecture préalable, une écriture ne passe pas par-dessus un
+    /// fichier qu'on ne sait pas lire.
+    @Test func aSaveNeverReplacesAFileItCannotRead() throws {
+        let store = try makeStore()
+        let path = store.fileURL.path
+        try partlyMalformed.write(to: store.fileURL)
+        try setPermissions(0, path)
+        defer { try? setPermissions(0o644, path) }
+        #expect(throws: (any Error).self) { try store.save(IntakeLog()) }
+        try setPermissions(0o644, path)
+        #expect(try Data(contentsOf: store.fileURL) == partlyMalformed)
+    }
+
+    // MARK: - Fichier abîmé
+
+    @Test func oneMalformedIntakeKeepsTheOthers() throws {
+        let store = try makeStore()
+        try partlyMalformed.write(to: store.fileURL)
+
+        guard case .loadedPartially(let log, let skipped, let copyName) = store.load() else {
+            Issue.record("Une prise mal formée ne doit pas écarter le journal")
+            return
+        }
+        #expect(log.events.map(\.amountMl) == [250])
+        #expect(skipped == 1)
+        let copy = try Data(contentsOf: store.directory.appendingPathComponent(copyName))
+        #expect(copy == partlyMalformed)
+
+        // Réécrit une fois, il est sain : aucune autre copie.
+        try store.save(log)
+        #expect(store.load() == .loaded(log))
+        #expect(try files(store).count == 2)
+    }
+
+    /// Ni copie ni renommage possibles (dossier en lecture seule) : le
+    /// journal est indisponible et le fichier reste tel quel.
+    @Test(arguments: [true, false])
+    func withoutACopyNothingIsTouched(partly: Bool) throws {
+        let store = try makeStore()
+        let content = partly ? partlyMalformed : Data("{ pas du json".utf8)
+        try content.write(to: store.fileURL)
+        try setPermissions(0o500, store.directory.path)
+        defer { try? setPermissions(0o700, store.directory.path) }
+
+        #expect(store.load() == .unreadable)
+        #expect(try files(store) == [IntakeLogStore.fileName])
+        #expect(try Data(contentsOf: store.fileURL) == content)
+    }
+
+    @Test func aCopyIsTakenOnceAndNeverRefreshed() throws {
+        let store = try makeStore()
+        try partlyMalformed.write(to: store.fileURL)
+        #expect(store.keepCopy(named: "copie.json"))
+        try store.save(IntakeLog())
+        #expect(store.keepCopy(named: "copie.json"))
+        #expect(try Data(contentsOf: store.directory.appendingPathComponent("copie.json")) == partlyMalformed)
+        #expect(try files(store).contains("copie.json"))
+        #expect(try files(store).allSatisfy { !$0.hasPrefix(".") })
+    }
+
+    /// L'import reste strict : un fichier choisi à la main se refuse en bloc.
+    @Test func aPlainDecodeStaysStrict() {
+        #expect(throws: (any Error).self) {
+            try IntakeLogStore.decoder.decode(IntakeLog.self, from: partlyMalformed)
+        }
+    }
+
+    // MARK: - Journal indisponible
+
+    @Test func anUnavailableJournalRefusesEveryWrite() throws {
+        let store = HydrationStore(log: IntakeLog())
+        store.markUnavailable()
+        #expect(store.isReadOnly)
+        #expect(store.add(amountMl: 250, goalMl: 2000) == nil)
+        #expect(!store.applyRemote(IntakeLog(events: [IntakeEvent(date: Date(), amountMl: 1)])))
+        store.replaceLog(IntakeLog(), persist: false)
+        #expect(!store.isUnavailable)
+        #expect(store.add(amountMl: 250, goalMl: 2000) != nil)
+    }
+
+    @Test func anUnavailableJournalLeavesTheFileAlone() throws {
+        let file = try makeStore()
+        try file.save(IntakeLog(events: [IntakeEvent(date: Date(timeIntervalSince1970: 1_790_000_000), amountMl: 250)]))
+        let before = try Data(contentsOf: file.fileURL)
+        let store = HydrationStore(persistence: file)
+        store.markUnavailable()
+        store.save()
+        store.setTodayGoal(3000)
+        store.importBackup(IntakeLog(events: [IntakeEvent(date: Date(), amountMl: 1)]))
+        #expect(try Data(contentsOf: file.fileURL) == before)
+    }
+
+    // MARK: - Repère de perte
+
+    @Test func aLossOnlyCountsOnADeviceThatHasSynced() {
+        let defaults = makeDefaults()
+        #expect(!JournalRecovery.hasSynced(in: defaults))
+        JournalRecovery.noteLoss(in: defaults)
+        #expect(!defaults.bool(forKey: JournalRecovery.lossKey))
+
+        defaults.set(true, forKey: JournalRecovery.firstSyncKey)
+        JournalRecovery.noteLoss(in: defaults)
+        #expect(defaults.bool(forKey: JournalRecovery.lossKey))
+        // L'état de synchro vidé, l'appareil reste connu tant que le repère est posé.
+        defaults.removeObject(forKey: JournalRecovery.firstSyncKey)
+        #expect(JournalRecovery.hasSynced(in: defaults))
+    }
+
+    // MARK: - Synchro
+
+    @MainActor @Test func aLostJournalIsFetchedAgainFromICloud() async {
+        let h = SyncHarness()
+        h.store.firstSyncDone = true
+        h.store.engineState = Data("ancien".utf8)
+        h.store.setSystemFields(Data([1]), forRecordName: "connue")
+        h.store.journalWasLost = true
+
+        await h.coordinator.start()
+        #expect(h.driver.startCount == 1)
+        #expect(h.driver.startedWithState == nil)
+        #expect(h.store.systemFields(forRecordName: "connue") == nil)
+        #expect(!h.store.journalWasLost)
+        #expect(h.store.firstSyncDone)
+    }
+
+    @MainActor @Test func syncWaitsForAReadableJournal() async {
+        let h = SyncHarness()
+        h.store.journalWasLost = true
+        h.host.isJournalAvailable = false
+        await h.coordinator.start()
+        #expect(h.driver.startCount == 0)
+        #expect(h.host.backups == 0)
+        #expect(h.store.journalWasLost)
+
+        h.host.isJournalAvailable = true
+        h.host.availability.send()
+        await settleSync { h.driver.startCount == 1 }
+        #expect(h.driver.startCount == 1)
+    }
+
+    // MARK: - Santé
+
+    @Test func healthOnlyDeletesWhatWasDeletedHere() {
+        let gone = UUID().uuidString
+        let deleted = UUID().uuidString
+        let diff = HealthReconciler.diff(wanted: [], written: [gone: 1, deleted: 1], deleted: [deleted])
+        #expect(diff.toDelete.map(\.uuidString) == [deleted])
+    }
+}

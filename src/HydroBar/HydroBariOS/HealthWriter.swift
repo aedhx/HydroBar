@@ -59,10 +59,10 @@ final class HealthWriter {
     }
 
     func reconcile() async {
-        guard HealthAccess.isAvailable else { return }
-        await engine.reconcile { activation, registered in
+        guard HealthAccess.isAvailable, HydrationManager.shared.isJournalAvailable else { return }
+        await engine.reconcile(deleted: { Set(HydrationManager.shared.log.deletedIDs.keys) }, wanted: { activation, registered in
             HealthReconciler.wanted(from: HydrationManager.shared.log, since: activation, registered: registered)
-        }
+        })
     }
 
     /// « Retirer les données HydroBar de Santé » : coupe l'écriture, attend le

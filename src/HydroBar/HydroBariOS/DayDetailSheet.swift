@@ -25,7 +25,7 @@ struct DayDetailSheet: View {
             header(detail)
             List {
                 if manager.isLogReadOnly {
-                    ReadOnlyNotice()
+                    ReadOnlyNotice(isUnavailable: !manager.isJournalAvailable)
                         .rowStyle(separator: false)
                 }
                 if detail.entries.isEmpty {

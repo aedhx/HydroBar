@@ -130,59 +130,6 @@
         }
       }
     },
-    "%@ is unreadable." : {
-      "comment" : "Data issue: unreadable file",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ ist nicht lesbar."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ no se puede leer."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ est illisible."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ non è leggibile."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ を読み込めません。"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ is onleesbaar."
-          }
-        },
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ não pode ser lido."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "无法读取 %@。"
-          }
-        }
-      }
-    },
     "%@ left in your bottle" : {
       "comment" : "Bottle mode status; %@ is an amount",
       "localizations" : {
@@ -35574,6 +35521,114 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "从控制中心添加一杯，或对 Siri 说：“%@”。"
+          }
+        }
+      }
+    },
+    "Some entries in %1$@ could not be read and were left out. The original file was kept as %2$@." : {
+      "comment" : "Data issue: part of the log was unreadable; both are file names",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Einige Einträge in %1$@ waren nicht lesbar und wurden ausgelassen. Die Originaldatei wurde als %2$@ aufbewahrt."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Algunos registros de %1$@ no se pudieron leer y se omitieron. El archivo original se guardó como %2$@."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Certaines prises de %1$@ étaient illisibles et ont été laissées de côté. Le fichier d'origine a été gardé sous le nom %2$@."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alcune voci di %1$@ non erano leggibili e sono state escluse. Il file originale è stato conservato come %2$@."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ の一部の記録を読み取れなかったため、除外しました。元のファイルは %2$@ として保存されています。"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sommige items in %1$@ waren onleesbaar en zijn weggelaten. Het originele bestand is bewaard als %2$@."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alguns registros de %1$@ não puderam ser lidos e foram omitidos. O arquivo original foi guardado como %2$@."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ 中的部分记录无法读取，已被略过。原始文件已保存为 %2$@。"
+          }
+        }
+      }
+    },
+    "HydroBar can't read your log right now. Logging will resume as soon as it can." : {
+      "comment" : "Notice when the log file exists but cannot be read for now",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "HydroBar kann dein Protokoll gerade nicht lesen. Sobald es wieder geht, kannst du weiter eintragen."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "HydroBar no puede leer tu registro en este momento. Podrás seguir anotando en cuanto sea posible."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "HydroBar ne peut pas lire votre journal pour le moment. Vous pourrez de nouveau noter vos boissons dès qu'il sera lisible."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "HydroBar non riesce a leggere il tuo diario in questo momento. Potrai riprendere a registrare appena sarà leggibile."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "現在、記録を読み取れません。読み取れるようになり次第、記録を再開できます。"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "HydroBar kan je logboek nu niet lezen. Zodra dat weer lukt, kun je verder noteren."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O HydroBar não consegue ler seu registro agora. Você poderá voltar a registrar assim que for possível."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "HydroBar 目前无法读取你的记录。恢复读取后即可继续记录。"
           }
         }
       }

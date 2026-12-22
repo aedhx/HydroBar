@@ -48,9 +48,9 @@ class HydrationManager: ObservableObject {
     @AppStorage(QuickPresetStorage.key) var quickPresetsRaw: String = ""
     /// Boissons intégrées masquées, JSON de `[String]`.
     @AppStorage("hiddenDrinks") var hiddenDrinksRaw: String = ""
-    @AppStorage("lastResetDate") private var lastResetDateString: String = ""
+    @AppStorage("lastResetDate") var lastResetDateString: String = ""
     /// Total du jour de la v1. Lu une seule fois, par la migration vers le journal.
-    @AppStorage("currentMl") private var storedCurrentMl: Double = 0.0
+    @AppStorage("currentMl") var storedCurrentMl: Double = 0.0
     // MARK: - Réglages publiés
     //
     // `@AppStorage` est conçu pour les vues : dans un `ObservableObject`, il lit et
@@ -306,6 +306,8 @@ class HydrationManager: ObservableObject {
 
     /// Fichier du journal, lu une fois au lancement (le store, lui, y écrit).
     let logFile: IntakeLogStore
+    /// Le journal est redevenu lisible (HydrationManager+Journal.swift).
+    let journalAvailability = PassthroughSubject<Void, Never>()
 
     /// Total du jour, dérivé du journal (plus l'appui long en cours). Ce n'est
     /// plus une valeur stockée : l'ancien total en cache était archivé à la
@@ -457,6 +459,7 @@ class HydrationManager: ObservableObject {
     /// un widget, rappels à reprogrammer. Le Mac, toujours actif, ne s'en
     /// sert pas.
     func catchUp() {
+        reloadJournalIfUnavailable()
         // Rappels empilés pendant la suspension : seul le plus récent reste.
         keepOnlyLatestDeliveredReminder()
         refreshNotificationAuthorization()
@@ -664,53 +667,6 @@ class HydrationManager: ObservableObject {
         minuteTimer?.invalidate()
     }
     
-    // MARK: - Chargement du journal
-
-    /// Charge le journal, ou le construit depuis l'ancien format au premier
-    /// lancement de la v2.
-    private func loadLog() {
-        switch logFile.load() {
-        case .loaded(let loaded):
-            journal.replaceLog(loaded, persist: false)
-        case .missing:
-            journal.replaceLog(migratedLegacyLog(), persist: true)
-            // Le total en cours est désormais dans le journal. Laissé en place, il
-            // serait repris une seconde fois par une migration de secours.
-            storedCurrentMl = 0
-        case .newerVersion(let newer):
-            // Écrit par une version plus récente de HydroBar : on l'affiche
-            // tel qu'on a pu le lire, sans jamais l'écrire (spec § 4).
-            Self.logger.error("Journal d'une version plus récente (v\(newer.version, privacy: .public)) : lecture seule")
-            journal.replaceLog(newer, persist: false)
-        case .corrupt(let backupName):
-            Self.logger.error("Journal illisible, mis de côté sous \(backupName ?? "—", privacy: .public)")
-            if let backupName {
-                report(issue: String(format: String(localized: "%@ was unreadable and has been set aside as %@.",
-                                                    comment: "Data issue: corrupt file quarantined; %@ are file names"),
-                                     IntakeLogStore.fileName, backupName))
-            } else {
-                report(issue: String(format: String(localized: "%@ is unreadable.",
-                                                    comment: "Data issue: unreadable file"),
-                                     IntakeLogStore.fileName))
-            }
-            // L'ancien historique, s'il existe, vaut mieux qu'un journal vide.
-            journal.replaceLog(migratedLegacyLog(), persist: true)
-        }
-        publishJournal()
-    }
-
-    /// Reprend historyEntries.json et le total en cours stocké dans
-    /// UserDefaults. Les journées passées deviennent un événement agrégé
-    /// chacune ; l'ancien fichier reste en place.
-    private func migratedLegacyLog() -> IntakeLog {
-        let pendingDay = DateFormat.iso8601.date(from: lastResetDateString)
-        return IntakeLog.migrating(history: logFile.loadLegacyHistory() ?? [],
-                                   pendingDay: pendingDay,
-                                   pendingMl: pendingDay == nil ? 0 : storedCurrentMl,
-                                   defaultGoal: targetMl,
-                                   calendar: .current)
-    }
-
     // MARK: - Changement de jour
 
     /// Passe à la nouvelle journée si la date a changé.
@@ -737,6 +693,7 @@ class HydrationManager: ObservableObject {
         // Une vérification par minute suffit pour les rappels. La tolérance laisse
         // macOS regrouper ce réveil avec d'autres — l'ancien code n'en avait pas.
         let timer = Timer(timeInterval: 60, repeats: true) { [weak self] _ in
+            self?.reloadJournalIfUnavailable()
             self?.rollOverIfNewDay()
             self?.resumeRemindersIfSnoozeEnded()
             self?.replanRemindersIfNeeded()
@@ -782,6 +739,8 @@ class HydrationManager: ObservableObject {
             self?.resumeRemindersIfSnoozeEnded()
             self?.checkReminderStatus()
         }
+        #else
+        observeProtectedData()
         #endif
 
         checkReminderStatus()
@@ -809,7 +768,7 @@ class HydrationManager: ObservableObject {
     func checkReminderStatus() {
         // La pastille remplace la notification en mode Ne pas déranger : elle
         // suit les mêmes règles que les rappels (plage active, objectif atteint).
-        guard remindersActive, isQuietMode, remindersSnoozedUntil == nil else {
+        guard isJournalAvailable, remindersActive, isQuietMode, remindersSnoozedUntil == nil else {
             showReminderBadge = false
             return
         }
@@ -903,7 +862,7 @@ class HydrationManager: ObservableObject {
     /// Appelée par le minuteur : le dernier jour de la semaine, une heure avant
     /// la fin de la plage active, une notification résume la semaine.
     private func sendWeeklySummaryIfDue() {
-        guard remindersActive, weeklySummaryEnabled, !isQuietMode else { return }
+        guard isJournalAvailable, remindersActive, weeklySummaryEnabled, !isQuietMode else { return }
         let now = Date()
         let hour = max(todayRules.endHour - 1, todayRules.startHour)
         guard let key = HydrationStats.weeklySummaryKeyIfDue(now: now, hour: hour,
@@ -956,7 +915,10 @@ class HydrationManager: ObservableObject {
         UNUserNotificationCenter.current().add(request)
     }
 
-    private func updateLastResetDate() {
+    /// Jamais avant d'avoir lu le journal : une migration de secours a besoin
+    /// de la date du total en cours (`migratedLegacyLog`).
+    func updateLastResetDate() {
+        guard isJournalAvailable else { return }
         lastResetDateString = DateFormat.iso8601.string(from: Date())
     }
     
@@ -1084,7 +1046,7 @@ class HydrationManager: ObservableObject {
     
     // MARK: - Persistance du journal
 
-    private func report(issue: String) {
+    func report(issue: String) {
         DispatchQueue.main.async { [weak self] in
             // Une écriture qui échoue en boucle (disque plein, pendant
             // « Hold to Add ») republierait sinon le même texte 20 fois par seconde.
@@ -1318,6 +1280,7 @@ class HydrationManager: ObservableObject {
     /// Génère de fausses données d'historique pour les tests. Remplace tout
     /// l'historique passé : jamais compilé dans une version publiée.
     func generateFakeHistoryData() {
+        guard isJournalAvailable else { return }
         let calendar = Calendar.current
         let today = calendar.startOfDay(for: Date())
         var fake = IntakeLog(events: log.events(on: today, calendar: calendar))
