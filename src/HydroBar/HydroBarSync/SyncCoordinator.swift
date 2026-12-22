@@ -152,6 +152,9 @@ final class SyncCoordinator: ObservableObject {
 
     private func beginRun() -> Int {
         isStarting = true
+        // La réponse d'un autre lancement ne vaut plus : `run` la relit, et une
+        // touche du widget lue d'ici là attend au lieu de devenir de l'eau.
+        store.accountIsMissing = false
         newGeneration()
         return runGeneration
     }

@@ -79,9 +79,10 @@ import Testing
         #expect(queue.consume().isEmpty)
     }
 
-    /// Un jour au plus, quoi qu'il arrive à iCloud, même horloge déréglée.
+    /// Un jour de part et d'autre de la touche, quoi qu'il arrive à iCloud :
+    /// une touche datée du futur (horloge déréglée) n'attend pas sans fin.
     @Test(arguments: [-1, 1] as [Double])
-    func theWaitEndsAfterADay(_ sign: Double) throws {
+    func theWaitEndsADayAwayFromTheTap(_ sign: Double) throws {
         let tap = at(15, 9)
         let clock = Clock(tap.addingTimeInterval(sign * (JournalRecovery.longestWait - 60)))
         let store = HydrationStore(calendar: utc, now: { clock.now })
@@ -96,16 +97,18 @@ import Testing
     @Test func drinksOnlyComeBackWhileICloudCanAnswer() {
         let defaults = makeDefaults()
         // Synchro active par défaut, première récupération pas finie.
-        #expect(JournalRecovery.mayReturnDrinks(in: defaults))
+        #expect(JournalRecovery.mayReturnDrinks(in: defaults, syncAllowed: true))
+        // Barrière fermée (build non signé, `-HBSync off`) : rien ne reviendra.
+        #expect(!JournalRecovery.mayReturnDrinks(in: defaults, syncAllowed: false))
         defaults.set(true, forKey: JournalRecovery.firstSyncKey)
-        #expect(!JournalRecovery.mayReturnDrinks(in: defaults))
+        #expect(!JournalRecovery.mayReturnDrinks(in: defaults, syncAllowed: true))
         defaults.set(true, forKey: JournalRecovery.lossKey)
-        #expect(JournalRecovery.mayReturnDrinks(in: defaults))
+        #expect(JournalRecovery.mayReturnDrinks(in: defaults, syncAllowed: true))
         defaults.set(true, forKey: JournalRecovery.accountMissingKey)
-        #expect(!JournalRecovery.mayReturnDrinks(in: defaults))
+        #expect(!JournalRecovery.mayReturnDrinks(in: defaults, syncAllowed: true))
         defaults.set(false, forKey: JournalRecovery.accountMissingKey)
         defaults.set(false, forKey: JournalRecovery.enabledKey)
-        #expect(!JournalRecovery.mayReturnDrinks(in: defaults))
+        #expect(!JournalRecovery.mayReturnDrinks(in: defaults, syncAllowed: true))
     }
 
     @Test func aReadOnlyJournalKeepsTheWholeQueue() {
@@ -131,7 +134,8 @@ import Testing
         let shown = written.counting(waiting, now: at(15, 10), calendar: utc)
         #expect(shown.currentMl == 1100)
         #expect(shown.weekHistory.map(\.amountMl) == [1100])
-        #expect(shown.streak?.current == 4)
+        // La boisson inconnue est estimée : la série reste celle de l'app.
+        #expect(shown.streak == written.streak)
         #expect(written.counting([], now: at(15, 10), calendar: utc).currentMl == 800)
     }
 }

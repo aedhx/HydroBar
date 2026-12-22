@@ -233,6 +233,20 @@ import Testing
         #expect(h.store.accountIsMissing)
     }
 
+    /// Le repère d'un ancien lancement ne vaut plus rien : un compte a pu être
+    /// ajouté depuis. Une touche du widget lue juste après `activate()`
+    /// attend la réponse d'iCloud.
+    @MainActor @Test(arguments: [true, false])
+    func anOldMissingAccountIsForgottenAtLaunch(stillMissing: Bool) async {
+        let h = SyncHarness()
+        h.store.accountIsMissing = true
+        h.driver.status = stillMissing ? .noAccount : .available
+        h.coordinator.activate()
+        #expect(!h.store.accountIsMissing)
+        await settleSync { stillMissing ? h.store.accountIsMissing : h.driver.startCount == 1 }
+        #expect(h.store.accountIsMissing == stillMissing)
+    }
+
     @MainActor @Test func syncWaitsForAReadableJournal() async {
         let h = SyncHarness()
         h.store.journalWasLost = true

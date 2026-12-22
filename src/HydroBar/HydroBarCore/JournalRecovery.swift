@@ -13,10 +13,12 @@ enum JournalRecovery {
     static let firstSyncKey = "syncFirstSyncDone"
     static let lossKey = "syncJournalWasLost"
     static let enabledKey = "syncEnabled"
-    /// Au dernier essai, l'appareil n'avait pas de compte iCloud.
+    /// Au dernier essai, l'appareil n'avait pas de compte iCloud. Effacé à
+    /// chaque démarrage de la synchro, qui relit l'état du compte.
     static let accountMissingKey = "syncAccountMissing"
-    /// Une touche du widget n'attend pas sa boisson plus longtemps, quoi qu'il
-    /// arrive à iCloud (hors ligne, plein, en erreur).
+    /// Écart maximal entre la date d'une touche du widget et maintenant pour
+    /// qu'elle attende sa boisson, quoi qu'il arrive à iCloud (hors ligne,
+    /// plein, en erreur).
     static let longestWait: TimeInterval = 86_400
 
     /// Cet appareil a déjà échangé avec iCloud : son historique v1 y est, le
@@ -34,8 +36,11 @@ enum JournalRecovery {
     /// iCloud peut encore rendre une boisson perso absente du journal :
     /// journal perdu, ou première récupération pas finie. Faux dès que la
     /// synchro est coupée ou sans compte : attendre ne servirait à rien.
-    static func mayReturnDrinks(in defaults: UserDefaults) -> Bool {
-        guard defaults.object(forKey: enabledKey) as? Bool ?? true, !defaults.bool(forKey: accountMissingKey) else { return false }
+    /// - Parameter syncAllowed: `SyncCoordinator.Gate.allowsSync`. Barrière
+    ///   fermée, la synchro ne tourne pas, même interrupteur allumé.
+    static func mayReturnDrinks(in defaults: UserDefaults, syncAllowed: Bool) -> Bool {
+        guard syncAllowed, defaults.object(forKey: enabledKey) as? Bool ?? true,
+              !defaults.bool(forKey: accountMissingKey) else { return false }
         return defaults.bool(forKey: lossKey) || !defaults.bool(forKey: firstSyncKey)
     }
 }

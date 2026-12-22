@@ -215,7 +215,9 @@ final class HydrationStore {
         return queue.consume(now: now(), keeping: { recovering && self.waitsForItsDrink($0) })
     }
 
-    /// Écart en valeur absolue : une horloge déréglée ne prolonge pas l'attente.
+    /// Écart en valeur absolue : au plus un jour après la touche. Une touche
+    /// datée du futur (l'horloge avançait) peut attendre jusqu'à deux jours,
+    /// un avant sa date et un après ; plus loin dans le futur, elle n'attend pas.
     private func waitsForItsDrink(_ drink: PendingDrink) -> Bool {
         guard let id = drink.drinkID, !DrinkCatalog.isKnown(id, custom: log.customDrinks) else { return false }
         return abs(now().timeIntervalSince(drink.date)) < JournalRecovery.longestWait

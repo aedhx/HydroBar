@@ -63,12 +63,39 @@ import Testing
         #expect(after.streak?.current == 4)
     }
 
-    /// Jour off ou pause : le widget le garde tel quel, l'app tranche.
-    @Test func aPausedStreakIsLeftToTheApp() throws {
-        let before = written(status([14: 2000], today: 0, leave: key(15)...key(16)), total: 0, on: at(15, 9))
+    /// Jour off ou pause : la moitié de l'objectif compte quand même un jour
+    /// régulier, comme dans l'app. En dessous, la pause reste.
+    @Test func aRegularDayCountsDuringAPause() throws {
+        let leave = key(15)...key(16)
+        let before = written(status([14: 2000], today: 0, leave: leave), total: 0, on: at(15, 9))
         #expect(before.streak?.paused == true)
-        let after = try #require(before.adding(ml: 1500, drinkID: nil, now: at(15, 10), calendar: utc))
-        #expect(after.streak == before.streak)
+        let below = try #require(before.adding(ml: 900, drinkID: nil, now: at(15, 10), calendar: utc))
+        #expect(below.streak == before.streak)
+        let after = try #require(below.adding(ml: 600, drinkID: nil, now: at(15, 11), calendar: utc))
+        let app = status([14: 2000], today: 1500, leave: leave)
+        #expect(app.today == .regular)
+        #expect(after.streak?.current == app.current)
+        #expect(after.streak?.todayRegular == true)
+        #expect(after.streak?.paused == false)
+    }
+
+    /// Une boisson que le widget ne connaît pas avance l'anneau, à 100 %
+    /// faute de sa part ; elle ne rend jamais le jour régulier, même quand
+    /// une boisson connue suit.
+    @Test func anUnknownDrinkNeverMakesTheDayRegular() throws {
+        let before = written(status([14: 2000], today: 800), total: 800, on: at(15, 9))
+        let unknown = try #require(before.adding(ml: 300, drinkID: "kombucha", now: at(15, 10), calendar: utc))
+        #expect(unknown.currentMl == 1100)
+        #expect(unknown.streak == before.streak)
+        let water = try #require(unknown.adding(ml: 100, drinkID: SnapshotPreset.waterID, now: at(15, 11), calendar: utc))
+        #expect(water.currentMl == 1200)
+        #expect(water.streak == before.streak)
+        // 1 000 ml connus : la moitié est franchie sans l'estimation.
+        let enough = try #require(water.adding(ml: 100, drinkID: nil, now: at(15, 12), calendar: utc))
+        #expect(enough.streak?.current == 2)
+        #expect(enough.streak?.todayRegular == true)
+        // Le lendemain, plus rien n'est estimé.
+        #expect(unknown.asOf(at(16, 9), calendar: utc).estimatedMl == nil)
     }
 
     /// Instantané d'hier : l'objectif d'aujourd'hui et la grâce de la veille

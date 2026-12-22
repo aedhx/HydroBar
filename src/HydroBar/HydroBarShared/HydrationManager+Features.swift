@@ -12,15 +12,17 @@ extension HydrationManager {
 
     // MARK: - Mode gourde
 
+    // `journal.log`, pas `log` : pendant une réception, le journal est déjà à
+    // jour quand la contenance change, et publié ensuite seulement.
     var currentBottle: Int {
         let now = Date()
         let stored = bottleDayKey == IntakeLog.dayKey(for: now, calendar: .current) ? bottleNumber : 1
-        return Bottle.current(stored: stored, events: log.events, on: now, calendar: .current)
+        return Bottle.current(stored: stored, events: journal.log.events, on: now, calendar: .current)
     }
 
     /// Quantité déjà bue dans la gourde en cours.
     var bottleDrunkMl: Double {
-        Bottle.drunkMl(events: log.events, bottle: currentBottle, on: Date(), calendar: .current)
+        Bottle.drunkMl(events: journal.log.events, bottle: currentBottle, on: Date(), calendar: .current)
     }
 
     /// Enregistre ce qui manque pour que la gourde soit à `fraction`. Finie,

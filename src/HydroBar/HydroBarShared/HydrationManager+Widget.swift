@@ -108,8 +108,8 @@ extension HydrationManager {
     ///   sont alors déjà reprogrammés.
     @discardableResult
     func applyPendingWidgetDrinks() -> Bool {
-        let drinks = journal.consumePendingDrinks(from: AppGroupStore.pendingDrinks,
-                                                  recovering: JournalRecovery.mayReturnDrinks(in: .standard))
+        let recovering = JournalRecovery.mayReturnDrinks(in: .standard, syncAllowed: AppSync.gate.allowsSync)
+        let drinks = journal.consumePendingDrinks(from: AppGroupStore.pendingDrinks, recovering: recovering)
         guard !drinks.isEmpty else { return false }
         // Une prise d'hier lue ce matin : la journée bascule d'abord.
         rollOverIfNewDay()

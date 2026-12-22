@@ -273,6 +273,10 @@ private final class ReceptionHost: SyncReceptionHost {
     var targetMl: Double = 2000
     var lastDrinkDate: Date?
     private(set) var effects: [String] = []
+    /// Contenance vue avant la réception, comme `knownBottleCapacityMl`.
+    var knownCapacityMl = Bottle.defaultCapacityMl
+    /// La réception a trouvé finie une gourde qui ne l'est plus.
+    private(set) var startedNewBottle = false
 
     init(journal: HydrationStore) {
         self.journal = journal
@@ -280,7 +284,14 @@ private final class ReceptionHost: SyncReceptionHost {
     }
 
     func rollOverIfNewDay() -> Bool { false }
-    func reloadSyncedStorage() { effects.append("reload") }
+    /// Avec le contrôle de la gourde de `HydrationManager.bottleCapacityDidChange()`.
+    func reloadSyncedStorage() {
+        effects.append("reload")
+        guard let capacity = settingsSync.syncedValue(forKey: "bottleCapacityMl").flatMap({ Double($0.json) }) else { return }
+        let drunk = Bottle.drunkMl(events: journal.log.events, bottle: 1, on: t0, calendar: utc)
+        startedNewBottle = Bottle.isOutgrown(drunkMl: drunk, from: knownCapacityMl, to: capacity)
+        knownCapacityMl = capacity
+    }
     func publishJournal() { effects.append("publish") }
     func reminderAnsweredElsewhere() { effects.append("answered") }
     func scheduleNotifications() { effects.append("schedule") }
@@ -346,4 +357,21 @@ private func receptionOfAnotherDevicesDrink(goal: Double, initialSync: Bool)
     SyncReception.apply(outcome, to: host, now: t0)
     #expect(!host.effects.contains("skipCelebration"))
     #expect(!host.effects.contains("celebrate"))
+}
+
+/// L'autre appareil a fini la gourde, puis agrandi sa contenance : les deux
+/// arrivent ensemble. La gourde se juge finie sous l'ancienne contenance,
+/// journal reçu compris, sinon elle se rouvrirait ici à 750 ml sur 1 L.
+@Test @MainActor func aBottleFinishedElsewhereIsJudgedBeforeItsNewCapacity() {
+    let host = ReceptionHost(journal: HydrationStore(calendar: utc, now: { t0 }))
+    let finished = IntakeEvent(date: t0.addingTimeInterval(-60), amountMl: 750, bottle: 1)
+    var outcome = SyncMerge.apply([SyncMapper.record(for: finished)], to: host.journal.log,
+                                  settingKeys: SyncedSettings.keys, localSetting: { _ in nil })
+    outcome.settings = [.init(key: "bottleCapacityMl", json: "1000", modifiedAt: t0)]
+
+    SyncReception.apply(outcome, to: host, now: t0)
+
+    #expect(host.effects.first == "reload")
+    #expect(host.knownCapacityMl == 1000)
+    #expect(host.startedNewBottle)
 }

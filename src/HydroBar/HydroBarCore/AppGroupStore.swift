@@ -158,10 +158,10 @@ struct StreakSnapshot: Codable, Equatable {
     /// Après une touche du widget : passé la moitié de l'objectif, le jour est
     /// régulier et compte un de plus, comme `StreakEngine` le fera. Seulement
     /// si l'app a calculé la série aujourd'hui : dans un instantané d'hier, ni
-    /// la grâce de la veille ni l'objectif du jour ne sont connus. En pause,
-    /// l'app tranche.
+    /// la grâce de la veille ni l'objectif du jour ne sont connus. Une pause
+    /// n'y change rien : la moitié atteinte, l'app compte le jour.
     func afterTap(totalMl: Double, goalMl: Double, now: Date, calendar: Calendar) -> StreakSnapshot {
-        guard !todayRegular, !paused, let computedOn, calendar.isDate(computedOn, inSameDayAs: now),
+        guard !todayRegular, let computedOn, calendar.isDate(computedOn, inSameDayAs: now),
               GoalReach.isReached(amountMl: totalMl, goalMl: goalMl, share: GoalReach.regularShare)
         else { return self }
         return StreakSnapshot(current: current + 1, todayRegular: true, paused: false, computedOn: computedOn)
@@ -188,6 +188,10 @@ struct HydrationSnapshot: Codable {
     /// Thème de l'anneau effectif (`RingTheme.rawValue`). Optionnel : absent des
     /// anciens instantanés ; nil veut dire Océan.
     var ringTheme: String?
+    /// Part de `currentMl` seulement estimée : les boissons que le widget ne
+    /// connaît pas, comptées à 100 %. La série ne s'y fie pas. L'app ne
+    /// l'écrit qu'avec les touches encore en attente (`counting`).
+    var estimatedMl: Double?
 
     var progress: Double { min(currentMl / max(targetMl, 1.0), 1.0) }
     var rawProgress: Double { currentMl / max(targetMl, 1.0) }
@@ -242,16 +246,19 @@ struct HydrationSnapshot: Codable {
         guard ml.isFinite, ml > 0, ml <= Self.maxTapMl else { return nil }
         // Un verre ajouté après minuit ne s'additionne pas au total d'hier.
         let base = asOf(now, calendar: calendar)
-        // L'anneau montre la part comptée, comme l'app.
-        let factor = drinkID.flatMap { id in drinks?.first { $0.id == id }?.factor } ?? 1
-        let total = base.currentMl + ml * factor
+        // L'anneau montre la part comptée, comme l'app. Inconnue du widget,
+        // une boisson compte à 100 %, mais ne rend pas le jour régulier.
+        let isWater = drinkID == nil || drinkID == SnapshotPreset.waterID
+        let factor = isWater ? 1 : drinks?.first { $0.id == drinkID }?.factor
+        let total = base.currentMl + ml * (factor ?? 1)
+        let estimated = (base.estimatedMl ?? 0) + (factor == nil ? ml : 0)
         var week = weekHistory.filter { !calendar.isDate($0.date, inSameDayAs: now) }
         week.append(HistoryEntrySnapshot(date: calendar.startOfDay(for: now), amountMl: total, targetMl: targetMl))
         return HydrationSnapshot(currentMl: total, targetMl: targetMl, unit: unit, lastUpdated: now,
                                  weekHistory: Array(week.suffix(7)), presetsMl: presetsMl, presets: presets,
                                  drinks: drinks,
-                                 streak: base.streak?.afterTap(totalMl: total, goalMl: targetMl, now: now, calendar: calendar),
-                                 ringTheme: ringTheme)
+                                 streak: base.streak?.afterTap(totalMl: total - estimated, goalMl: targetMl, now: now, calendar: calendar),
+                                 ringTheme: ringTheme, estimatedMl: estimated > 0 ? estimated : nil)
     }
 
     /// L'instantané de l'app, avec les touches du jour qui sont encore dans la

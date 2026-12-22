@@ -15,65 +15,6 @@
       },
       "shouldTranslate" : false
     },
-    "%@ / %@ (%lld%% of goal) on %@" : {
-      "comment" : "Heatmap tooltip with amount and date",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ / %2$@ (%3$lld %% des Ziels) am %4$@"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%1$@ / %2$@ (%3$d%% of goal) on %4$@"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ / %2$@ (%3$lld %% del objetivo) el %4$@"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ / %2$@ (%3$lld %% de l'objectif) le %4$@"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ / %2$@ (%3$lld%% dell'obiettivo) il %4$@"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%4$@：%1$@ / %2$@（目標の %3$lld%%）"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ / %2$@ (%3$lld%% van doel) op %4$@"
-          }
-        },
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ / %2$@ (%3$lld%% do objetivo) em %4$@"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%4$@：%1$@ / %2$@（目标的 %3$lld%%）"
-          }
-        }
-      }
-    },
     "%@ behind" : {
       "comment" : "Pace caption when the user is behind schedule",
       "localizations" : {

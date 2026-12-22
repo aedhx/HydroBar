@@ -17,7 +17,8 @@ protocol SyncReceptionHost: AnyObject {
     /// Dernière prise, d'où partent les rappels.
     var lastDrinkDate: Date? { get set }
     @discardableResult func rollOverIfNewDay() -> Bool
-    /// Relit les `@AppStorage` synchronisés (`SyncedStorage.reload`).
+    /// Relit les `@AppStorage` synchronisés (`SyncedStorage.reload`), le
+    /// journal reçu étant déjà appliqué, pas encore publié.
     func reloadSyncedStorage()
     func publishJournal()
     /// Bu sur l'autre appareil : la pastille et le rappel affiché ici tombent.
@@ -44,6 +45,12 @@ enum SyncReception {
         let previousTotal = journal.todayTotal
         let previousGoal = host.targetMl
 
+        // Le journal avant les réglages : une contenance reçue juge la gourde en
+        // cours finie ou non avec les prises du même lot, sous l'ancienne
+        // contenance (`bottleCapacityDidChange`). Rien n'est publié avant la fin.
+        if outcome.logChanged {
+            journal.applyRemote(outcome.log)
+        }
         var settingsChanged = false
         // Chaque réglage reçu est écrit ; il suffit d'un seul pour tout relire.
         for update in outcome.settings where host.settingsSync.applyRemote(update) {
@@ -51,9 +58,6 @@ enum SyncReception {
         }
         // Tout de suite : la suite (objectif, rappels, fête) lit les valeurs reçues.
         if settingsChanged { host.reloadSyncedStorage() }
-        if outcome.logChanged {
-            journal.applyRemote(outcome.log)
-        }
         // Objectif reçu (par défaut, par jour de semaine ou plan des jours) :
         // la journée se juge contre lui, comme après un réglage local. Si
         // l'autre appareil a déjà envoyé l'objectif du jour, rien à noter.
