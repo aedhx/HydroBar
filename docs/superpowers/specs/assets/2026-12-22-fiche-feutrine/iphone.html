@@ -1,0 +1,33 @@
+<!doctype html><meta charset=utf-8><style>
+@font-face{font-family:Bri;src:url(BricolageGrotesque.ttf);font-weight:200 800}@font-face{font-family:Ins;src:url(InstrumentSans.ttf);font-weight:400 700}
+*{margin:0;box-sizing:border-box}body{width:660px;height:1434px;overflow:hidden;position:relative;font-family:Ins}svg.f{position:absolute;inset:0}
+h1{position:absolute;left:44px;top:58px;font:800 66px/1 Bri;letter-spacing:-2px;z-index:3;white-space:pre-line}.p{position:absolute;left:46px;font-weight:600;font-size:25px;line-height:1.3;z-index:3}
+.ph{position:absolute;z-index:2;background:#05060a;padding:11px;border-radius:78px;box-shadow:0 0 0 2px #ffffff50,0 26px 50px #0a184a70}.ph img{display:block;border-radius:67px;width:100%}.ph:after{content:'';position:absolute;left:36%;width:28%;top:25px;height:33px;border-radius:20px;background:#000}
+.x{position:absolute;filter:drop-shadow(0 14px 16px #0a184a80)}.fr{z-index:4}
+</style><body><script>
+const n=+new URLSearchParams(location.search).get('n'),W=660,H=1434,O=(n-1)*660;
+const P=[0,
+{sky:'#f79a63',h:'Buvez assez.\nSans y\npenser.',p:'Un geste pour<br>ajouter un verre.',s:'today',m:[425,150,330,10]},
+{sky:'#ffcf5c',h:'Gratuit.\nSans abonnement.',p:'Sans compte non plus. Sur iPhone et sur Mac.'},
+{sky:'#8fd3b6',h:'Tout ce que vous\nbuvez compte.',p:'Café, thé, soupe : chacun pour sa part d’eau.',s:'drinks'},
+{sky:'#f9b9a6',h:'Un objectif qui\nsuit votre journée.',p:'Chaleur, sport : HydroBar propose, vous décidez.',s:'adapt',fs:62},
+{sky:'#a9dcf0',h:'Une habitude de\nplus en 7 jours.',p:'Cinq jours sur sept suffisent.',s:'challenges'},
+{sky:'#27306f',h:'Une série\nqui pardonne.',p:'La moitié de l’objectif suffit.',s:'streak',night:1},
+{sky:'#ffcf5c',h:'Vos progrès,\nd’un coup d’œil.',p:'Semaine, mois, année.',s:'dashboard'},
+{sky:'#f79a63',h:'Sans même\nouvrir l’app.',p:'Widget, Centre de contrôle et Siri.'}][n];
+const ink=P.night?'#fbf3e1':'#14255c';
+const flt=`<filter id=felt x=-60 y=-60 width=780 height=1554 filterUnits=userSpaceOnUse color-interpolation-filters=sRGB><feTurbulence type=fractalNoise baseFrequency=".09" numOctaves=2 seed=8 result=w /><feDisplacementMap in=SourceGraphic in2=w scale=5 result=e0 /><feTurbulence type=fractalNoise baseFrequency=.6 numOctaves=2 seed=31 result=f /><feDisplacementMap in=e0 in2=f scale=6 result=e /><feTurbulence type=fractalNoise baseFrequency=".5 .58" numOctaves=4 seed=${28+n} result=n /><feDiffuseLighting in=n surfaceScale=1.35 diffuseConstant=1.14 lighting-color=#fff result=l><feDistantLight azimuth=235 elevation=58 /></feDiffuseLighting><feComposite in=e in2=l operator=arithmetic k1=1.02 k2=.03 result=t /><feComposite in=t in2=e operator=in result=c /><feGaussianBlur in=e stdDeviation=8 result=sh /><feOffset in=sh dy=-5 result=so /><feColorMatrix in=so values="0 0 0 0 .02  0 0 0 0 .05  0 0 0 0 .16  0 0 0 .5 0" result=sc /><feMerge><feMergeNode in=sc /><feMergeNode in=c /></feMerge></filter>`;
+const wv=(y,a,l,p)=>{let d='';for(let x=-60;x<=W+60;x+=12){const X=x+O;d+=(d?'L':'M')+x+' '+(y+Math.sin(X/l+p)*a+Math.sin(X/(l*.47)+p*2)*a*.22).toFixed(1)}return d};
+const lay=(y,a,l,p,c,s)=>`<path d="${wv(y,a,l,p)}L720 1500L-60 1500Z" fill=${c} filter=url(#felt) /><path d="${wv(y+17,a,l,p)}" fill=none stroke=${s} stroke-width=3.6 stroke-dasharray="15 11" stroke-linecap=round opacity=.9 />`;
+let bg=`<rect x=-40 y=-40 width=740 height=1514 fill=${P.sky} filter=url(#felt) />`;
+if(P.night){bg+=[[60,30],[470,60],[600,150],[540,300],[30,330]].map(([x,y])=>`<path transform="translate(${x} ${y}) scale(.8)" d="M0-20L6-6L20 0L6 6L0 20L-6 6L-20 0L-6-6Z" fill=#ffe9a8 stroke=#ffe9a8 stroke-width=6 stroke-linejoin=round />`).join('')}
+bg+=lay(960,18,70,.6,'#9fdcf2','#f2fbff')+lay(1050,24,84,2.4,'#74c6ee','#e9f9ff')+lay(1140,22,96,4.1,'#4aa9ea','#d9f1ff')+lay(1230,24,88,5.6,'#2b87e3','#bfe6ff')+lay(1310,20,104,1.2,'#1c67d0','#9fd6f7');
+let fg=lay(1398,9,120,3,'#143a8c','#8fd0f7');
+let b='';const phone=(s,w,x,y)=>`<div class=ph style="width:${w}px;left:${x}px;top:${y}px"><img src=s-${s}.png></div>`;
+const g=(x,y,h,r,z)=>`<img class=x src=goutte.png style="left:${x}px;top:${y}px;height:${h}px;transform:rotate(${r}deg);z-index:${z||1}">`;
+if(n==2)b+=phone('today',430,-14,440)+`<img src=pop.png style="position:absolute;z-index:3;width:290px;right:18px;top:690px;border-radius:15px;box-shadow:0 0 0 1px #ffffff40,0 22px 40px #0a184a90">`+g(480,470,200,-8);
+else if(n==8)b+=`<img src=wm.png style="position:absolute;left:40px;top:330px;width:580px;border-radius:36px;box-shadow:0 22px 36px #0a184a80;z-index:3"><img src=ws.png style="position:absolute;left:40px;top:640px;width:275px;border-radius:36px;box-shadow:0 22px 36px #0a184a80;z-index:3"><div style="position:absolute;z-index:3;left:345px;top:700px;width:275px;height:104px;border-radius:52px;background:#1b2140;display:flex;align-items:center;gap:18px;padding-left:14px;color:#fff;font:600 28px Ins;box-shadow:0 18px 30px #0a184a70"><i style="width:76px;height:76px;border-radius:50%;background:#ffffff28;display:grid;place-items:center"><svg width=28 height=36 viewBox="0 0 28 36"><path d="M14 0C20 9 28 17 28 23A14 13 0 0 1 0 23C0 17 8 9 14 0Z" fill=#fff /></svg></i>+20 cl</div><div style="position:absolute;z-index:5;left:40px;right:40px;top:1000px;text-align:center;font:700 29px Ins;color:#14255c"><span style="background:#fbf3e1;padding:16px 26px;border-radius:30px;box-shadow:0 14px 26px #0a184a60;display:inline-block">« Ajoute de l’eau dans HydroBar »</span></div>`+g(225,1080,300,6,4);
+else{const w=n==1?500:548;b+=phone(P.s,w,(W-w)/2,n==1?400:330);if(P.m)b+=g(...P.m)}
+if(n==6)b+=`<img src=A-7.png style="position:absolute;z-index:4;width:262px;right:-6px;top:990px;transform:rotate(7deg);border-radius:14px;box-shadow:0 0 0 6px #fbf3e1,0 24px 40px #050a30b0">`;
+document.body.innerHTML=`<svg class=f width=660 height=1434><defs>${flt}</defs>${bg}</svg>${b}<svg class="f fr" width=660 height=1434 style="z-index:4">${fg}</svg><h1 style="color:${ink};font-size:${P.fs||66}px">${P.h}</h1><div class=p style="color:${ink};top:${58+(P.fs||66)*P.h.split('\n').length+18}px">${P.p}</div>`;
+</script>

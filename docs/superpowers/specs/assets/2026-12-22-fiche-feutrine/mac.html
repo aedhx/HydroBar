@@ -1,0 +1,29 @@
+<!doctype html><meta charset=utf-8><style>
+@font-face{font-family:Bri;src:url(BricolageGrotesque.ttf);font-weight:200 800}@font-face{font-family:Ins;src:url(InstrumentSans.ttf);font-weight:400 700}
+*{margin:0;box-sizing:border-box}body{width:1440px;height:900px;overflow:hidden;position:relative}svg.f{position:absolute;inset:0}
+h1{position:absolute;left:64px;top:84px;width:500px;font:800 70px/1 Bri;letter-spacing:-2.2px;z-index:3;white-space:pre-line}.p{position:absolute;left:66px;width:430px;font:600 27px/1.35 Ins;z-index:3}
+.scr{position:absolute;z-index:2;left:596px;top:42px;width:798px;height:809px}.scr img{position:absolute;left:0;top:0;width:100%;border-radius:20px;box-shadow:0 0 0 1px #0a184a40}
+.ph{position:absolute;z-index:3;background:#05060a;padding:7px;border-radius:44px;box-shadow:0 0 0 1.5px #ffffff50,0 20px 40px #0a184a80}.ph img{display:block;border-radius:37px;width:100%}.ph:after{content:'';position:absolute;left:36%;width:28%;top:15px;height:18px;border-radius:12px;background:#000}
+.x{position:absolute;filter:drop-shadow(0 14px 16px #0a184a80);z-index:1}
+</style><body><script>
+const n=+new URLSearchParams(location.search).get('n'),W=1440,O=(n-1)*W;
+const P=[0,
+{sky:'#f79a63',h:'Buvez assez.\nSans y penser.',p:'Un clic dans la barre des menus, et c’est noté.',m:[190,470,360,-7]},
+{sky:'#ffcf5c',h:'Un rappel,\nun clic,\nc’est noté.',p:'Ajoutez un verre depuis la notification.'},
+{sky:'#8fd3b6',h:'Jours de\ntravail.\nJours off.',p:'Chacun son rythme, ses rappels et son objectif.'},
+{sky:'#f9b9a6',h:'Vos habitudes,\nd’un coup d’œil.',p:'De 7 jours à un an, par boisson ou par jour.',fs:64},
+{sky:'#a9dcf0',h:'Des défis\nqui restent\ncalmes.',p:'Cinq jours sur sept suffisent.',m:[230,540,280,8]},
+{sky:'#27306f',h:'Sur votre Mac.\nEt votre\niPhone.',p:'Synchro iCloud, sans compte ni pistage.',night:1,phone:1}][n];
+const ink=P.night?'#fbf3e1':'#14255c';
+const flt=`<filter id=felt x=-60 y=-60 width=1560 height=1020 filterUnits=userSpaceOnUse color-interpolation-filters=sRGB><feTurbulence type=fractalNoise baseFrequency=".09" numOctaves=2 seed=8 result=w /><feDisplacementMap in=SourceGraphic in2=w scale=5 result=e0 /><feTurbulence type=fractalNoise baseFrequency=.6 numOctaves=2 seed=31 result=f /><feDisplacementMap in=e0 in2=f scale=6 result=e /><feTurbulence type=fractalNoise baseFrequency=".5 .58" numOctaves=4 seed=${28+n} result=n /><feDiffuseLighting in=n surfaceScale=1.35 diffuseConstant=1.14 lighting-color=#fff result=l><feDistantLight azimuth=235 elevation=58 /></feDiffuseLighting><feComposite in=e in2=l operator=arithmetic k1=1.02 k2=.03 result=t /><feComposite in=t in2=e operator=in result=c /><feGaussianBlur in=e stdDeviation=8 result=sh /><feOffset in=sh dy=-5 result=so /><feColorMatrix in=so values="0 0 0 0 .02  0 0 0 0 .05  0 0 0 0 .16  0 0 0 .5 0" result=sc /><feMerge><feMergeNode in=sc /><feMergeNode in=c /></feMerge></filter>`;
+const wv=(y,a,l,p)=>{let d='';for(let x=-60;x<=W+60;x+=12){const X=x+O;d+=(d?'L':'M')+x+' '+(y+Math.sin(X/l+p)*a+Math.sin(X/(l*.47)+p*2)*a*.22).toFixed(1)}return d};
+const lay=(y,a,l,p,c,s)=>`<path d="${wv(y,a,l,p)}L1500 980L-60 980Z" fill=${c} filter=url(#felt) /><path d="${wv(y+16,a,l,p)}" fill=none stroke=${s} stroke-width=3.4 stroke-dasharray="15 11" stroke-linecap=round opacity=.9 />`;
+let bg=`<rect x=-40 y=-40 width=1520 height=980 fill=${P.sky} filter=url(#felt) />`;
+if(P.night)bg+=[[40,40],[330,36],[540,60],[1424,120],[560,330],[34,420]].map(([x,y])=>`<path transform="translate(${x} ${y}) scale(.75)" d="M0-20L6-6L20 0L6 6L0 20L-6 6L-20 0L-6-6Z" fill=#ffe9a8 stroke=#ffe9a8 stroke-width=6 stroke-linejoin=round />`).join('');
+bg+=lay(630,18,90,.6,'#9fdcf2','#f2fbff')+lay(690,20,104,2.4,'#74c6ee','#e9f9ff')+lay(746,18,112,4.1,'#4aa9ea','#d9f1ff');
+bg+=lay(800,16,100,5.6,'#2b87e3','#bfe6ff')+`<rect x=578 y=24 width=834 height=846 rx=36 fill=#fbf3e1 filter=url(#felt) /><rect x=586 y=32 width=818 height=829 rx=29 fill=none stroke=#2b87e3 stroke-width=3 stroke-dasharray="13 10" stroke-linecap=round />`;const mid=lay(800,16,100,5.6,'#2b87e3','#bfe6ff'),fg=lay(862,7,130,3,'#143a8c','#8fd0f7');
+const fs=P.fs||70;let b=`<div class=scr><img src=d-${n}.png></div>`;
+if(P.m)b+=`<img class=x src=goutte.png style="left:${P.m[0]}px;top:${P.m[1]}px;height:${P.m[2]}px;transform:rotate(${P.m[3]}deg)">`;
+if(P.phone)b+=`<div class=ph style="width:262px;left:150px;top:440px"><img src=s-today.png></div>`;
+document.body.innerHTML=`<svg class=f width=1440 height=900><defs>${flt}</defs>${bg}</svg>${b}<svg class=f width=560 height=900 viewBox="0 0 560 900" style="z-index:1">${mid}</svg><svg class=f width=1440 height=900 style="z-index:4">${fg}</svg><h1 style="color:${ink};font-size:${fs}px">${P.h}</h1><div class=p style="color:${ink};top:${84+fs*P.h.split('\n').length+22}px">${P.p}</div>`;
+</script>
