@@ -19,6 +19,8 @@ included:
   - HydroBariOS
   - HydroBarBrand
   - HydroBarSync
+  - HydroBarWatch
+  - HydroBarWatchWidget
 
 excluded:
   - HydroBarUITests   # gabarits Xcode, ignorés aussi par la CI
