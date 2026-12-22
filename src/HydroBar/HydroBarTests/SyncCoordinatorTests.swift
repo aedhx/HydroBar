@@ -135,17 +135,51 @@ private let t0 = Date(timeIntervalSince1970: 1_790_000_000)
     #expect(h.store.systemFields(forRecordName: key) != nil)
 }
 
-@MainActor @Test func aFullICloudStopsUntilTheNextLaunch() async {
+/// Une synchro arrêtée par un iCloud plein, avec une fiche qui n'est pas partie.
+@MainActor
+private func fullICloud() async -> (SyncHarness, CKRecord.ID) {
     let h = SyncHarness()
     h.store.firstSyncDone = true
+    let event = IntakeEvent(date: t0, amountMl: 250)
+    h.host.syncLog = IntakeLog(events: [event])
     await h.coordinator.start()
-    let id = RecordCodec.recordID(for: .intake(UUID()))
+    let id = RecordCodec.recordID(for: .intake(event.id))
     h.driver.onEvent?(.sentRecords(saved: [], failed: [FailedRecordSave(recordID: id, code: .quotaExceeded, serverRecord: nil)]))
     #expect(h.coordinator.state == .quotaFull)
     #expect(!h.driver.isRunning)
-    await h.coordinator.syncNow()
+    return (h, id)
+}
+
+@MainActor @Test func aFullICloudIsNotRetriedOnItsOwn() async {
+    let (h, id) = await fullICloud()
+    await h.coordinator.requestFetchIfStale()?.value
     #expect(h.driver.startCount == 1)
+    #expect(h.coordinator.state == .quotaFull)
     #expect(h.store.takePendingRecordNames() == [id.recordName])
+}
+
+@MainActor @Test func syncNowRetriesAfterAFullICloud() async {
+    let (h, id) = await fullICloud()
+    await h.coordinator.syncNow()
+    #expect(h.driver.startCount == 2)
+    #expect(h.driver.isRunning)
+    #expect(h.driver.pending == [id])
+    #expect(h.coordinator.state == .upToDate(lastSync: h.clock.now))
+    // Toujours plein : l'arrêt revient, sans boucle.
+    h.driver.onEvent?(.sentRecords(saved: [], failed: [FailedRecordSave(recordID: id, code: .quotaExceeded, serverRecord: nil)]))
+    #expect(h.coordinator.state == .quotaFull)
+    #expect(h.driver.startCount == 2)
+    #expect(h.store.takePendingRecordNames() == [id.recordName])
+}
+
+@MainActor @Test func turningSyncBackOnRetriesAfterAFullICloud() async {
+    let (h, id) = await fullICloud()
+    await h.coordinator.setEnabled(false)
+    #expect(h.coordinator.state == .disabled)
+    await h.coordinator.setEnabled(true)
+    #expect(h.driver.isRunning)
+    #expect(h.driver.pending.contains(id))
+    #expect(h.coordinator.state == .upToDate(lastSync: h.clock.now))
 }
 
 @MainActor @Test func aMissingZoneIsRecreatedAndTheRecordResent() async {

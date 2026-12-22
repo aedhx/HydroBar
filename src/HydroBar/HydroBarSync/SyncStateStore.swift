@@ -16,7 +16,7 @@ final class SyncStateStore {
     static let systemFieldsFileName = "syncRecordFields.plist"
 
     enum Key {
-        static let enabled = "syncEnabled"
+        static let enabled = JournalRecovery.enabledKey
         static let firstSyncDone = JournalRecovery.firstSyncKey
         static let backupDone = "syncBackupDone"
         static let lastSync = "syncLastSync"
@@ -74,6 +74,12 @@ final class SyncStateStore {
     var journalWasLost: Bool {
         get { defaults.bool(forKey: JournalRecovery.lossKey) }
         set { defaults.set(newValue, forKey: JournalRecovery.lossKey) }
+    }
+
+    /// Pas de compte iCloud au dernier essai : rien ne peut revenir de là.
+    var accountIsMissing: Bool {
+        get { defaults.bool(forKey: JournalRecovery.accountMissingKey) }
+        set { defaults.set(newValue, forKey: JournalRecovery.accountMissingKey) }
     }
 
     /// La sauvegarde d'avant la première synchro est écrite.

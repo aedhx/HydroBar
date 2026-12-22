@@ -33,7 +33,8 @@ extension HydrationManager {
                                                      effective: effectiveRingTheme,
                                                      previous: previous.ringTheme)
         )
-        AppGroupStore.write(snapshot)
+        let waiting = isLogReadOnly ? [] : AppGroupStore.pendingDrinks.waiting
+        AppGroupStore.write(snapshot.counting(waiting, now: snapshot.lastUpdated))
         WidgetCenter.shared.reloadTimelines(ofKind: WidgetKeys.widgetKind)
         // La touche du Centre de contrôle affiche la première touche de l'app.
         #if compiler(>=6.2)
@@ -101,12 +102,14 @@ extension HydrationManager {
     /// qu'au retour au premier plan ou au rafraîchissement de fond suivant.
     /// Une prise du jour compte comme un ajout (pastille, rappels affichés,
     /// célébration) ; une prise d'un jour passé, comme une prise oubliée, sans
-    /// notification d'objectif pour ce jour-là.
+    /// notification d'objectif pour ce jour-là. Une boisson perso qu'iCloud
+    /// n'a pas encore rendue attend dans la file, relue chaque minute.
     /// - Returns: `true` si au moins une prise a été appliquée ; les rappels
     ///   sont alors déjà reprogrammés.
     @discardableResult
     func applyPendingWidgetDrinks() -> Bool {
-        let drinks = journal.consumePendingDrinks(from: AppGroupStore.pendingDrinks)
+        let drinks = journal.consumePendingDrinks(from: AppGroupStore.pendingDrinks,
+                                                  recovering: JournalRecovery.mayReturnDrinks(in: .standard))
         guard !drinks.isEmpty else { return false }
         // Une prise d'hier lue ce matin : la journée bascule d'abord.
         rollOverIfNewDay()

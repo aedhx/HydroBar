@@ -33,6 +33,18 @@ struct DataSettingsForm: View {
         Form {
             SyncSettingsSection(sync: AppSync.coordinator)
             Section {
+                // Comme sur Mac (GeneralSettingsPage) : un journal abîmé, mis de
+                // côté ou qui ne s'écrit plus doit se savoir.
+                if let issue = manager.lastDataIssue {
+                    Label {
+                        Text(verbatim: issue)
+                    } icon: {
+                        Image(systemName: "exclamationmark.triangle.fill")
+                    }
+                    .font(BrandFonts.text(15, relativeTo: .subheadline))
+                    .foregroundStyle(Theme.warning)
+                    .accessibilityElement(children: .combine)
+                }
                 Button(String(localized: "Export as CSV…", comment: "Button: export daily totals as CSV")) {
                     do {
                         let csv = try DataPortability.dailyCSV(from: manager.log, calendar: .current,

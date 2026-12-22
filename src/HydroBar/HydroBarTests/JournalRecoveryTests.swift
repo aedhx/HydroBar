@@ -6,6 +6,7 @@
 //  qu'il connaît.
 //
 
+import CloudKit
 import Foundation
 import Testing
 @testable import HydroBar
@@ -191,6 +192,45 @@ import Testing
         #expect(h.store.systemFields(forRecordName: "connue") == nil)
         #expect(!h.store.journalWasLost)
         #expect(h.store.firstSyncDone)
+    }
+
+    /// Sans compte iCloud, rien ne sera relu : les repères restent, sinon une
+    /// seconde perte ferait revenir l'historique v1.
+    @MainActor @Test(arguments: [CKAccountStatus.noAccount, .restricted, .temporarilyUnavailable, .couldNotDetermine])
+    func aLossIsRememberedUntilICloudAnswers(_ status: CKAccountStatus) async {
+        let h = SyncHarness()
+        h.store.firstSyncDone = true
+        h.store.engineState = Data("ancien".utf8)
+        h.store.journalWasLost = true
+        h.driver.status = status
+        await h.coordinator.start()
+        #expect(h.driver.startCount == 0)
+        #expect(h.store.journalWasLost)
+        #expect(h.store.firstSyncDone)
+
+        // Le compte revient : tout est relu.
+        h.driver.status = .available
+        await h.coordinator.syncNow()
+        #expect(h.driver.startedWithState == nil)
+        #expect(h.driver.startCount == 1)
+        #expect(!h.store.journalWasLost)
+        #expect(h.host.backups == 1)
+    }
+
+    /// Compte absent : une boisson perso perdue ne reviendra pas d'elle-même.
+    @MainActor @Test func aMissingAccountIsRememberedUntilItReturns() async {
+        let h = SyncHarness()
+        h.driver.status = .temporarilyUnavailable
+        await h.coordinator.start()
+        #expect(!h.store.accountIsMissing)
+        h.driver.status = .noAccount
+        await h.coordinator.start()
+        #expect(h.store.accountIsMissing)
+        h.driver.status = .available
+        await h.coordinator.start()
+        #expect(!h.store.accountIsMissing)
+        h.driver.onEvent?(.accountSignedOut)
+        #expect(h.store.accountIsMissing)
     }
 
     @MainActor @Test func syncWaitsForAReadableJournal() async {

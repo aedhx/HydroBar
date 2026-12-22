@@ -238,6 +238,10 @@ enum DrinkCatalog {
         return builtIn(drinkID) ?? custom.first { $0.id == drinkID } ?? water
     }
 
+    static func isKnown(_ drinkID: String, custom: [DrinkKind]) -> Bool {
+        builtIn(drinkID) != nil || custom.contains { $0.id == drinkID }
+    }
+
     /// Les pastilles du formulaire : intégrées non masquées (l'eau ne se masque
     /// pas), puis les perso non archivées.
     static func visible(custom: [DrinkKind], hidden: Set<String>) -> [DrinkKind] {

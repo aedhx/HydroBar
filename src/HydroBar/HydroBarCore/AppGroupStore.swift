@@ -254,6 +254,17 @@ struct HydrationSnapshot: Codable {
                                  ringTheme: ringTheme)
     }
 
+    /// L'instantané de l'app, avec les touches du jour qui sont encore dans la
+    /// file, donc pas dans son journal : le widget les a déjà comptées, elles
+    /// ne disparaissent pas. Un niveau de gourde n'est pas une quantité.
+    func counting(_ waiting: [PendingDrink], now: Date, calendar: Calendar = .current) -> HydrationSnapshot {
+        var counted = self
+        for drink in waiting where drink.bottle == nil && calendar.isDate(min(drink.date, now), inSameDayAs: now) {
+            counted = counted.adding(ml: drink.amountMl, drinkID: drink.drinkID, now: now, calendar: calendar) ?? counted
+        }
+        return counted
+    }
+
     // Placeholder for widget gallery preview
     static let placeholder = HydrationSnapshot(
         currentMl: 1200,
@@ -520,6 +531,14 @@ struct PendingDrinkQueue {
 
     let defaults: UserDefaults
 
+    /// La file, sans rien en retirer.
+    var waiting: [PendingDrink] {
+        defaults.dictionaryRepresentation()
+            .filter { $0.key.hasPrefix(Self.keyPrefix) }
+            .compactMap { PendingDrink(storedValue: $0.value) }
+            .sorted { $0.date < $1.date }
+    }
+
     func enqueue(_ drink: PendingDrink) {
         defaults.set(drink.storedValue, forKey: Self.keyPrefix + UUID().uuidString)
     }
@@ -527,11 +546,14 @@ struct PendingDrinkQueue {
     /// Retire et renvoie les prises en attente, de la plus ancienne à la plus
     /// récente. Une entrée illisible est retirée aussi, pour ne pas revenir à
     /// chaque lecture. L'ancien delta, s'il existe, devient une prise à `now`.
-    func consume(now: Date = Date()) -> [PendingDrink] {
+    /// - Parameter keeping: les prises à laisser dans la file, sans y toucher.
+    func consume(now: Date = Date(), keeping: (PendingDrink) -> Bool = { _ in false }) -> [PendingDrink] {
         var drinks: [PendingDrink] = []
         for (key, value) in defaults.dictionaryRepresentation() where key.hasPrefix(Self.keyPrefix) {
+            let drink = PendingDrink(storedValue: value)
+            if let drink, keeping(drink) { continue }
             defaults.removeObject(forKey: key)
-            if let drink = PendingDrink(storedValue: value) { drinks.append(drink) }
+            if let drink { drinks.append(drink) }
         }
         if defaults.object(forKey: Self.legacyDeltaKey) != nil {
             let legacy = defaults.double(forKey: Self.legacyDeltaKey)

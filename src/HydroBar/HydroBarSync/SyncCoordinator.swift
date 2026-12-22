@@ -191,25 +191,30 @@ final class SyncCoordinator: ObservableObject {
         defer { if generation == runGeneration { isStarting = false } }
         guard host.isJournalAvailable else { return setState(.error) }
         guard !host.syncLog.isFromNewerVersion else { return setState(.newerVersionElsewhere) }
-        if store.journalWasLost {
-            // Tout relire : l'état du moteur dit que cet appareil a déjà tout.
-            // Rien ne se perd, les fiches inconnues repartent après la récupération.
-            store.clear()
-            store.journalWasLost = false
-        }
         let status = await driver.accountStatus()
         // Pendant l'attente : interrupteur coupé, question de compte, quota,
         // autre démarrage. Rien ne démarre alors.
         guard isStillWanted(generation) else { return markIdle() }
         switch status {
         case .available:
-            break
-        case .noAccount, .restricted, .temporarilyUnavailable:
+            store.accountIsMissing = false
+        case .noAccount, .restricted:
+            store.accountIsMissing = true
+            return setState(.noAccount)
+        case .temporarilyUnavailable:
             return setState(.noAccount)
         case .couldNotDetermine:
             return setState(.error)
         @unknown default:
             return setState(.error)
+        }
+        if store.journalWasLost {
+            // Tout relire : l'état du moteur dit que cet appareil a déjà tout.
+            // Rien ne se perd, les fiches inconnues repartent après la récupération.
+            // Pas avant d'avoir un compte : sans lui, une seconde perte ferait
+            // revenir l'historique v1 (`JournalRecovery.hasSynced`).
+            store.clear()
+            store.journalWasLost = false
         }
         setState(.syncing)
         if !store.firstSyncDone, !store.backupDone {
@@ -321,6 +326,7 @@ final class SyncCoordinator: ObservableObject {
         case .accountSignedIn(let user):
             accountSignedIn(user)
         case .accountSignedOut:
+            store.accountIsMissing = true
             stopEngine()
             setState(.noAccount)
         case .accountSwitched(let user):
@@ -484,12 +490,14 @@ final class SyncCoordinator: ObservableObject {
         }
     }
 
-    /// « Synchroniser maintenant ». Les fiches refusées repartent.
+    /// « Synchroniser maintenant ». Les fiches refusées repartent, et une
+    /// synchro arrêtée par un iCloud plein réessaie : de la place a pu se faire.
     func syncNow() async {
         if driver.isRunning {
             resendRefused()
             await syncRound()
         } else {
+            quotaHitThisSession = false
             await start()
         }
     }
@@ -503,6 +511,7 @@ final class SyncCoordinator: ObservableObject {
             isEnabled = true
             store.isEnabled = true
             store.cloudDataWasDeleted = false
+            quotaHitThisSession = false
             await start()
         } else {
             switchOff()

@@ -207,9 +207,18 @@ final class HydrationStore {
     /// Retire de la file les prises du widget à appliquer. Journal en lecture
     /// seule : la file reste intacte, elles attendent une version qui sait
     /// l'écrire au lieu d'être refusées une à une, donc perdues.
-    func consumePendingDrinks(from queue: PendingDrinkQueue) -> [PendingDrink] {
+    /// - Parameter recovering: `JournalRecovery.mayReturnDrinks`. Une boisson
+    ///   perso inconnue reste alors dans la file, sinon elle deviendrait de
+    ///   l'eau pour de bon.
+    func consumePendingDrinks(from queue: PendingDrinkQueue, recovering: Bool = false) -> [PendingDrink] {
         guard !isReadOnly else { return [] }
-        return queue.consume(now: now())
+        return queue.consume(now: now(), keeping: { recovering && self.waitsForItsDrink($0) })
+    }
+
+    /// Écart en valeur absolue : une horloge déréglée ne prolonge pas l'attente.
+    private func waitsForItsDrink(_ drink: PendingDrink) -> Bool {
+        guard let id = drink.drinkID, !DrinkCatalog.isKnown(id, custom: log.customDrinks) else { return false }
+        return abs(now().timeIntervalSince(drink.date)) < JournalRecovery.longestWait
     }
 
     /// Pose l'objectif d'une journée seulement s'il change (ou n'existe pas) :
