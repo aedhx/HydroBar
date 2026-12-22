@@ -209,6 +209,7 @@ struct HydrationSettingsPage: View {
                                 range: range,
                                 format: format,
                                 alignment: .center,
+                                unit: unit,
                                 placeholder: format(unit.fromMl(manager.defaultTargetMl)),
                                 onClear: { setWeekdayGoal(nil, on: weekday) },
                                 rejection: $weekdayGoalRejected,

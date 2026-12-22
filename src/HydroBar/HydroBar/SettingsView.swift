@@ -326,6 +326,7 @@ struct AmountField: View {
             alignment: .trailing,
             fieldWidth: fieldWidth,
             suffix: showsUnit ? unit.symbol : nil,
+            unit: unit,
             isBordered: isBordered,
             onCommit: { onCommit(manager.mlValue(from: $0)) }
         )

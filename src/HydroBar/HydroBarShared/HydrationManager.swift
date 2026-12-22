@@ -411,20 +411,30 @@ class HydrationManager: ObservableObject {
     private var holdDrink = DrinkCatalog.water
 
     /// `drink` : la boisson du geste ; l'anneau suit sa part comptée pendant
-    /// l'appui. L'eau par défaut (Mac).
-    func beginHoldSession(drink: DrinkKind = DrinkCatalog.water) {
+    /// l'appui. L'eau par défaut (Mac). Une session restée ouverte est notée
+    /// d'abord.
+    /// - Returns: `false` si le journal refuse les écritures : rien ne doit
+    ///   alors sembler couler.
+    @discardableResult
+    func beginHoldSession(drink: DrinkKind = DrinkCatalog.water) -> Bool {
+        if holdSessionTotal != nil { endHoldSession() }
+        guard (try? requireWritableJournal()) != nil else { return false }
         holdDrink = drink
         holdSessionTotal = 0
         holdTotalMl = 0
+        return true
     }
 
     /// Pendant l'appui, rien n'est écrit dans le journal : seul l'affichage
     /// suit. Le geste entier devient une seule prise à la fin.
     func addHeldWater(_ ml: Double) {
         guard let total = holdSessionTotal else { return }
-        holdSessionTotal = total + ml
-        holdTotalMl = total + ml
-        refreshDerivedState()
+        let poured = HoldToAdd.poured(from: total, adding: ml)
+        guard poured > total else { return }
+        holdSessionTotal = poured
+        holdTotalMl = poured
+        // Seul l'anneau suit ; `endHoldSession` recalcule tout.
+        currentMl += (poured - total) * holdDrink.factor
     }
 
     /// Clôt l'appui : une seule prise dans le journal, une seule entrée

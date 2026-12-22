@@ -311,6 +311,7 @@ extension PhoneOnboardingView {
                 value: manager.selectedUnit.fromMl(manager.defaultTargetMl),
                 range: displayRange(HydrationLimits.goal),
                 format: formatForInput,
+                unit: manager.selectedUnit,
                 isBordered: false,
                 onCommit: { manager.targetMl = manager.mlValue(from: $0) }
             )
@@ -436,6 +437,7 @@ extension PhoneOnboardingView {
                 range: displayRange(HydrationLimits.single),
                 format: formatForInput,
                 alignment: .center,
+                unit: manager.selectedUnit,
                 isBordered: false,
                 rejection: Binding(
                     get: { rejectedPresets.contains(index) },

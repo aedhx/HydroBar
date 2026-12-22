@@ -77,3 +77,28 @@ private let english = Locale(identifier: "en_US")
     #expect(NumberInput.fieldText(0.25, fractionDigits: 0...2, locale: english) == "0.25")
     #expect(NumberInput.fieldText(2, fractionDigits: 0...2, locale: english) == "2")
 }
+
+// MARK: - Changement d'unité pendant la saisie
+
+@Test func aTypedAmountFollowsTheUnit() {
+    #expect(NumberInput.converted("2500", from: .ml, to: .cl, locale: french) == "250")
+    #expect(NumberInput.converted("2,5", from: .liter, to: .ml, locale: french) == "2500")
+    #expect(NumberInput.converted("2.5", from: .liter, to: .ml, locale: english) == "2500")
+    #expect(NumberInput.converted("", from: .ml, to: .cl, locale: french) == nil)
+    #expect(NumberInput.converted("abc", from: .ml, to: .cl, locale: french) == nil)
+}
+
+@Test func switchingUnitsAndBackDoesNotDrift() throws {
+    // 1234 ml s'affiche « 1,23 L » : relu tel quel, il reviendrait à 1230.
+    let liters = try #require(UnitDraft.following(nil, text: "1234", from: .ml, to: .liter, locale: french))
+    #expect(liters.shown == "1,23")
+    let back = try #require(UnitDraft.following(liters, text: liters.shown, from: .liter, to: .ml, locale: french))
+    #expect(back.shown == "1234")
+}
+
+@Test func retypingAfterAUnitChangeStartsFromWhatWasTyped() throws {
+    let liters = try #require(UnitDraft.following(nil, text: "1234", from: .ml, to: .liter, locale: french))
+    let edited = try #require(UnitDraft.following(liters, text: "2", from: .liter, to: .ml, locale: french))
+    #expect(edited.shown == "2000")
+    #expect(UnitDraft.following(liters, text: "", from: .liter, to: .ml, locale: french) == nil)
+}

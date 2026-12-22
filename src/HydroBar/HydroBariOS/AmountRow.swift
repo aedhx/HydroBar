@@ -27,6 +27,7 @@ struct AmountRow: View {
                 alignment: .trailing,
                 fieldWidth: 90,
                 suffix: unit.symbol,
+                unit: unit,
                 placeholder: placeholderMl.map { NumberInput.fieldText(unit.fromMl($0), fractionDigits: unit.inputFractionDigits) },
                 onClear: onClear,
                 onCommit: { onCommit(manager.mlValue(from: $0)) }

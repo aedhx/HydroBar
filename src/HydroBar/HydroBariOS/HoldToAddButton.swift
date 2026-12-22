@@ -33,6 +33,9 @@ struct HoldToAddButton: View {
     var onAdded: (IntakeEvent) -> Void = { _ in }
     @AppStorage(TodayLayout.holdDrinkKey) private var holdDrinkRaw = ""
     @State private var isHolding = false
+    /// Remis à faux par le système quand le geste finit **ou est annulé** :
+    /// `onEnded`, lui, n'est pas appelé dans le second cas.
+    @GestureState private var isPressed = false
     @State private var timer: Timer?
     @State private var lastTotal: Double = 0
     @State private var steps = 0
@@ -132,9 +135,11 @@ struct HoldToAddButton: View {
             .contentShape(Rectangle())
             .gesture(
                 DragGesture(minimumDistance: 0)
-                    .onChanged { _ in if !isHolding { start() } }
-                    .onEnded { _ in stop() }
+                    .updating($isPressed) { _, state, _ in state = true }
             )
+            .onChange(of: isPressed) { _, pressed in
+                if pressed { start() } else { stop() }
+            }
             .accessibilityElement()
             .accessibilityLabel(Text(verbatim: label))
             .accessibilityAddTraits(.isButton)
@@ -189,17 +194,19 @@ struct HoldToAddButton: View {
 
     private func start() {
         // Jamais deux prises ni deux minuteurs en même temps.
-        guard !isHolding else { return }
+        // Journal en lecture seule : la prise ne commence pas.
+        guard !isHolding, manager.beginHoldSession(drink: drink) else { return }
         timer?.invalidate()
         sessionID += 1
         isHolding = true
         lastTotal = 0
-        manager.beginHoldSession(drink: drink)
         HapticsService.shared.startHold(intensity: HapticPatterns.holdIntensity(holdTotalMl: 0))
         timer = Timer.scheduledTimer(withTimeInterval: HoldToAdd.tickInterval, repeats: true) { _ in
             guard isHolding else { return }
             manager.addHeldWater(HoldToAdd.gulpMl)
             let total = manager.holdTotalMl
+            // Au plafond, le niveau s'arrête, l'haptique aussi.
+            guard total > lastTotal else { return HapticsService.shared.stopHold() }
             steps += HoldToAdd.stepsCrossed(from: lastTotal, to: total)
             lastTotal = total
             HapticsService.shared.updateHold(intensity: HapticPatterns.holdIntensity(holdTotalMl: total))

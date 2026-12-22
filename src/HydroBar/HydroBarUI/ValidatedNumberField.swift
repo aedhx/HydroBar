@@ -31,6 +31,9 @@ struct ValidatedNumberField: View {
     var fieldWidth: CGFloat?
     /// Unité affichée à droite du champ.
     var suffix: String?
+    /// Unité de la valeur, pour un volume : si elle change pendant la saisie,
+    /// le nombre tapé est converti au lieu d'être relu dans la nouvelle.
+    var unit: AppUnit?
     /// Sans bordure : le champ se fond dans ce qui le porte (grand chiffre de
     /// l'objectif, touche de preset), sur un fond qui s'entoure de bleu
     /// pendant la saisie.
@@ -46,6 +49,9 @@ struct ValidatedNumberField: View {
     let onCommit: (Double) -> Void
 
     @State private var text = ""
+    /// Dernier texte posé par le champ lui-même : le distingue d'une saisie.
+    @State private var shownText = ""
+    @State private var draft: UnitDraft?
     @State private var rejected = false
     @FocusState private var isFocused: Bool
 
@@ -61,14 +67,19 @@ struct ValidatedNumberField: View {
                     .onChange(of: isFocused) { _, focused in
                         if !focused { commit() }
                     }
-                    .onAppear { text = currentText }
+                    .onAppear { show(currentText) }
                     // Fermeture de la feuille pendant la saisie : la valeur
                     // valide est gardée (`commit` ignore un texte inchangé et
                     // rétablit un texte hors bornes).
                     .onDisappear(perform: commit)
+                    // Avant le suivi de la valeur, qui change avec l'unité.
+                    .onChange(of: unit) { old, new in
+                        guard let old, let new, old != new else { return }
+                        follow(from: old, to: new)
+                    }
                     .onChange(of: value) { _, _ in
                         // Ne pas écraser ce que l'utilisateur est en train de taper.
-                        if !isFocused { text = currentText }
+                        if !isFocused { show(currentText) }
                     }
                     .frame(width: fieldWidth)
 
@@ -112,6 +123,23 @@ struct ValidatedNumberField: View {
                format(range.lowerBound), format(range.upperBound))
     }
 
+    private func show(_ newText: String) {
+        text = newText
+        shownText = newText
+        draft = nil
+    }
+
+    private func follow(from old: AppUnit, to new: AppUnit) {
+        // Rien de tapé : la valeur enregistrée, dans la nouvelle unité.
+        guard text != shownText else { return show(currentText) }
+        // Un champ vidé le reste : la validation en décidera.
+        guard !text.trimmingCharacters(in: .whitespaces).isEmpty else { return }
+        guard let next = UnitDraft.following(draft, text: text, from: old, to: new) else { return show(currentText) }
+        // Reste une saisie : bornée et écrite à la validation.
+        draft = next
+        text = next.shown
+    }
+
     private func setRejected(_ value: Bool) {
         rejected = value
         rejection?.wrappedValue = value
@@ -123,22 +151,23 @@ struct ValidatedNumberField: View {
         // dériverait un peu plus à chaque passage.
         guard text != currentText else {
             setRejected(false)
+            show(currentText)
             return
         }
         let isEmpty = text.trimmingCharacters(in: .whitespaces).isEmpty
         if isEmpty, let onClear {
             setRejected(false)
-            text = ""
+            show("")
             onClear()
             return
         }
         guard let parsed = NumberInput.parse(text), range.contains(parsed) else {
             setRejected(!isEmpty)
-            text = currentText
+            show(currentText)
             return
         }
         setRejected(false)
         onCommit(parsed)
-        text = format(parsed)
+        show(format(parsed))
     }
 }

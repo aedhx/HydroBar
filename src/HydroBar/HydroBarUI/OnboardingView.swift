@@ -109,6 +109,7 @@ struct OnboardingView: View {
                     value: manager.selectedUnit.fromMl(manager.defaultTargetMl),
                     range: displayRange(HydrationLimits.goal),
                     format: formatForInput,
+                    unit: manager.selectedUnit,
                     onCommit: { manager.targetMl = manager.mlValue(from: $0) }
                 )
                 .frame(width: 120)
@@ -199,6 +200,7 @@ struct OnboardingView: View {
                             range: displayRange(HydrationLimits.single),
                             format: formatForInput,
                             alignment: .center,
+                            unit: manager.selectedUnit,
                             onCommit: { updatePreset(at: index, displayValue: $0) }
                         )
                         Text(String(format: String(localized: "Preset %lld", comment: "Preset label with index"), index + 1))

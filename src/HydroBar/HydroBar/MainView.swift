@@ -43,11 +43,15 @@ class HoldButtonNSView: NSView {
     var onRelease: (() -> Void)?
     var isHolding: Bool = false
     var fillFraction: CGFloat = 0
+    /// Numéro de l'appui en cours : l'arrêt différé de VoiceOver ne coupe que
+    /// celui qui l'a lancé.
+    private var session = 0
 
     override var acceptsFirstResponder: Bool { true }
     override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
 
     override func mouseDown(with event: NSEvent) {
+        session += 1
         onPress?()
     }
 
@@ -65,9 +69,12 @@ class HoldButtonNSView: NSView {
     override func accessibilityLabel() -> String? { label }
 
     override func accessibilityPerformPress() -> Bool {
+        session += 1
+        let current = session
         onPress?()
         DispatchQueue.main.asyncAfter(deadline: .now() + 1) { [weak self] in
-            self?.onRelease?()
+            guard let self, self.session == current else { return }
+            self.onRelease?()
         }
         return true
     }
@@ -204,13 +211,6 @@ struct MainContentView: View {
     @State private var isHolding = false
     @State private var holdTimer: Timer?
 
-    /// Quantité ajoutée à chaque tick pendant l'appui. 25 ml toutes les 50 ms
-    /// faisaient 500 ml par seconde : deux secondes d'inattention ajoutaient un
-    /// litre. 10 ml donnent 200 ml/s, et le total s'affiche en direct sur le
-    /// bouton (cf. AUDIT § P2-3).
-    private static let gulpMl: Double = 10
-    private static let tickInterval: TimeInterval = 0.05
-
     /// Libellé du bouton : son rôle au repos, le total ajouté pendant l'appui.
     private var holdButtonLabel: String {
         isHolding
@@ -331,15 +331,18 @@ struct MainContentView: View {
     }
 
     private func startHolding() {
+        guard manager.beginHoldSession() else { return }
         isHolding = true
-        manager.beginHoldSession()
         // Une fois au début de l'appui, et non plus à chaque tick : rendre la
         // fenêtre active parcourait la liste des fenêtres 20 fois par seconde.
         NSApplication.shared.windows.first(where: { $0.isVisible })?.makeKey()
 
-        holdTimer = Timer.scheduledTimer(withTimeInterval: Self.tickInterval, repeats: true) { _ in
+        holdTimer = Timer.scheduledTimer(withTimeInterval: HoldToAdd.tickInterval, repeats: true) { _ in
             guard isHolding else { return }
-            manager.addHeldWater(Self.gulpMl)
+            let before = manager.holdTotalMl
+            manager.addHeldWater(HoldToAdd.gulpMl)
+            // Au plafond, plus rien ne coule : plus de retour haptique.
+            guard manager.holdTotalMl > before else { return }
             NSHapticFeedbackManager.defaultPerformer.perform(.generic, performanceTime: .now)
         }
     }

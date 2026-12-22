@@ -54,4 +54,32 @@ enum NumberInput {
                 .locale(locale)
         )
     }
+
+    /// Un nombre en cours de saisie, relu dans la nouvelle unité. `nil` : il
+    /// n'y a rien de lisible à convertir.
+    static func converted(_ text: String, from old: AppUnit, to new: AppUnit, locale: Locale = .current) -> String? {
+        guard let value = parse(text, locale: locale) else { return nil }
+        return fieldText(new.fromMl(old.toMl(value)), fractionDigits: new.inputFractionDigits, locale: locale)
+    }
+}
+
+/// Une saisie que des changements d'unité ont convertie : le texte d'origine
+/// est gardé, pour que l'aller-retour ne cumule pas les arrondis.
+struct UnitDraft: Equatable {
+    /// Ce que l'utilisateur a tapé, et dans quelle unité.
+    let text: String
+    let unit: AppUnit
+    /// Ce que le champ montre depuis la conversion.
+    let shown: String
+
+    /// - Parameter text: le contenu du champ au moment du changement. S'il
+    ///   n'a pas bougé depuis `previous`, on repart de la saisie d'origine.
+    static func following(_ previous: UnitDraft?, text: String, from old: AppUnit, to new: AppUnit,
+                          locale: Locale = .current) -> UnitDraft? {
+        let untouched = previous?.shown == text ? previous : nil
+        let source = untouched?.text ?? text
+        let sourceUnit = untouched?.unit ?? old
+        guard let shown = NumberInput.converted(source, from: sourceUnit, to: new, locale: locale) else { return nil }
+        return UnitDraft(text: source, unit: sourceUnit, shown: shown)
+    }
 }
