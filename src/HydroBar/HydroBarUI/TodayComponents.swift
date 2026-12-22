@@ -72,8 +72,8 @@ struct DayKindChip: View {
             : String(localized: "Work Day", comment: "Day type")
         let calendar = Calendar.current
         let today = calendar.startOfDay(for: Date())
-        guard let start = calendar.date(byAdding: .hour, value: rules.startHour, to: today),
-              let end = calendar.date(byAdding: .hour, value: rules.endHour, to: today)
+        guard let start = ActiveWindow.wallClock(hour: rules.startHour, on: today, calendar: calendar),
+              let end = ActiveWindow.wallClock(hour: rules.endHour, on: today, calendar: calendar)
         else { return kind }
         let style = Date.FormatStyle.dateTime.hour().minute()
         return "\(kind) · \(start.formatted(style))–\(end.formatted(style))"

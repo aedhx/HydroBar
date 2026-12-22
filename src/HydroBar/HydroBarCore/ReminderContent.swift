@@ -78,7 +78,7 @@ enum ReminderContent {
         else { return nil }
         let date = end.addingTimeInterval(-lastCallLead)
         guard date > now,
-              let start = calendar.date(byAdding: .hour, value: day.startHour, to: calendar.startOfDay(for: now)),
+              let start = ActiveWindow.wallClock(hour: day.startHour, on: calendar.startOfDay(for: now), calendar: calendar),
               date > start
         else { return nil }
         return date
@@ -120,6 +120,6 @@ enum ReminderContent {
 
     private static func endOfDay(on date: Date, endHour: Int, calendar: Calendar) -> Date? {
         guard (1...24).contains(endHour) else { return nil }
-        return calendar.date(byAdding: .hour, value: endHour, to: calendar.startOfDay(for: date))
+        return ActiveWindow.wallClock(hour: endHour, on: calendar.startOfDay(for: date), calendar: calendar)
     }
 }

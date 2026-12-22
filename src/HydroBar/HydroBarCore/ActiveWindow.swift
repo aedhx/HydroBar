@@ -48,7 +48,7 @@ struct ActiveWindow: Equatable {
     /// le minuit suivant.
     static func wallClock(hour: Int, on day: Date, calendar: Calendar) -> Date? {
         hour == 24
-            ? calendar.date(byAdding: .day, value: 1, to: day)
+            ? DayMath.day(1, after: day, calendar: calendar)
             : calendar.date(bySettingHour: hour, minute: 0, second: 0, of: day)
     }
 

@@ -27,9 +27,8 @@ extension HydrationManager {
         static let lastCall = ReminderSchedule.lastCallIdentifier
         static let afterCall = "AFTER_CALL"
         static let thread = "hydration-reminders"
-        /// Date prévue d'un rappel, en secondes depuis 1970. Celle que rend un
-        /// déclencheur à intervalle (`nextTriggerDate`) part du moment où on
-        /// la demande : elle ne dit pas quand il partira.
+        /// Date prévue d'un rappel, en secondes depuis 1970 : sert à ceux
+        /// programmés en durée (voir `ReminderTrigger.dueDate`).
         static let dueAtInfo = "dueAt"
     }
 
@@ -211,8 +210,8 @@ extension HydrationManager {
 
         // Déclencheurs non répétitifs : un intervalle fixe répété ignorait
         // la plage active et l'objectif atteint.
-        let trigger = UNTimeIntervalNotificationTrigger(timeInterval: max(date.timeIntervalSince(now), 1),
-                                                        repeats: false)
+        let trigger = ReminderTrigger.confirmed(ReminderTrigger.make(at: date, now: now, calendar: .current),
+                                                at: date, now: now)
         let request = UNNotificationRequest(identifier: identifier, content: content, trigger: trigger)
         UNUserNotificationCenter.current().add(request) { error in
             if let error {
@@ -238,7 +237,8 @@ extension HydrationManager {
         center.getPendingNotificationRequests { [weak self] requests in
             let ours = requests.filter { Self.plannedIdentifiers.contains($0.identifier) }
             let due = Dictionary(ours.map { request in
-                (request.identifier, (request.content.userInfo[NotificationID.dueAtInfo] as? Double).map(Date.init(timeIntervalSince1970:)))
+                (request.identifier, ReminderTrigger.dueDate(of: request.trigger,
+                                                             plannedAt: request.content.userInfo[NotificationID.dueAtInfo] as? Double))
             }, uniquingKeysWith: { first, _ in first })
             DispatchQueue.main.async {
                 // Le journal est revenu entre-temps : tout a été reprogrammé
@@ -246,6 +246,17 @@ extension HydrationManager {
                 guard self?.isJournalAvailable == false else { return }
                 center.removePendingNotificationRequests(withIdentifiers: ReminderSchedule.identifiers(dueBefore: end, in: due))
             }
+        }
+    }
+
+    // MARK: - Fuseau
+
+    /// Voyage : la plage active et le jour suivent la nouvelle heure.
+    func observeTimeZoneChanges() {
+        NotificationCenter.default.addObserver(forName: .NSSystemTimeZoneDidChange, object: nil, queue: .main) { [weak self] _ in
+            guard let self else { return }
+            self.rollOverIfNewDay()
+            if self.remindersActive { self.scheduleNotifications() }
         }
     }
 

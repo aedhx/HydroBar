@@ -713,6 +713,7 @@ class HydrationManager: ObservableObject {
         center.addObserver(forName: .NSCalendarDayChanged, object: nil, queue: .main) { [weak self] _ in
             self?.rollOverIfNewDay()
         }
+        observeTimeZoneChanges()
         #if os(macOS)
         // Après une veille, les minuteurs repartent en retard : on rattrape tout
         // de suite. Avant, une nuit de veille laissait l'anneau sur la veille

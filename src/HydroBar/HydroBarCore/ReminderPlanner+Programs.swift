@@ -44,10 +44,10 @@ extension ReminderPlanner {
         let calendar = context.calendar
         let today = calendar.startOfDay(for: context.now)
         for offset in 0..<programLookahead {
-            guard let day = calendar.date(byAdding: .day, value: offset, to: today) else { return nil }
+            guard let day = DayMath.day(offset, after: today, calendar: calendar) else { return nil }
             let rules = context.rules(on: day)
             guard rules.remindersEnabled, (0..<24).contains(rules.startHour), rules.startHour < rules.endHour,
-                  let start = calendar.date(byAdding: .hour, value: rules.startHour, to: day),
+                  let start = ActiveWindow.wallClock(hour: rules.startHour, on: day, calendar: calendar),
                   start > context.now
             else { continue }
             // `start > now` : une prise d'aujourd'hui est forcément avant lui.
@@ -67,8 +67,8 @@ extension ReminderPlanner {
         let rules = context.rules(on: today)
         guard rules.remindersEnabled, !context.goalReachedToday,
               (0..<24).contains(rules.startHour), (1...24).contains(rules.endHour), rules.startHour < rules.endHour,
-              let start = calendar.date(byAdding: .hour, value: rules.startHour, to: today),
-              let end = calendar.date(byAdding: .hour, value: rules.endHour, to: today)
+              let start = ActiveWindow.wallClock(hour: rules.startHour, on: today, calendar: calendar),
+              let end = ActiveWindow.wallClock(hour: rules.endHour, on: today, calendar: calendar)
         else { return nil }
         let date = end.addingTimeInterval(-lead)
         guard date > context.now, date > start, context.notBefore.map({ date >= $0 }) ?? true else { return nil }

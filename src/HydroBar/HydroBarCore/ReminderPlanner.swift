@@ -96,8 +96,7 @@ enum ReminderPlanner {
             placed = notBefore
         }
         if context.goalReachedToday, context.calendar.isDate(placed, inSameDayAs: context.now),
-           let tomorrow = context.calendar.date(byAdding: .day, value: 1,
-                                                to: context.calendar.startOfDay(for: context.now)) {
+           let tomorrow = DayMath.day(1, after: context.now, calendar: context.calendar) {
             placed = tomorrow
         }
         return intoActiveHours(placed, context)
@@ -111,7 +110,7 @@ enum ReminderPlanner {
         for _ in 0..<62 {
             let day = calendar.startOfDay(for: candidate)
             let rules = context.rules(on: day)
-            guard let nextDay = calendar.date(byAdding: .day, value: 1, to: day) else { return candidate }
+            guard let nextDay = DayMath.day(1, after: day, calendar: calendar) else { return candidate }
             guard rules.remindersEnabled else {
                 candidate = nextDay
                 continue
@@ -123,8 +122,8 @@ enum ReminderPlanner {
                   rules.startHour < rules.endHour
             else { return candidate }
 
-            guard let start = calendar.date(byAdding: .hour, value: rules.startHour, to: day),
-                  let end = calendar.date(byAdding: .hour, value: rules.endHour, to: day)
+            guard let start = ActiveWindow.wallClock(hour: rules.startHour, on: day, calendar: calendar),
+                  let end = ActiveWindow.wallClock(hour: rules.endHour, on: day, calendar: calendar)
             else { return candidate }
 
             if candidate < start { return start }

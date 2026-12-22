@@ -102,7 +102,7 @@ enum Challenge {
         let firstDay = calendar.startOfDay(for: start)
         let today = calendar.startOfDay(for: now)
         return (0..<length).map { offset in
-            guard let day = calendar.date(byAdding: .day, value: offset, to: firstDay), day <= today else { return .future }
+            guard let day = DayMath.day(offset, after: firstDay, calendar: calendar), day <= today else { return .future }
             let rules = activeHours(day)
             let window = ActiveWindow.resolved(on: day, startHour: rules.startHour, endHour: rules.endHour, calendar: calendar)
             let events = log.events(on: day, calendar: calendar).filter { !$0.isAggregate }
@@ -167,7 +167,7 @@ enum Challenge {
         let context = DayContext(day: today, window: window, goalMl: rules.goalMl, calendar: calendar,
                                  customDrinks: log.customDrinks)
         guard !canStillSucceed(id, events: events, context: context, now: now) else { return today }
-        return calendar.date(byAdding: .day, value: 1, to: today) ?? today
+        return DayMath.day(1, after: today, calendar: calendar) ?? today
     }
 
     /// Vrai si le jour est déjà réussi, ou si une prise à venir (entre
@@ -210,8 +210,7 @@ enum Challenge {
     // MARK: - Cycle de vie
 
     static func phase(start: Date, now: Date, calendar: Calendar) -> ChallengePhase {
-        let index = calendar.dateComponents([.day], from: calendar.startOfDay(for: start),
-                                            to: calendar.startOfDay(for: now)).day ?? 0
+        let index = DayMath.days(from: start, to: now, calendar: calendar)
         switch index {
         case ..<0: return .scheduled
         case ..<length: return .running(dayIndex: index)
@@ -240,7 +239,7 @@ enum Challenge {
     /// Un essai abandonné ou en dessous de 5 jours ne laisse rien.
     static func record(for progress: ChallengeProgress, calendar: Calendar) -> ChallengeRecord? {
         guard progress.isFinished, progress.succeeded,
-              let last = calendar.date(byAdding: .day, value: length - 1, to: calendar.startOfDay(for: progress.start))
+              let last = DayMath.day(length - 1, after: progress.start, calendar: calendar)
         else { return nil }
         return ChallengeRecord(id: progress.id.rawValue, end: IntakeLog.dayKey(for: last, calendar: calendar),
                                days: progress.validated)
