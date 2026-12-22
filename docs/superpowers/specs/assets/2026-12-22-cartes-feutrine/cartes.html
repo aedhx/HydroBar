@@ -1,0 +1,76 @@
+<!doctype html><meta charset=utf-8><style>
+@font-face{font-family:Bri;src:url(../../../../../src/HydroBar/HydroBarBrand/Fonts/BricolageGrotesque.ttf);font-weight:200 800}
+@font-face{font-family:Ins;src:url(../../../../../src/HydroBar/HydroBarBrand/Fonts/InstrumentSans.ttf);font-weight:400 700}
+*{margin:0;box-sizing:border-box}body{width:1080px;height:1350px;overflow:hidden}svg{display:block}
+.b{font-family:Bri;font-weight:800;font-variation-settings:"wdth" 100,"opsz" 96}.i{font-family:Ins;font-weight:600}
+</style><body><script>
+const q=new URLSearchParams(location.search),D=q.get('d'),C=q.get('c'),W=1080,H=1350;
+const week=[.72,1,.61,.88,1,.55,.93];
+const month=[.6,.8,1,.7,.5,.9,1,1,.65,.3,.75,1,.85,1,.6,.95,1,.7,.55,1,1,.8,.62,.9,1,.7,1,.85,.5,1,.9];
+const wave=(y,a,l,p,s=20)=>{let d='';for(let x=-60;x<=W+60;x+=s)d+=(d?'L':'M')+x+' '+(y+Math.sin(x/l+p)*a+Math.sin(x/(l*.47)+p*2)*a*.22).toFixed(1);return d};
+const fill=(y,a,l,p)=>wave(y,a,l,p)+`L${W+60} ${H+60}L-60 ${H+60}Z`;
+const drop=(cx,cy,r)=>`M${cx} ${cy-r*1.45}C${cx+r*.35} ${cy-r*1.1} ${cx+r} ${cy-r*.2} ${cx+r} ${cy+r*.3}A${r} ${r} 0 0 1 ${cx-r} ${cy+r*.3}C${cx-r} ${cy-r*.2} ${cx-r*.35} ${cy-r*1.1} ${cx} ${cy-r*1.45}Z`;
+let defs=`<filter id=felt x=-60 y=-60 width=1200 height=1470 filterUnits=userSpaceOnUse color-interpolation-filters=sRGB>
+<feTurbulence type=fractalNoise baseFrequency=".055 .06" numOctaves=2 seed=8 result=w /><feDisplacementMap in=SourceGraphic in2=w scale=7 result=e0 />
+<feTurbulence type=fractalNoise baseFrequency=.42 numOctaves=2 seed=31 result=f /><feDisplacementMap in=e0 in2=f scale=9 result=e />
+<feTurbulence type=fractalNoise baseFrequency=".34 .4" numOctaves=4 seed=28 result=n />
+<feDiffuseLighting in=n surfaceScale=2.1 diffuseConstant=1.12 lighting-color=#fff result=l><feDistantLight azimuth=235 elevation=58 /></feDiffuseLighting>
+<feComposite in=e in2=l operator=arithmetic k1=1.02 k2=.03 result=t /><feComposite in=t in2=e operator=in result=c />
+<feMorphology in=e operator=erode radius=5 result=er /><feGaussianBlur in=er stdDeviation=6 result=bl /><feComposite in=e in2=bl operator=out result=rim />
+<feColorMatrix in=rim values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 .1  0 0 0 .32 0" result=rs />
+<feGaussianBlur in=e stdDeviation=11 result=sh /><feOffset in=sh dy=-7 result=so /><feColorMatrix in=so values="0 0 0 0 .02  0 0 0 0 .05  0 0 0 0 .16  0 0 0 .5 0" result=sc />
+<feMerge><feMergeNode in=sc /><feMergeNode in=c /><feMergeNode in=rs /></feMerge></filter>
+<filter id=ds x=-30% y=-30% width=160% height=160%><feDropShadow dx=0 dy=14 stdDeviation=14 flood-color=#04123a flood-opacity=.5 /></filter>
+<filter id=blur><feGaussianBlur stdDeviation=45 /></filter>
+<filter id=soft x=-20% y=-20% width=140% height=140%><feGaussianBlur stdDeviation=16 /></filter>`;
+const felt=(p,f)=>`<path d="${p}" fill="${f}" filter=url(#felt) />`;
+const stitch=(p,c,w=6)=>`<path d="${p}" fill=none stroke="${c}" stroke-width=${w} stroke-dasharray="24 17" stroke-linecap=round opacity=.9 />`;
+const mascot=(x,y,h,r)=>`<image href=../../../../../src/marketing/assets/drop.png x=${x} y=${y} height=${h} width=${h*.699} transform="rotate(${r} ${x+h*.35} ${y+h/2})" filter=url(#ds) />`;
+let g='';
+if(D=='A'){
+ const blues=['#9fdcf2','#74c6ee','#4aa9ea','#2b87e3','#1c67d0','#174db0','#143a8c'];
+
+ const S={ '1':{sky:'#f9b9a6',sun:'#fbf3e1',st:'#f2703f',t:'Premier anneau fermé',u:'La première fois que votre anneau se ferme.',m:[610,215]},
+  '7':{sky:'#f79a63',sun:'#ffd667',st:'#fff1bd',n:'7',fs:880,x:64,y:770,t:'jours réguliers',u:'Une semaine d’eau.',m:[610,205]},
+  '30':{sky:'#8fd3b6',sun:'#fbf3e1',st:'#4bae8a',n:'30',fs:600,x:44,y:620,sx:925,sy:140,sr:95,t:'jours réguliers',u:'Un mois de régularité.',m:[690,250]},
+  '100':{sky:'#ffcf5c',sun:'#f2703f',st:'#ffd9c2',n:'100',fs:500,x:44,y:545,t:'jours réguliers',u:'Cent jours, sans forcer.',m:[712,300],sx:900,sy:150,sr:100},
+  '365':{sky:'#27306f',sun:'#ffe9a8',st:'#d9b650',n:'365',fs:455,x:44,y:530,t:'jours réguliers',u:'Une année d’eau.',m:[712,300],sx:900,sy:150,sr:100,night:1}};
+ const L=(t,u)=>`<text x=72 y=1206 class=b font-size=${t.length>15?84:104} fill=#fbf3e1 letter-spacing=-3>${t}</text><text x=76 y=1276 class=i font-size=36 fill=#bfe2ff>${u}</text>`;
+ if(S[C]){const c=S[C],sx=c.sx||850,sy=c.sy||215,sr=c.sr||130;
+  g+=`<rect x=-40 y=-40 width=1160 height=1430 fill=${c.sky} filter=url(#felt) />`;
+  if(c.night)[[90,90],[330,60],[560,110],[720,60],[1010,330],[620,640],[60,640]].forEach(([x,y],i)=>g+=`<path d="M${x} ${y-20}L${x+6} ${y-6}L${x+20} ${y}L${x+6} ${y+6}L${x} ${y+20}L${x-6} ${y+6}L${x-20} ${y}L${x-6} ${y-6}Z" fill=#ffe9a8 stroke=#ffe9a8 stroke-width=6 stroke-linejoin=round />`);
+  if(C=='1'){g+=`<path d="M330 250a225 225 0 1 1 -1 0" fill=none stroke=#fbf3e1 stroke-width=104 filter=url(#felt) /><path d="M330 250a225 225 0 1 1 -1 0" fill=none stroke=#1c67d0 stroke-width=5 stroke-dasharray="24 17" stroke-linecap=round />`}
+  else g+=`<circle cx=${sx} cy=${sy} r=${sr} fill=${c.sun} filter=url(#felt) />`+stitch(`M${sx} ${sy-sr+22}a${sr-22} ${sr-22} 0 1 1 -.1 0`,c.st,5)+`<text x=${c.x} y=${c.y} class=b font-size=${c.fs} fill=#fbf3e1 filter=url(#felt) letter-spacing=${C.length>2?-22:-30}>${c.n}</text>`;
+  let y=640;week.forEach((v,i)=>{const a=14+24*v,l=95+i*17,p=i*1.9+.6,yy=y-v*30;if(i==3)g+=mascot(c.m[0],c.m[1]+C.length*0+60,520,8);g+=felt(fill(yy,a,l,p),blues[i]);g+=stitch(wave(yy+24,a,l,p),i<3?'#e9f9ff':'#8fd0f7',5);y+=i<5?74:64});
+  g+=L(c.t,c.u)+`<text x=1010 y=1276 text-anchor=end class=b font-size=36 fill=#fbf3e1>HydroBar</text>`;
+ }else{
+  g+=`<rect x=-40 y=-40 width=1160 height=1430 fill=#ffcf5c filter=url(#felt) /><text x=62 y=190 class=b font-size=150 fill=#143a8c letter-spacing=-3 filter=url(#felt)>Décembre</text>`;
+  let e='',w='';month.forEach((v,i)=>{const k=i+1,r=44,x=122+(k%7)*139,y=318+Math.floor(k/7)*138,id='z'+i,full=v>=1,top=y+r*1.3-v*r*2.75;defs+=`<clipPath id=${id}><rect x=${x-60} y=${top} width=120 height=160 /></clipPath>`;e+=`<path d="${drop(x,y,r)}" fill=${full?'#f2703f':'#a9dcf0'} />`;if(!full)w+=`<path d="${drop(x,y,r-1)}" clip-path=url(#${id}) fill=#1c67d0 />`});
+  g+=`<g filter=url(#felt)>${e}</g><g filter=url(#felt)>${w}</g>`;
+  g+=mascot(735,800,440,9)+felt(fill(1010,18,150,.4),'#143a8c')+stitch(wave(1038,18,150,.4),'#8fd0f7',5);
+  g+=`<text x=66 y=1174 class=b font-size=140 fill=#fbf3e1 letter-spacing=-5>1,9 L<tspan font-size=56 dx=16 letter-spacing=-1>par jour</tspan></text><text x=70 y=1238 class=i font-size=36 fill=#ffb48f>Objectif atteint ${month.filter(v=>v>=1).length} jours sur 31</text><text x=70 y=1292 class=i font-size=34 fill=#bfe2ff>Eau 80 % · Café 15 % · Thé 5 %</text><text x=1010 y=1292 text-anchor=end class=b font-size=36 fill=#fbf3e1>HydroBar</text>`;
+ }}
+if(D=='B'){
+ defs+=`<linearGradient id=bg x1=.2 y1=0 x2=.8 y2=1><stop offset=0 stop-color=#5c9f92 /><stop offset=.3 stop-color=#3f86a6 /><stop offset=.65 stop-color=#3060c0 /><stop offset=1 stop-color=#22389e /></linearGradient><linearGradient id=wa x1=0 y1=0 x2=0 y2=1><stop offset=0 stop-color=#8be4ff /><stop offset=.5 stop-color=#1e98ff /><stop offset=1 stop-color=#0a4fd0 /></linearGradient>`;
+ g+=`<rect width=1080 height=1350 fill=url(#bg) /><g filter=url(#blur)><path d="${wave(330,60,190,1)}" stroke=#5fc0b8 stroke-width=110 fill=none /><path d="${wave(660,70,210,.2)}" stroke=#3a7cf0 stroke-width=160 fill=none /><path d="${wave(930,60,180,2)}" stroke=#6fb2ff stroke-width=110 fill=none /><ellipse cx=900 cy=1140 rx=420 ry=170 fill=#1c2c8c /></g>`;
+ const t=C=='7'?'7':'1,9',fs=C=='7'?1130:640,ty=C=='7'?985:800,lv=C=='7'?520:560;
+ const T=e=>`<text x=540 y=${ty} text-anchor=middle class=b font-size=${fs} letter-spacing=-18 ${e}>${t}</text>`;
+ defs+=`<clipPath id=cp>${T('')}</clipPath>`;
+ g+=T('fill=#07174f opacity=.45 filter=url(#soft) transform="translate(0 26)"')+T('fill=#ffffff fill-opacity=.22')+`<g clip-path=url(#cp)><path d="${fill(lv-26,26,88,1.7)}" fill=#a9ecff opacity=.75 /><path d="${fill(lv,30,104,.2)}" fill=url(#wa) /><path d="${wave(lv,30,104,.2)}" stroke=#eafcff stroke-width=9 fill=none />${[[430,760,22],[560,690,13],[500,860,30],[610,820,16],[330,700,12],[760,690,16],[840,740,24]].map(b=>`<circle cx=${b[0]} cy=${b[1]} r=${b[2]} fill=#fff opacity=.32 />`).join('')}</g>`+T('fill=none stroke=#fff stroke-opacity=.75 stroke-width=5');
+ g+=C=='7'?`<text x=540 y=1160 text-anchor=middle class=b font-size=92 fill=#fff letter-spacing=-2>jours réguliers</text><text x=540 y=1222 text-anchor=middle class=i font-size=38 fill=#dcebff>Une semaine d’eau.</text>`:`<text x=540 y=170 text-anchor=middle class=b font-size=96 fill=#fff>Décembre</text><text x=540 y=950 text-anchor=middle class=b font-size=84 fill=#fff>litres par jour</text><text x=540 y=1040 text-anchor=middle class=i font-size=40 fill=#dcebff>Objectif atteint ${month.filter(v=>v>=1).length} jours sur 31</text><text x=540 y=1100 text-anchor=middle class=i font-size=38 fill=#dcebff>Eau 80 % · Café 15 % · Thé 5 %</text>`;
+ g+=`<text x=540 y=1296 text-anchor=middle class=b font-size=36 fill=#fff>HydroBar</text>`;
+}
+if(D=='C'){
+ const dr=(x,y,r,v,i,ink,wat)=>{const id='k'+i,top=y+r*1.3-v*r*2.75;defs+=`<clipPath id=${id}><path d="${drop(x,y,r)}" /></clipPath>`;let w='';for(let a=x-r;a<=x+r;a+=r/8)w+=(w?'L':'M')+a+' '+(top+Math.sin(a/r*3+i)*r*.07);
+  return `<path d="${drop(x,y,r)}" fill=${ink} /><g clip-path=url(#${id})><path d="${v>=1?drop(x,y,r):w+`L${x+r} ${y+r*2}L${x-r} ${y+r*2}Z`}" fill=${wat} /></g><ellipse cx=${x-r*.27} cy=${y+r*.12} rx=${r*.09} ry=${r*.13} fill=#fff /><ellipse cx=${x+r*.27} cy=${y+r*.06} rx=${r*.09} ry=${r*.13} fill=#fff /><path d="M${x-r*.3} ${y+r*.55}Q${x} ${y+r*.82} ${x+r*.32} ${y+r*.55}" stroke=#fff stroke-width=${r*.09} stroke-linecap=round fill=none />`};
+ if(C=='7'){
+  g+=`<rect width=1080 height=1350 fill=#ff6a3d /><text x=1050 y=985 text-anchor=end class=b font-size=1180 fill=#ffd45a letter-spacing=-40>7</text>`;
+  [[165,330,112],[190,690,130],[430,520,118],[455,860,132],[700,980,122],[930,1010,112],[205,1010,104]].forEach((p,i)=>g+=dr(...p,week[i],i,'#0b2a7a','#1489ff'));
+  g+=`<text x=70 y=1262 class=b font-size=112 fill=#fff letter-spacing=-4>jours réguliers</text><text x=1010 y=1308 text-anchor=end class=b font-size=34 fill=#0b2a7a>HydroBar</text>`;
+ }else{
+  g+=`<rect width=1080 height=1350 fill=#0a4fd6 /><text x=66 y=186 class=b font-size=150 fill=#ffd45a letter-spacing=-5>Décembre</text>`;
+  month.forEach((v,i)=>{const k=i+1,x=126+(k%7)*138,y=330+Math.floor(k/7)*165;g+=dr(x,y,48,v,i,'#07318f',v>=1?'#ff6a3d':'#5fc6ff')});
+  g+=`<text x=66 y=1210 class=b font-size=140 fill=#fff letter-spacing=-4>1,9 L<tspan font-size=56 dx=16 letter-spacing=-1>par jour</tspan></text><text x=70 y=1286 class=i font-size=36 fill=#ffd45a>Objectif atteint ${month.filter(v=>v>=1).length} jours sur 31</text><text x=1010 y=1286 text-anchor=end class=b font-size=36 fill=#fff>HydroBar</text>`;
+ }}
+document.body.innerHTML=`<svg xmlns=http://www.w3.org/2000/svg width=1080 height=1350 viewBox="0 0 1080 1350"><defs>${defs}</defs>${g}</svg>`;
+</script>

@@ -1,0 +1,54 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>HydroBar felt</title>
+<style>
+@font-face { font-family: Bricolage; src: url(../HydroBar/HydroBarBrand/Fonts/BricolageGrotesque.ttf); font-weight: 200 800; }
+html, body { margin: 0; overflow: hidden; background: transparent; }
+svg { display: block; }
+text { font-family: Bricolage; font-weight: 800; font-variation-settings: "wdth" 100, "opsz" 96; }
+</style>
+</head>
+<body>
+<script>
+// Les matières des cartes de partage (render-cards.cjs).
+// ?part=tile&side=432          la trame de feutrine, en gris, qui se répète sans couture
+// ?part=numeral&text=30&size=600   un chiffre blanc aux bords feutrés, sur fond transparent
+// ?part=ring                   l'anneau du premier jalon, même traitement
+// ?part=drop&height=560        la goutte de l'icône
+const Q = new URLSearchParams(location.search);
+const part = Q.get('part');
+const svg = (width, height, defs, body) => {
+  document.body.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}"><defs>${defs}</defs>${body}</svg>`;
+};
+// Bords irréguliers : une ondulation large, puis les fibres.
+const edges = `<filter id="edges" x="0" y="0" width="1200" height="800" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+  <feTurbulence type="fractalNoise" baseFrequency=".055 .06" numOctaves="2" seed="8" result="w"/>
+  <feDisplacementMap in="SourceGraphic" in2="w" scale="7" result="a"/>
+  <feTurbulence type="fractalNoise" baseFrequency=".42" numOctaves="2" seed="31" result="f"/>
+  <feDisplacementMap in="a" in2="f" scale="9"/>
+</filter>`;
+if (part === 'tile') {
+  // Le bruit est cousu sur `side`, répété 3 × 3, puis éclairé : render-cards
+  // garde le carré du milieu, dont les quatre bords se raccordent.
+  const side = Number(Q.get('side'));
+  svg(side * 3, side * 3, `<filter id="felt" x="0" y="0" width="${side * 3}" height="${side * 3}" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+    <feTurbulence type="fractalNoise" baseFrequency=".34 .4" numOctaves="4" seed="28" stitchTiles="stitch" x="0" y="0" width="${side}" height="${side}" result="n"/>
+    <feTile in="n" result="t"/>
+    <feDiffuseLighting in="t" surfaceScale="2.1" diffuseConstant="1.12" lighting-color="#fff"><feDistantLight azimuth="235" elevation="58"/></feDiffuseLighting>
+  </filter>`, `<rect width="${side * 3}" height="${side * 3}" fill="#fff" filter="url(#felt)"/>`);
+} else if (part === 'numeral') {
+  const size = Number(Q.get('size'));
+  const text = Q.get('text');
+  svg(1200, 800, edges, `<text x="60" y="720" font-size="${size}" fill="#fff" letter-spacing="${text.length > 2 ? -22 : -30}" filter="url(#edges)">${text}</text>`);
+} else if (part === 'ring') {
+  svg(1200, 800, edges, `<circle cx="400" cy="400" r="225" fill="none" stroke="#fff" stroke-width="104" filter="url(#edges)"/>`);
+} else {
+  const height = Number(Q.get('height'));
+  const width = Math.round(height * 644 / 916);
+  svg(width, height, '', `<image href="assets/drop.png" width="${width}" height="${height}"/>`);
+}
+</script>
+</body>
+</html>

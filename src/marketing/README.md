@@ -16,6 +16,7 @@ npm run screenshots               # captures App Store Mac (ou : node render.cjs
 npm run screenshots:ios           # captures App Store iPhone (après capture-ios.sh)
 npm run readme                    # images du README
 node render-icons.cjs             # icônes iPhone, pack Soutien et Mac (icon.html)
+node render-cards.cjs             # images des cartes de partage de l'app (felt.html), après une nouvelle icône
 ```
 
 ## Deux chaînes
