@@ -29,13 +29,18 @@ struct MilestoneOverlay: View {
     var body: some View {
         ZStack {
             // Presque opaque, jusqu'aux bords de l'écran : la carte ne se mêle
-            // pas à ce qu'il y a dessous.
-            Color(red: 14 / 255, green: 16 / 255, blue: 22 / 255).opacity(0.94)
+            // pas à ce qu'il y a dessous. Il s'assombrit avec l'entrée de la
+            // carte, au lieu de tomber d'un coup pendant qu'elle se rend.
+            Color(red: 14 / 255, green: 16 / 255, blue: 22 / 255).opacity(0.97)
                 .ignoresSafeArea()
+                .opacity(appeared ? 1 : 0)
+                .animation(.easeOut(duration: 0.25), value: appeared)
                 .onTapGesture(perform: onClose)
                 .accessibilityHidden(true)
-            CelebrationBurst(trigger: burst)
-                .frame(width: 900, height: 900)
+            // Posée sur un fond vide : plus grande que l'écran, elle donnerait
+            // sa largeur à la pile, et la carte et la phrase seraient coupées.
+            Color.clear
+                .overlay { CelebrationBurst(trigger: burst).frame(width: 900, height: 900) }
                 .allowsHitTesting(false)
                 .accessibilityHidden(true)
             VStack(spacing: 18) {
@@ -61,6 +66,8 @@ struct MilestoneOverlay: View {
             .opacity(appeared ? 1 : 0)
         }
         .accessibilityAddTraits(.isModal)
+        // Dans la feuille Série, le geste d'échappement ferme la carte, pas la feuille.
+        .accessibilityAction(.escape, onClose)
         // Coupé avec « Vibrations » (spec Sensations § 9).
         .gatedSensoryFeedback(.success, trigger: appeared, condition: { _, new in new && celebrates })
         .task { await open() }
@@ -107,8 +114,8 @@ struct MilestoneOverlay: View {
         .foregroundStyle(Brand.labelOnDark)
     }
 
-    /// Rend la carte, puis la fait entrer : l'image doit être en place avant
-    /// que le rebond commence.
+    /// Rend la carte, puis fait entrer le fond et la carte : l'image doit être
+    /// en place avant que rien ne bouge (le rendu occupe le fil principal).
     private func open() async {
         guard card == nil else { return }
         card = FeltCardRenderer.image(MilestoneCard(milestone: milestone, shares: shares))

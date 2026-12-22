@@ -169,6 +169,9 @@ struct RootView: View {
                 }
             }
             .task { await SanteRefresh.run() }
+            #if DEBUG
+            .task { CardExport.runIfAsked(manager: manager) }
+            #endif
             // Hors premier plan, plus aucune vibration tenue (spec Sensations § 4).
             .onChange(of: scenePhase) { _, phase in
                 if phase != .active { HapticsService.shared.stopContinuous() }
