@@ -524,7 +524,7 @@ struct PendingDrink: Equatable {
         var drinkID: String?
         if values.count >= 3 {
             // Illisible ou vide : de l'eau, la quantité n'est pas perdue.
-            if let id = values[2] as? String, !id.isEmpty { drinkID = id }
+            if let drink = values[2] as? String, !drink.isEmpty { drinkID = drink }
         }
         self.init(date: Date(timeIntervalSinceReferenceDate: time), amountMl: ml, drinkID: drinkID,
                   bottle: values.count >= 4 ? (values[3] as? NSNumber)?.intValue : nil,
