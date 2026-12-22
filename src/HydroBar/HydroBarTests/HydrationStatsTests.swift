@@ -237,7 +237,8 @@ private func buddhist(firstWeekday: Int) -> Calendar {
     }
 
     private func unsent(_ now: Date, lastPlanned: Date?, key: String = "", hour: Int = 21) -> Date? {
-        HydrationStats.unsentWeeklySummary(now: now, calendar: paris(), lastPlanned: lastPlanned,
+        HydrationStats.unsentWeeklySummary(now: now, calendar: paris(),
+                                           lastPlanned: lastPlanned.map { WeeklySummary.Mark(date: $0, calendar: paris()) },
                                            lastSentKey: key, hour: { _ in hour })
     }
 
@@ -271,33 +272,5 @@ private func buddhist(firstWeekday: Int) -> Calendar {
     /// Envoyé par le minuteur de la version précédente.
     @Test func aWeekAlreadySentIsSkipped() {
         #expect(unsent(at(20, 21, 30), lastPlanned: nil, key: "2026-09-20", hour: 23) == at(27, 23))
-    }
-
-    private func week(on date: Date, now: Date, todayMl: Double, history: [HistoryEntry]) -> HydrationStats.Today? {
-        HydrationStats.summaryDay(on: date,
-                                  today: HydrationStats.Today(date: now, amountMl: todayMl, targetMl: 2000),
-                                  targetMl: 2500, history: history, calendar: paris())
-    }
-
-    /// Daté de dimanche, calculé mercredi : les prises d'aujourd'hui comptent,
-    /// les jours d'ici là comptent pour zéro.
-    @Test func aSummaryAheadCountsTodayFromTheHistory() throws {
-        let history = [HistoryEntry(date: at(16, 0), amountMl: 2100, targetMl: 2000)]
-        let day = try #require(week(on: at(20, 21), now: at(16, 10), todayMl: 2100, history: history))
-        #expect(day.amountMl == 0 && day.targetMl == 2500 && day.date == at(20, 21))
-        let summary = HydrationStats.weekSummary(history: history, today: day, calendar: paris())
-        #expect(summary == HydrationStats.WeekSummary(goalDays: 1, averageMl: 300))
-    }
-
-    @Test func aSummaryForTodayUsesTheCurrentTotal() throws {
-        let day = try #require(week(on: at(20, 21), now: at(20, 10), todayMl: 700, history: []))
-        #expect(day.amountMl == 700 && day.targetMl == 2000)
-    }
-
-    /// Rien sur sept jours : pas de « 0 jour sur 7 ».
-    @Test func aWeekWithoutDrinksSendsNothing() {
-        #expect(week(on: at(20, 21), now: at(16, 10), todayMl: 0, history: []) == nil)
-        let older = [HistoryEntry(date: at(13, 0), amountMl: 2000, targetMl: 2000)]
-        #expect(week(on: at(20, 21), now: at(16, 10), todayMl: 0, history: older) == nil)
     }
 }

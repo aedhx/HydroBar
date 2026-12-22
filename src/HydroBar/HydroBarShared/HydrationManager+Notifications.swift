@@ -188,7 +188,7 @@ extension HydrationManager {
                                    programs: reminderPrograms,
                                    firstIntakeToday: firstIntakeToday(now: now)),
             format: displayValue(for:))
-        nextPlannedReminder = planned.map(\.date).min()
+        nextPlannedReminder = ReminderSchedule.nextRing(of: planned)
 
         for reminder in planned {
             let title = reminder.kind == .lastCall
@@ -226,25 +226,27 @@ extension HydrationManager {
         }
     }
 
+    /// Ce qu'une pause peut retirer : les rappels, et le bilan programmé.
+    static var snoozableIdentifiers: [String] { plannedIdentifiers + [weeklySummaryID] }
+
     private static var plannedIdentifiers: [String] {
         [Self.reminderIdentifierPrefix, NotificationID.lastCall, NotificationID.afterCall,
                    ReminderSchedule.wakeIdentifier, ReminderSchedule.bedtimeIdentifier]
             + (0..<Self.plannedReminderCount).map { "\(Self.reminderIdentifierPrefix)_\($0)" }
     }
 
-    /// Bilan programmé compris. Une pause, elle, ne le retire pas
-    /// (`removePendingReminders(dueBefore:)`).
+    /// Bilan programmé compris.
     func removePendingReminders() {
         UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: Self.plannedIdentifiers)
         cancelWeeklySummary()
     }
 
-    /// Pause posée pendant que le journal est illisible : seuls les rappels
-    /// prévus avant sa fin partent.
+    /// Pause posée pendant que le journal est illisible : ce qui est prévu
+    /// avant sa fin est retiré.
     private func removePendingReminders(dueBefore end: Date) {
         let center = UNUserNotificationCenter.current()
         center.getPendingNotificationRequests { [weak self] requests in
-            let ours = requests.filter { Self.plannedIdentifiers.contains($0.identifier) }
+            let ours = requests.filter { Self.snoozableIdentifiers.contains($0.identifier) }
             let due = Dictionary(ours.map { request in
                 (request.identifier, ReminderTrigger.dueDate(of: request.trigger,
                                                              plannedAt: request.content.userInfo[NotificationID.dueAtInfo] as? Double))
@@ -253,7 +255,9 @@ extension HydrationManager {
                 // Le journal est revenu entre-temps : tout a été reprogrammé
                 // sous les mêmes identifiants.
                 guard self?.isJournalAvailable == false else { return }
-                center.removePendingNotificationRequests(withIdentifiers: ReminderSchedule.identifiers(dueBefore: end, in: due))
+                let removed = ReminderSchedule.identifiers(dueBefore: end, in: due)
+                center.removePendingNotificationRequests(withIdentifiers: removed)
+                if removed.contains(Self.weeklySummaryID) { self?.cancelWeeklySummary() }
             }
         }
     }

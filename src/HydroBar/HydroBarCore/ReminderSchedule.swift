@@ -81,6 +81,12 @@ enum ReminderSchedule {
         return journalAvailable ? .plan : .keepPlanned(from: snoozedUntil)
     }
 
+    /// Quand sonnera le premier rappel : son déclencheur nomme la seconde
+    /// supérieure. Reprogrammer avant le retirerait sans qu'il ait sonné.
+    static func nextRing(of planned: [PlannedReminder]) -> Date? {
+        planned.map { ReminderTrigger.wholeSecond($0.date) }.min()
+    }
+
     /// Les rappels prévus avant `end`. Une date inconnue compte comme avant.
     static func identifiers(dueBefore end: Date, in planned: [String: Date?]) -> [String] {
         planned.filter { $0.value.map { $0 < end } ?? true }.keys.sorted()

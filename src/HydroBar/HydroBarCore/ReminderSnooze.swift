@@ -31,6 +31,13 @@ enum SnoozeOption: String, CaseIterable, Identifiable {
     /// active réglée par l'utilisateur (repère d'allure), pas sur des heures
     /// arbitraires.
     func endDate(from now: Date, activeStartHour: Int, activeEndHour: Int, calendar: Calendar) -> Date {
+        // Seconde entière : un rappel posé à la fin de la pause sonne à la
+        // seconde supérieure, la pause ne doit pas finir avant lui.
+        ReminderTrigger.wholeSecond(exactEndDate(from: now, activeStartHour: activeStartHour,
+                                                 activeEndHour: activeEndHour, calendar: calendar))
+    }
+
+    private func exactEndDate(from now: Date, activeStartHour: Int, activeEndHour: Int, calendar: Calendar) -> Date {
         let today = calendar.startOfDay(for: now)
         let tomorrowStart = calendar.date(byAdding: .day, value: 1, to: today)
             .flatMap { calendar.date(bySettingHour: activeStartHour, minute: 0, second: 0, of: $0) }

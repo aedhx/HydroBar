@@ -176,28 +176,20 @@ enum HydrationStats {
     /// Le bilan à programmer : `nextWeeklySummary`, sans redoubler celui de la
     /// semaine s'il est déjà parti.
     /// - Parameters:
-    ///   - lastPlanned: date du dernier bilan programmé. Passée, il a sonné :
-    ///     une plage active repoussée ensuite n'en fait pas un second.
+    ///   - lastPlanned: le dernier bilan programmé. Son heure passée, il a
+    ///     sonné : une plage active repoussée ensuite n'en fait pas un second.
     ///   - lastSentKey: semaine envoyée par le minuteur d'une version précédente.
-    static func unsentWeeklySummary(now: Date, calendar: Calendar, lastPlanned: Date?, lastSentKey: String,
+    static func unsentWeeklySummary(now: Date, calendar: Calendar, lastPlanned: WeeklySummary.Mark?, lastSentKey: String,
                                     hour: (Date) -> Int) -> Date? {
         guard let date = nextWeeklySummary(now: now, calendar: calendar, hour: hour) else { return nil }
-        // Moins de trois jours d'écart : la même semaine, même après un voyage.
-        let rang = lastPlanned.map { $0 <= now && date.timeIntervalSince($0) < 3 * 86_400 } ?? false
+        // Moins de trois jours d'écart : la même semaine.
+        let rang = lastPlanned?.date(calendar: calendar).map {
+            $0 <= now && DayMath.days(from: $0, to: date, calendar: calendar) < 3
+        } ?? false
         let sent = weeklySummaryKeyIfDue(now: date, hour: 0, lastSentKey: lastSentKey, calendar: calendar) == nil
         guard rang || sent else { return date }
         return DayMath.day(1, after: date, calendar: calendar)
             .flatMap { nextWeeklySummary(now: $0, calendar: calendar, hour: hour) }
-    }
-
-    /// La dernière journée d'un bilan daté de `date`. Un jour à venir compte
-    /// pour zéro, avec son objectif `targetMl` : les prises déjà notées sont
-    /// dans `history`.
-    /// - Returns: `nil` sans aucune prise sur les sept jours.
-    static func summaryDay(on date: Date, today: Today, targetMl: Double, history: [HistoryEntry],
-                           calendar: Calendar = .current) -> Today? {
-        let day = calendar.isDate(date, inSameDayAs: today.date) ? today : Today(date: date, amountMl: 0, targetMl: targetMl)
-        return total(lastDays: 7, history: history, today: day, calendar: calendar) > 0 ? day : nil
     }
 
     // MARK: - Par mois

@@ -16,15 +16,17 @@ extension HydrationManager {
         StreakPauseStore().load()
     }
 
+    /// Les congés du plan des jours, s'il est activé.
+    var declaredLeave: ClosedRange<String>? {
+        let plan = dayPlan
+        guard plan.enabled, let start = plan.leaveStart, let end = plan.leaveEnd, start <= end else { return nil }
+        return start...end
+    }
+
     /// Recalcule la série et les jalons. Appelée par `refreshDerivedState()`.
     func refreshStreak(now: Date = Date()) {
         let calendar = Calendar.current
-        let plan = dayPlan
-        var leave: ClosedRange<String>?
-        if plan.enabled, let start = plan.leaveStart, let end = plan.leaveEnd, start <= end {
-            leave = start...end
-        }
-        let status = StreakEngine.status(entries: historyEntries, pauses: streakPauses, leave: leave,
+        let status = StreakEngine.status(entries: historyEntries, pauses: streakPauses, leave: declaredLeave,
                                          today: now, todayAmountMl: currentMl, todayGoalMl: targetMl,
                                          calendar: calendar)
         if status != streakStatus { streakStatus = status }
@@ -52,6 +54,10 @@ extension HydrationManager {
             store.save(pauses)
             refreshStreak()
             syncToAppGroup()
+            #if os(iOS)
+            // Une pause fait taire le bilan programmé.
+            scheduleNotifications()
+            #endif
             return true
         case .failure:
             return false
@@ -63,6 +69,9 @@ extension HydrationManager {
         store.save(StreakPauses.resume(store.load(), today: Date(), calendar: .current))
         refreshStreak()
         syncToAppGroup()
+        #if os(iOS)
+        scheduleNotifications()
+        #endif
     }
 
     /// Ce que le widget affiche ; `nil` si la série est masquée ou vide.

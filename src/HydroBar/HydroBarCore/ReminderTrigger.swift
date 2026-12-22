@@ -16,7 +16,7 @@ enum ReminderTrigger {
         guard date.timeIntervalSince(now) >= 2 else { return interval(to: date, from: now) }
         // À la seconde supérieure : tronqué, un rappel posé à la fin d'une pause
         // sonnerait juste avant elle et serait retiré avec elle.
-        let whole = Date(timeIntervalSinceReferenceDate: date.timeIntervalSinceReferenceDate.rounded(.up))
+        let whole = wholeSecond(date)
         let components = calendar.dateComponents([.year, .month, .day, .hour, .minute, .second], from: whole)
         // Heure qui passe deux fois (retour à l'heure d'hiver) : les composantes
         // désignent la première, la seconde ne se dit qu'en durée.
@@ -24,6 +24,11 @@ enum ReminderTrigger {
             return interval(to: date, from: now)
         }
         return UNCalendarNotificationTrigger(dateMatching: components, repeats: false)
+    }
+
+    /// La seconde entière, ou la suivante.
+    static func wholeSecond(_ date: Date) -> Date {
+        Date(timeIntervalSinceReferenceDate: date.timeIntervalSinceReferenceDate.rounded(.up))
     }
 
     /// `trigger` si le système le relit à `date` ; sinon (calendrier relu

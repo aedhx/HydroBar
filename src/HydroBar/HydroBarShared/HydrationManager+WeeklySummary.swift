@@ -3,7 +3,8 @@
 //  HydroBar
 //
 //  Bilan de la semaine : envoyé par le minuteur sur Mac, programmé à l'avance
-//  sur iPhone, où l'app dort à l'heure voulue.
+//  sur iPhone, où l'app dort à l'heure voulue. Ce qu'il dit et quand il se
+//  tait : Core/WeeklySummary.swift.
 //
 
 import Foundation
@@ -11,35 +12,64 @@ import UserNotifications
 
 extension HydrationManager {
     static let weeklySummaryID = "WEEKLY_SUMMARY"
-    /// Date du bilan programmé, propre à l'appareil : jamais synchronisée.
-    private static let plannedSummaryKey = "weeklySummaryPlannedAt"
+    /// Le bilan programmé, propre à l'appareil : jamais synchronisé.
+    private static let plannedSummaryKey = "weeklySummaryPlanned"
 
-    private var plannedSummaryDate: Date? {
-        UserDefaults.standard.object(forKey: Self.plannedSummaryKey) as? Date
+    private var plannedSummary: WeeklySummary.Mark? {
+        UserDefaults.standard.data(forKey: Self.plannedSummaryKey)
+            .flatMap { try? JSONDecoder().decode(WeeklySummary.Mark.self, from: $0) }
     }
 
     /// Retire le bilan en attente (rien sur Mac). Retiré avant son heure, il
-    /// n'est pas parti : sa date est oubliée.
+    /// n'est pas parti : sa trace est oubliée.
     func cancelWeeklySummary() {
         UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: [Self.weeklySummaryID])
-        if let date = plannedSummaryDate, date > Date() {
+        if let date = plannedSummary?.date(calendar: .current), date > Date() {
             UserDefaults.standard.removeObject(forKey: Self.plannedSummaryKey)
         }
     }
 
-    private func weeklySummaryContent(asOf today: HydrationStats.Today, includesStreak: Bool) -> UNMutableNotificationContent {
-        let summary = HydrationStats.weekSummary(history: historyEntries, today: today)
+    /// Sans son : il peut tomber à la même minute que le dernier appel.
+    static func weeklySummaryNotification(_ body: WeeklySummary.Body, streak: Int, dueAt: Date,
+                                          format: (Double) -> String) -> UNMutableNotificationContent {
         let content = UNMutableNotificationContent()
         content.title = String(localized: "Your week", comment: "Weekly summary notification title")
-        var body = String(localized: "Goal reached \(summary.goalDays) days out of 7, \(displayValue(for: summary.averageMl)) a day on average.",
-                          comment: "Weekly summary; first number is a day count, then an amount")
-        if includesStreak, showStreak, currentStreak > 1 {
-            body += " " + String(localized: "Current streak: \(currentStreak) days.",
-                                 comment: "Weekly summary streak; the number is the streak length")
+        switch body {
+        case .neutral:
+            content.body = String(localized: "Your week is ready to look at.",
+                                  comment: "Weekly summary scheduled ahead of time, without figures")
+        case .figures(let goalDays, let averageMl):
+            var text: String
+            if let goalDays {
+                text = String(localized: "Goal reached \(goalDays) days out of 7, \(format(averageMl)) a day on average.",
+                              comment: "Weekly summary; first number is a day count, then an amount")
+            } else {
+                text = String(localized: "\(format(averageMl)) a day on average.",
+                              comment: "Weekly summary when the goal was never reached; the value is an amount")
+            }
+            if streak > 1 {
+                text += " " + String(localized: "Current streak: \(streak) days.",
+                                     comment: "Weekly summary streak; the number is the streak length")
+            }
+            content.body = text
         }
-        content.body = body
-        content.sound = .default
+        content.userInfo = [NotificationID.dueAtInfo: dueAt.timeIntervalSince1970]
         return content
+    }
+
+    /// `nil` si le bilan de cette journée ne doit pas partir.
+    private func weeklySummaryBody(on date: Date) -> WeeklySummary.Body? {
+        let quiet = WeeklySummary.Quiet(snoozedUntil: remindersSnoozedUntil,
+                                        remindersEnabled: dayRules(on: date).remindersEnabled,
+                                        pauses: streakPauses, leave: declaredLeave)
+        return WeeklySummary.body(on: date, today: todayForStats, history: historyEntries, quiet: quiet)
+    }
+
+    private func weeklySummaryRequest(_ body: WeeklySummary.Body, dueAt date: Date,
+                                      trigger: UNNotificationTrigger?) -> UNNotificationRequest {
+        let content = Self.weeklySummaryNotification(body, streak: showStreak ? currentStreak : 0, dueAt: date,
+                                                     format: displayValue(for:))
+        return UNNotificationRequest(identifier: Self.weeklySummaryID, content: content, trigger: trigger)
     }
 
     #if os(macOS)
@@ -50,38 +80,30 @@ extension HydrationManager {
         let now = Date()
         let hour = max(todayRules.endHour - 1, todayRules.startHour)
         guard let key = HydrationStats.weeklySummaryKeyIfDue(now: now, hour: hour,
-                                                            lastSentKey: lastWeeklySummaryWeek)
+                                                            lastSentKey: lastWeeklySummaryWeek),
+              let body = weeklySummaryBody(on: now)
         else { return }
         lastWeeklySummaryWeek = key
-
-        let content = weeklySummaryContent(asOf: todayForStats, includesStreak: true)
-        let request = UNNotificationRequest(identifier: Self.weeklySummaryID, content: content, trigger: nil)
-        UNUserNotificationCenter.current().add(request)
+        UNUserNotificationCenter.current().add(weeklySummaryRequest(body, dueAt: now, trigger: nil))
     }
     #else
     /// iPhone : programmé, et refait à chaque reprogrammation des rappels (donc
-    /// à chaque prise) avec les chiffres du moment. Appelée seulement quand
-    /// les rappels peuvent partir.
+    /// à chaque prise) : avec les chiffres le dernier jour, sans avant.
+    /// Appelée seulement quand les rappels peuvent partir.
     func scheduleWeeklySummary(now: Date) {
         guard weeklySummaryEnabled else { return }
         let calendar = Calendar.current
-        let next = HydrationStats.unsentWeeklySummary(now: now, calendar: calendar, lastPlanned: plannedSummaryDate,
+        let next = HydrationStats.unsentWeeklySummary(now: now, calendar: calendar, lastPlanned: plannedSummary,
                                                       lastSentKey: lastWeeklySummaryWeek) { day in
             let rules = self.dayRules(on: day)
             return max(rules.endHour - 1, rules.startHour)
         }
-        guard let date = next,
-              let day = HydrationStats.summaryDay(on: date, today: todayForStats,
-                                                  targetMl: clampedGoal(plannedGoal(on: date)),
-                                                  history: historyEntries, calendar: calendar)
-        else { return }
-        // La série d'aujourd'hui ne vaut plus pour un autre jour.
-        let content = weeklySummaryContent(asOf: day, includesStreak: calendar.isDate(date, inSameDayAs: now))
+        guard let date = next, let body = weeklySummaryBody(on: date) else { return }
         let trigger = ReminderTrigger.confirmed(ReminderTrigger.make(at: date, now: now, calendar: calendar),
                                                 at: date, now: now)
-        UserDefaults.standard.set(date, forKey: Self.plannedSummaryKey)
-        let request = UNNotificationRequest(identifier: Self.weeklySummaryID, content: content, trigger: trigger)
-        UNUserNotificationCenter.current().add(request) { error in
+        let mark = WeeklySummary.Mark(date: date, calendar: calendar)
+        UserDefaults.standard.set(try? JSONEncoder().encode(mark), forKey: Self.plannedSummaryKey)
+        UNUserNotificationCenter.current().add(weeklySummaryRequest(body, dueAt: date, trigger: trigger)) { error in
             if let error {
                 Self.logger.error("Échec de programmation du bilan: \(error.localizedDescription, privacy: .public)")
             }
