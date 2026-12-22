@@ -36,6 +36,11 @@ extension HydrationManager {
                           hasData: !historyEntries.isEmpty || currentMl > 0)
     }
 
+    /// Les parts d'objectif des 7 derniers jours, pour les vagues d'une carte de jalon.
+    func weekShares() -> [Double] {
+        FeltWaves.shares(history: historyEntries, today: todayForStats, calendar: .current)
+    }
+
     func setShowStreak(_ visible: Bool) {
         showStreak = visible
         syncToAppGroup()

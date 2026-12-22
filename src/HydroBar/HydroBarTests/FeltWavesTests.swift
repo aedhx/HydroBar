@@ -67,6 +67,9 @@ private func date(_ year: Int, _ month: Int, _ day: Int, _ hour: Int = 0) -> Dat
             #expect(empty[index].amplitude < 10)
             #expect(empty[index].amplitude < half[index].amplitude)
             #expect(half[index].amplitude < full[index].amplitude)
+            // Une part plus grande donne aussi une ligne d'eau plus haute.
+            #expect(full[index].baseline < half[index].baseline)
+            #expect(half[index].baseline < empty[index].baseline)
         }
     }
 
@@ -77,6 +80,19 @@ private func date(_ year: Int, _ month: Int, _ day: Int, _ hour: Int = 0) -> Dat
         #expect(first == second)
         for x in stride(from: 0.0, through: 1080, by: 20) {
             #expect(first.map { $0.y(at: x) } == second.map { $0.y(at: x) })
+        }
+    }
+
+    /// Valeurs figées : un aléa tiré à chaque lancement passerait le test
+    /// précédent, pas celui-ci.
+    @Test func theDrawingNeverChangesBetweenLaunches() {
+        let waves = FeltWaves.waves(shares: [0.72, 1, 0.61, 0.88, 1, 0.55, 0.93])
+        let expected: [(index: Int, x: Double, y: Double)] = [
+            (0, 0, 700.7518), (0, 540, 682.6793), (3, 300, 876.4007),
+            (3, 900, 854.2593), (6, 120, 1034.9078), (6, 1080, 990.0423),
+        ]
+        for value in expected {
+            #expect(abs(waves[value.index].y(at: value.x) - value.y) < 0.001, "\(value)")
         }
     }
 
@@ -118,6 +134,15 @@ private func date(_ year: Int, _ month: Int, _ day: Int, _ hour: Int = 0) -> Dat
             let isBeside = point.x > scene.numeral.maxX - 12 || point.y > scene.numeral.maxY || point.y < scene.numeral.y
             #expect(isBeside, "\(milestone) \(edge.y)")
         }
+    }
+
+    @Test(arguments: Milestone.allCases)
+    func theStarCoversNeitherTheNumeralNorTheDrop(milestone: Milestone) {
+        let scene = milestone.scene
+        guard let star = scene.star else { return }
+        let frame = CardRect(x: star.x - star.radius, y: star.y - star.radius, width: star.radius * 2, height: star.radius * 2)
+        #expect(!frame.intersects(scene.numeral))
+        #expect(!frame.intersects(scene.mascot))
     }
 
     @Test(arguments: Milestone.allCases)
