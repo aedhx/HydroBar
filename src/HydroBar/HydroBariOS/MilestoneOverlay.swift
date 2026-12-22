@@ -9,6 +9,9 @@
 //  (`celebrates: false`) : ni gerbe, ni haptique, ni annonce.
 //  Réduire les animations : fondu seul.
 //
+//  Rien ne se ferme ni ne se partage avant la fin de l'entrée (`isReady`) : un
+//  toucher mis en attente pendant le rendu fermerait la carte sans qu'on l'ait vue.
+//
 
 import SwiftUI
 
@@ -24,10 +27,21 @@ struct MilestoneOverlay: View {
     @State private var card: CGImage?
     @State private var appeared = false
     @State private var burst = 0
+    /// L'entrée est finie : les touchers agissent.
+    @State private var isReady = false
+    @AccessibilityFocusState private var isCardFocused: Bool
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         ZStack {
+            // Retient les touchers dès la première image, quand le fond est
+            // encore transparent : une vue à opacité nulle les laisserait passer, et
+            // un second appui sur « + » ajouterait une prise à l'écran du dessous.
+            Color.clear
+                .contentShape(Rectangle())
+                .ignoresSafeArea()
+                .onTapGesture(perform: close)
+                .accessibilityHidden(true)
             // Presque opaque, jusqu'aux bords de l'écran : la carte ne se mêle
             // pas à ce qu'il y a dessous. Il s'assombrit avec l'entrée de la
             // carte, au lieu de tomber d'un coup pendant qu'elle se rend.
@@ -35,7 +49,7 @@ struct MilestoneOverlay: View {
                 .ignoresSafeArea()
                 .opacity(appeared ? 1 : 0)
                 .animation(.easeOut(duration: 0.25), value: appeared)
-                .onTapGesture(perform: onClose)
+                .allowsHitTesting(false)
                 .accessibilityHidden(true)
             // Posée sur un fond vide : plus grande que l'écran, elle donnerait
             // sa largeur à la pile, et la carte et la phrase seraient coupées.
@@ -64,10 +78,14 @@ struct MilestoneOverlay: View {
             .padding(.horizontal, 24)
             .padding(.vertical, 16)
             .opacity(appeared ? 1 : 0)
+            .allowsHitTesting(isReady)
         }
+        // Un conteneur : sans lui, `isModal` et l'échappement n'ont pas
+        // d'élément à eux où se poser.
+        .accessibilityElement(children: .contain)
         .accessibilityAddTraits(.isModal)
         // Dans la feuille Série, le geste d'échappement ferme la carte, pas la feuille.
-        .accessibilityAction(.escape, onClose)
+        .accessibilityAction(.escape, close)
         // Coupé avec « Vibrations » (spec Sensations § 9).
         .gatedSensoryFeedback(.success, trigger: appeared, condition: { _, new in new && celebrates })
         .task { await open() }
@@ -91,6 +109,7 @@ struct MilestoneOverlay: View {
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(verbatim: "\(milestone.title). \(milestone.subtitle)"))
         .accessibilityAddTraits(.isImage)
+        .accessibilityFocused($isCardFocused)
     }
 
     @ViewBuilder
@@ -105,7 +124,7 @@ struct MilestoneOverlay: View {
             .background(Capsule().fill(Brand.action))
             .foregroundStyle(.white)
         }
-        Button(action: onClose) {
+        Button(action: close) {
             Text("Close", comment: "Close button for a celebration or a note")
         }
         .buttonStyle(PressableStyle())
@@ -114,18 +133,32 @@ struct MilestoneOverlay: View {
         .foregroundStyle(Brand.labelOnDark)
     }
 
+    /// Une seule fois, et jamais avant la fin de l'entrée.
+    private func close() {
+        guard isReady else { return }
+        isReady = false
+        onClose()
+    }
+
     /// Rend la carte, puis fait entrer le fond et la carte : l'image doit être
     /// en place avant que rien ne bouge (le rendu occupe le fil principal).
     private func open() async {
         guard card == nil else { return }
         card = FeltCardRenderer.image(MilestoneCard(milestone: milestone, shares: shares))
         await Task.yield()
-        withAnimation(reduceMotion ? .easeOut(duration: 0.2) : Brand.springy) { appeared = true }
+        withAnimation(reduceMotion ? .easeOut(duration: 0.2) : Brand.springy) {
+            appeared = true
+        } completion: {
+            isReady = true
+            // VoiceOver arrive sur la carte, rouverte ou célébrée.
+            isCardFocused = true
+        }
         guard celebrates else { return }
         if !reduceMotion { burst += 1 }
-        AccessibilityNotification.Announcement(
-            String(localized: "Milestone reached: \(milestone.title)",
-                   comment: "VoiceOver announcement of a milestone")
-        ).post()
+        var announcement = AttributedString(String(localized: "Milestone reached: \(milestone.title)",
+                                                   comment: "VoiceOver announcement of a milestone"))
+        // Prioritaire : l'arrivée du focus sur la carte la couperait.
+        announcement.accessibilitySpeechAnnouncementPriority = .high
+        AccessibilityNotification.Announcement(announcement).post()
     }
 }

@@ -114,27 +114,32 @@ extension TodayView {
 
 /// Quand ouvrir la carte d'un jalon. La gerbe de l'anneau joue d'abord ; la
 /// carte s'ouvre 1,2 s après. Pas de carte derrière une feuille, le verre,
-/// l'accueil ou le tableau de bord (`isHidden`) : elle s'ouvre au retour.
+/// l'accueil ou le tableau de bord (`covers`) : elle s'ouvre au retour. La
+/// décision est dans Core (`MilestoneOpening`).
 /// `RootView` la dessine, au-dessus du pager : posée ici, elle s'arrêterait
 /// aux bords de la page.
 struct MilestonePresenter: ViewModifier {
     @ObservedObject var manager: HydrationManager
     @ObservedObject var milestones: MilestoneTracker
     @Binding var presented: Milestone?
-    let isHidden: Bool
+    let covers: Set<TodayCover>
+
+    private var opening: MilestoneOpening {
+        MilestoneOpening(pending: milestones.pending, presented: presented,
+                         covers: covers, showStreak: manager.showStreak)
+    }
 
     func body(content: Content) -> some View {
         content
-            // La tâche suit le jalon en attente, l'interrupteur de la série et
-            // ce qui couvre l'écran.
-            .task(id: "\(milestones.pending?.rawValue ?? "-")/\(manager.showStreak)/\(isHidden)") {
-                guard milestones.pending != nil else { presented = nil; return }
-                guard !isHidden else { return }
-                // Une carte déjà à l'écran n'est jamais remplacée : la suivante
-                // s'ouvre après sa fermeture, quand `pending` change.
-                guard manager.showStreak, presented == nil else { return }
-                do { try await Task.sleep(for: .seconds(1.2)) } catch { return }
-                if let pending = milestones.pending, presented == nil { presented = pending }
+            // La tâche repart à chaque changement de ce qui décide.
+            .task(id: opening) {
+                switch opening.step {
+                case .wait: return
+                case .clear: presented = nil
+                case .open(let milestone):
+                    do { try await Task.sleep(for: .seconds(1.2)) } catch { return }
+                    if milestones.pending == milestone, presented == nil { presented = milestone }
+                }
             }
     }
 }

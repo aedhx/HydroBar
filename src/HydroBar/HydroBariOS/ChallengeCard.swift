@@ -18,25 +18,33 @@
 import SwiftUI
 import Combine
 
+/// La feuille ouverte par la pastille du défi ou par l'astuce des défis.
+/// `TodayView` la porte : il sait ainsi qu'elle le cache, et elle survit à la
+/// pastille ou à l'astuce qui l'a ouverte.
+enum ChallengeSheet: String, Identifiable {
+    case detail, chooser
+
+    var id: String { rawValue }
+
+    /// Debug : `-HBChallengeDetail on` ouvre le détail du défi au lancement
+    /// (captures). Toujours `nil` en Release.
+    static var atLaunch: ChallengeSheet? {
+        #if DEBUG
+        ["on", "large"].contains(UserDefaults.standard.string(forKey: "HBChallengeDetail")) ? .detail : nil
+        #else
+        nil
+        #endif
+    }
+}
+
 struct ChallengeCard: View, Equatable {
     let manager: HydrationManager
+    let onOpen: (ChallengeSheet) -> Void
     @State private var progress: ChallengeProgress?
     @State private var showsSuggestion = false
-    @State private var showsDetail = ChallengeCard.opensDetailAtLaunch
-    @State private var showsChooser = false
     @Environment(\.scenePhase) private var scenePhase
     @ScaledMetric(relativeTo: .footnote) private var ringSize: CGFloat = 18
     @ScaledMetric(relativeTo: .footnote) private var chevronSize: CGFloat = 12
-
-    /// Debug : `-HBChallengeDetail on` ouvre le détail du défi au lancement
-    /// (captures). Toujours faux en Release.
-    private static var opensDetailAtLaunch: Bool {
-        #if DEBUG
-        ["on", "large"].contains(UserDefaults.standard.string(forKey: "HBChallengeDetail"))
-        #else
-        false
-        #endif
-    }
 
     nonisolated static func == (lhs: ChallengeCard, rhs: ChallengeCard) -> Bool {
         lhs.manager === rhs.manager
@@ -45,13 +53,13 @@ struct ChallengeCard: View, Equatable {
     var body: some View {
         Group {
             if let progress {
-                Button { showsDetail = true } label: { pill(progress) }
+                Button { onOpen(.detail) } label: { pill(progress) }
                     .buttonStyle(PressableStyle())
                     .accessibilityElement(children: .ignore)
                     .accessibilityLabel(Text(verbatim: ChallengeText.accessibility(progress)))
                     .accessibilityAddTraits(.isButton)
             } else if showsSuggestion {
-                Button { showsChooser = true } label: { suggestion }
+                Button { onOpen(.chooser) } label: { suggestion }
                     .buttonStyle(PressableStyle())
                     .accessibilityHint(Text("A calm one-week challenge, whenever you like.",
                                             comment: "Challenge suggestion card on Today"))
@@ -63,8 +71,6 @@ struct ChallengeCard: View, Equatable {
         .onReceive(manager.objectWillChange.debounce(for: .milliseconds(400), scheduler: DispatchQueue.main)) { _ in
             refresh()
         }
-        .sheet(isPresented: $showsDetail) { ChallengeDetailSheet(manager: manager) }
-        .sheet(isPresented: $showsChooser) { ChallengeChooserSheet(manager: manager) }
     }
 
     private func refresh() {

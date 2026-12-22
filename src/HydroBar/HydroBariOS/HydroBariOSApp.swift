@@ -117,6 +117,8 @@ struct RootView: View {
                                             set: { page = Page(rawValue: $0) ?? .today }))
             }
             .background { WallpaperView(style: manager.effectiveWallpaper).ignoresSafeArea() }
+            // Sous la carte, rien n'est lu : ni les pages, ni les points du pager.
+            .accessibilityHidden(shownMilestone != nil)
             .overlay { milestoneCard }
             // Vitre sombre partout (spec § 2), quel que soit le réglage du système.
             .preferredColorScheme(.dark)
@@ -191,9 +193,11 @@ struct RootView: View {
             }
     }
 
+    private var shownMilestone: Milestone? { manager.showStreak ? presentedMilestone : nil }
+
     @ViewBuilder
     private var milestoneCard: some View {
-        if manager.showStreak, let milestone = presentedMilestone {
+        if let milestone = shownMilestone {
             MilestoneOverlay(milestone: milestone, shares: manager.weekShares(),
                              recall: manager.usageReason?.recall) {
                 manager.milestones.markCelebrated(milestone)

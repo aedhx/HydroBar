@@ -16,6 +16,8 @@ struct StreakSheet: View {
     @State private var showsPauseForm = false
     /// Le jalon dont la carte est rouverte.
     @State private var reopened: Milestone?
+    /// Le médaillon où VoiceOver revient, la carte fermée.
+    @AccessibilityFocusState private var focusedMedal: Milestone?
 
     init(manager: HydrationManager) {
         self.manager = manager
@@ -42,12 +44,19 @@ struct StreakSheet: View {
                     }
                 }
         }
+        .accessibilityHidden(reopened != nil)
         .overlay {
             if let milestone = reopened {
                 MilestoneOverlay(milestone: milestone, shares: manager.weekShares(),
                                  recall: manager.usageReason?.recall, celebrates: false) {
-                    withAnimation(.easeOut(duration: 0.2)) { reopened = nil }
+                    // Le focus attend que la carte, modale, ait quitté l'écran.
+                    withAnimation(.easeOut(duration: 0.2), completionCriteria: .removed) {
+                        reopened = nil
+                    } completion: {
+                        focusedMedal = milestone
+                    }
                 }
+                .id(milestone)
                 .transition(.opacity)
             }
         }
@@ -205,6 +214,7 @@ struct StreakSheet: View {
         if earned {
             Button { reopened = milestone } label: { MilestoneBadge(milestone: milestone, size: 56) }
                 .buttonStyle(PressableStyle())
+                .accessibilityFocused($focusedMedal, equals: milestone)
                 .accessibilityHint(Text("Opens the card", comment: "VoiceOver hint of an earned milestone in the streak sheet"))
         } else {
             MilestoneBadge(milestone: milestone, earned: false, size: 56)

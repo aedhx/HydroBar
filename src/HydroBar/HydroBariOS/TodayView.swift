@@ -44,6 +44,7 @@ struct TodayView: View {
     @EnvironmentObject var support: SupportStore
     @AppStorage(SupportNudge.shownKey) var supportNudgeShown = false
     @State var showsStreak = false
+    @State var challengeSheet: ChallengeSheet? = .atLaunch
     @ObservedObject var milestones: MilestoneTracker
     /// La carte de jalon à l'écran : `RootView` la dessine au-dessus du pager.
     @Binding var presentedMilestone: Milestone?
@@ -118,10 +119,16 @@ struct TodayView: View {
         GoalReach.isReached(amountMl: manager.currentMl, goalMl: manager.targetMl)
     }
 
-    /// Une feuille, l'accueil ou la page du tableau de bord cache l'écran Aujourd'hui.
-    var isHidden: Bool {
-        isCovered || showsSettings || showsLog || showsGlass || showsStreak
+    /// Ce qui cache l'écran Aujourd'hui. Une feuille ajoutée plus bas s'ajoute ici.
+    private var covers: Set<TodayCover> {
+        let states: [TodayCover: Bool] = [
+            .outside: isCovered, .settings: showsSettings, .log: showsLog, .streak: showsStreak,
+            .glass: showsGlass, .keyEditor: editedKey != nil, .challenge: challengeSheet != nil
+        ]
+        return Set(states.filter(\.value).keys)
     }
+
+    var isHidden: Bool { !covers.isEmpty }
 
     /// La disposition enregistrée, lue de façon tolérante (défaut si illisible).
     var currentLayout: TodayLayout {
@@ -147,7 +154,7 @@ struct TodayView: View {
         .modifier(ReviewPromptTrigger(celebration: shownBurstID, isCalm: isCalm, manager: manager))
         .modifier(tipsHost(celebration: shownBurstID))
         .modifier(MilestonePresenter(manager: manager, milestones: milestones,
-                                     presented: $presentedMilestone, isHidden: isHidden))
+                                     presented: $presentedMilestone, covers: covers))
         // La double tape du défi, après le médaillon s'il y en a un.
         .modifier(ChallengeDayHaptic(manager: manager, milestones: milestones, isHidden: isHidden))
         .onChange(of: manager.currentMl) { old, new in
@@ -170,6 +177,12 @@ struct TodayView: View {
         .sheet(isPresented: $showsLog) { TodayLogSheet(manager: manager) }
         .sheet(isPresented: $showsStreak) { StreakSheet(manager: manager) }
         .fullScreenCover(isPresented: $showsGlass) { DrinkingGlassView(manager: manager) }
+        .sheet(item: $challengeSheet) { sheet in
+            switch sheet {
+            case .detail: ChallengeDetailSheet(manager: manager)
+            case .chooser: ChallengeChooserSheet(manager: manager)
+            }
+        }
         .sheet(item: $editedKey) { PresetKeyEditor(manager: manager, index: $0.index) }
         .task { openInitialSheet() }
         #if DEBUG
@@ -337,7 +350,7 @@ struct TodayView: View {
         case .streak: streakChip(layout: layout)
         case .challenge:
             if layout.isVisible(.challenge) {
-                ChallengeCard(manager: manager)
+                ChallengeCard(manager: manager) { challengeSheet = $0 }
                     .equatable()
             }
         case .bonus:
@@ -561,7 +574,7 @@ private extension TodayView {
 
     /// Rien n'est ouvert ni en cours : la demande d'avis peut passer (spec 2026-12-17 § 3).
     var isCalm: Bool {
-        !isHidden && !isHolding && !isEditing && editedKey == nil && addUndo.event == nil && scenePhase == .active
+        !isHidden && !isHolding && !isEditing && addUndo.event == nil && scenePhase == .active
             && presentedMilestone == nil
     }
 

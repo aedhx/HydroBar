@@ -78,8 +78,8 @@ enum TodayTips {
     }
 }
 
-/// Ce que l'emplacement et son hôte partagent : le groupe d'astuces, la
-/// dernière fête et la feuille des défis.
+/// Ce que l'emplacement et son hôte partagent : le groupe d'astuces et la
+/// dernière fête.
 @MainActor
 final class TodayTipState: ObservableObject {
     let group = TipGroup(.firstAvailable) {
@@ -89,13 +89,11 @@ final class TodayTipState: ObservableObject {
     }
     /// La dernière fête de l'objectif, effacée une minute après.
     @Published var lastCelebration: Date?
-    @Published var showsChooser = false
 }
 
 /// L'hôte des astuces, posé sur tout l'écran Aujourd'hui : il vit même quand
 /// aucune astuce n'est à l'écran. Un emplacement vide n'a ni `task` ni
-/// `onChange` (SwiftUI ne les lance pas sur une vue sans contenu), et la
-/// feuille des défis survit à l'astuce qu'on vient d'invalider en l'ouvrant.
+/// `onChange` (SwiftUI ne les lance pas sur une vue sans contenu).
 struct TodayTipsHost: ViewModifier {
     @ObservedObject var manager: HydrationManager
     /// `shownBurstID` d'Aujourd'hui : change à chaque fête de l'objectif.
@@ -117,7 +115,6 @@ struct TodayTipsHost: ViewModifier {
             .task(id: "\(manager.currentMl)/\(manager.activeChallenge?.id.rawValue ?? "-")") {
                 TodayTips.apply(manager.tipFacts())
             }
-            .sheet(isPresented: $state.showsChooser) { ChallengeChooserSheet(manager: manager) }
     }
 }
 
@@ -127,6 +124,7 @@ struct TodayTipSlot: View {
     let isCalm: Bool
     /// Une plaque ponctuelle ou la note de sécurité est à l'écran.
     let plateShown: Bool
+    let onShowChallenges: () -> Void
 
     @EnvironmentObject private var state: TodayTipState
 
@@ -154,7 +152,7 @@ struct TodayTipSlot: View {
             guard action.id == ChallengesTip.openChallengesAction else { return }
             // La liste vue, l'astuce a fait son travail.
             ChallengesTip().invalidate(reason: .actionPerformed)
-            state.showsChooser = true
+            onShowChallenges()
         }
         .tipBackground(Brand.inset)
     }

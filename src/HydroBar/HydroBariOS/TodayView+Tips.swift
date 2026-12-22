@@ -12,7 +12,9 @@ extension TodayView {
     /// L'emplacement, dans la vitre. `isCalm` est passé par l'appelant comme
     /// `celebration` l'est à `tipsHost`.
     func tipSlot(isCalm: Bool) -> some View {
-        TodayTipSlot(isCalm: isCalm, plateShown: shownPlate != nil || manager.safetyNote != nil)
+        TodayTipSlot(isCalm: isCalm, plateShown: shownPlate != nil || manager.safetyNote != nil) {
+            challengeSheet = .chooser
+        }
     }
 
     /// L'hôte, sur tout l'écran : `celebration` (`shownBurstID`) est privé à TodayView.swift.
