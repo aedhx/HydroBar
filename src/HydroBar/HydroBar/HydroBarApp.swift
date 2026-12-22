@@ -491,9 +491,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCenterDele
             showContextMenu(for: sender)
         } else if event.modifierFlags.contains(.option) {
             // ⌥-clic : premier preset, sans ouvrir le popover (F14).
-            let manager = HydrationManager.shared
-            if let first = manager.quickPresets.first {
-                manager.add(first)
+            if (try? HydrationManager.shared.logPreset(at: 0)) != nil {
                 NSSound(named: "Pop")?.play()
             }
         } else {
@@ -654,9 +652,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCenterDele
     }
     
     @objc func addPresetFromMenu(_ sender: NSMenuItem) {
-        let manager = HydrationManager.shared
-        guard manager.quickPresets.indices.contains(sender.tag) else { return }
-        manager.add(manager.quickPresets[sender.tag])
+        _ = try? HydrationManager.shared.logPreset(at: sender.tag)
     }
 
     @objc func snoozeFromMenu(_ sender: NSMenuItem) {

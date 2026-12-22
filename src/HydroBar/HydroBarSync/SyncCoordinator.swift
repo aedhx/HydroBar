@@ -471,11 +471,23 @@ final class SyncCoordinator: ObservableObject {
             }
             .store(in: &cancellables)
         host.journalBecameAvailable
-            .sink { [weak self] in Self.onMain { self?.activate() } }
+            .sink { [weak self] in Self.onMain { self?.journalDidReturn() } }
             .store(in: &cancellables)
         host.settingsSync.onLocalChange = { [weak self] key in
             Self.onMain { self?.enqueue(refs: [.setting(key)]) }
         }
+    }
+
+    /// Lancé avant le premier déverrouillage de l'iPhone, `init` a pu lire des
+    /// réglages vides : l'interrupteur « actif » par défaut, aucune question de
+    /// compte. On les relit avant de démarrer quoi que ce soit.
+    private func journalDidReturn() {
+        if !store.isEnabled { isEnabled = false }
+        if gate.allowsSync, isEnabled, store.pendingAccountID != nil {
+            pendingAccountQuestion = true
+            setState(.accountChanged)
+        }
+        activate()
     }
 
     /// Presque tout arrive du fil principal ; une intention Raccourcis peut

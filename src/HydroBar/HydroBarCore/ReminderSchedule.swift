@@ -65,6 +65,27 @@ enum ReminderSchedule {
         var firstIntakeToday: Date?
     }
 
+    /// Ce qu'une reprogrammation doit faire.
+    enum Step: Equatable {
+        /// Rappels coupés, mode discret, absence ou appel : tout retirer.
+        case clear
+        /// Journal illisible pour l'instant : rien de juste à programmer, les
+        /// rappels déjà prévus restent à partir de cette date (fin de pause).
+        case keepPlanned(from: Date?)
+        case plan
+    }
+
+    /// Ce que l'utilisateur a coupé l'est même sans journal.
+    static func step(allowed: Bool, journalAvailable: Bool, snoozedUntil: Date?) -> Step {
+        guard allowed else { return .clear }
+        return journalAvailable ? .plan : .keepPlanned(from: snoozedUntil)
+    }
+
+    /// Les rappels prévus avant `end`. Une date inconnue compte comme avant.
+    static func identifiers(dueBefore end: Date, in planned: [String: Date?]) -> [String] {
+        planned.filter { $0.value.map { $0 < end } ?? true }.keys.sorted()
+    }
+
     /// Rappels réguliers, puis réveil, dernier appel et coucher s'il y en a.
     static func plan(_ input: Input, format: (Double) -> String) -> [PlannedReminder] {
         let now = input.context.now

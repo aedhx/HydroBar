@@ -14,7 +14,7 @@ import os
 import UIKit
 #endif
 
-extension HydrationManager {
+extension HydrationManager: JournalHost {
     /// Faux : le fichier existe mais ne se lit pas. `log` est vide sans l'être
     /// vraiment, rien ne s'écrit ni ne se publie.
     var isJournalAvailable: Bool { !journal.isUnavailable }
@@ -78,20 +78,15 @@ extension HydrationManager {
                                    calendar: .current)
     }
 
-    /// Minuteur, retour au premier plan, déverrouillage de l'iPhone.
-    /// - Returns: `true` si le journal vient de redevenir lisible.
-    @discardableResult
-    func reloadJournalIfUnavailable() -> Bool {
-        guard journal.isUnavailable else { return false }
-        loadLog()
-        guard !journal.isUnavailable else { return false }
+    var pendingDrinks: PendingDrinkQueue { AppGroupStore.pendingDrinks }
+
+    func journalDidReturn() {
         updateLastResetDate()
         // La synchro d'abord : elle doit voir passer les prises du widget.
         journalAvailability.send()
         applyPendingWidgetDrinks()
         scheduleNotifications()
         syncToAppGroup()
-        return true
     }
 
     #if os(iOS)

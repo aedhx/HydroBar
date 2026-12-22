@@ -64,6 +64,19 @@ enum HydroBarIntentError: Error, CustomLocalizedStringResourceConvertible {
     }
 }
 
+/// Le journal refuse la prise : Raccourcis et Siri le disent, au lieu
+/// d'annoncer un total inchangé. Mêmes textes que `ReadOnlyNotice`.
+extension JournalRefusal: CustomLocalizedStringResourceConvertible {
+    var localizedStringResource: LocalizedStringResource {
+        switch self {
+        case .unavailable:
+            return "HydroBar can't read your log right now. Logging will resume as soon as it can."
+        case .newerVersion:
+            return "This data comes from a newer version of HydroBar. Update HydroBar on this device to keep logging."
+        }
+    }
+}
+
 // MARK: - Résumé partagé
 
 @MainActor
@@ -100,7 +113,7 @@ struct LogWaterIntent: AppIntent {
             throw HydroBarIntentError.amountOutOfRange
         }
         let manager = HydrationManager.shared
-        manager.addWater(amount: ml)
+        try manager.logWater(ml: ml)
         #if os(iOS)
         TipLedger.noteQuickAdd()
         // Lancée en arrière-plan, l'app peut être suspendue avant l'écriture
@@ -128,11 +141,9 @@ struct LogPresetIntent: AppIntent {
     @MainActor
     func perform() async throws -> some IntentResult & ReturnsValue<Double> & ProvidesDialog {
         let manager = HydrationManager.shared
-        let presets = manager.quickPresets
-        guard presets.indices.contains(preset - 1) else {
+        guard try manager.logPreset(at: preset - 1) != nil else {
             throw HydroBarIntentError.presetNotFound
         }
-        manager.add(presets[preset - 1])
         #if os(iOS)
         TipLedger.noteQuickAdd()
         // Lancée en arrière-plan, l'app peut être suspendue avant l'écriture
@@ -153,6 +164,7 @@ struct GetHydrationStatusIntent: AppIntent {
     @MainActor
     func perform() async throws -> some IntentResult & ReturnsValue<Double> & ProvidesDialog {
         let manager = HydrationManager.shared
+        try manager.requireReadableJournal()
         return .result(value: manager.currentMl, dialog: "\(todaySummary(manager))")
     }
 }
@@ -167,6 +179,7 @@ struct UndoLastDrinkIntent: AppIntent {
     @MainActor
     func perform() async throws -> some IntentResult & ProvidesDialog {
         let manager = HydrationManager.shared
+        try manager.requireWritableJournal()
         guard manager.undo() else { throw HydroBarIntentError.nothingToUndo }
         #if os(iOS)
         manager.flushPendingWrites()
@@ -202,6 +215,7 @@ struct SetDailyGoalIntent: AppIntent {
             throw HydroBarIntentError.amountOutOfRange
         }
         let manager = HydrationManager.shared
+        try manager.requireReadableJournal()
         manager.targetMl = ml
         #if os(iOS)
         manager.flushPendingWrites()
@@ -289,6 +303,7 @@ struct SetDayTypeIntent: AppIntent {
     @MainActor
     func perform() async throws -> some IntentResult & ProvidesDialog {
         let manager = HydrationManager.shared
+        try manager.requireReadableJournal()
         guard manager.dayPlan.enabled else { throw HydroBarIntentError.daysOffDisabled }
         manager.setTodayKind(dayType.dayKind)
         #if os(iOS)

@@ -103,3 +103,38 @@ private func withKeys(_ keys: [String], _ body: () -> Void) {
         #expect(manager.activeChallenge == ActiveChallenge(id: .regularDays, start: calendar.startOfDay(for: now), calendar: calendar))
     }
 }
+
+/// Le manager avec un journal indisponible, sans toucher au fichier : l'état
+/// est posé en mémoire, puis le journal d'avant est remis tel quel.
+@MainActor
+private func withUnavailableJournal(_ body: (HydrationManager) -> Void) {
+    let manager = HydrationManager.shared
+    let saved = manager.journal.log
+    manager.journal.markUnavailable()
+    defer { manager.journal.replaceLog(saved, persist: false) }
+    body(manager)
+}
+
+/// Une semaine finie, journal illisible : son résultat est inconnu. Fermer le
+/// bilan, recommencer ou changer de défi l'effacerait sans l'avoir rangée.
+@Test @MainActor func anUnavailableJournalKeepsTheFinishedChallenge() {
+    withKeys([ActiveChallenge.key, ChallengeHistory.key]) {
+        let now = Date()
+        let start = Calendar.current.date(byAdding: .day, value: -7, to: now)!
+        let raw = ActiveChallenge(id: .spread, start: start, calendar: .current).encoded()
+        UserDefaults.standard.set(raw, forKey: ActiveChallenge.key)
+        UserDefaults.standard.set("", forKey: ChallengeHistory.key)
+        // Journal lisible : le bilan s'affiche bien ce jour-là.
+        #expect(HydrationManager.shared.cardChallengeProgress(now: now)?.phase == .summary)
+
+        withUnavailableJournal { manager in
+            #expect(manager.cardChallengeProgress(now: now) == nil)
+            manager.closeChallengeSummary(now: now)
+            #expect(UserDefaults.standard.string(forKey: ActiveChallenge.key) == raw)
+            manager.startChallenge(.regularDays, now: now)
+            #expect(UserDefaults.standard.string(forKey: ActiveChallenge.key) == raw)
+            manager.switchChallenge(to: .regularDays, now: now)
+            #expect(UserDefaults.standard.string(forKey: ActiveChallenge.key) == raw)
+        }
+    }
+}

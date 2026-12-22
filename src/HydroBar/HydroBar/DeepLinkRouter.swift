@@ -131,6 +131,10 @@ final class DeepLinkRouter: ObservableObject {
             let added = try execute(action)
             record(url, outcome: "ok")
             succeed(url: url, added: added)
+        } catch let refusal as JournalRefusal {
+            let error = DeepLinkError(refusal)
+            record(url, outcome: error.rawValue)
+            fail(url: url, error: error)
         } catch let error as DeepLinkError {
             record(url, outcome: error.rawValue)
             fail(url: url, error: error)
@@ -146,20 +150,20 @@ final class DeepLinkRouter: ObservableObject {
     private func execute(_ action: DeepLinkAction) throws -> Double {
         switch action {
         case .add(let ml):
-            manager.addWater(amount: ml)
+            try manager.logWater(ml: ml)
             return ml
 
         case .addPreset(let index):
-            let presets = manager.quickPresets
-            guard index < presets.count else { throw DeepLinkError.presetOutOfRange }
-            manager.add(presets[index])
-            return presets[index].ml
+            guard let preset = try manager.logPreset(at: index) else { throw DeepLinkError.presetOutOfRange }
+            return preset.ml
 
         case .undo:
+            try manager.requireWritableJournal()
             guard manager.undo() else { throw DeepLinkError.nothingToUndo }
             return 0
 
         case .setGoal(let ml):
+            try manager.requireReadableJournal()
             try confirmIfNeeded(
                 title: String(localized: "Change your daily goal?",
                               comment: "Deep link confirmation title"),
@@ -171,6 +175,7 @@ final class DeepLinkRouter: ObservableObject {
             return 0
 
         case .reset:
+            try manager.requireWritableJournal()
             try confirmIfNeeded(
                 title: String(localized: "Reset today's intake?",
                               comment: "Deep link confirmation title"),

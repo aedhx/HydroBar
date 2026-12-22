@@ -12,6 +12,14 @@
 import Foundation
 import Combine
 
+/// Pourquoi le journal refuse une écriture.
+enum JournalRefusal: Error, Equatable {
+    /// Le fichier ne se lit pas pour l'instant.
+    case unavailable
+    /// Écrit par une version plus récente de HydroBar.
+    case newerVersion
+}
+
 final class HydrationStore {
 
     /// Chaque modification locale du journal, dans l'ordre où elle a lieu.
@@ -70,7 +78,13 @@ final class HydrationStore {
 
     /// Journal indisponible, ou écrit par une version plus récente : rien ne
     /// le modifie.
-    var isReadOnly: Bool { isUnavailable || log.isFromNewerVersion }
+    var isReadOnly: Bool { refusal != nil }
+
+    /// `nil` : le journal s'écrit.
+    var refusal: JournalRefusal? {
+        if isUnavailable { return .unavailable }
+        return log.isFromNewerVersion ? .newerVersion : nil
+    }
 
     var canUndo: Bool { !undoStack.isEmpty }
 
@@ -143,7 +157,8 @@ final class HydrationStore {
     /// Applique une prise ajoutée depuis un widget, à l'heure du tap (jamais
     /// dans le futur, si l'horloge a reculé entre-temps). Une prise du jour
     /// note l'objectif du jour, comme `add` ; une prise d'un jour passé garde
-    /// l'objectif de ce jour-là, comme `addPast`.
+    /// l'objectif de ce jour-là, comme `addPast`. Un niveau de gourde devient
+    /// ce qui manque pour l'atteindre, `nil` s'il l'est déjà.
     @discardableResult
     func addPending(_ drink: PendingDrink, goalMl: Double) -> IntakeEvent? {
         rollOverIfNewDay()
@@ -151,7 +166,13 @@ final class HydrationStore {
         guard !isReadOnly, drink.amountMl > 0, drink.amountMl.isFinite else { return nil }
         let date = min(drink.date, current)
         let kind = DrinkCatalog.resolve(drink.drinkID, custom: log.customDrinks)
-        let event = Self.makeEvent(amountMl: drink.amountMl, date: date, drink: kind)
+        var amountMl = drink.amountMl
+        if let bottle = drink.bottle {
+            let drunk = Bottle.drunkMl(events: log.events, bottle: bottle, on: date, calendar: calendar)
+            guard let missing = Bottle.amountToReach(fraction: 1, drunkMl: drunk, capacityMl: amountMl) else { return nil }
+            amountMl = missing
+        }
+        let event = Self.makeEvent(amountMl: amountMl, date: date, bottle: drink.bottle, drink: kind)
         log.add(event)
         if calendar.isDate(date, inSameDayAs: current) || log.goal(on: date, calendar: calendar) == nil {
             noteGoal(goalMl, on: date)

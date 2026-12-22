@@ -52,6 +52,15 @@ enum DeepLinkError: String, Error, Equatable {
     case userCancelled
     case rateLimited
     case nothingToUndo
+    case logUnavailable
+    case newerVersion
+
+    init(_ refusal: JournalRefusal) {
+        switch refusal {
+        case .unavailable: self = .logUnavailable
+        case .newerVersion: self = .newerVersion
+        }
+    }
 
     /// Message court, localisé, destiné à l'utilisateur ou au paramètre `x-error`.
     var localizedMessage: String {
@@ -72,6 +81,13 @@ enum DeepLinkError: String, Error, Equatable {
             return String(localized: "Too many requests, slow down.", comment: "Deep link error")
         case .nothingToUndo:
             return String(localized: "Nothing to undo.", comment: "Deep link error")
+        // Mêmes textes que `ReadOnlyNotice`.
+        case .logUnavailable:
+            return String(localized: "HydroBar can't read your log right now. Logging will resume as soon as it can.",
+                          comment: "Notice when the log file exists but cannot be read for now")
+        case .newerVersion:
+            return String(localized: "This data comes from a newer version of HydroBar. Update HydroBar on this device to keep logging.",
+                          comment: "Notice when the intake log was written by a newer version")
         }
     }
 }

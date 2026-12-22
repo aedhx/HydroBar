@@ -48,7 +48,10 @@ extension HydrationManager {
     /// Commence aujourd'hui, ou demain si le jour ne peut plus être réussi
     /// (`Challenge.startDay`). Refusé tant qu'un défi est en cours ; depuis
     /// un bilan, la semaine finie est d'abord rangée dans l'historique.
+    /// Refusé tant que le journal est illisible : une semaine réussie ne
+    /// pourrait pas être rangée, et serait remplacée.
     func startChallenge(_ id: ChallengeID, now: Date = Date()) {
+        guard isJournalAvailable else { return }
         recordFinishedChallenge(now: now)
         guard !isChallengeRunning(now: now) else { return }
         let start = Challenge.startDay(for: id, log: log, now: now, activeHours: challengeDay(on:), calendar: .current)
@@ -68,12 +71,15 @@ extension HydrationManager {
     /// une fois confirmé. L'essai en cours est abandonné, le nouveau commence
     /// aujourd'hui ou demain (`Challenge.startDay`).
     func switchChallenge(to id: ChallengeID, now: Date = Date()) {
+        // Sinon l'essai en cours s'effacerait sans que l'autre commence.
+        guard isJournalAvailable else { return }
         abandonChallenge()
         startChallenge(id, now: now)
     }
 
-    /// « Fermer » le bilan.
+    /// « Fermer » le bilan. Journal illisible : il reste, pour être rangé.
     func closeChallengeSummary(now: Date = Date()) {
+        guard isJournalAvailable else { return }
         recordFinishedChallenge(now: now)
         abandonChallenge()
     }
@@ -111,7 +117,8 @@ extension HydrationManager {
     }
 
     /// Ce qu'affichent les cartes : le défi prévu, en cours ou son bilan,
-    /// rien au-delà. Debug : `-HBChallenge` impose une progression (captures).
+    /// rien au-delà, ni tant que le journal est illisible (tous les jours
+    /// sembleraient manqués). Debug : `-HBChallenge` impose une progression (captures).
     func cardChallengeProgress(now: Date = Date()) -> ChallengeProgress? {
         #if DEBUG
         if let debug = SanteDebug.challengeProgress(arguments: ProcessInfo.processInfo.arguments,
@@ -119,7 +126,7 @@ extension HydrationManager {
             return debug
         }
         #endif
-        guard let progress = challengeProgress(now: now), progress.phase != .over else { return nil }
+        guard isJournalAvailable, let progress = challengeProgress(now: now), progress.phase != .over else { return nil }
         return progress
     }
 }

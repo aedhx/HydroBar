@@ -374,34 +374,43 @@ struct PendingDrink: Equatable {
     let amountMl: Double
     /// Boisson de la touche, `nil` pour l'eau.
     let drinkID: String?
+    /// Numéro de la gourde du jour : `amountMl` est alors le niveau atteint
+    /// dans cette gourde, pas la prise. Ce qui manquait pour l'atteindre se
+    /// calcule avec le journal (`HydrationStore.addPending`). Seule l'app
+    /// l'écrit, quand son journal est illisible.
+    let bottle: Int?
 
-    /// Valeur stockée : `[date en secondes depuis 2001, ml]` pour l'eau, et
-    /// `[date, ml, drinkID]` sinon. Un tableau de deux nombres, écrit par un
+    /// Valeur stockée : `[date en secondes depuis 2001, ml]` pour l'eau,
+    /// `[date, ml, drinkID]` pour une autre boisson et `[date, ml, "", gourde]`
+    /// pour un niveau de gourde. Un tableau de deux nombres, écrit par un
     /// widget d'avant les boissons, reste lu comme de l'eau.
     var storedValue: [Any] {
         let base: [Any] = [date.timeIntervalSinceReferenceDate, amountMl]
+        if let bottle { return base + [drinkID ?? "", bottle] }
         return drinkID.map { base + [$0] } ?? base
     }
 
-    init(date: Date, amountMl: Double, drinkID: String? = nil) {
+    init(date: Date, amountMl: Double, drinkID: String? = nil, bottle: Int? = nil) {
         self.date = date
         self.amountMl = amountMl
         self.drinkID = drinkID
+        self.bottle = bottle
     }
 
     /// `nil` pour une valeur illisible ou une quantité invalide.
     init?(storedValue: Any?) {
-        guard let values = storedValue as? [Any], values.count == 2 || values.count == 3,
+        guard let values = storedValue as? [Any], (2...4).contains(values.count),
               let time = (values[0] as? NSNumber)?.doubleValue,
               let ml = (values[1] as? NSNumber)?.doubleValue,
               time.isFinite, ml.isFinite, ml > 0
         else { return nil }
         var drinkID: String?
-        if values.count == 3 {
+        if values.count >= 3 {
             // Illisible ou vide : de l'eau, la quantité n'est pas perdue.
             if let id = values[2] as? String, !id.isEmpty { drinkID = id }
         }
-        self.init(date: Date(timeIntervalSinceReferenceDate: time), amountMl: ml, drinkID: drinkID)
+        self.init(date: Date(timeIntervalSinceReferenceDate: time), amountMl: ml, drinkID: drinkID,
+                  bottle: values.count == 4 ? (values[3] as? NSNumber)?.intValue : nil)
     }
 }
 

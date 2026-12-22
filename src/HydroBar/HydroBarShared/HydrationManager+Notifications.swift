@@ -27,6 +27,10 @@ extension HydrationManager {
         static let lastCall = ReminderSchedule.lastCallIdentifier
         static let afterCall = "AFTER_CALL"
         static let thread = "hydration-reminders"
+        /// Date prévue d'un rappel, en secondes depuis 1970. Celle que rend un
+        /// déclencheur à intervalle (`nextTriggerDate`) part du moment où on
+        /// la demande : elle ne dit pas quand il partira.
+        static let dueAtInfo = "dueAt"
     }
 
     /// Nombre de presets proposés en boutons : au-delà, le menu des actions
@@ -125,17 +129,15 @@ extension HydrationManager {
             guard let typedText,
                   let amount = ReminderContent.amountMl(fromTyped: typedText, unit: selectedUnit)
             else { return }
-            addWater(amount: amount)
+            logFromNotification(.amount(amount))
         case NotificationID.legacyDrinkAction:
-            if let first = presetVolumesMl.first { addWater(amount: first) }
+            logFromNotification(.preset(0))
         case let id where id.hasPrefix(NotificationID.presetActionPrefix):
-            guard let index = Int(id.dropFirst(NotificationID.presetActionPrefix.count)),
-                  presetVolumesMl.indices.contains(index)
-            else { return }
-            addWater(amount: presetVolumesMl[index])
+            guard let index = Int(id.dropFirst(NotificationID.presetActionPrefix.count)) else { return }
+            logFromNotification(.preset(index))
         case let id where id.hasPrefix(NotificationID.bottleActionPrefix):
             guard let percent = Int(id.dropFirst(NotificationID.bottleActionPrefix.count)) else { return }
-            setBottleLevel(Double(percent) / 100)
+            logFromNotification(.bottleLevel(Double(percent) / 100))
         default:
             break
         }
@@ -151,17 +153,23 @@ extension HydrationManager {
     #endif
 
     /// Programme les prochains rappels et le dernier appel du soir.
-    /// Journal illisible pour l'instant : ceux déjà programmés restent.
+    /// Journal illisible pour l'instant : ceux déjà programmés restent, sauf
+    /// ce que l'utilisateur a coupé ou mis en pause.
     func scheduleNotifications() {
-        guard isJournalAvailable else { return }
-        removePendingReminders()
-
         // Mode Ne pas déranger : la pastille remplace la notification. En
         // appel, les rappels attendent la fin de l'appel.
-        guard remindersActive, !isQuietMode, !isUserAway, !isInCall else {
+        let allowed = remindersActive && !isQuietMode && !isUserAway && !isInCall
+        switch ReminderSchedule.step(allowed: allowed, journalAvailable: isJournalAvailable, snoozedUntil: remindersSnoozedUntil) {
+        case .clear:
+            removePendingReminders()
             nextPlannedReminder = nil
             checkReminderStatus()
             return
+        case .keepPlanned(let end):
+            if let end { removePendingReminders(dueBefore: end) }
+            return
+        case .plan:
+            removePendingReminders()
         }
         showReminderBadge = false
 
@@ -199,6 +207,7 @@ extension HydrationManager {
         content.sound = sound ? .default : nil
         content.categoryIdentifier = reminderCategory
         content.threadIdentifier = NotificationID.thread
+        content.userInfo = [NotificationID.dueAtInfo: date.timeIntervalSince1970]
 
         // Déclencheurs non répétitifs : un intervalle fixe répété ignorait
         // la plage active et l'objectif atteint.
@@ -212,11 +221,32 @@ extension HydrationManager {
         }
     }
 
-    func removePendingReminders() {
-        let ids = [Self.reminderIdentifierPrefix, NotificationID.lastCall, NotificationID.afterCall,
+    private static var plannedIdentifiers: [String] {
+        [Self.reminderIdentifierPrefix, NotificationID.lastCall, NotificationID.afterCall,
                    ReminderSchedule.wakeIdentifier, ReminderSchedule.bedtimeIdentifier]
             + (0..<Self.plannedReminderCount).map { "\(Self.reminderIdentifierPrefix)_\($0)" }
-        UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: ids)
+    }
+
+    func removePendingReminders() {
+        UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: Self.plannedIdentifiers)
+    }
+
+    /// Pause posée pendant que le journal est illisible : seuls les rappels
+    /// prévus avant sa fin partent.
+    private func removePendingReminders(dueBefore end: Date) {
+        let center = UNUserNotificationCenter.current()
+        center.getPendingNotificationRequests { [weak self] requests in
+            let ours = requests.filter { Self.plannedIdentifiers.contains($0.identifier) }
+            let due = Dictionary(ours.map { request in
+                (request.identifier, (request.content.userInfo[NotificationID.dueAtInfo] as? Double).map(Date.init(timeIntervalSince1970:)))
+            }, uniquingKeysWith: { first, _ in first })
+            DispatchQueue.main.async {
+                // Le journal est revenu entre-temps : tout a été reprogrammé
+                // sous les mêmes identifiants.
+                guard self?.isJournalAvailable == false else { return }
+                center.removePendingNotificationRequests(withIdentifiers: ReminderSchedule.identifiers(dueBefore: end, in: due))
+            }
+        }
     }
 
     // MARK: - Ménage

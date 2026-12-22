@@ -616,8 +616,9 @@ class HydrationManager: ObservableObject {
         applyDrinkDemoIfRequested()
         #endif
         // Les réglages synchronisés sont observés à partir d'ici : les
-        // migrations, juste au-dessus, ne sont pas des modifications.
-        settingsSync.startObserving()
+        // migrations, juste au-dessus, ne sont pas des modifications. Journal
+        // illisible : à son retour seulement (JournalHost.swift).
+        observeSettingsIfReadable()
         // Lancé un autre jour que le précédent : le widget montre encore la
         // veille. L'ancienne bascule le rafraîchissait au lancement ; on garde
         // ce geste. La date persistée ne sert plus qu'à cela et à la migration

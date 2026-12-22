@@ -208,6 +208,37 @@ import Testing
         #expect(h.driver.startCount == 1)
     }
 
+    /// Lancé avant le premier déverrouillage, l'interrupteur se lisait « actif »
+    /// (sa valeur par défaut) : il est relu avant de démarrer.
+    @MainActor @Test func aSwitchedOffSyncStaysOffWhenTheJournalReturns() async {
+        let h = SyncHarness()
+        h.host.isJournalAvailable = false
+        await h.coordinator.start()
+        #expect(h.coordinator.isEnabled)
+
+        h.store.isEnabled = false
+        h.host.isJournalAvailable = true
+        h.host.availability.send()
+        #expect(!h.coordinator.isEnabled)
+        #expect(!h.coordinator.isAwaitingFirstFetch)
+        #expect(h.coordinator.state == .disabled)
+        #expect(h.driver.startCount == 0)
+    }
+
+    /// Même relecture pour la question du nouveau compte iCloud.
+    @MainActor @Test func aPendingAccountQuestionIsAskedWhenTheJournalReturns() async {
+        let h = SyncHarness()
+        h.host.isJournalAvailable = false
+        await h.coordinator.start()
+
+        h.store.pendingAccountID = "autre"
+        h.host.isJournalAvailable = true
+        h.host.availability.send()
+        #expect(h.coordinator.pendingAccountQuestion)
+        #expect(!h.coordinator.isAwaitingFirstFetch)
+        #expect(h.coordinator.state == .accountChanged)
+    }
+
     // MARK: - Santé
 
     @Test func healthOnlyDeletesWhatWasDeletedHere() {

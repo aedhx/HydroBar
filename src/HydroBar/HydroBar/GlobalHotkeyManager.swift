@@ -409,9 +409,8 @@ class GlobalHotkeyManager {
         let manager = HydrationManager.shared
         switch action {
         case .preset(let index):
-            guard manager.quickPresets.indices.contains(index) else { return }
-            manager.add(manager.quickPresets[index])
-            playFeedbackSound()
+            // Refusée (journal illisible ou trop récent) : pas de son de réussite.
+            if (try? manager.logPreset(at: index)) != nil { playFeedbackSound() }
         case .undo:
             if manager.undo() { playFeedbackSound() }
         case .togglePopover:

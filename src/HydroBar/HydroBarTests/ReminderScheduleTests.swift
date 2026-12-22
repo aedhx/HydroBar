@@ -96,3 +96,23 @@ private func input(now: Date, lastDrink: Date, currentMl: Double = 500, targetMl
     #expect(planned.count == 24)
     #expect(planned.first?.date == at(8, 30))
 }
+
+// MARK: - Journal indisponible
+
+@Test func remindersTurnedOffAreRemovedEvenWithoutAJournal() {
+    #expect(ReminderSchedule.step(allowed: false, journalAvailable: false, snoozedUntil: nil) == .clear)
+    #expect(ReminderSchedule.step(allowed: false, journalAvailable: true, snoozedUntil: nil) == .clear)
+    #expect(ReminderSchedule.step(allowed: false, journalAvailable: false, snoozedUntil: at(15)) == .clear)
+}
+
+@Test func withoutAJournalPlannedRemindersStayExceptDuringASnooze() {
+    #expect(ReminderSchedule.step(allowed: true, journalAvailable: false, snoozedUntil: nil) == .keepPlanned(from: nil))
+    #expect(ReminderSchedule.step(allowed: true, journalAvailable: false, snoozedUntil: at(15)) == .keepPlanned(from: at(15)))
+    #expect(ReminderSchedule.step(allowed: true, journalAvailable: true, snoozedUntil: at(15)) == .plan)
+}
+
+@Test func aSnoozeOnlyDropsWhatIsDueBeforeItEnds() {
+    let due: [String: Date?] = ["avant": at(14), "pile": at(15), "après": at(15, 1), "sans date": nil]
+    // Sans date connue (programmé par une version précédente) : le silence demandé l'emporte.
+    #expect(ReminderSchedule.identifiers(dueBefore: at(15), in: due) == ["avant", "sans date"])
+}
