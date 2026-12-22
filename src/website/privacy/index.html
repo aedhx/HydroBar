@@ -13,11 +13,11 @@
   @font-face { font-family: "Bricolage Grotesque"; src: url(../assets/fonts/bricolage-latin.woff2) format("woff2"); font-weight: 200 800; font-display: swap; }
   @font-face { font-family: "Instrument Sans"; src: url(../assets/fonts/instrument-latin.woff2) format("woff2"); font-weight: 400 700; font-display: swap; }
   /* La même feutrine que la page d'accueil (src/website/index.html). */
-  :root { --felt: url(../assets/felt/felt.webp) 0 0 / 384px; --navy: #14255c; --cream: #fbf3e1; --thread: #2b87e3; --ink-2: #27356b; color-scheme: light; }
+  :root { --felt: url(../assets/felt/felt.webp) 0 0 / 384px; --navy: #14255c; --cream: #fbf3e1; --thread: #2b87e3; --ink-2: #1c2a5e; color-scheme: light; }
   * { box-sizing: border-box; }
   html { background: #143a8c; -webkit-text-size-adjust: 100%; }
   body { margin: 0; color: var(--navy); font: 400 18px/1.6 "Instrument Sans", system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
-  header { position: sticky; top: 0; z-index: 2; height: 44px; display: flex; align-items: center; padding: 0 max(22px, calc((100vw - 1640px) / 2)); background: var(--felt), var(--navy); color: var(--cream); font-weight: 600; font-size: 15px; box-shadow: 0 4px 12px rgba(5, 13, 41, .4); }
+  header { position: sticky; top: 0; z-index: 2; height: 52px; display: flex; align-items: center; padding: 0 max(22px, calc((100vw - 1640px) / 2)) 6px; background: var(--felt), var(--navy); color: var(--cream); font-weight: 600; font-size: 15px; box-shadow: 0 4px 12px rgba(5, 13, 41, .4); }
   header::after { content: ""; position: absolute; inset: auto 0 4px; height: 2px; background: repeating-linear-gradient(90deg, #8fd0f7 0 11px, transparent 11px 19px); opacity: .75; pointer-events: none; }
   header a { color: inherit; text-decoration: none; }
   header .brand { display: flex; align-items: center; gap: 9px; font: 760 17px "Bricolage Grotesque", system-ui, sans-serif; }

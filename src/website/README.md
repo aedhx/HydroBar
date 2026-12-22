@@ -7,6 +7,7 @@ src/website/
 ├── index.html        la page (HTML, CSS et JS dans le même fichier)
 ├── privacy/          la politique de confidentialité (même texte que PRIVACY.md)
 └── assets/           icônes, polices, fond d'écran (net et flouté), image Open Graph (1200 × 630)
+    ├── iphone/       les écrans du carrousel iPhone
     └── felt/         la feutrine : texture, bords déchirés, ombres, coutures et la goutte
 ```
 
@@ -20,6 +21,13 @@ pour voir la page en local, `python3 -m http.server` dans `src/website/`. `/asse
 des fenêtres l'affiche au lieu de recalculer un flou à chaque image du défilement. Si le
 fond d'écran change, il faut le refaire (même cadrage, `blur(24px) saturate(1.7)` sur une
 image de 1280 × 800).
+
+Les écrans de `assets/iphone/` sont pris au simulateur, build Debug, comme ceux de l'App Store
+(`src/marketing/capture-ios.sh`, sur la branche iOS), mais en anglais et en ml :
+`-AppleLanguages "(en)" -AppleLocale en_US -selectedUnit ml`. Réduits à 600 px de large, en WebP.
+
+À la sortie de l'app iPhone : passer au présent la section « Coming in the next update » (`#next`),
+les étiquettes « Coming soon », la question « Is there an iPhone version? » et les prix.
 
 ## Héberger sur hydrobar.adx.cool
 
