@@ -769,6 +769,121 @@ gardent le détail de chaque fonction) :
     contrôle consomme à la fois l'astuce Widget et l'astuce Centre de contrôle/Siri ; commencer
     un défi → l'astuce Défis ne revient plus.
 
+## 18. Corrections de l'audit (décembre 2026)
+
+**Avant de commencer : exportez une sauvegarde JSON sur chaque appareil** (« Sauvegarder (JSON)… » :
+iPhone, Réglages › Données ; Mac, Réglages › Général). Certains essais touchent à vos données.
+
+Ce qui se vérifie à la main, sur vos appareils. Les tests automatiques ne le couvrent pas, ou
+seulement en partie.
+
+### L'essentiel (environ 15 minutes)
+
+1. **Mise à jour.** Installez cette version par-dessus la précédente, iPhone et Mac → même nombre de
+   prises, mêmes totaux, même série qu'avant. Si le Mac avait repris deux fois le même ancien
+   historique, les journées doublées redeviennent justes, et une copie du journal d'avant,
+   `intakeLog.before-dedup.json`, apparaît dans `~/Library/Application Support/HydroBar`. Seuls
+   deux totaux d'ancien historique égaux et à moins de 12 heures l'un de l'autre sont réunis ; deux
+   montants différents restent tous les deux.
+2. **Redémarrage.** Redémarrez l'iPhone et ne le déverrouillez pas pendant quelques minutes (ou
+   touchez le widget de l'écran verrouillé), puis déverrouillez et ouvrez HydroBar → toutes les
+   prises sont là.
+3. **Widget et Siri.** App fermée, touchez deux fois une touche du widget, puis dites « Dis Siri,
+   combien j'ai bu dans HydroBar » → la réponse compte les deux verres, et l'anneau du widget ne
+   recule pas.
+4. **Annuler par Siri.** Supprimez une prise à la main dans l'app, puis dites « Dis Siri, annule la
+   dernière boisson dans HydroBar » → Siri nomme la quantité retirée (« Boisson retirée : … »), la
+   dernière boisson restante part, aucune ne revient.
+5. **Maintenir pour ajouter** (iPhone). Maintenez le bouton, glissez le doigt vers la gauche, puis
+   relâchez → ce qui a été versé est noté une seule fois et le versement s'arrête. Notez si
+   « Annuler » est proposé et si la page a changé.
+6. **Synchronisation honnête.** Ajoutez une prise sur l'iPhone → elle arrive sur le Mac. Puis mode
+   avion et « Synchroniser maintenant » → aucune nouvelle heure « À jour » ne s'affiche.
+7. **Réinitialiser** (Mac). « Réinitialiser ma journée » → la question s'affiche dans le popover.
+   « Annuler » ne change rien ; fermer le popover puis le rouvrir fait disparaître la question ;
+   « Réinitialiser » vide la journée et ⌘Z la rend. Essayez aussi la touche Échap pendant la
+   question et notez ce qu'elle fait.
+8. **Concentration** (iPhone). Dans les réglages de l'iPhone, ajoutez à une Concentration le filtre
+   « Rappels HydroBar » avec « Couper les rappels », puis activez-la → aucun rappel, et Réglages ›
+   Rappels dit « Un filtre de concentration coupe les rappels. » Concentration terminée → les
+   rappels reprennent.
+9. **Icône.** Regardez l'icône sur l'écran d'accueil en clair puis en sombre, et dans le Finder sur
+   le Mac → la goutte sur feutrine orange, lisible partout. Puis Réglages › Apparence → sous
+   « Icône de l'app », « Origine » montre la même icône.
+
+### Le reste, si vous avez le temps
+
+**Données et iCloud**
+
+10. **Journal perdu** (Mac). HydroBar fermé, renommez `intakeLog.json` (dossier du point 1) sans le
+    supprimer, puis rouvrez → l'historique revient d'iCloud, sans journée doublée, et l'état passe
+    de « Synchronisation… » à « À jour ».
+11. **Santé sans doublon.** Il faut une version installée depuis Xcode. Avec « Écrire l'eau dans
+    Santé » activé, notez trois verres. Dans Xcode (Devices and Simulators), téléchargez le
+    conteneur de l'app, retirez-en `intakeLog.json`, remettez le conteneur, rouvrez l'app → les
+    trois verres restent dans Santé, une seule fois chacun, avant et après le retour d'iCloud.
+12. **Long historique.** Première synchronisation de plus de 300 prises sur un compte iCloud vide →
+    elle se termine, et un second appareil reçoit tout (l'envoi se fait par lots de 200).
+13. **Horloge fausse.** Reculez l'horloge du Mac de dix minutes à la main. Changez l'objectif sur
+    l'iPhone, attendez qu'il arrive, puis changez-le sur le Mac → la valeur du Mac reste sur les
+    deux. Remettez l'heure automatique.
+14. **Motif d'usage.** Réglages › Hydratation › « Pourquoi HydroBar » → « Non précisé » sur un
+    appareil : l'autre suit.
+15. **Calendrier.** Réglages de l'iPhone, Général, Langue et région, Calendrier : bouddhiste →
+    l'objectif du jour, la série et les statistiques ne changent pas. Retour au grégorien : toujours
+    rien.
+
+**Rappels**
+
+16. **Fuseau.** Avec des rappels prévus, changez le fuseau à la main sur le Mac et sur l'iPhone
+    (Date et heure), ou faites l'essai après un vol → le prochain rappel tombe dans la plage active
+    à la nouvelle heure, jamais la nuit. Limite connue : après un vol vers l'est, l'iPhone peut
+    sauter des rappels tant que l'app n'a pas été ouverte.
+17. **Bilan de la semaine** (iPhone). « Bilan de la semaine » activé, une prise notée, app fermée
+    depuis la veille, le dernier jour de la semaine, une heure avant la fin de la plage active → une
+    notification sans son et sans chiffres : « Votre semaine est prête à être consultée. » Rien
+    pendant une pause de la série, des congés, un report des rappels ou un jour sans rappels. Celui
+    du Mac, lui, donne des chiffres.
+18. **Après le sport.** Réglages › Programmes › « Après le sport », et « Sport » dans Réglages ›
+    Objectif adaptatif. Terminez un entraînement d'au moins 20 minutes, plus de deux heures avant la
+    fin de la plage active → « Belle séance de … » (parfois avec du retard). « Ajouter … à
+    l'objectif du jour » augmente l'objectif, et le total du widget ne baisse pas ; la fois
+    suivante, « Non merci » ne change rien.
+
+**Gestes, widgets et raccourcis**
+
+19. **Maintien interrompu.** Pendant un maintien, sans lever le doigt : ouvrez le Centre de
+    contrôle, recevez un appel, puis faites défiler avec un second doigt → le versement s'arrête à
+    chaque fois, et ce qui a été versé est noté une seule fois. Un long maintien s'arrête à 2 litres.
+20. **Bouton du Centre de contrôle.** Changez la première touche ou l'unité → le bouton suit.
+21. **Gourde.** En mode gourde, « Gourde finie » depuis une notification, puis « Gourde à ½ » depuis
+    la suivante → l'app montre la gourde 2 à moitié. Même chose à cheval sur l'iPhone et le Mac.
+22. **Contenance.** Finissez une gourde, puis augmentez la « Contenance » dans les réglages → une
+    gourde neuve, vide, tous les niveaux proposés.
+23. **Quantité refusée.** Dans Raccourcis, action HydroBar « Ajouter de l'eau » ou « Enregistrer de
+    l'eau » avec 6 000 ml → une erreur (« Quantité invalide ou hors limites. »), pas un succès, et
+    rien n'est noté.
+24. **Objectif par raccourci.** Un jour off qui a son propre objectif, lancez « Définir l'objectif
+    quotidien » → « Objectif quotidien fixé à … . Celui d'aujourd'hui est de … . »
+
+**Mac et VoiceOver**
+
+25. Question de réinitialisation en allemand : elle tient dans le popover, sans texte coupé.
+26. Clic droit sur l'icône : « Annuler » est grisé quand il n'y a rien à annuler, « Aujourd'hui :
+    jour off » est grisé si une Concentration fixe le jour, les autres articles et sous-menus sont
+    actifs. « À propos » s'ouvre au premier plan.
+27. Deux prises par raccourci à environ une seconde d'écart : la seconde étiquette sous l'icône
+    reste affichée jusqu'au bout.
+28. En appel depuis plus de 2 minutes, désactivez « Pas pendant les appels » → pas de « Appel
+    terminé. Un verre ? ».
+29. Activez « Synchroniser avec Focus Mode », entrez en Concentration (attendez 30 secondes), puis
+    désactivez le réglage → HydroBar ne se comporte plus comme en Concentration.
+30. VoiceOver : « Statistiques » et « Réglages » du popover, les sept jours du widget du Mac et
+    l'état de la série sur les widgets de l'iPhone sont lus.
+31. À quelques millilitres de l'objectif : 99 % partout (anneau, icône, widgets, Siri) ; 100 % une
+    fois l'objectif atteint.
+32. Sur le Mac, « Dis Siri, ajoute de l'eau dans HydroBar » → un verre est ajouté.
+
 ## Arguments de lancement de débogage
 
 Pour les captures de QA au simulateur, le build Debug (`#if DEBUG`, absent de Release)
