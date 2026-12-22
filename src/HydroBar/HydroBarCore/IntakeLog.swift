@@ -111,7 +111,7 @@ struct IntakeLog: Codable, Equatable {
     private(set) var version: Int = IntakeLog.currentVersion
     /// Triés par date croissante.
     private(set) var events: [IntakeEvent] = []
-    /// Objectif de chaque journée, par clé `yyyy-MM-dd` dans le calendrier local.
+    /// Objectif de chaque journée, par clé `yyyy-MM-dd` (`DayKey`).
     /// Une journée se juge contre l'objectif qu'elle avait, pas contre l'actuel.
     private(set) var dailyGoals: [String: DayGoal] = [:]
     /// Pierres tombales : UUID d'une prise supprimée → date de suppression.
@@ -192,8 +192,7 @@ struct IntakeLog: Codable, Equatable {
     // MARK: Clé de journée
 
     static func dayKey(for date: Date, calendar: Calendar) -> String {
-        let parts = calendar.dateComponents([.year, .month, .day], from: date)
-        return String(format: "%04d-%02d-%02d", parts.year ?? 0, parts.month ?? 0, parts.day ?? 0)
+        DayKey.string(for: date, calendar: calendar)
     }
 
     // MARK: Lecture
@@ -285,6 +284,19 @@ struct IntakeLog: Codable, Equatable {
     mutating func setGoal(_ goalMl: Double, on day: Date, calendar: Calendar,
                           setAt: Date) {
         dailyGoals[Self.dayKey(for: day, calendar: calendar)] = DayGoal(ml: goalMl, setAt: setAt)
+    }
+
+    /// Clés écrites dans le calendrier de l'utilisateur par les premières
+    /// versions. - Returns: `true` si quelque chose a changé.
+    mutating func repairDayKeys(calendar: Calendar, now: Date) -> Bool {
+        var changed = false
+        for (key, goal) in dailyGoals {
+            guard let better = DayKey.repaired(key, calendar: calendar, now: now) else { continue }
+            dailyGoals[key] = nil
+            mergeGoal(goal, forKey: better)
+            changed = true
+        }
+        return changed
     }
 
     /// Ajoute ou remplace une boisson perso (même identifiant), puis remet la

@@ -73,7 +73,7 @@ enum DataPortability {
     /// Lit une sauvegarde : le journal (v2 ou v3), ou l'ancien historique
     /// (`historyEntries.json`) pour restaurer une sauvegarde de la v1. Une
     /// sauvegarde d'une version plus récente est refusée.
-    static func readBackup(_ data: Data, calendar: Calendar, defaultGoal: Double) throws -> IntakeLog {
+    static func readBackup(_ data: Data, calendar: Calendar, defaultGoal: Double, now: Date = Date()) throws -> IntakeLog {
         let decoder = IntakeLogStore.decoder
         if let version = IntakeLogStore.storedVersion(of: data), version > IntakeLog.currentVersion {
             throw ImportError.newerVersion
@@ -87,6 +87,9 @@ enum DataPortability {
         } else {
             throw ImportError.unrecognizedFormat
         }
+
+        // Sauvegarde d'une version antérieure, sous un autre calendrier.
+        _ = log.repairDayKeys(calendar: calendar, now: now)
 
         // Un fichier importé vient de l'extérieur : mêmes bornes que la saisie.
         // Un événement agrégé représente une journée entière, d'où une borne

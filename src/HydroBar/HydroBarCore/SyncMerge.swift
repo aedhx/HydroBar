@@ -41,9 +41,11 @@ enum SyncMerge {
     ///     jamais été écrit sur cet appareil.
     ///   - keepingCopy: appelé seulement si un total v1 est en double ; le
     ///     double n'est retiré que si le journal est copié.
+    ///   - calendar, now: pour lire les clés de jour d'une version antérieure.
     static func apply(_ records: [SyncRecord], to log: IntakeLog, settingKeys: Set<String>,
                       localSetting: (String) -> (json: String, modifiedAt: Date)?,
-                      keepingCopy: () -> Bool = { false }) -> Outcome {
+                      keepingCopy: () -> Bool = { false },
+                      calendar: Calendar = .current, now: Date = Date()) -> Outcome {
         var outcome = Outcome(log: log)
         for record in records {
             switch SyncMapper.decode(record) {
@@ -57,11 +59,23 @@ enum SyncMerge {
                 let result = outcome.log.mergeIntake(id: id, incoming: nil, deletedAt: deletedAt)
                 note(result, ref: .intake(id), in: &outcome)
             case .goal(let dayKey, let goal):
-                note(outcome.log.mergeGoal(goal, forKey: dayKey), ref: .goal(dayKey), in: &outcome)
+                guard let key = DayKey.repaired(dayKey, calendar: calendar, now: now) else {
+                    note(outcome.log.mergeGoal(goal, forKey: dayKey), ref: .goal(dayKey), in: &outcome)
+                    continue
+                }
+                // Fiche d'une version antérieure, sous un autre calendrier. Si
+                // son objectif gagne, la fiche au bon nom part avec lui ;
+                // l'ancienne reste dans iCloud, sans effet.
+                guard outcome.log.mergeGoal(goal, forKey: key) == .tookIncoming else { continue }
+                outcome.logChanged = true
+                markStale(.goal(key), true, in: &outcome)
             case .drink(let drink):
                 note(outcome.log.mergeCustomDrink(drink), ref: .drink(drink.id), in: &outcome)
-            case .setting(let key, let json, let modifiedAt):
+            case .setting(let key, let received, let modifiedAt):
                 guard settingKeys.contains(key) else { continue }
+                // Convertie ici, sans réponse : renvoyée, elle éteindrait les
+                // congés et le défi d'un appareil resté sur l'ancienne version.
+                let json = SyncedSettings.repairingDayKeys(received, forKey: key, calendar: calendar, now: now)
                 // Une valeur déjà retenue dans ce lot tient lieu de valeur locale.
                 let pending = outcome.settings.last { $0.key == key }.map { (json: $0.json, modifiedAt: $0.modifiedAt) }
                 mergeSetting(SettingUpdate(key: key, json: json, modifiedAt: modifiedAt),

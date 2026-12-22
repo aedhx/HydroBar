@@ -119,6 +119,23 @@ enum SyncedSettings {
         return String(data: data, encoding: .utf8)
     }
 
+    /// Une valeur reçue, ses clés de jour converties (`DayKey`) ; telle quelle
+    /// s'il n'y a rien à convertir.
+    static func repairingDayKeys(_ json: String, forKey key: String, calendar: Calendar, now: Date) -> String {
+        guard DayKey.syncedKeys.contains(key) else { return json }
+        let encoder = JSONEncoder()
+        let repaired: Data?
+        switch decodedValue(json: json, forKey: key) {
+        case let text as String:
+            repaired = DayKey.repairedText(text, calendar: calendar, now: now).flatMap { try? encoder.encode($0) }
+        case let data as Data:
+            repaired = DayKey.repairedJSON(data, calendar: calendar, now: now).flatMap { try? encoder.encode($0) }
+        default:
+            repaired = nil
+        }
+        return repaired.flatMap { String(data: $0, encoding: .utf8) } ?? json
+    }
+
     /// Écrit une valeur reçue. `false` si la clé n'est pas synchronisée ou si
     /// le JSON ne correspond pas à son type.
     @discardableResult

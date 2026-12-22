@@ -62,6 +62,17 @@ extension JournalHost {
         settingsSync.startObserving()
     }
 
+    /// Clés de jour écrites dans le calendrier de l'utilisateur par les
+    /// premières versions. Dans `loadLog()`, avant de publier le journal :
+    /// objectifs, série, jalons, réglages observés et synchro lisent ensuite
+    /// des clés justes. Rien si le journal ne s'écrit pas.
+    /// - Parameter sending: les fiches d'objectif à envoyer.
+    func repairDayKeys(in defaults: UserDefaults, now: Date = Date(), sending: ([String]) -> Void) {
+        guard !journal.isReadOnly else { return }
+        DayKey.repairSettings(in: defaults, calendar: journal.calendar, now: now)
+        journal.repairDayKeys(now: now, keepingCopy: journal.keepCopyBeforeDayKeys, beforeSaving: sending)
+    }
+
     // MARK: - Raccourci, lien, intention
 
     /// Relit le journal s'il le faut, et lève `JournalRefusal` s'il refuse

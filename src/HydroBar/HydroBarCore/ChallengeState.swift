@@ -14,7 +14,7 @@ struct ActiveChallenge: Codable, Equatable {
     static let key = "challengeActive"
 
     let id: ChallengeID
-    /// Premier jour, `yyyy-MM-dd` dans le calendrier local.
+    /// Premier jour, `yyyy-MM-dd` (`DayKey`).
     let start: String
 
     init(id: ChallengeID, start: Date, calendar: Calendar) {

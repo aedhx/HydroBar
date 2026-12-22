@@ -381,6 +381,31 @@ final class HydrationStore {
         persistence?.keepCopy(named: IntakeLogStore.beforeDedupFileName) ?? true
     }
 
+    // MARK: - Clés de jour
+
+    /// Range les objectifs sous leur clé grégorienne (`DayKey`). N'émet aucun
+    /// changement : au lancement, la synchro n'écoute pas encore.
+    /// - Parameters:
+    ///   - keepingCopy: appelé seulement s'il y a quelque chose à convertir ;
+    ///     `false` reporte la réparation.
+    ///   - beforeSaving: les clés dont l'objectif change, à envoyer. Avant
+    ///     l'écriture : un arrêt entre les deux ne les oublie pas.
+    @discardableResult
+    func repairDayKeys(now: Date, keepingCopy: () -> Bool, beforeSaving: ([String]) -> Void) -> Bool {
+        guard !isReadOnly else { return false }
+        var repaired = log
+        guard repaired.repairDayKeys(calendar: calendar, now: now), keepingCopy() else { return false }
+        beforeSaving(repaired.dailyGoals.filter { log.dailyGoals[$0.key] != $0.value }.keys.sorted())
+        log = repaired
+        save()
+        return true
+    }
+
+    /// Garde le journal tel qu'il est sur le disque, une seule fois.
+    func keepCopyBeforeDayKeys() -> Bool {
+        persistence?.keepCopy(named: IntakeLogStore.beforeDayKeysFileName) ?? true
+    }
+
     // MARK: - Annulation
 
     private func pushUndo(_ action: UndoAction) {

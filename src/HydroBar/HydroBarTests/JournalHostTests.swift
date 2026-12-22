@@ -14,6 +14,9 @@ import Testing
 private let kombucha = DrinkKind(id: "00000000-0000-4000-8000-000000000001", name: "Kombucha", symbol: "leaf.fill",
                                  tint: 2, factor: 0.9, archived: false, modifiedAt: Date(timeIntervalSince1970: 0))
 
+/// 15 septembre 2026.
+private let september = Date(timeIntervalSince1970: 1_789_441_200)
+
 /// Comme `HydrationManager`, sans réglages ni notifications.
 private final class FakeJournalHost: JournalHost {
     let file: IntakeLogStore
@@ -27,10 +30,13 @@ private final class FakeJournalHost: JournalHost {
     /// Retours déjà comptés à chaque réparation : 0, elle est passée avant.
     private(set) var returnsAtRepair: [Int] = []
 
-    init(events: [IntakeEvent] = []) throws {
+    /// Fiches annoncées par la réparation des clés de jour.
+    private(set) var goalsToSend: [String] = []
+
+    init(events: [IntakeEvent] = [], goals: [String: DayGoal] = [:]) throws {
         let name = "HydroBarTests.journalHost.\(UUID().uuidString)"
         file = IntakeLogStore(directory: FileManager.default.temporaryDirectory.appendingPathComponent(name, isDirectory: true))
-        try file.save(IntakeLog(events: events, customDrinks: [kombucha]))
+        try file.save(IntakeLog(events: events, dailyGoals: goals, customDrinks: [kombucha]))
         journal = HydrationStore(persistence: file)
         settings = UserDefaults(suiteName: name)!
         settings.removePersistentDomain(forName: name)
@@ -52,8 +58,10 @@ private final class FakeJournalHost: JournalHost {
     func loadLog() {
         switch file.load() {
         case .loaded(let log): journal.replaceLog(log, persist: false)
+        case .newerVersion(let log): journal.replaceLog(log, persist: false)
         default: journal.markUnavailable()
         }
+        repairDayKeys(in: settings, now: september) { goalsToSend += $0 }
     }
 
     func repairDoubledLegacyHistory() { returnsAtRepair.append(returns) }
@@ -132,6 +140,46 @@ private final class FakeJournalHost: JournalHost {
         #expect(host.reloadJournalIfUnavailable())
         #expect(host.returnsAtRepair == [0])
         #expect(host.returns == 1)
+    }
+
+    // MARK: - Clés de jour
+
+    private static let oldChallenge = #"{"id":"noSoda","start":"2569-09-14"}"#
+
+    /// Rien tant que le journal ne se lit pas ; à son retour, avant que les
+    /// réglages ne soient observés : la réparation n'est pas un geste.
+    @Test @MainActor func dayKeysAreRepairedWhenTheJournalReturnsAndBeforeSettingsAreObserved() throws {
+        let goal = DayGoal(ml: 1500, setAt: september)
+        let host = try FakeJournalHost(goals: ["2569-09-14": goal])
+        defer { host.settingsSync.stopObserving() }
+        let copy = host.file.directory.appendingPathComponent(IntakeLogStore.beforeDayKeysFileName)
+        host.settings.set(Self.oldChallenge, forKey: ActiveChallenge.key)
+        host.setReadable(false)
+        host.loadLog()
+        #expect(host.journal.isUnavailable)
+        #expect(host.settings.string(forKey: ActiveChallenge.key) == Self.oldChallenge)
+        #expect(!FileManager.default.fileExists(atPath: copy.path))
+
+        host.setReadable(true)
+        host.reloadJournalIfUnavailable()
+        #expect(host.journal.log.dailyGoals == ["2026-09-14": goal])
+        #expect(host.goalsToSend == ["2026-09-14"])
+        #expect(FileManager.default.fileExists(atPath: copy.path))
+        #expect(host.settings.string(forKey: ActiveChallenge.key) == #"{"id":"noSoda","start":"2026-09-14"}"#)
+        #expect(host.settingsSync.stamp(forKey: ActiveChallenge.key) == nil)
+    }
+
+    @Test func aReadOnlyJournalAndItsSettingsKeepTheirKeys() throws {
+        let host = try FakeJournalHost()
+        let newer = #"{"version":4,"events":[],"dailyGoals":{"2569-09-14":1500}}"#
+        try Data(newer.utf8).write(to: host.file.fileURL)
+        host.settings.set(Self.oldChallenge, forKey: ActiveChallenge.key)
+        host.loadLog()
+        #expect(host.journal.refusal == .newerVersion)
+        #expect(host.journal.log.dailyGoals.keys.sorted() == ["2569-09-14"])
+        #expect(host.goalsToSend.isEmpty)
+        #expect(host.settings.string(forKey: ActiveChallenge.key) == Self.oldChallenge)
+        #expect(try String(contentsOf: host.file.fileURL, encoding: .utf8) == newer)
     }
 
     // MARK: - Notification

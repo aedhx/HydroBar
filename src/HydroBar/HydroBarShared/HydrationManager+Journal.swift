@@ -55,7 +55,24 @@ extension HydrationManager: JournalHost {
             Self.logger.error("Journal présent mais lecture refusée : nouvel essai plus tard")
             journal.markUnavailable()
         }
+        repairDayKeysIfNeeded()
         publishJournal()
+    }
+
+    /// Avant que quoi que ce soit ne lise une clé ou n'observe les réglages.
+    private func repairDayKeysIfNeeded() {
+        // L'app hôte des tests lit le vrai journal et les vrais réglages du Mac.
+        guard ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] == nil else { return }
+        repairDayKeys(in: .standard) { keys in
+            // La synchro n'écoute pas encore : elle trouvera ces fiches en
+            // démarrant, même si iCloud en connaît déjà une version.
+            let directory = logFile.directory
+            SyncCoordinator.onMain {
+                SyncStateStore(directory: directory).addPendingRecordNames(keys)
+            }
+        }
+        // Écrit sans passer par `@AppStorage` ; les autres se lisent à la demande.
+        StoredSettingReload.reload(\.dayPlanRaw, of: self, fromKey: "dayPlan", in: .standard)
     }
 
     /// Plus de journal : iCloud le rend si cet appareil a déjà synchronisé,
