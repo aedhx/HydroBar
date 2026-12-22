@@ -409,14 +409,16 @@ struct IntakeLog: Codable, Equatable {
     /// Fusionne une sauvegarde : prises, pierres tombales, objectifs (le plus
     /// récent gagne) et boissons perso. Les identifiants rendent l'opération
     /// idempotente : importer deux fois la même sauvegarde ne compte rien en
-    /// double, et une prise supprimée ici ne revient pas.
+    /// double, et une prise supprimée ici ne revient pas. Un même jour ne
+    /// garde qu'un total v1.
     ///
-    /// - Returns: le nombre de prises ajoutées.
+    /// - Returns: le nombre de prises ajoutées. Un total v1 remplacé par un
+    ///   autre ne compte pas.
     @discardableResult
     mutating func merge(_ other: IntakeLog) -> Int {
-        var added = 0
+        let before = Set(events.map(\.id))
         for event in other.events {
-            if mergeIntake(id: event.id, incoming: event, deletedAt: nil).added != nil { added += 1 }
+            mergeIntake(id: event.id, incoming: event, deletedAt: nil)
         }
         for (key, date) in other.deletedIDs {
             guard let id = UUID(uuidString: key) else { continue }
@@ -428,7 +430,8 @@ struct IntakeLog: Codable, Equatable {
         for drink in other.customDrinks {
             mergeCustomDrink(drink)
         }
-        return added
+        let replaced = collapseLegacyAggregates().filter { before.contains($0.id) }.count
+        return max(events.filter { !before.contains($0.id) }.count - replaced, 0)
     }
 
     // MARK: Migration
@@ -449,13 +452,18 @@ struct IntakeLog: Codable, Equatable {
         var log = IntakeLog()
         let pendingKey = pendingDay.map { dayKey(for: $0, calendar: calendar) }
 
+        // Deux entrées pour un même jour : la plus grande.
+        var totals: [String: (day: Date, ml: Double)] = [:]
         for entry in history {
-            let day = calendar.startOfDay(for: entry.date)
+            let day = legacyDay(of: entry.date, calendar: calendar)
             let key = dayKey(for: day, calendar: calendar)
             log.dailyGoals[key] = DayGoal(ml: entry.targetMl, setAt: DayGoal.unknownDate)
             // La valeur en cours fait foi sur l'entrée archivée du même jour.
-            guard key != pendingKey, entry.amountMl > 0 else { continue }
-            log.add(aggregateEvent(on: day, amountMl: entry.amountMl, calendar: calendar))
+            guard key != pendingKey, entry.amountMl > (totals[key]?.ml ?? 0) else { continue }
+            totals[key] = (day, entry.amountMl)
+        }
+        for total in totals.values {
+            log.add(aggregateEvent(on: total.day, amountMl: total.ml, calendar: calendar))
         }
 
         if let pendingDay, pendingMl > 0 {
@@ -469,7 +477,79 @@ struct IntakeLog: Codable, Equatable {
     }
 
     private static func aggregateEvent(on day: Date, amountMl: Double, calendar: Calendar) -> IntakeEvent {
-        let noon = calendar.date(byAdding: .hour, value: 12, to: day) ?? day
-        return IntakeEvent(date: noon, amountMl: amountMl, isAggregate: true)
+        let noon = calendar.date(bySettingHour: 12, minute: 0, second: 0, of: day) ?? day
+        return IntakeEvent(id: legacyAggregateID(dayKey: dayKey(for: day, calendar: calendar), amountMl: amountMl),
+                           date: noon, amountMl: amountMl, isAggregate: true)
+    }
+
+    /// La v1 datait une journée de minuit, à l'heure du lieu où elle était
+    /// notée. Relue plus à l'ouest, cette date tombe la veille : chaque total
+    /// reculerait d'un jour, et la règle « un seul total par jour » le
+    /// comparerait à son voisin. Si ce n'est pas minuit ici, l'heure UTC dit
+    /// le fuseau d'origine, d'Honolulu (minuit à 10 h) à Auckland l'été
+    /// (minuit à 11 h, la veille).
+    private static func legacyDay(of date: Date, calendar: Calendar) -> Date {
+        let start = calendar.startOfDay(for: date)
+        guard start != date else { return start }
+        var gregorian = Calendar(identifier: .gregorian)
+        gregorian.timeZone = .gmt
+        let parts = gregorian.dateComponents([.year, .month, .day], from: date.addingTimeInterval(13.5 * 3600))
+        gregorian.timeZone = calendar.timeZone
+        return gregorian.date(from: parts).map(calendar.startOfDay(for:)) ?? start
+    }
+}
+
+// MARK: - Totaux v1
+
+extension IntakeLog {
+    private static let legacyIDPrefix = "48594452-4F42-8152-8000-"
+
+    /// Le même total du même jour a partout le même identifiant : la fusion n'y
+    /// voit qu'une prise. La quantité en fait partie, sinon deux appareils
+    /// garderaient deux contenus sous une même fiche.
+    static func legacyAggregateID(dayKey: String, amountMl: Double) -> UUID {
+        let ml = Int(min(max(amountMl.rounded(), 0), 65_535))
+        let day = dayKey.filter(\.isNumber)
+        return UUID(uuidString: legacyIDPrefix + String(format: "%04X", ml) + day) ?? UUID()
+    }
+
+    /// Le jour inscrit dans l'identifiant ; `nil` pour un total migré avant
+    /// `legacyAggregateID`, dont l'identifiant est aléatoire.
+    private static func legacyDayDigits(of event: IntakeEvent) -> Substring? {
+        let id = event.id.uuidString
+        return id.hasPrefix(legacyIDPrefix) ? id.suffix(8) : nil
+    }
+
+    /// Deux totaux v1 de la même journée. Leurs identifiants le disent ; à
+    /// défaut, moins de douze heures d'écart (même midi, fuseaux différents
+    /// compris).
+    private static func areSameLegacyDay(_ lhs: IntakeEvent, _ rhs: IntakeEvent) -> Bool {
+        if let left = legacyDayDigits(of: lhs), let right = legacyDayDigits(of: rhs) { return left == right }
+        return abs(rhs.date.timeIntervalSince(lhs.date)) < 12 * 3600
+    }
+
+    /// Deux totaux v1 du même jour viennent de deux migrations. Un seul
+    /// reste : le plus grand, puis le plus petit identifiant. Les vraies
+    /// prises ne sont jamais touchées.
+    /// - Returns: les totaux retirés.
+    @discardableResult
+    mutating func collapseLegacyAggregates() -> [IntakeEvent] {
+        var kept: IntakeEvent?
+        var losers: [IntakeEvent] = []
+        for event in events where event.isAggregate {
+            guard let current = kept, Self.areSameLegacyDay(current, event) else {
+                kept = event
+                continue
+            }
+            let wins = event.amountMl != current.amountMl
+                ? event.amountMl > current.amountMl
+                : event.id.uuidString < current.id.uuidString
+            losers.append(wins ? current : event)
+            if wins { kept = event }
+        }
+        // Datée du total : tous les appareils posent la même pierre tombale.
+        // `remove` la repousse à `restoredAt` si le total avait été restauré.
+        for loser in losers { remove(id: loser.id, at: loser.date.wholeSeconds) }
+        return losers
     }
 }

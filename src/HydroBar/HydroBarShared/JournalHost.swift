@@ -28,6 +28,8 @@ protocol JournalHost: AnyObject {
     var currentBottle: Int { get }
     var bottleCapacityMl: Double { get }
     func loadLog()
+    /// Retire les totaux v1 comptés deux fois.
+    func repairDoubledLegacyHistory()
     /// Le journal vient de redevenir lisible : synchro, prises en attente,
     /// rappels, widget.
     func journalDidReturn()
@@ -46,6 +48,8 @@ extension JournalHost {
         guard !journal.isUnavailable else { return false }
         // Avant toute écriture d'un réglage, reçue ou locale.
         observeSettingsIfReadable()
+        // Avant `journalDidReturn`, qui démarre la synchro.
+        repairDoubledLegacyHistory()
         journalDidReturn()
         return true
     }

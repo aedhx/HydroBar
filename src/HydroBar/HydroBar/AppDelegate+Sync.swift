@@ -17,6 +17,7 @@ extension AppDelegate {
     func startSync() {
         let sync = AppSync.coordinator
         sync.activate()
+        HydrationManager.shared.repairDoubledLegacyHistory()
         // Les prises du widget notées app fermée, une fois la synchro à
         // l'écoute : elles partent vers iCloud comme les autres.
         HydrationManager.shared.applyPendingWidgetDrinks()

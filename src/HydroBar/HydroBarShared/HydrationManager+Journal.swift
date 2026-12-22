@@ -78,6 +78,19 @@ extension HydrationManager: JournalHost {
                                    calendar: .current)
     }
 
+    /// Au lancement comme au retour du journal, avant que la synchro ne
+    /// démarre : le coordinateur, déjà abonné, voit partir les totaux retirés.
+    func repairDoubledLegacyHistory() {
+        // L'app hôte des tests lit le vrai journal du Mac : elle n'y touche pas.
+        guard ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] == nil else { return }
+        let removed = journal.collapseLegacyDuplicates { logFile.keepCopy(named: IntakeLogStore.beforeDedupFileName) }
+        guard removed > 0 else { return }
+        Self.logger.notice("Historique v1 doublé : \(removed, privacy: .public) total(aux) retiré(s)")
+        publishJournal()
+        scheduleNotifications()
+        syncToAppGroup()
+    }
+
     var pendingDrinks: PendingDrinkQueue { AppGroupStore.pendingDrinks }
 
     func journalDidReturn() {

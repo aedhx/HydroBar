@@ -253,6 +253,7 @@ final class HydrationStore {
         var merged = log
         let added = merged.merge(backup)
         guard added > 0 || merged != log else { return 0 }
+        keepCopyIfATotalLeaves(for: merged)
         log = merged
         save()
         changes.send(.merged(count: added))
@@ -305,6 +306,7 @@ final class HydrationStore {
     func applyRemote(_ newLog: IntakeLog) -> Bool {
         guard !isReadOnly, !newLog.isFromNewerVersion, newLog != log else { return false }
         rollOverIfNewDay()
+        keepCopyIfATotalLeaves(for: newLog)
         log = newLog
         save()
         return true
@@ -336,6 +338,36 @@ final class HydrationStore {
         } catch {
             onSaveError?(error)
         }
+    }
+
+    // MARK: - Historique v1
+
+    /// Journal doublé par deux migrations v1 avant cette version. Ne s'annule
+    /// pas : ce n'est pas une action de l'utilisateur.
+    /// - Parameter keepingCopy: appelé seulement s'il y a quelque chose à
+    ///   retirer ; `false` reporte la réparation.
+    @discardableResult
+    func collapseLegacyDuplicates(keepingCopy: () -> Bool) -> Int {
+        guard !isReadOnly else { return 0 }
+        var repaired = log
+        let removed = repaired.collapseLegacyAggregates()
+        guard !removed.isEmpty, keepingCopy() else { return 0 }
+        log = repaired
+        save()
+        // Désigne les fiches à envoyer : la date qui part est celle de la
+        // pierre tombale du journal.
+        changes.send(.removed(removed, deletedAt: now().wholeSeconds))
+        return removed.count
+    }
+
+    /// Une fusion peut remplacer un total v1 d'ici par un plus grand : le
+    /// journal d'avant est gardé, une seule fois. Sans copie possible, la
+    /// fusion continue ; la refuser perdrait ce qui arrive.
+    private func keepCopyIfATotalLeaves(for newLog: IntakeLog) {
+        guard let persistence else { return }
+        let kept = Set(newLog.events.lazy.filter(\.isAggregate).map(\.id))
+        guard log.events.contains(where: { $0.isAggregate && !kept.contains($0.id) }) else { return }
+        persistence.keepCopy(named: IntakeLogStore.beforeDedupFileName)
     }
 
     // MARK: - Annulation

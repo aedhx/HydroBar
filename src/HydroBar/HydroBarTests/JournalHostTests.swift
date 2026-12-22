@@ -24,6 +24,8 @@ private final class FakeJournalHost: JournalHost {
     let bottleCapacityMl = 800.0
     let currentBottle = 2
     private(set) var returns = 0
+    /// Retours déjà comptés à chaque réparation : 0, elle est passée avant.
+    private(set) var returnsAtRepair: [Int] = []
 
     init(events: [IntakeEvent] = []) throws {
         let name = "HydroBarTests.journalHost.\(UUID().uuidString)"
@@ -53,6 +55,8 @@ private final class FakeJournalHost: JournalHost {
         default: journal.markUnavailable()
         }
     }
+
+    func repairDoubledLegacyHistory() { returnsAtRepair.append(returns) }
 
     func journalDidReturn() {
         returns += 1
@@ -116,6 +120,18 @@ private final class FakeJournalHost: JournalHost {
         #expect(host.returns == 1)
         #expect(try host.logPreset(at: 9) == nil)
         #expect(host.journal.log.events.count == 1)
+    }
+
+    /// L'historique v1 doublé se répare dès que le journal se relit, avant que
+    /// la synchro ne démarre (`journalDidReturn`), et pas tant qu'il ne se lit pas.
+    @Test func theDoubledHistoryIsRepairedBeforeSyncStarts() throws {
+        let host = try makeUnavailableHost()
+        #expect(!host.reloadJournalIfUnavailable())
+        #expect(host.returnsAtRepair.isEmpty)
+        host.setReadable(true)
+        #expect(host.reloadJournalIfUnavailable())
+        #expect(host.returnsAtRepair == [0])
+        #expect(host.returns == 1)
     }
 
     // MARK: - Notification

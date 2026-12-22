@@ -69,7 +69,19 @@ enum SyncMerge {
                 continue
             }
         }
+        dropLegacyDuplicates(in: &outcome)
         return outcome
+    }
+
+    /// Un seul total v1 par jour, comme à l'import. La pierre tombale part, y
+    /// compris pour un total déjà dans iCloud.
+    private static func dropLegacyDuplicates(in outcome: inout Outcome) {
+        let duplicates = outcome.log.collapseLegacyAggregates()
+        guard !duplicates.isEmpty else { return }
+        outcome.logChanged = true
+        let ids = Set(duplicates.map(\.id))
+        outcome.addedEvents.removeAll { ids.contains($0.id) }
+        for event in duplicates { markStale(.intake(event.id), true, in: &outcome) }
     }
 
     private static func note(_ result: IntakeMergeResult, ref: SyncRecordRef, in outcome: inout Outcome) {

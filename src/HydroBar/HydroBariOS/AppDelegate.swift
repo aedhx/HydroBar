@@ -25,6 +25,7 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
         let manager = HydrationManager.shared
         let sync = AppSync.coordinator
         sync.activate()
+        manager.repairDoubledLegacyHistory()
         // Les prises du widget notées app fermée, une fois la synchro à
         // l'écoute : elles partent vers iCloud comme les autres.
         manager.applyPendingWidgetDrinks()

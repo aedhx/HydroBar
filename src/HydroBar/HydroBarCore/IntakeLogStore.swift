@@ -19,6 +19,9 @@ struct IntakeLogStore {
     /// une seule fois : on peut toujours revenir à l'app d'avant les boissons.
     static let previousVersionBackupFileName = "intakeLog.v2-backup.json"
 
+    /// Copie du journal avant qu'un total v1 en trop n'en soit retiré.
+    static let beforeDedupFileName = "intakeLog.before-dedup.json"
+
     /// Refus d'écrire : le journal vient d'une version plus récente.
     enum WriteError: Error, Equatable {
         case newerVersion
