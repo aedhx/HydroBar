@@ -63,7 +63,9 @@ qu'une fois l'app Mac gratuite (`SupportPack.paidEraEnd`, date à donner par Ant
 Rendu des 9 langues sans avertissement de débordement ; planche contact par langue relue à l'œil ;
 lisibilité des titres à la taille d'une vignette de recherche ; raccord des vagues entre deux images.
 
-## 9. Hors périmètre
+## 9. Site et Raycast : à la sortie
 
-Le site et l'extension Raycast gardent l'ancienne icône tant qu'Antoine ne l'a pas demandé : le site
-est en travaux dans une autre session.
+Validé par Antoine le 22 décembre 2026 : le site et l'extension Raycast passent à l'icône orange au
+moment de la sortie, pas avant. Fichiers : `src/website/assets/icon-512.png`, `icon-256.png`,
+`favicon-64.png` et `src/raycast-hydrobar/assets/icon.png`, tirés de l'icône Mac. Le site est en
+travaux dans une autre session : la prévenir avant d'y toucher.
