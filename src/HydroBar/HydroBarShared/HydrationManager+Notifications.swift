@@ -264,7 +264,12 @@ extension HydrationManager {
     func observeTimeZoneChanges() {
         NotificationCenter.default.addObserver(forName: .NSSystemTimeZoneDidChange, object: nil, queue: .main) { [weak self] _ in
             guard let self else { return }
-            self.rollOverIfNewDay()
+            // Sans bascule, le total change quand même : la veille au soir à New
+            // York est peut-être aujourd'hui à Paris.
+            if !self.rollOverIfNewDay() {
+                self.publishJournal()
+                self.syncToAppGroup()
+            }
             if self.remindersActive { self.scheduleNotifications() }
         }
     }

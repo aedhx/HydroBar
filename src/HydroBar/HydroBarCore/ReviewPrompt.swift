@@ -38,10 +38,10 @@ enum ReviewPrompt {
         let goalDays = goalDays(in: log, calendar: calendar)
         guard goalDays >= minimumGoalDays else { return .tooFewGoalDays(goalDays) }
         guard let first = log.events.map(\.date).min(),
-              days(from: first, to: now, calendar: calendar) >= minimumDaysOfUse else { return .tooNew }
+              DayMath.days(from: first, to: now, calendar: calendar) >= minimumDaysOfUse else { return .tooNew }
         guard let last else { return .ask }
         guard last.version != version else { return .alreadyAskedThisVersion }
-        guard days(from: last.date, to: now, calendar: calendar) >= minimumDaysBetweenAsks else { return .tooSoon }
+        guard DayMath.days(from: last.date, to: now, calendar: calendar) >= minimumDaysBetweenAsks else { return .tooSoon }
         return .ask
     }
 
@@ -63,9 +63,5 @@ enum ReviewPrompt {
     static func save(_ record: Record, in defaults: UserDefaults) {
         guard let data = try? JSONEncoder().encode(record) else { return }
         defaults.set(data, forKey: storageKey)
-    }
-
-    private static func days(from start: Date, to end: Date, calendar: Calendar) -> Int {
-        calendar.dateComponents([.day], from: calendar.startOfDay(for: start), to: calendar.startOfDay(for: end)).day ?? 0
     }
 }

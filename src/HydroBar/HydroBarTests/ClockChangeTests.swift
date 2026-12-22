@@ -105,6 +105,19 @@ import UserNotifications
         #expect(ReminderTrigger.make(at: now.addingTimeInterval(1), now: now, calendar: paris) is UNTimeIntervalNotificationTrigger)
     }
 
+    /// Un rappel posé à la fin d'une pause, à une fraction de seconde : nommé à
+    /// la seconde suivante, jamais avant la pause (il serait retiré).
+    @Test func aFractionOfASecondIsRoundedUp() throws {
+        let paris = calendar("Europe/Paris")
+        let now = date(paris, 5, 10, 8)
+        let due = date(paris, 5, 10, 10, 59).addingTimeInterval(59.4)
+        let trigger = ReminderTrigger.make(at: due, now: now, calendar: paris)
+        let components = try #require(trigger as? UNCalendarNotificationTrigger).dateComponents
+        #expect(components.hour == 11 && components.minute == 0 && components.second == 0)
+        let named = try #require(paris.date(from: components))
+        #expect(ReminderSchedule.identifiers(dueBefore: due, in: ["a": named]).isEmpty)
+    }
+
     /// Le 31 octobre, 2 h 30 sonne deux fois à l'horloge : la seconde n'a pas
     /// de nom, seule une durée la désigne.
     @Test func theRepeatedHourKeepsItsSecondPassage() throws {
@@ -147,6 +160,8 @@ import UserNotifications
     private func utcComponents(_ date: Date) -> DateComponents {
         let utc = calendar("UTC")
         var components = utc.dateComponents([.year, .month, .day, .hour, .minute, .second], from: date)
+        // Sans calendrier, le système lirait l'année dans celui du Mac.
+        components.calendar = utc
         components.timeZone = utc.timeZone
         return components
     }

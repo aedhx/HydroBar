@@ -14,10 +14,13 @@ enum ReminderTrigger {
     static func make(at date: Date, now: Date, calendar: Calendar) -> UNNotificationTrigger {
         // Trop proche pour une heure à la seconde : elle serait déjà passée.
         guard date.timeIntervalSince(now) >= 2 else { return interval(to: date, from: now) }
-        let components = calendar.dateComponents([.year, .month, .day, .hour, .minute, .second], from: date)
+        // À la seconde supérieure : tronqué, un rappel posé à la fin d'une pause
+        // sonnerait juste avant elle et serait retiré avec elle.
+        let whole = Date(timeIntervalSinceReferenceDate: date.timeIntervalSinceReferenceDate.rounded(.up))
+        let components = calendar.dateComponents([.year, .month, .day, .hour, .minute, .second], from: whole)
         // Heure qui passe deux fois (retour à l'heure d'hiver) : les composantes
         // désignent la première, la seconde ne se dit qu'en durée.
-        guard let named = calendar.date(from: components), abs(named.timeIntervalSince(date)) < 1 else {
+        guard let named = calendar.date(from: components), abs(named.timeIntervalSince(whole)) < 1 else {
             return interval(to: date, from: now)
         }
         return UNCalendarNotificationTrigger(dateMatching: components, repeats: false)

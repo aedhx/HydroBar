@@ -69,6 +69,22 @@ import Foundation
         #expect(ReviewPrompt.goalDays(in: journal, calendar: calendar) == 0)
     }
 
+    /// Le Caire saute minuit le 30 avril 2027 : ce jour commence à 1 h, et la
+    /// semaine qui le suit fait bien sept jours.
+    @Test func aDayWithoutMidnightStillCountsInTheWeek() {
+        var cairo = Calendar(identifier: .gregorian)
+        cairo.timeZone = TimeZone(identifier: "Africa/Cairo")!
+        func noon(_ month: Int, _ day: Int) -> Date {
+            cairo.date(from: DateComponents(year: 2027, month: month, day: day, hour: 12))!
+        }
+        var journal = IntakeLog()
+        for date in [noon(4, 30), noon(5, 1), noon(5, 2), noon(5, 3), noon(5, 4)] {
+            journal.setGoal(2_000, on: date, calendar: cairo, setAt: date)
+            journal.add(IntakeEvent(date: date, amountMl: 2_000))
+        }
+        #expect(ReviewPrompt.decision(log: journal, now: noon(5, 7), version: "2.1", last: nil, calendar: cairo) == .ask)
+    }
+
     @Test func waitsSevenDaysAfterTheFirstDrink() {
         #expect(decision(log(reached: [0, 1, 2, 3, 6])) == .tooNew)
         #expect(decision(log(reached: [0, 1, 2, 3, 7])) == .ask)
