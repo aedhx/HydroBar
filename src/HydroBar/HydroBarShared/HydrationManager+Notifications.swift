@@ -2,7 +2,8 @@
 //  HydrationManager+Notifications.swift
 //  HydroBar
 //
-//  Rappels : programmation, actions et ménage.
+//  Rappels : autorisation, pause, programmation, actions et ménage ; et la
+//  notification d'objectif atteint.
 //
 //  Une notification sert à agir sans ouvrir l'app : ses boutons sont les
 //  presets de l'utilisateur (ou les niveaux de la gourde), plus une quantité
@@ -10,6 +11,11 @@
 //
 
 import Foundation
+#if os(macOS)
+import AppKit
+#else
+import UIKit
+#endif
 import UserNotifications
 
 extension HydrationManager {
@@ -321,6 +327,160 @@ extension HydrationManager {
         let now = Date()
         add(reminder: String(localized: "Call's over. Time for a glass?", comment: "Reminder sent right after a call"),
             at: now.addingTimeInterval(60), now: now, identifier: NotificationID.afterCall, sound: true)
+    }
+
+    // MARK: - Autorisation des notifications
+
+    /// Active ou coupe les rappels. À l'activation, demande l'autorisation des
+    /// notifications si elle n'a jamais été demandée — au moment où
+    /// l'utilisateur en exprime le besoin, et non plus au premier lancement,
+    /// avant qu'il ait compris à quoi sert l'app (roadmap F8).
+    ///
+    /// - Parameter completion: `false` si le système a refusé ; les rappels
+    ///   restent alors coupés.
+    func setRemindersEnabled(_ enabled: Bool, completion: ((Bool) -> Void)? = nil) {
+        guard enabled else {
+            notificationsEnabled = false
+            completion?(true)
+            return
+        }
+        let center = UNUserNotificationCenter.current()
+        center.getNotificationSettings { settings in
+            let finish: (Bool) -> Void = { granted in
+                DispatchQueue.main.async {
+                    // Refusé : rien ne s'écrit (ReminderDeviceState.swift).
+                    self.remindersRequestAnswered(granted: granted)
+                    completion?(granted)
+                }
+            }
+            switch settings.authorizationStatus {
+            case .notDetermined:
+                center.requestAuthorization(options: [.alert, .sound]) { granted, _ in finish(granted) }
+            case .denied:
+                finish(false)
+            default:
+                finish(true)
+            }
+        }
+    }
+
+    /// Ouvre les réglages de notifications de HydroBar dans Réglages Système
+    /// (Mac) ou dans Réglages (iPhone).
+    func openNotificationSettings() {
+        #if os(macOS)
+        let bundleID = Bundle.main.bundleIdentifier ?? ""
+        if let url = URL(string: "x-apple.systempreferences:com.apple.Notifications-Settings.extension?id=\(bundleID)") {
+            NSWorkspace.shared.open(url)
+        }
+        #else
+        if let url = URL(string: UIApplication.openNotificationSettingsURLString) {
+            UIApplication.shared.open(url)
+        }
+        #endif
+    }
+
+    // MARK: - Pause des rappels (F19)
+
+    /// Fin de la pause en cours, ou `nil`.
+    var remindersSnoozedUntil: Date? {
+        snoozedUntilTimestamp > Date().timeIntervalSince1970
+            ? Date(timeIntervalSince1970: snoozedUntilTimestamp)
+            : nil
+    }
+
+    func snoozeReminders(_ option: SnoozeOption) {
+        objectWillChange.send()
+        snoozedUntilTimestamp = option.endDate(from: Date(),
+                                               activeStartHour: todayRules.startHour,
+                                               activeEndHour: todayRules.endHour,
+                                               calendar: .current).timeIntervalSince1970
+        scheduleNotifications()
+    }
+
+    func resumeReminders() {
+        objectWillChange.send()
+        snoozedUntilTimestamp = 0
+        scheduleNotifications()
+    }
+
+    // MARK: - Quand rappeler
+
+    static let reminderIdentifierPrefix = ReminderSchedule.identifierPrefix
+    static let maxPlannedReminders = ReminderSchedule.maxPlanned
+
+    /// Intervalle effectif des rappels, en minutes.
+    ///
+    /// La valeur personnalisée est bornée ici aussi, et pas seulement dans le
+    /// champ de saisie : une valeur stockée par une version antérieure (0, ou
+    /// négative) ferait planter `UNTimeIntervalNotificationTrigger`, qui refuse
+    /// un déclencheur répétitif de moins de 60 secondes.
+    var reminderIntervalMinutes: Int {
+        switch notificationInterval {
+        case .thirtyMinutes:
+            return 30
+        case .twoHours:
+            return 120
+        case .custom:
+            return min(max(customNotificationMinutes, HydrationLimits.reminderMinutes.lowerBound),
+                       HydrationLimits.reminderMinutes.upperBound)
+        }
+    }
+
+    /// Vérifie si un rappel doit être affiché (badge ou notification)
+    func checkReminderStatus() {
+        // La pastille remplace la notification en mode Ne pas déranger : elle
+        // suit les mêmes règles que les rappels (plage active, objectif atteint).
+        guard isJournalAvailable, remindersActive, isQuietMode, remindersSnoozedUntil == nil else {
+            showReminderBadge = false
+            return
+        }
+        showReminderBadge = ReminderPlanner.isDue(reminderContext(now: Date()))
+    }
+
+    func reminderContext(now: Date) -> ReminderPlanner.Context {
+        let calendar = Calendar.current
+        let today = log.total(on: now, calendar: calendar)
+        let behind = HydrationPace.deficitMl(currentMl: today,
+                                             targetMl: targetMl,
+                                             expectedFraction: expectedProgress) != nil
+        return ReminderPlanner.Context(
+            now: now,
+            lastDrink: getLastWaterAddedDate() ?? now,
+            intervalMinutes: reminderIntervalMinutes,
+            activeStartHour: activeHoursStart,
+            activeEndHour: activeHoursEnd,
+            goalReachedToday: targetMl > 0 && today >= targetMl,
+            behindPace: adaptiveReminders && behind,
+            notBefore: remindersSnoozedUntil,
+            calendar: calendar,
+            dayRules: dayRulesProvider(now: now)
+        )
+    }
+
+    // MARK: - Objectif atteint
+
+    func celebrateIfGoalJustReached(previousTotal: Double) {
+        let calendar = Calendar.current
+        let now = Date()
+        let dayKey = IntakeLog.dayKey(for: now, calendar: calendar)
+        guard remindersActive, !isQuietMode,
+              GoalCelebration.justReached(previousTotalMl: previousTotal,
+                                          newTotalMl: journal.todayTotal, goalMl: targetMl),
+              lastGoalCelebrationDay != dayKey
+        else { return }
+        lastGoalCelebrationDay = dayKey
+
+        let content = UNMutableNotificationContent()
+        content.title = String(localized: "Goal reached!", comment: "Goal celebration notification title")
+        let streak = showStreak ? currentStreak : 0
+        content.body = streak > 1
+            ? String(localized: "\(streak) days in a row. Well done!",
+                          comment: "Goal celebration body; the number is the streak length")
+            : String(localized: "You reached your daily goal. Well done!",
+                     comment: "Goal celebration body without a streak")
+        content.sound = .default
+        let request = UNNotificationRequest(identifier: "GOAL_REACHED", content: content, trigger: nil)
+        UNUserNotificationCenter.current().add(request)
     }
 }
 

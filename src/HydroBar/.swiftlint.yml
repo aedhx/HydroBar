@@ -49,11 +49,11 @@ line_length:
 
 file_length:
   warning: 600
-  error: 1400                   # HydrationManager : ~1 100 lignes aujourd'hui
+  error: 800                    # le plus long : HydroBarApp, 781 lignes
 
 type_body_length:
   warning: 400
-  error: 1100
+  error: 450                    # la plus longue : AppDelegate (HydroBarApp), 418 lignes
 
 function_body_length:
   warning: 80

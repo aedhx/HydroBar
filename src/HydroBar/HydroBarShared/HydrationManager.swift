@@ -1,38 +1,7 @@
 import Foundation
 import SwiftUI
-#if os(macOS)
-import AppKit
-#else
-import UIKit
-#endif
-import UserNotifications
-import WidgetKit
 import Combine
 import os
-
-// MARK: - MenuBarIconStyle Enum
-enum MenuBarIconStyle: String, CaseIterable, Codable {
-    // Valeurs brutes stockées dans les préférences : ne pas les traduire ni
-    // les renommer. L'affichage passe par `localizedName`.
-    case pieRing = "Pie Ring"
-    case percentage = "Percentage"
-    case drop = "Drop"
-    case gauge = "Gauge"
-
-    var localizedName: String {
-        switch self {
-        case .pieRing:    return String(localized: "Pie Ring", comment: "Menu bar icon style: progress ring")
-        case .percentage: return String(localized: "Percentage", comment: "Menu bar icon style: percentage text")
-        case .drop:       return String(localized: "Drop", comment: "Menu bar icon style: water drop that fills up (Support pack)")
-        case .gauge:      return String(localized: "Gauge", comment: "Menu bar icon style: vertical gauge that fills up (Support pack)")
-        }
-    }
-}
-
-extension MenuBarIconStyle: PackItem {
-    var isFree: Bool { self == .pieRing || self == .percentage }
-    static let defaultItem = MenuBarIconStyle.pieRing
-}
 
 // `AppUnit` est défini dans AppGroupStore.swift, partagé avec le widget.
 
@@ -199,82 +168,10 @@ class HydrationManager: ObservableObject {
         didSet { scheduleNotifications() }
     }
 
-    // MARK: - Autorisation des notifications
-
-    /// Active ou coupe les rappels. À l'activation, demande l'autorisation des
-    /// notifications si elle n'a jamais été demandée — au moment où
-    /// l'utilisateur en exprime le besoin, et non plus au premier lancement,
-    /// avant qu'il ait compris à quoi sert l'app (roadmap F8).
-    ///
-    /// - Parameter completion: `false` si le système a refusé ; les rappels
-    ///   restent alors coupés.
-    func setRemindersEnabled(_ enabled: Bool, completion: ((Bool) -> Void)? = nil) {
-        guard enabled else {
-            notificationsEnabled = false
-            completion?(true)
-            return
-        }
-        let center = UNUserNotificationCenter.current()
-        center.getNotificationSettings { settings in
-            let finish: (Bool) -> Void = { granted in
-                DispatchQueue.main.async {
-                    // Refusé : rien ne s'écrit (ReminderDeviceState.swift).
-                    self.remindersRequestAnswered(granted: granted)
-                    completion?(granted)
-                }
-            }
-            switch settings.authorizationStatus {
-            case .notDetermined:
-                center.requestAuthorization(options: [.alert, .sound]) { granted, _ in finish(granted) }
-            case .denied:
-                finish(false)
-            default:
-                finish(true)
-            }
-        }
-    }
-
-    /// Ouvre les réglages de notifications de HydroBar dans Réglages Système
-    /// (Mac) ou dans Réglages (iPhone).
-    func openNotificationSettings() {
-        #if os(macOS)
-        let bundleID = Bundle.main.bundleIdentifier ?? ""
-        if let url = URL(string: "x-apple.systempreferences:com.apple.Notifications-Settings.extension?id=\(bundleID)") {
-            NSWorkspace.shared.open(url)
-        }
-        #else
-        if let url = URL(string: UIApplication.openNotificationSettingsURLString) {
-            UIApplication.shared.open(url)
-        }
-        #endif
-    }
-
     // MARK: - Pause des rappels (F19)
 
     /// Fin de la pause, en secondes depuis 1970 ; 0 sans pause.
     @AppStorage("remindersSnoozedUntil") var snoozedUntilTimestamp: Double = 0
-
-    /// Fin de la pause en cours, ou `nil`.
-    var remindersSnoozedUntil: Date? {
-        snoozedUntilTimestamp > Date().timeIntervalSince1970
-            ? Date(timeIntervalSince1970: snoozedUntilTimestamp)
-            : nil
-    }
-
-    func snoozeReminders(_ option: SnoozeOption) {
-        objectWillChange.send()
-        snoozedUntilTimestamp = option.endDate(from: Date(),
-                                               activeStartHour: todayRules.startHour,
-                                               activeEndHour: todayRules.endHour,
-                                               calendar: .current).timeIntervalSince1970
-        scheduleNotifications()
-    }
-
-    func resumeReminders() {
-        objectWillChange.send()
-        snoozedUntilTimestamp = 0
-        scheduleNotifications()
-    }
 
     /// Fin de pause déjà traitée ici (`resumeRemindersIfSnoozeEnded`).
     var handledSnoozeEnd: Double = 0
@@ -313,7 +210,10 @@ class HydrationManager: ObservableObject {
     /// plus une valeur stockée : l'ancien total en cache était archivé à la
     /// bascule de jour, et c'est ce mécanisme qui a effacé l'historique au
     /// lancement et attribué des verres à la veille (cf. AUDIT § R3-1, R3-5).
-    @Published private(set) var currentMl: Double = 0.0
+    ///
+    /// Écriture interne et non `private(set)` : l'appui long la fait avancer
+    /// (HydrationManager+Hold.swift). Rien d'autre ne l'écrit hors de la classe.
+    @Published var currentMl: Double = 0.0
 
     /// Émet la quantité de chaque prise ajoutée, quelle que soit sa source
     /// (popover, raccourci, intent, widget, deep link). L'AppDelegate s'en sert
@@ -325,7 +225,7 @@ class HydrationManager: ObservableObject {
         journal.todayEvents
     }
 
-    private func refreshDerivedState() {
+    func refreshDerivedState() {
         let calendar = Calendar.current
         historyEntries = log.dailyEntries(calendar: calendar, defaultGoal: targetMl)
         currentMl = log.total(on: Date(), calendar: calendar) + (holdSessionTotal ?? 0) * holdDrink.factor
@@ -403,81 +303,24 @@ class HydrationManager: ObservableObject {
     /// Pendant un appui, les effets coûteux — reprogrammation des notifications,
     /// entrée d'annulation, écriture sur disque — sont reportés à la fin, au lieu
     /// d'être répétés 20 fois par seconde (cf. AUDIT § P2-2).
-    private var holdSessionTotal: Double?
+    /// Interne pour HydrationManager+Hold.swift seul.
+    var holdSessionTotal: Double?
 
     /// Total de l'appui en cours, affiché sur le bouton pendant l'appui.
-    @Published private(set) var holdTotalMl: Double = 0
+    /// Écriture interne et non `private(set)`, pour HydrationManager+Hold.swift seul.
+    @Published var holdTotalMl: Double = 0
     /// La boisson de l'appui en cours (iPhone, spec Personnalisation § 4.3).
-    private var holdDrink = DrinkCatalog.water
-
-    /// `drink` : la boisson du geste ; l'anneau suit sa part comptée pendant
-    /// l'appui. L'eau par défaut (Mac). Une session restée ouverte est notée
-    /// d'abord.
-    /// - Returns: `false` si le journal refuse les écritures : rien ne doit
-    ///   alors sembler couler.
-    @discardableResult
-    func beginHoldSession(drink: DrinkKind = DrinkCatalog.water) -> Bool {
-        if holdSessionTotal != nil { endHoldSession() }
-        guard (try? requireWritableJournal()) != nil else { return false }
-        holdDrink = drink
-        holdSessionTotal = 0
-        holdTotalMl = 0
-        return true
-    }
-
-    /// Pendant l'appui, rien n'est écrit dans le journal : seul l'affichage
-    /// suit. Le geste entier devient une seule prise à la fin.
-    func addHeldWater(_ ml: Double) {
-        guard let total = holdSessionTotal else { return }
-        let poured = HoldToAdd.poured(from: total, adding: ml)
-        guard poured > total else { return }
-        holdSessionTotal = poured
-        holdTotalMl = poured
-        // Seul l'anneau suit ; `endHoldSession` recalcule tout.
-        currentMl += (poured - total) * holdDrink.factor
-    }
-
-    /// Clôt l'appui : une seule prise dans le journal, une seule entrée
-    /// d'annulation, une seule reprogrammation des notifications.
-    /// - Returns: la prise ajoutée, `nil` si l'appui n'a rien ajouté.
-    @discardableResult
-    func endHoldSession() -> IntakeEvent? {
-        guard let total = holdSessionTotal else { return nil }
-        holdSessionTotal = nil
-        holdTotalMl = 0
-        let event = total > 0 ? addDrink(amount: total, drink: holdDrink) : nil
-        // Rien de noté : l'anneau revient au total du journal.
-        if event == nil { refreshDerivedState() }
-        holdDrink = DrinkCatalog.water
-        flushPendingWrites()
-        return event
-    }
+    /// Interne pour HydrationManager+Hold.swift seul.
+    var holdDrink = DrinkCatalog.water
 
     // MARK: - Minuteurs
 
     /// Un seul minuteur, au lieu de deux minuteurs de 60 s distincts — chacun
     /// empêchait l'App Nap de son côté (cf. AUDIT § P2-4).
-    private var minuteTimer: Timer?
+    /// Interne pour HydrationManager+Lifecycle.swift seul, qui le démarre.
+    var minuteTimer: Timer?
     @AppStorage("lastWaterAddedDate") var lastWaterAddedDateString: String = ""
 
-    /// iPhone : l'app revient au premier plan, ou une tâche de fond la
-    /// réveille. Rattrape ce que le minuteur n'a pas pu faire pendant la
-    /// suspension : changement de jour, fin de pause, prises ajoutées depuis
-    /// un widget, rappels à reprogrammer. Le Mac, toujours actif, ne s'en
-    /// sert pas.
-    func catchUp() {
-        reloadJournalIfUnavailable()
-        // Rappels empilés pendant la suspension : seul le plus récent reste.
-        keepOnlyLatestDeliveredReminder()
-        refreshNotificationAuthorization()
-        rollOverIfNewDay()
-        resumeRemindersIfSnoozeEnded()
-        // Des prises appliquées ont déjà reprogrammé les rappels.
-        let appliedDrinks = applyPendingWidgetDrinks()
-        if remindersActive, !appliedDrinks { scheduleNotifications() }
-        checkReminderStatus()
-    }
-    
     // MARK: - Computed Properties
     /// Borné à la lecture aussi : un objectif de 0 stocké par une version
     /// antérieure (cf. AUDIT § P0-2) diviserait par zéro partout où l'on
@@ -678,117 +521,6 @@ class HydrationManager: ObservableObject {
     deinit {
         minuteTimer?.invalidate()
     }
-    
-    // MARK: - Changement de jour
-
-    /// Passe à la nouvelle journée si la date a changé.
-    ///
-    /// Avec le journal, il n'y a plus rien à archiver : les prises de la veille
-    /// sont déjà enregistrées avec leur date. La bascule se contente de vider la
-    /// pile d'annulation — on ne retire pas d'une journée neuve un verre bu la
-    /// veille — et de rafraîchir le total affiché. Toujours appelée avant un
-    /// ajout ou une annulation.
-    ///
-    /// - Returns: `true` si un changement de jour a eu lieu.
-    @discardableResult
-    func rollOverIfNewDay() -> Bool {
-        guard journal.rollOverIfNewDay() else { return false }
-        updateLastResetDate()
-        refreshDerivedState()
-        syncToAppGroup()
-        return true
-    }
-
-    /// Planifie les vérifications périodiques et s'abonne aux événements système
-    /// qui les rendent précises.
-    private func setupTimers() {
-        // Une vérification par minute suffit pour les rappels. La tolérance laisse
-        // macOS regrouper ce réveil avec d'autres — l'ancien code n'en avait pas.
-        let timer = Timer(timeInterval: 60, repeats: true) { [weak self] _ in
-            self?.reloadJournalIfUnavailable()
-            self?.rollOverIfNewDay()
-            self?.resumeRemindersIfSnoozeEnded()
-            self?.replanRemindersIfNeeded()
-            #if os(macOS)
-            self?.sendWeeklySummaryIfDue()
-            #endif
-            // Filet de sécurité si une notification Darwin du widget s'est perdue.
-            self?.applyPendingWidgetDrinks()
-            self?.checkReminderStatus()
-        }
-        timer.tolerance = 10
-        RunLoop.main.add(timer, forMode: .common)
-        minuteTimer = timer
-
-        let center = NotificationCenter.default
-        // Le système signale le changement de jour à minuit pile : la bascule
-        // n'attend plus jusqu'à 60 s.
-        center.addObserver(forName: .NSCalendarDayChanged, object: nil, queue: .main) { [weak self] _ in
-            self?.rollOverIfNewDay()
-        }
-        observeTimeZoneChanges()
-        #if os(macOS)
-        // Après une veille, les minuteurs repartent en retard : on rattrape tout
-        // de suite. Avant, une nuit de veille laissait l'anneau sur la veille
-        // jusqu'au premier tick.
-        // Écran en veille, session verrouillée ou changée : plus de rappels
-        // jusqu'au retour (F6). Ils s'empilaient dans le centre de notifications.
-        let workspaceCenter = NSWorkspace.shared.notificationCenter
-        for name in [NSWorkspace.screensDidSleepNotification, NSWorkspace.sessionDidResignActiveNotification] {
-            workspaceCenter.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
-                self?.isUserAway = true
-                self?.scheduleNotifications()
-            }
-        }
-        for name in [NSWorkspace.screensDidWakeNotification, NSWorkspace.sessionDidBecomeActiveNotification] {
-            workspaceCenter.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
-                self?.isUserAway = false
-                self?.scheduleNotifications()
-            }
-        }
-
-        NSWorkspace.shared.notificationCenter.addObserver(
-            forName: NSWorkspace.didWakeNotification, object: nil, queue: .main
-        ) { [weak self] _ in
-            self?.rollOverIfNewDay()
-            self?.resumeRemindersIfSnoozeEnded()
-            self?.checkReminderStatus()
-        }
-        #else
-        observeProtectedData()
-        #endif
-
-        checkReminderStatus()
-    }
-    
-    /// Intervalle effectif des rappels, en minutes.
-    ///
-    /// La valeur personnalisée est bornée ici aussi, et pas seulement dans le
-    /// champ de saisie : une valeur stockée par une version antérieure (0, ou
-    /// négative) ferait planter `UNTimeIntervalNotificationTrigger`, qui refuse
-    /// un déclencheur répétitif de moins de 60 secondes.
-    var reminderIntervalMinutes: Int {
-        switch notificationInterval {
-        case .thirtyMinutes:
-            return 30
-        case .twoHours:
-            return 120
-        case .custom:
-            return min(max(customNotificationMinutes, HydrationLimits.reminderMinutes.lowerBound),
-                       HydrationLimits.reminderMinutes.upperBound)
-        }
-    }
-
-    /// Vérifie si un rappel doit être affiché (badge ou notification)
-    func checkReminderStatus() {
-        // La pastille remplace la notification en mode Ne pas déranger : elle
-        // suit les mêmes règles que les rappels (plage active, objectif atteint).
-        guard isJournalAvailable, remindersActive, isQuietMode, remindersSnoozedUntil == nil else {
-            showReminderBadge = false
-            return
-        }
-        showReminderBadge = ReminderPlanner.isDue(reminderContext(now: Date()))
-    }
 
     // MARK: - Rappels intelligents (F6)
 
@@ -807,36 +539,6 @@ class HydrationManager: ObservableObject {
     /// série programmée est finie, et l'allure a pu changer depuis.
     var nextPlannedReminder: Date?
 
-    static let reminderIdentifierPrefix = ReminderSchedule.identifierPrefix
-    static let maxPlannedReminders = ReminderSchedule.maxPlanned
-
-    func reminderContext(now: Date) -> ReminderPlanner.Context {
-        let calendar = Calendar.current
-        let today = log.total(on: now, calendar: calendar)
-        let behind = HydrationPace.deficitMl(currentMl: today,
-                                             targetMl: targetMl,
-                                             expectedFraction: expectedProgress) != nil
-        return ReminderPlanner.Context(
-            now: now,
-            lastDrink: getLastWaterAddedDate() ?? now,
-            intervalMinutes: reminderIntervalMinutes,
-            activeStartHour: activeHoursStart,
-            activeEndHour: activeHoursEnd,
-            goalReachedToday: targetMl > 0 && today >= targetMl,
-            behindPace: adaptiveReminders && behind,
-            notBefore: remindersSnoozedUntil,
-            calendar: calendar,
-            dayRules: dayRulesProvider(now: now)
-        )
-    }
-
-    private func replanRemindersIfNeeded() {
-        guard let next = nextPlannedReminder, next <= Date() else { return }
-        // Un rappel vient de partir : il remplace ceux restés affichés.
-        keepOnlyLatestDeliveredReminder()
-        scheduleNotifications()
-    }
-
     /// Une notification une heure avant la fin de la journée, si l'objectif
     /// n'est pas atteint.
     @AppStorage("lastCallEnabled") var lastCallEnabled: Bool = true {
@@ -849,27 +551,6 @@ class HydrationManager: ObservableObject {
         willSet { objectWillChange.send() }
         didSet { updateCallDetector() }
     }
-
-    #if os(macOS)
-    var isInCall: Bool { holdRemindersDuringCalls && CallDetector.shared.isInCall }
-
-    /// La détection ne tourne que si elle sert.
-    func updateCallDetector() {
-        if remindersActive && holdRemindersDuringCalls {
-            CallDetector.shared.start()
-        } else {
-            // Lu ici, pas par `isInCall`, déjà faux quand le réglage vient d'être
-            // coupé : les rappels retenus par l'appel se reprogramment.
-            let wasInCall = CallDetector.shared.isInCall
-            CallDetector.shared.stop()
-            if wasInCall, remindersActive { scheduleNotifications() }
-        }
-    }
-    #else
-    /// iOS ne permet pas de savoir si un appel est en cours : jamais.
-    var isInCall: Bool { false }
-    func updateCallDetector() {}
-    #endif
 
     // MARK: - Bilan de la semaine (F6)
 
@@ -886,161 +567,6 @@ class HydrationManager: ObservableObject {
     /// si l'utilisateur annule puis repasse la barre.
     @AppStorage("lastGoalCelebrationDay") var lastGoalCelebrationDay: String = ""
 
-    func celebrateIfGoalJustReached(previousTotal: Double) {
-        let calendar = Calendar.current
-        let now = Date()
-        let dayKey = IntakeLog.dayKey(for: now, calendar: calendar)
-        guard remindersActive, !isQuietMode,
-              GoalCelebration.justReached(previousTotalMl: previousTotal,
-                                          newTotalMl: journal.todayTotal, goalMl: targetMl),
-              lastGoalCelebrationDay != dayKey
-        else { return }
-        lastGoalCelebrationDay = dayKey
-
-        let content = UNMutableNotificationContent()
-        content.title = String(localized: "Goal reached!", comment: "Goal celebration notification title")
-        let streak = showStreak ? currentStreak : 0
-        content.body = streak > 1
-            ? String(localized: "\(streak) days in a row. Well done!",
-                          comment: "Goal celebration body; the number is the streak length")
-            : String(localized: "You reached your daily goal. Well done!",
-                     comment: "Goal celebration body without a streak")
-        content.sound = .default
-        let request = UNNotificationRequest(identifier: "GOAL_REACHED", content: content, trigger: nil)
-        UNUserNotificationCenter.current().add(request)
-    }
-
-    /// Jamais avant d'avoir lu le journal : une migration de secours a besoin
-    /// de la date du total en cours (`migratedLegacyLog`).
-    func updateLastResetDate() {
-        guard isJournalAvailable else { return }
-        lastResetDateString = DateFormat.iso8601.string(from: Date())
-    }
-    
-    // MARK: - Public Methods
-    
-    /// Ajoute de l'eau, en ml. `bottle` : numéro de la gourde du jour, en mode gourde.
-    @discardableResult
-    func addWater(amount: Double, bottle: Int? = nil) -> IntakeEvent? {
-        addDrink(amount: amount, drink: DrinkCatalog.water, bottle: bottle)
-    }
-
-    /// Ajoute une prise de `drink`, en ml de volume bu.
-    /// - Returns: la prise ajoutée (l'écran Aujourd'hui propose de l'annuler).
-    @discardableResult
-    func addDrink(amount: Double, drink: DrinkKind, bottle: Int? = nil) -> IntakeEvent? {
-        // Un verre bu après minuit appartient à la nouvelle journée.
-        rollOverIfNewDay()
-        // Total du journal, sans l'appui « Hold to Add » en cours que
-        // `currentMl` inclut (AUDIT § R3-15).
-        let previousTotal = journal.todayTotal
-        guard let event = journal.add(amountMl: amount, bottle: bottle, drink: drink, goalMl: targetMl) else { return nil }
-        publishJournal()
-
-        updateLastWaterAddedDate()
-        showReminderBadge = false
-        clearDeliveredReminders()
-        // Replanifier les rappels à partir de cette prise.
-        scheduleNotifications()
-        celebrateIfGoalJustReached(previousTotal: previousTotal)
-        syncToAppGroup()
-        intakeAdded.send(amount)
-        return event
-    }
-
-    /// Ajoute une prise oubliée, à une date passée (« j'ai oublié de noter
-    /// hier »). Annulable. Une journée passée n'était jusqu'ici plus modifiable.
-    func addPastDrink(amount: Double, at date: Date, drink: DrinkKind = DrinkCatalog.water) {
-        rollOverIfNewDay()
-        guard journal.addPast(amountMl: amount, at: date, drink: drink,
-                              goalMl: clampedGoal(plannedGoal(on: date))) != nil else { return }
-        publishJournal()
-        if let last = getLastWaterAddedDate(), date > last {
-            lastWaterAddedDateString = DateFormat.iso8601.string(from: date)
-        }
-        scheduleNotifications()
-        syncToAppGroup()
-    }
-
-    /// Supprime une prise du jour (journal du jour, F17). Annulable.
-    func removeEvent(id: UUID) {
-        rollOverIfNewDay()
-        guard journal.remove(id: id) != nil else { return }
-        publishJournal()
-        scheduleNotifications()
-        syncToAppGroup()
-    }
-    
-    /// Fusionne une sauvegarde importée (F4). Seules les prises absentes sont
-    /// ajoutées : importer deux fois la même sauvegarde ne change rien.
-    /// - Returns: le nombre de prises ajoutées.
-    @discardableResult
-    func importBackup(_ backup: IntakeLog) -> Int {
-        let added = journal.importBackup(backup)
-        publishJournal()
-        // Les rappels portent les chiffres du journal, le bilan en dépend.
-        scheduleNotifications()
-        syncToAppGroup()
-        return added
-    }
-
-    /// Met à jour la date de dernière consommation d'eau
-    private func updateLastWaterAddedDate() {
-        lastWaterAddedDateString = DateFormat.iso8601.string(from: Date())
-    }
-    
-    /// Récupère la date de dernière consommation d'eau
-    func getLastWaterAddedDate() -> Date? {
-        guard !lastWaterAddedDateString.isEmpty,
-              let date = DateFormat.iso8601.date(from: lastWaterAddedDateString) else {
-            return nil
-        }
-        return date
-    }
-    
-    /// Annule la dernière action : un ajout, une suppression ou un reset.
-    /// - Returns: true si une action a été annulée, false si la pile est vide
-    @discardableResult
-    func undo() -> Bool {
-        // Pas d'annulation par-dessus minuit : la bascule vide la pile.
-        rollOverIfNewDay()
-        guard journal.undo() else { return false }
-        publishJournal()
-        scheduleNotifications()
-        syncToAppGroup()
-        return true
-    }
-
-    /// Vérifie si une action peut être annulée
-    var canUndo: Bool {
-        journal.canUndo
-    }
-
-    /// Remet la journée à zéro en retirant ses prises. Annulable : l'annulation
-    /// les remet toutes.
-    func resetDay() {
-        rollOverIfNewDay()
-        journal.resetToday()
-        publishJournal()
-        scheduleNotifications()
-        syncToAppGroup()
-    }
-    
-    // MARK: - UI Helper Methods
-    
-    /// Quantité formatée dans l'unité choisie, selon la locale.
-    /// Délègue au formateur partagé avec le widget — voir `AppUnit.format(ml:)`.
-    func displayValue(for ml: Double) -> String {
-        selectedUnit.format(ml: ml)
-    }
-
-    /// Convertit une valeur d'affichage (dans l'unité choisie) vers ml
-    /// - Parameter display: Valeur dans l'unité actuellement sélectionnée
-    /// - Returns: Valeur équivalente en millilitres
-    func mlValue(from display: Double) -> Double {
-        return selectedUnit.toMl(display)
-    }
-    
     // MARK: - Persistance du journal
 
     func report(issue: String) {
@@ -1050,190 +576,6 @@ class HydrationManager: ObservableObject {
             guard let self, self.lastDataIssue != issue else { return }
             self.lastDataIssue = issue
         }
-    }
-    
-    // MARK: - Computed Properties for Statistics
-    
-    var todayForStats: HydrationStats.Today {
-        HydrationStats.Today(date: Date(), amountMl: currentMl, targetMl: targetMl)
-    }
-
-    /// Somme des 7 derniers jours, aujourd'hui inclus.
-    var weeklyTotal: Double {
-        HydrationStats.total(lastDays: 7, history: historyEntries, today: todayForStats)
-    }
-
-    /// Moyenne quotidienne sur 7 jours : un jour sans consommation compte pour zéro.
-    var dailyAverage: Double {
-        weeklyTotal / 7.0
-    }
-
-    /// Les 12 derniers mois, pour la vue sur l'année et le bilan du mois.
-    var monthlySummaries: [HydrationStats.MonthSummary] {
-        HydrationStats.monthlySummaries(history: historyEntries, today: todayForStats)
-    }
-
-    /// Jours réguliers d'affilée : la série calme (cf. `StreakEngine`).
-    var currentStreak: Int {
-        streakStatus.current
-    }
-
-    // MARK: - Allure
-
-    /// Fraction de l'objectif attendue à cet instant, au prorata de la plage active.
-    /// `nil` avant le début de la plage : rien n'est encore attendu.
-    var expectedProgress: Double? {
-        let rules = todayRules
-        return HydrationPace.expectedFraction(at: displayedNow, startHour: rules.startHour, endHour: rules.endHour)
-    }
-
-    /// Phrase complète pour VoiceOver : progression, quantités et allure. Partagée
-    /// par l'anneau du popover et l'icône de la barre de menu.
-    var progressAccessibilitySummary: String {
-        let percentage = targetMl > 0 ? ProgressPercent.whole(currentMl / targetMl) : 0
-        let base = String(
-            format: String(localized: "Hydration: %lld percent, %@ of %@",
-                           comment: "VoiceOver description of the progress ring"),
-            percentage, displayValue(for: currentMl), displayValue(for: targetMl)
-        )
-        guard expectedProgress != nil else { return base }
-        if let deficit = paceDeficitMl {
-            let behind = String(format: String(localized: "%@ behind",
-                                               comment: "Pace caption when the user is behind schedule"),
-                                displayValue(for: deficit))
-            return "\(base). \(behind)"
-        }
-        return "\(base). " + String(localized: "On track", comment: "Pace caption when the user is on schedule")
-    }
-
-    /// Quantité manquante, en ml, pour être dans les temps. `nil` si à jour ou hors plage.
-    var paceDeficitMl: Double? {
-        HydrationPace.deficitMl(currentMl: currentMl,
-                                targetMl: targetMl,
-                                expectedFraction: expectedProgress)
-    }
-
-    /// Retourne un tableau complet de 30 jours avec HistoryEntry
-    /// Génère des entrées avec amountMl: 0 pour les jours sans données
-    func getLast30DaysData() -> [HistoryEntry] {
-        let calendar = Calendar.current
-        let today = calendar.startOfDay(for: Date())
-        var result: [HistoryEntry] = []
-        
-        // Générer les 30 derniers jours (du plus ancien au plus récent)
-        for i in stride(from: 29, through: 0, by: -1) {
-            guard let date = calendar.date(byAdding: .day, value: -i, to: today) else { continue }
-            
-            // Pour aujourd'hui, utiliser les données actuelles
-            if calendar.isDate(date, inSameDayAs: today) {
-                let todayEntry = HistoryEntry(date: date, amountMl: currentMl, targetMl: targetMl)
-                result.append(todayEntry)
-            } else if let entry = historyEntries.first(where: { calendar.isDate($0.date, inSameDayAs: date) }) {
-                // Chercher l'entrée correspondante dans l'historique
-                result.append(entry)
-            } else {
-                // Pas de données pour ce jour, créer une entrée avec amountMl: 0
-                // Utiliser le targetMl actuel comme valeur par défaut
-                let emptyEntry = HistoryEntry(date: date, amountMl: 0, targetMl: targetMl)
-                result.append(emptyEntry)
-            }
-        }
-        
-        return result
-    }
-    
-    /// Retourne les 7 derniers jours avec HistoryEntry (pour le graphique hebdomadaire)
-    func getLast7DaysHistoryData() -> [HistoryEntry] {
-        let calendar = Calendar.current
-        let today = calendar.startOfDay(for: Date())
-        var result: [HistoryEntry] = []
-        
-        // Générer les 7 derniers jours (du plus ancien au plus récent)
-        for i in stride(from: 6, through: 0, by: -1) {
-            guard let date = calendar.date(byAdding: .day, value: -i, to: today) else { continue }
-            
-            // Pour aujourd'hui, utiliser les données actuelles
-            if calendar.isDate(date, inSameDayAs: today) {
-                let todayEntry = HistoryEntry(date: date, amountMl: currentMl, targetMl: targetMl)
-                result.append(todayEntry)
-            } else if let entry = historyEntries.first(where: { calendar.isDate($0.date, inSameDayAs: date) }) {
-                // Chercher l'entrée correspondante dans l'historique
-                result.append(entry)
-            } else {
-                // Pas de données pour ce jour, créer une entrée avec amountMl: 0
-                // Utiliser le targetMl actuel comme valeur par défaut
-                let emptyEntry = HistoryEntry(date: date, amountMl: 0, targetMl: targetMl)
-                result.append(emptyEntry)
-            }
-        }
-        
-        return result
-    }
-    
-    // MARK: - Notifications (HydrationManager+Notifications.swift)
-
-    // MARK: - Widget → App Sync
-
-    /// Écoute la notification Darwin que le widget poste après un ajout (cf.
-    /// `AppGroupStore.widgetDidAddWaterNotification`). Le rappel C ne peut rien
-    /// capturer : il passe par le singleton, qui vit autant que l'app.
-    private func setupAppGroupObserver() {
-        CFNotificationCenterAddObserver(
-            CFNotificationCenterGetDarwinNotifyCenter(),
-            nil,
-            { _, _, _, _, _ in
-                DispatchQueue.main.async {
-                    HydrationManager.shared.applyPendingWidgetDrinks()
-                }
-            },
-            AppGroupStore.widgetDidAddWaterNotification as CFString,
-            nil,
-            .deliverImmediately
-        )
-    }
-
-    /// Applique les prises notées par `AddWaterIntent` (widget, Centre de
-    /// contrôle), chacune à l'heure de son tap : sur iPhone, l'app ne les lit
-    /// qu'au retour au premier plan ou au rafraîchissement de fond suivant.
-    /// Une prise du jour compte comme un ajout (pastille, rappels affichés,
-    /// célébration) ; une prise d'un jour passé, comme une prise oubliée, sans
-    /// notification d'objectif pour ce jour-là.
-    /// - Returns: `true` si au moins une prise a été appliquée ; les rappels
-    ///   sont alors déjà reprogrammés.
-    @discardableResult
-    func applyPendingWidgetDrinks() -> Bool {
-        let drinks = journal.consumePendingDrinks(from: AppGroupStore.pendingDrinks)
-        guard !drinks.isEmpty else { return false }
-        // Une prise d'hier lue ce matin : la journée bascule d'abord.
-        rollOverIfNewDay()
-        let previousTotal = journal.todayTotal
-        let now = Date()
-        let previousLastDrink = getLastWaterAddedDate()
-        var latestTap: Date?
-        var addedTodayMl = 0.0
-        for event in journal.applyPending(drinks, goalOn: { clampedGoal(plannedGoal(on: $0)) }) {
-            if journal.calendar.isDate(event.date, inSameDayAs: now) { addedTodayMl += event.hydratedMl }
-            latestTap = max(latestTap ?? event.date, event.date)
-        }
-        guard let latestTap else { return false }
-        #if os(iOS)
-        // Widget ou Centre de contrôle : les astuces correspondantes n'ont plus lieu d'être.
-        TipLedger.noteQuickAdd()
-        #endif
-        publishJournal()
-        // Les rappels partent de la dernière prise : l'heure du tap, pas celle de la lecture.
-        if previousLastDrink.map({ latestTap > $0 }) ?? true {
-            lastWaterAddedDateString = DateFormat.iso8601.string(from: latestTap)
-        }
-        if addedTodayMl > 0 {
-            showReminderBadge = false
-            clearDeliveredReminders()
-        }
-        scheduleNotifications()
-        celebrateIfGoalJustReached(previousTotal: previousTotal)
-        syncToAppGroup()
-        if addedTodayMl > 0 { intakeAdded.send(addedTodayMl) }
-        return true
     }
 
     // MARK: - Persistance différée
@@ -1245,83 +587,6 @@ class HydrationManager: ObservableObject {
     /// (cf. AUDIT § P2-2). Les écritures atomiques de P3-3 rendaient le problème
     /// plus coûteux encore : chaque écriture ajoute un fichier temporaire et un
     /// renommage.
-    private var pendingPersist: DispatchWorkItem?
-    private static let persistDelay: TimeInterval = 0.5
-
-    /// Conservé sous ce nom : c'est l'appel des points de mutation (objectif,
-    /// unité, bascule de jour, ajout, annulation, reset).
-    func syncToAppGroup() {
-        schedulePersist()
-    }
-
-    private func schedulePersist() {
-        pendingPersist?.cancel()
-        let work = DispatchWorkItem { [weak self] in self?.flushPendingWrites() }
-        pendingPersist = work
-        DispatchQueue.main.asyncAfter(deadline: .now() + Self.persistDelay, execute: work)
-    }
-
-    /// Écrit immédiatement tout ce qui attend. Appelé à la fin d'un appui long et
-    /// à la fermeture de l'app : un délai ne doit jamais coûter une donnée.
-    func flushPendingWrites() {
-        pendingPersist?.cancel()
-        pendingPersist = nil
-        writeWidgetSnapshot()
-    }
-
-    // MARK: - Debug Functions
-
-    #if DEBUG
-    /// Génère de fausses données d'historique pour les tests. Remplace tout
-    /// l'historique passé : jamais compilé dans une version publiée.
-    func generateFakeHistoryData() {
-        guard isJournalAvailable else { return }
-        let calendar = Calendar.current
-        let today = calendar.startOfDay(for: Date())
-        var fake = IntakeLog(events: log.events(on: today, calendar: calendar))
-
-        for offset in 1...29 {
-            guard let day = calendar.date(byAdding: .day, value: -offset, to: today) else { continue }
-            fake.setGoal(targetMl, on: day, calendar: calendar, setAt: DayGoal.unknownDate)
-            // Un jour sur dix vide ; sinon 3 à 8 prises, de 50 à 150 % de l'objectif.
-            guard Int.random(in: 1...10) != 1 else { continue }
-            let count = Int.random(in: 3...8)
-            let dayTotal = targetMl * Double.random(in: 0.5...1.5)
-            for index in 0..<count {
-                let hour = 8 + index * 14 / count
-                guard let date = calendar.date(byAdding: .hour, value: hour, to: day) else { continue }
-                fake.add(IntakeEvent(date: date, amountMl: (dayTotal / Double(count)).rounded()))
-            }
-        }
-        journal.replaceLog(fake, persist: true)
-        publishJournal()
-        syncToAppGroup()
-    }
-    #endif
-
-    /// Teste l'envoi d'une notification immédiatement
-    func testNotification() {
-        let center = UNUserNotificationCenter.current()
-        
-        // Créer le contenu de la notification de test
-        let content = UNMutableNotificationContent()
-        content.title = "HydroBar"
-        content.body = String(localized: "Test notification - Time to hydrate!", comment: "Test notification body")
-        content.sound = .default
-        content.categoryIdentifier = "HYDRATION_REMINDER"
-        content.userInfo = ["presetIndex": 0, "isTest": true]
-        
-        // Créer une requête pour une notification immédiate (dans 1 seconde)
-        let trigger = UNTimeIntervalNotificationTrigger(timeInterval: 1, repeats: false)
-        let request = UNNotificationRequest(identifier: "TEST_NOTIFICATION_\(UUID().uuidString)", content: content, trigger: trigger)
-        
-        // Envoyer la notification
-        center.add(request) { error in
-            if let error = error {
-                Self.logger.error("Échec de la notification de test: \(error.localizedDescription, privacy: .public)")
-            } else {
-                Self.logger.debug("Notification de test envoyée")
-            }
-        }
-    }
+    /// Interne pour HydrationManager+Widget.swift seul.
+    var pendingPersist: DispatchWorkItem?
 }

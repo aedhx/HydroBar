@@ -4,9 +4,11 @@
 //
 //  L'instantané partagé avec le widget (App Group) : total, objectif, sept
 //  derniers jours, touches et boissons, série calme et thème de l'anneau.
-//  À part pour garder HydrationManager.swift sous la limite de longueur du lint.
+//  Aussi : les prises notées par le widget, et l'écriture différée de
+//  l'instantané.
 //
 
+import Combine
 import Foundation
 import WidgetKit
 
@@ -72,5 +74,94 @@ extension HydrationManager {
         }
 
         return snapshots
+    }
+
+    // MARK: - Widget → App Sync
+
+    /// Écoute la notification Darwin que le widget poste après un ajout (cf.
+    /// `AppGroupStore.widgetDidAddWaterNotification`). Le rappel C ne peut rien
+    /// capturer : il passe par le singleton, qui vit autant que l'app.
+    func setupAppGroupObserver() {
+        CFNotificationCenterAddObserver(
+            CFNotificationCenterGetDarwinNotifyCenter(),
+            nil,
+            { _, _, _, _, _ in
+                DispatchQueue.main.async {
+                    HydrationManager.shared.applyPendingWidgetDrinks()
+                }
+            },
+            AppGroupStore.widgetDidAddWaterNotification as CFString,
+            nil,
+            .deliverImmediately
+        )
+    }
+
+    /// Applique les prises notées par `AddWaterIntent` (widget, Centre de
+    /// contrôle), chacune à l'heure de son tap : sur iPhone, l'app ne les lit
+    /// qu'au retour au premier plan ou au rafraîchissement de fond suivant.
+    /// Une prise du jour compte comme un ajout (pastille, rappels affichés,
+    /// célébration) ; une prise d'un jour passé, comme une prise oubliée, sans
+    /// notification d'objectif pour ce jour-là.
+    /// - Returns: `true` si au moins une prise a été appliquée ; les rappels
+    ///   sont alors déjà reprogrammés.
+    @discardableResult
+    func applyPendingWidgetDrinks() -> Bool {
+        let drinks = journal.consumePendingDrinks(from: AppGroupStore.pendingDrinks)
+        guard !drinks.isEmpty else { return false }
+        // Une prise d'hier lue ce matin : la journée bascule d'abord.
+        rollOverIfNewDay()
+        let previousTotal = journal.todayTotal
+        let now = Date()
+        let previousLastDrink = getLastWaterAddedDate()
+        var latestTap: Date?
+        var addedTodayMl = 0.0
+        for event in journal.applyPending(drinks, goalOn: { clampedGoal(plannedGoal(on: $0)) }) {
+            if journal.calendar.isDate(event.date, inSameDayAs: now) { addedTodayMl += event.hydratedMl }
+            latestTap = max(latestTap ?? event.date, event.date)
+        }
+        guard let latestTap else { return false }
+        #if os(iOS)
+        // Widget ou Centre de contrôle : les astuces correspondantes n'ont plus lieu d'être.
+        TipLedger.noteQuickAdd()
+        #endif
+        publishJournal()
+        // Les rappels partent de la dernière prise : l'heure du tap, pas celle de la lecture.
+        if previousLastDrink.map({ latestTap > $0 }) ?? true {
+            lastWaterAddedDateString = DateFormat.iso8601.string(from: latestTap)
+        }
+        if addedTodayMl > 0 {
+            showReminderBadge = false
+            clearDeliveredReminders()
+        }
+        scheduleNotifications()
+        celebrateIfGoalJustReached(previousTotal: previousTotal)
+        syncToAppGroup()
+        if addedTodayMl > 0 { intakeAdded.send(addedTodayMl) }
+        return true
+    }
+
+    // MARK: - Persistance différée
+
+    private static let persistDelay: TimeInterval = 0.5
+
+    /// Conservé sous ce nom : c'est l'appel des points de mutation (objectif,
+    /// unité, bascule de jour, ajout, annulation, reset).
+    func syncToAppGroup() {
+        schedulePersist()
+    }
+
+    private func schedulePersist() {
+        pendingPersist?.cancel()
+        let work = DispatchWorkItem { [weak self] in self?.flushPendingWrites() }
+        pendingPersist = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + Self.persistDelay, execute: work)
+    }
+
+    /// Écrit immédiatement tout ce qui attend. Appelé à la fin d'un appui long et
+    /// à la fermeture de l'app : un délai ne doit jamais coûter une donnée.
+    func flushPendingWrites() {
+        pendingPersist?.cancel()
+        pendingPersist = nil
+        writeWidgetSnapshot()
     }
 }
