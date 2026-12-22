@@ -14,6 +14,8 @@ struct StreakSheet: View {
     @ObservedObject private var milestones: MilestoneTracker
     @Environment(\.dismiss) private var dismiss
     @State private var showsPauseForm = false
+    /// Le jalon dont la carte est rouverte.
+    @State private var reopened: Milestone?
 
     init(manager: HydrationManager) {
         self.manager = manager
@@ -39,6 +41,15 @@ struct StreakSheet: View {
                         Button(String(localized: "Done", comment: "Onboarding navigation")) { dismiss() }
                     }
                 }
+        }
+        .overlay {
+            if let milestone = reopened {
+                MilestoneOverlay(milestone: milestone, shares: manager.weekShares(),
+                                 recall: manager.usageReason?.recall, celebrates: false) {
+                    withAnimation(.easeOut(duration: 0.2)) { reopened = nil }
+                }
+                .transition(.opacity)
+            }
         }
         .presentationDetents([.large])
         .presentationBackground { WallpaperView(style: manager.effectiveWallpaper) }
@@ -180,12 +191,24 @@ struct StreakSheet: View {
                 .foregroundStyle(Brand.labelOnDark)
             LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 12), count: 5), spacing: 12) {
                 ForEach(Milestone.allCases, id: \.self) { milestone in
-                    MilestoneBadge(milestone: milestone, earned: earned.contains(milestone), size: 56)
+                    medal(milestone, earned: earned.contains(milestone))
                 }
             }
         }
         .padding(16)
         .cardSurface(.card)
+    }
+
+    /// Un médaillon acquis rouvre sa carte, avec Partager ; les autres sont inertes.
+    @ViewBuilder
+    private func medal(_ milestone: Milestone, earned: Bool) -> some View {
+        if earned {
+            Button { reopened = milestone } label: { MilestoneBadge(milestone: milestone, size: 56) }
+                .buttonStyle(PressableStyle())
+                .accessibilityHint(Text("Opens the card", comment: "VoiceOver hint of an earned milestone in the streak sheet"))
+        } else {
+            MilestoneBadge(milestone: milestone, earned: false, size: 56)
+        }
     }
 }
 

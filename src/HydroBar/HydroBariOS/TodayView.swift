@@ -45,7 +45,8 @@ struct TodayView: View {
     @AppStorage(SupportNudge.shownKey) var supportNudgeShown = false
     @State var showsStreak = false
     @ObservedObject var milestones: MilestoneTracker
-    @State var presentedMilestone: Milestone?
+    /// La carte de jalon à l'écran : `RootView` la dessine au-dessus du pager.
+    @Binding var presentedMilestone: Milestone?
     @State private var didOpenInitialSheet = false
     /// Vrai pendant « Maintenir pour ajouter » : des bulles montent dans l'eau.
     @State private var isHolding = false
@@ -87,12 +88,14 @@ struct TodayView: View {
 
     init(manager: HydrationManager, initialSheet: InitialSheet = .none,
          settingsDestination: SettingsDestination? = nil, isCovered: Bool = false,
+         presentedMilestone: Binding<Milestone?> = .constant(nil),
          onShowDashboard: @escaping () -> Void = {}) {
         self.manager = manager
         self.milestones = manager.milestones
         self.initialSheet = initialSheet
         self.settingsDestination = settingsDestination
         self.isCovered = isCovered
+        _presentedMilestone = presentedMilestone
         self.onShowDashboard = onShowDashboard
         _bonusCenter = ObservedObject(wrappedValue: GoalBonusCenter.shared)
         #if DEBUG

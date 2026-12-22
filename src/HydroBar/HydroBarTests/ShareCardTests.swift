@@ -85,4 +85,14 @@ enum CardPNG {
         #expect(Self.recap(month: 12, name: "Décembre").spoken
                 == "Décembre, 1,9 L par jour en moyenne, Objectif atteint 11 jours sur 31")
     }
+
+    @Test(.enabled(if: SourceCatalog.isReadable))
+    func theWordsOfTheCardsAreTranslated() {
+        let strings = SourceCatalog.strings(SourceCatalog.localizable)
+        for key in ["regular days", "a day on average", "Opens the card"] {
+            for language in SourceCatalog.languages {
+                #expect(SourceCatalog.value(strings, key: key, language: language)?.isEmpty == false, "\(key) [\(language)]")
+            }
+        }
+    }
 }

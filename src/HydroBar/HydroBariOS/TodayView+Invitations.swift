@@ -112,9 +112,11 @@ extension TodayView {
     #endif
 }
 
-/// Le médaillon de jalon de la série. La gerbe de l'anneau joue d'abord ; le
-/// médaillon s'ouvre 1,2 s après. Pas de médaillon derrière une feuille, le
-/// verre, l'accueil ou le tableau de bord (`isHidden`) : il s'ouvre au retour.
+/// Quand ouvrir la carte d'un jalon. La gerbe de l'anneau joue d'abord ; la
+/// carte s'ouvre 1,2 s après. Pas de carte derrière une feuille, le verre,
+/// l'accueil ou le tableau de bord (`isHidden`) : elle s'ouvre au retour.
+/// `RootView` la dessine, au-dessus du pager : posée ici, elle s'arrêterait
+/// aux bords de la page.
 struct MilestonePresenter: ViewModifier {
     @ObservedObject var manager: HydrationManager
     @ObservedObject var milestones: MilestoneTracker
@@ -123,22 +125,12 @@ struct MilestonePresenter: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            .overlay {
-                if manager.showStreak, let milestone = presented {
-                    MilestoneOverlay(milestone: milestone, recall: manager.usageReason?.recall) {
-                        milestones.markCelebrated(milestone)
-                        presented = nil
-                    }
-                    .id(milestone)
-                    .transition(.opacity)
-                }
-            }
             // La tâche suit le jalon en attente, l'interrupteur de la série et
             // ce qui couvre l'écran.
             .task(id: "\(milestones.pending?.rawValue ?? "-")/\(manager.showStreak)/\(isHidden)") {
                 guard milestones.pending != nil else { presented = nil; return }
                 guard !isHidden else { return }
-                // Un médaillon déjà à l'écran n'est jamais remplacé : le suivant
+                // Une carte déjà à l'écran n'est jamais remplacée : la suivante
                 // s'ouvre après sa fermeture, quand `pending` change.
                 guard manager.showStreak, presented == nil else { return }
                 do { try await Task.sleep(for: .seconds(1.2)) } catch { return }

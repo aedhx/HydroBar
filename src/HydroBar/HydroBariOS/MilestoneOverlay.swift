@@ -2,29 +2,34 @@
 //  MilestoneOverlay.swift
 //  HydroBariOS
 //
-//  Le palier 2 (spec § 7.3) : médaillon en verre, gerbe, Partager, Fermer.
-//  Sous le titre, la phrase de rappel de la raison d'usage, s'il y en a une ;
-//  elle ne figure pas sur l'image partagée (MilestoneShareCard).
-//  Réduire les animations : fondu seul, sans gerbe ni effet d'échelle ;
-//  l'haptique reste.
+//  La carte d'un jalon, en plein écran (spec Cartes en feutrine § 1.6) : elle
+//  entre avec un léger rebond, Partager et Fermer dessous. Ce qu'on voit est
+//  l'image partagée, rendue une fois. La phrase de rappel de la raison d'usage
+//  reste à l'écran, hors de la carte. Rouverte depuis la feuille Série
+//  (`celebrates: false`) : ni gerbe, ni haptique, ni annonce.
+//  Réduire les animations : fondu seul.
 //
 
 import SwiftUI
 
 struct MilestoneOverlay: View {
     let milestone: Milestone
+    /// Les parts des 7 derniers jours, lues à l'ouverture.
+    let shares: [Double]
     /// Phrase de rappel de la raison d'usage ; `nil` sans raison ou pour « juste voir ».
     let recall: String?
+    var celebrates = true
     let onClose: () -> Void
+
+    @State private var card: CGImage?
     @State private var appeared = false
     @State private var burst = 0
-    @State private var shareImage: Image?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         ZStack {
-            // matDeep est déjà translucide (0,72) : on l'empile sur un fond sombre
-            // presque opaque pour que le texte ne se mêle pas à l'écran dessous.
+            // Presque opaque, jusqu'aux bords de l'écran : la carte ne se mêle
+            // pas à ce qu'il y a dessous.
             Color(red: 14 / 255, green: 16 / 255, blue: 22 / 255).opacity(0.94)
                 .ignoresSafeArea()
                 .onTapGesture(perform: onClose)
@@ -33,59 +38,87 @@ struct MilestoneOverlay: View {
                 .frame(width: 900, height: 900)
                 .allowsHitTesting(false)
                 .accessibilityHidden(true)
-            VStack(spacing: 16) {
-                MilestoneBadge(milestone: milestone, size: 180)
-                    .scaleEffect(appeared || reduceMotion ? 1 : 0.6)
-                Text(verbatim: milestone.title)
-                    .font(BrandFonts.display(28, weight: .bold, relativeTo: .title))
-                    .foregroundStyle(Brand.labelOnDark)
-                    .multilineTextAlignment(.center)
+            VStack(spacing: 18) {
+                picture
+                    .scaleEffect(appeared || reduceMotion ? 1 : 0.86)
                 if let recall {
                     Text(verbatim: recall)
                         .font(BrandFonts.text(16, weight: .medium, relativeTo: .callout))
                         .foregroundStyle(Brand.waterLight)
                         .multilineTextAlignment(.center)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
-                Text(verbatim: milestone.subtitle)
-                    .font(BrandFonts.text(17, relativeTo: .body))
-                    .foregroundStyle(Brand.labelOnDark2)
-                    .multilineTextAlignment(.center)
-                HStack(spacing: 12) {
-                    if let shareImage {
-                        ShareLink(item: shareImage,
-                                  preview: SharePreview(Text(verbatim: milestone.title), image: shareImage)) {
-                            Text("Share", comment: "Share a milestone card")
-                        }
-                        .buttonStyle(PressableStyle())
-                        .padding(.horizontal, 20).padding(.vertical, 12)
-                        .background(Capsule().fill(Brand.action))
-                        .foregroundStyle(.white)
-                    }
-                    Button(action: onClose) {
-                        Text("Close", comment: "Close button for a celebration or a note")
-                    }
-                    .buttonStyle(PressableStyle())
-                    .padding(.horizontal, 20).padding(.vertical, 12)
-                    .background(Capsule().fill(Brand.glassControl))
-                    .foregroundStyle(Brand.labelOnDark)
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 12) { buttons }
+                    VStack(spacing: 10) { buttons }
                 }
                 .font(BrandFonts.text(16, weight: .semibold, relativeTo: .body))
-                .padding(.top, 8)
             }
-            .padding(32)
+            // Aux plus grandes tailles, le texte laisserait trop peu à la carte.
+            .dynamicTypeSize(...DynamicTypeSize.accessibility2)
+            .padding(.horizontal, 24)
+            .padding(.vertical, 16)
             .opacity(appeared ? 1 : 0)
         }
         .accessibilityAddTraits(.isModal)
         // Coupé avec « Vibrations » (spec Sensations § 9).
-        .gatedSensoryFeedback(.success, trigger: appeared, condition: { _, new in new })
-        .onAppear {
-            withAnimation(reduceMotion ? .easeOut(duration: 0.2) : Brand.uiCurve(0.5)) { appeared = true }
-            if !reduceMotion { burst += 1 }
-            AccessibilityNotification.Announcement(
-                String(localized: "Milestone reached: \(milestone.title)",
-                       comment: "VoiceOver announcement of a milestone")
-            ).post()
-            shareImage = MilestoneShareCard.image(for: milestone)
+        .gatedSensoryFeedback(.success, trigger: appeared, condition: { _, new in new && celebrates })
+        .task { await open() }
+    }
+
+    /// La carte, lue d'un bloc par VoiceOver : titre et phrase.
+    @ViewBuilder
+    private var picture: some View {
+        Group {
+            if let card {
+                Image(decorative: card, scale: 1)
+                    .resizable()
+                    .aspectRatio(FeltCard.width / FeltCard.height, contentMode: .fit)
+                    .clipShape(RoundedRectangle(cornerRadius: 28, style: .continuous))
+                    .shadow(color: .black.opacity(0.35), radius: 24, y: 14)
+            } else {
+                Color.clear.aspectRatio(FeltCard.width / FeltCard.height, contentMode: .fit)
+            }
         }
+        .frame(maxWidth: 420)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(verbatim: "\(milestone.title). \(milestone.subtitle)"))
+        .accessibilityAddTraits(.isImage)
+    }
+
+    @ViewBuilder
+    private var buttons: some View {
+        if let card {
+            let image = Image(decorative: card, scale: 1)
+            ShareLink(item: image, preview: SharePreview(Text(verbatim: milestone.title), image: image)) {
+                Text("Share", comment: "Share a milestone card")
+            }
+            .buttonStyle(PressableStyle())
+            .padding(.horizontal, 20).padding(.vertical, 12)
+            .background(Capsule().fill(Brand.action))
+            .foregroundStyle(.white)
+        }
+        Button(action: onClose) {
+            Text("Close", comment: "Close button for a celebration or a note")
+        }
+        .buttonStyle(PressableStyle())
+        .padding(.horizontal, 20).padding(.vertical, 12)
+        .background(Capsule().fill(Brand.glassControl))
+        .foregroundStyle(Brand.labelOnDark)
+    }
+
+    /// Rend la carte, puis la fait entrer : l'image doit être en place avant
+    /// que le rebond commence.
+    private func open() async {
+        guard card == nil else { return }
+        card = FeltCardRenderer.image(MilestoneCard(milestone: milestone, shares: shares))
+        await Task.yield()
+        withAnimation(reduceMotion ? .easeOut(duration: 0.2) : Brand.springy) { appeared = true }
+        guard celebrates else { return }
+        if !reduceMotion { burst += 1 }
+        AccessibilityNotification.Announcement(
+            String(localized: "Milestone reached: \(milestone.title)",
+                   comment: "VoiceOver announcement of a milestone")
+        ).post()
     }
 }

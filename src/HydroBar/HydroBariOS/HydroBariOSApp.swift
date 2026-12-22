@@ -85,6 +85,9 @@ struct RootView: View {
     /// l'accueil descendu (spec 2026-12-21 § 2.3, écart 1).
     @State private var opensChallengesAfterOnboarding = false
     @State private var showsChallengeChooser = false
+    /// La carte de jalon à l'écran. `TodayView` décide quand l'ouvrir ; elle
+    /// se dessine ici pour couvrir tout l'écran, zones de sécurité comprises.
+    @State private var presentedMilestone: Milestone?
     /// Le voile de lancement : visible au premier rendu, sauf s'il a déjà
     /// joué dans ce processus ou avec « Réduire les animations ».
     @State private var showsLaunchVeil = !Self.didPlayLaunchVeil && !UIAccessibility.isReduceMotionEnabled
@@ -98,7 +101,8 @@ struct RootView: View {
         TabView(selection: $page) {
             TodayView(manager: manager, initialSheet: Self.debugInitialSheet,
                       settingsDestination: Self.debugSettingsDestination,
-                      isCovered: showsOnboarding || showsChallengeChooser || page != .today) {
+                      isCovered: showsOnboarding || showsChallengeChooser || page != .today,
+                      presentedMilestone: $presentedMilestone) {
                 withAnimation(reduceMotion ? nil : Brand.uiCurve(0.45)) { page = .dashboard }
             }
             .tag(Page.today)
@@ -113,6 +117,7 @@ struct RootView: View {
                                             set: { page = Page(rawValue: $0) ?? .today }))
             }
             .background { WallpaperView(style: manager.effectiveWallpaper).ignoresSafeArea() }
+            .overlay { milestoneCard }
             // Vitre sombre partout (spec § 2), quel que soit le réglage du système.
             .preferredColorScheme(.dark)
             // Le style de carte effectif, hérité par les feuilles ; l'accueil,
@@ -181,6 +186,19 @@ struct RootView: View {
                 default: break
                 }
             }
+    }
+
+    @ViewBuilder
+    private var milestoneCard: some View {
+        if manager.showStreak, let milestone = presentedMilestone {
+            MilestoneOverlay(milestone: milestone, shares: manager.weekShares(),
+                             recall: manager.usageReason?.recall) {
+                manager.milestones.markCelebrated(milestone)
+                withAnimation(.easeOut(duration: 0.2)) { presentedMilestone = nil }
+            }
+            .id(milestone)
+            .transition(.opacity)
+        }
     }
 
     /// Pose l'accueil (sous le voile, s'il est encore là) puis lève le voile.
