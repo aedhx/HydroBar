@@ -376,7 +376,8 @@ avec un pack Soutien cosmétique optionnel). Détail dans la
   - `com.adxcool.HydroBar.support.small` à 2,99 € ;
   - `com.adxcool.HydroBar.support.medium` à 4,99 € ;
   - `com.adxcool.HydroBar.support.large` à 9,99 €.
-- [ ] **Choisir le jour du lancement, J** (iPhone et passage au gratuit du Mac).
+- [ ] **Choisir le jour du lancement, J.** Décidé le 22 décembre 2026 : l'app est gratuite dès
+      la sortie, donc J est le jour où l'iPhone sort et où le Mac passe à 0 €.
 - [ ] **Avant J, dans la build soumise à l'App Review :** régler `SupportPack.paidEraEnd`
       sur J dans `src/HydroBar/HydroBarCore/SupportPack.swift`. La build doit être validée
       et prête à sortir avant J (l'App Review prend 1 à 3 jours).

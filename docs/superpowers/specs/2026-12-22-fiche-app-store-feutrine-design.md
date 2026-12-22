@@ -29,7 +29,7 @@ qui ne parlent que du Mac.
   ciels clairs, crème `#fbf3e1` sur la nuit. Polices du dépôt (`HydroBarBrand/Fonts`).
 - Japonais et chinois : ces polices n'ont pas leurs caractères. Hiragino Sans et PingFang SC en
   graisse forte, avec les coupures de ligne actuelles.
-- La goutte sur trois images iPhone (1, 2, 8) et deux images Mac (1, 5). Elle ne cache jamais l'interface.
+- La goutte sur trois images iPhone (1, 2, 8) et trois images Mac (1, 2, 6). Elle ne cache jamais l'interface.
 - La petite icône en tête de chaque image disparaît : l'App Store l'affiche déjà.
 - Le contrôle de débordement de `render.cjs` reste actif sur les titres et les sous-titres.
 
@@ -39,16 +39,19 @@ Mêmes sujets, même ordre et mêmes titres qu'aujourd'hui, avec des sous-titres
 L'image 6 (série) montre en plus la vraie carte « 7 jours réguliers », rendue par l'app.
 L'image 8 (« Sans même ouvrir l'app ») reste dessinée, mais ses pourcentages doivent concorder.
 
-## 5. Mac, 6 images (2880 × 1800)
+## 5. Mac, 7 images (2880 × 1800)
 
-Mêmes sujets et même ordre. Le bureau est dans un cadre de feutrine crème cousu de bleu : un cadre
-noir fait penser à un iPad. L'image 6 montre un iPhone à côté du Mac, à la même heure que lui.
+Mêmes sujets et même ordre, avec « Gratuit. Sans abonnement. Sans compte. » en deuxième (§ 6). Les
+ciels suivent l'ordre du § 3, donc l'image « Sur votre Mac. Et votre iPhone. », septième, prend la
+nuit étoilée et « Des défis qui restent calmes » le jaune. Le bureau est dans un cadre de feutrine crème cousu de bleu : un cadre
+noir fait penser à un iPad. L'image 7 montre un iPhone à côté du Mac, à la même heure que lui.
 
 ## 6. Prix
 
-« Gratuit » ne figure que sur l'image iPhone 2, qui cite aussi le Mac. Ces mots ne partent en ligne
-qu'une fois l'app Mac gratuite (`SupportPack.paidEraEnd`, date à donner par Antoine). Une image
-« Gratuit » s'ajoutera alors au Mac.
+Décision d'Antoine, 22 décembre 2026 : l'app est gratuite dès la sortie, sur iPhone et sur Mac.
+« Gratuit » figure donc sur les deux fiches : image iPhone 2, et une nouvelle image 2 sur le Mac.
+Les images partent en ligne le jour J, avec le passage du prix à 0 € et la build où
+`SupportPack.paidEraEnd` vaut J.
 
 ## 7. Textes de la fiche
 
