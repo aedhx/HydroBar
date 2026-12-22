@@ -1,0 +1,363 @@
+//
+//  WatchHostTests.swift
+//  HydroBarTests
+//
+//  L'iPhone reçoit la file de la montre : gestes appliqués, confirmés, puis
+//  l'état rendu. Le journal est vrai, sur un fichier jetable ; les réglages et
+//  la file des prises en attente sont dans un domaine jetable. L'app peut
+//  s'arrêter entre deux étapes : un second hôte sur le même fichier la relance.
+//
+
+import Foundation
+import Testing
+@testable import HydroBar
+
+private let utc: Calendar = {
+    var calendar = Calendar(identifier: .gregorian)
+    calendar.timeZone = TimeZone(identifier: "UTC")!
+    return calendar
+}()
+
+private func at(_ day: Int, _ hour: Int, _ minute: Int = 0, _ second: Int = 0) -> Date {
+    utc.date(from: DateComponents(year: 2026, month: 9, day: day, hour: hour, minute: minute, second: second))!
+}
+
+/// Comme `HydrationManager`, sans rappels ni widget.
+private final class FakeWatchHost: WatchHost {
+    let file: IntakeLogStore
+    let journal: HydrationStore
+    let settingsSync: SettingsSyncStore
+    let watchDefaults: UserDefaults
+    let pendingDrinks: PendingDrinkQueue
+    let clock: Clock
+    final class Clock { var now = at(15, 12) }
+    /// iCloud n'a pas encore rendu les boissons perso (`JournalRecovery`).
+    var recovering = false
+    /// Gestes déjà confirmés sur l'appareil à chaque écriture de l'instantané.
+    private(set) var confirmedAtFlush: [[String]] = []
+
+    let quickPresets: [QuickPreset] = [.water(250)]
+    let currentBottle = 1
+    let bottleCapacityMl = 750.0
+
+    init(events: [IntakeEvent] = []) throws {
+        let name = "HydroBarTests.watchHost.\(UUID().uuidString)"
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent(name, isDirectory: true)
+        let file = IntakeLogStore(directory: folder)
+        try file.save(IntakeLog(events: events))
+        self.file = file
+        clock = Clock()
+        watchDefaults = UserDefaults(suiteName: name)!
+        settingsSync = SettingsSyncStore(defaults: watchDefaults)
+        pendingDrinks = PendingDrinkQueue(defaults: watchDefaults)
+        journal = HydrationStore(persistence: file, calendar: utc, now: { [clock] in clock.now })
+        loadLog()
+    }
+
+    /// L'app s'est arrêtée et repart : ne reste que ce qui était écrit.
+    init(restarting old: FakeWatchHost) {
+        file = old.file
+        clock = old.clock
+        watchDefaults = old.watchDefaults
+        settingsSync = SettingsSyncStore(defaults: watchDefaults)
+        pendingDrinks = old.pendingDrinks
+        journal = HydrationStore(persistence: file, calendar: utc, now: { [clock] in clock.now })
+        loadLog()
+    }
+
+    /// À l'heure du journal, pas à celle du Mac.
+    func receive(_ outbox: WatchOutbox) -> WatchState? { applyWatchOutbox(outbox, now: clock.now) }
+
+    func loadLog() {
+        switch file.load() {
+        case .loaded(let log): journal.replaceLog(log, persist: false)
+        case .newerVersion(let log): journal.replaceLog(log, persist: false)
+        default: journal.markUnavailable()
+        }
+    }
+
+    func setPermissions(_ permissions: Int, of url: URL) {
+        try? FileManager.default.setAttributes([.posixPermissions: permissions], ofItemAtPath: url.path)
+    }
+
+    func journalSnapshot(now: Date) -> HydrationSnapshot {
+        HydrationSnapshot(currentMl: journal.todayTotal, targetMl: 2000, unit: "cl", lastUpdated: now, weekHistory: [],
+                          drinks: [SnapshotDrink(id: "coffee", name: "Coffee", symbol: "mug.fill", tintHex: 0xa9744f, factor: 0.8)])
+    }
+
+    func flushPendingWrites() {
+        confirmedAtFlush.append(watchDefaults.stringArray(forKey: WatchLinkKeys.acknowledged) ?? [])
+    }
+
+    func applyPendingWidgetDrinks() -> Bool {
+        !journal.applyPending(journal.consumePendingDrinks(from: pendingDrinks, recovering: recovering), goalOn: { _ in 2000 }).isEmpty
+    }
+
+    func removeEvent(id: UUID) { journal.remove(id: id) }
+    func rollOverIfNewDay() -> Bool { journal.rollOverIfNewDay() }
+    func addDrink(amount: Double, drink: DrinkKind, bottle: Int?) -> IntakeEvent? { nil }
+    func setBottleLevel(_ fraction: Double) {}
+    func repairDoubledLegacyHistory() {}
+    func journalDidReturn() { _ = applyPendingWidgetDrinks() }
+    func clearDeliveredReminders() {}
+}
+
+@Suite struct WatchHostTests {
+    private let glass = UUID()
+
+    private func add(_ id: UUID, at date: Date = at(15, 9), ml: Double = 250, drinkID: String? = nil) -> WatchCommand {
+        .add(id: id, date: date, ml: ml, drinkID: drinkID)
+    }
+
+    private func counted(_ state: WatchState) -> Double { state.drinks.map(\.countedMl).reduce(0, +) }
+
+    // MARK: - Recevoir
+
+    @Test func aDrinkIsLoggedAtItsTimeConfirmedAndShown() throws {
+        let host = try FakeWatchHost()
+        let state = try #require(host.receive(.init(commands: [add(glass, drinkID: "coffee")])))
+        #expect(host.journal.log.events.map(\.id) == [glass])
+        #expect(host.journal.log.events.map(\.date) == [at(15, 9)])
+        #expect(state.acknowledged == [glass])
+        #expect(state.drinks.map(\.id) == [glass])
+        #expect(state.drinks.first?.symbol == "mug.fill")
+        #expect(state.snapshot.currentMl == 200)
+        #expect(counted(state) == 200)
+        #expect(host.pendingDrinks.waiting.isEmpty)
+    }
+
+    /// Le doublon n'écrit rien (`applyPendingWidgetDrinks` rend `false`) : il
+    /// est confirmé quand même, sinon la montre renverrait sans fin.
+    @Test func aRepeatedOutboxCountsOnceAndIsConfirmedAgain() throws {
+        let host = try FakeWatchHost()
+        let outbox = WatchOutbox(commands: [add(glass)])
+        #expect(host.receive(outbox) != nil)
+        let state = try #require(host.receive(outbox))
+        #expect(state.acknowledged == [glass])
+        #expect(state.snapshot.currentMl == 250)
+    }
+
+    /// Un verre ajouté puis retiré dans la même file ne laisse de trace que
+    /// dans les gestes confirmés : ils sont lus avant l'ajout des nouveaux.
+    @Test func aLateOutboxDoesNotBringBackADrinkRemovedAtOnce() throws {
+        let host = try FakeWatchHost()
+        #expect(host.receive(.init(commands: [add(glass), .remove(id: UUID(), drink: glass)])) != nil)
+        let state = try #require(host.receive(.init(commands: [add(glass)])))
+        #expect(host.journal.log.events.isEmpty)
+        #expect(state.drinks.isEmpty)
+        #expect(state.acknowledged.contains(glass))
+    }
+
+    @Test func aDrinkIsRemovedFromTheJournal() throws {
+        let event = IntakeEvent(id: glass, date: at(15, 9), amountMl: 250)
+        let host = try FakeWatchHost(events: [event])
+        let gesture = UUID()
+        let state = try #require(host.receive(.init(commands: [.remove(id: gesture, drink: glass)])))
+        #expect(host.journal.log.events.isEmpty)
+        #expect(host.journal.log.deletedIDs[glass.uuidString] != nil)
+        #expect(state.acknowledged == [gesture])
+        #expect(state.snapshot.currentMl == 0)
+    }
+
+    /// Bu à 23:59:58, annulé après minuit : `known` couvre tout le journal.
+    @Test func yesterdaysDrinkCancelledAfterMidnightLeavesTheJournal() throws {
+        let host = try FakeWatchHost()
+        host.clock.now = at(15, 23, 59, 59)
+        #expect(host.receive(.init(commands: [add(glass, at: at(15, 23, 59, 58))])) != nil)
+        host.clock.now = at(16, 0, 0, 2)
+        let state = try #require(host.receive(.init(commands: [.remove(id: UUID(), drink: glass)])))
+        #expect(host.journal.log.events.isEmpty)
+        #expect(state.drinks.isEmpty)
+    }
+
+    @Test func anEmptyOutboxAsksForTheState() throws {
+        let host = try FakeWatchHost(events: [IntakeEvent(id: glass, date: at(15, 9), amountMl: 250)])
+        #expect(host.receive(.init(commands: []))?.drinks.map(\.id) == [glass])
+    }
+
+    // MARK: - Boisson perso pas encore rendue par iCloud
+
+    /// Elle attend dans la file : confirmée, affichée, comptée à 100 %, et son
+    /// retrait la retire de la file.
+    @Test func aWaitingDrinkIsShownThenRemovedFromTheQueue() throws {
+        let host = try FakeWatchHost()
+        host.recovering = true
+        let state = try #require(host.receive(.init(commands: [add(glass, drinkID: "kombucha")])))
+        #expect(host.journal.log.events.isEmpty)
+        #expect(state.acknowledged == [glass])
+        #expect(state.drinks.map(\.id) == [glass])
+        #expect(state.snapshot.currentMl == 250)
+        #expect(counted(state) == 250)
+
+        let after = try #require(host.receive(.init(commands: [.remove(id: UUID(), drink: glass)])))
+        #expect(host.pendingDrinks.waiting.isEmpty)
+        #expect(after.drinks.isEmpty)
+        #expect(after.snapshot.currentMl == 0)
+    }
+
+    /// Une prise en attente datée d'hier n'est pas dans le total du jour, donc
+    /// pas dans la liste non plus ; ni un niveau de gourde, ni une quantité
+    /// que l'instantané refuse.
+    @Test func onlyDrinksCountedInTheTotalAreListed() throws {
+        let host = try FakeWatchHost(events: [IntakeEvent(date: at(14, 20), amountMl: 500),
+                                              IntakeEvent(date: at(15, 8), amountMl: 300, drinkID: "coffee", factor: 0.8)])
+        let queue = host.pendingDrinks
+        queue.enqueue(PendingDrink(date: at(14, 23, 59), amountMl: 330, drinkID: "kombucha", id: UUID()))
+        queue.enqueue(PendingDrink(date: at(15, 10), amountMl: 200, drinkID: "kombucha", id: glass))
+        queue.enqueue(PendingDrink(date: at(15, 10), amountMl: 100, drinkID: "coffee", id: UUID()))
+        queue.enqueue(PendingDrink(date: at(15, 10), amountMl: 750, bottle: 1, bottleCapacityMl: 750, id: UUID()))
+        queue.enqueue(PendingDrink(date: at(15, 10), amountMl: 9000, drinkID: "kombucha", id: UUID()))
+        // L'horloge avançait au moment du tap : la prise compte à maintenant.
+        queue.enqueue(PendingDrink(date: at(16, 1), amountMl: 50, id: UUID()))
+        let state = try #require(host.watchState(now: at(15, 12)))
+        #expect(state.drinks.count == 4)
+        #expect(state.drinks.map(\.date) == [at(15, 12), at(15, 10), at(15, 10), at(15, 8)])
+        #expect(state.snapshot.currentMl == 570)
+        #expect(counted(state) == 570)
+    }
+
+    // MARK: - Journal qui ne s'écrit pas
+
+    @Test func anUnreadableJournalConfirmsNothingUntilItReturns() throws {
+        let host = try FakeWatchHost()
+        host.setPermissions(0, of: host.file.fileURL)
+        host.loadLog()
+        #expect(host.journal.isUnavailable)
+        let outbox = WatchOutbox(commands: [add(glass)])
+        #expect(host.receive(outbox) == nil)
+        #expect(host.watchState(now: at(15, 12)) == nil)
+        #expect(host.watchDefaults.stringArray(forKey: WatchLinkKeys.acknowledged) == nil)
+        #expect(host.pendingDrinks.waiting.isEmpty)
+
+        host.setPermissions(0o644, of: host.file.fileURL)
+        #expect(host.receive(outbox)?.acknowledged == [glass])
+        #expect(host.journal.log.events.map(\.id) == [glass])
+    }
+
+    /// Journal d'une version plus récente : rien n'est confirmé, mais l'état
+    /// se lit. Le total ignore alors la file, la liste aussi.
+    @Test func aNewerJournalConfirmsNothingButIsShown() throws {
+        let host = try FakeWatchHost()
+        host.journal.replaceLog(.placeholder(forNewerVersion: 4), persist: false)
+        host.pendingDrinks.enqueue(PendingDrink(date: at(15, 10), amountMl: 200, id: UUID()))
+        #expect(host.receive(.init(commands: [add(glass)])) == nil)
+        #expect(host.watchDefaults.stringArray(forKey: WatchLinkKeys.acknowledged) == nil)
+        let state = try #require(host.watchState(now: at(15, 12)))
+        #expect(state.drinks.isEmpty)
+        #expect(state.snapshot.currentMl == 0)
+    }
+
+    /// Disque plein : le verre n'est qu'en mémoire. Confirmé, il ne serait
+    /// plus nulle part après un arrêt de l'app.
+    @Test func aDrinkThatCouldNotBeSavedIsNotConfirmed() throws {
+        let host = try FakeWatchHost()
+        let outbox = WatchOutbox(commands: [add(glass)])
+        host.setPermissions(0o555, of: host.file.directory)
+        #expect(host.receive(outbox) == nil)
+        // Toujours refusé au renvoi, où plus rien n'est à ajouter.
+        #expect(host.receive(outbox) == nil)
+        #expect(host.watchDefaults.stringArray(forKey: WatchLinkKeys.acknowledged) == nil)
+
+        host.setPermissions(0o755, of: host.file.directory)
+        #expect(host.receive(outbox)?.acknowledged == [glass])
+        #expect(FakeWatchHost(restarting: host).journal.log.events.map(\.id) == [glass])
+    }
+
+    // MARK: - Arrêt de l'app entre deux étapes
+
+    enum Stop: CaseIterable { case received, queued, taken, logged, removed }
+
+    /// Rien n'a été confirmé avant l'arrêt : la montre renvoie toute sa file,
+    /// et chaque verre finit compté une fois, le verre annulé jamais.
+    @Test(arguments: Stop.allCases)
+    func aStopBetweenTwoStepsNeitherLosesNorDoublesADrink(stop: Stop) throws {
+        let old = IntakeEvent(date: at(15, 8), amountMl: 500)
+        let host = try FakeWatchHost(events: [old])
+        let outbox = WatchOutbox(commands: [add(glass), .remove(id: UUID(), drink: old.id)])
+        let drink = PendingDrink(date: at(15, 9), amountMl: 250, id: glass)
+        if stop != .received { host.pendingDrinks.enqueue(drink) }
+        // Sorti de la file, pas encore écrit au journal.
+        if stop == .taken { _ = host.pendingDrinks.consume(now: at(15, 12)) }
+        if stop == .logged || stop == .removed { _ = host.applyPendingWidgetDrinks() }
+        if stop == .removed { host.removeEvent(id: old.id) }
+
+        let restarted = FakeWatchHost(restarting: host)
+        let state = try #require(restarted.receive(outbox))
+        #expect(restarted.journal.log.events.map(\.id) == [glass])
+        #expect(state.snapshot.currentMl == 250)
+        #expect(state.acknowledged == outbox.commands.map(\.id))
+        #expect(FakeWatchHost(restarting: restarted).journal.log.events.map(\.id) == [glass])
+    }
+
+    /// Les confirmations sont gardées avant l'écriture de l'instantané, qui
+    /// déclenche l'envoi du contexte.
+    @Test func gesturesAreConfirmedBeforeTheSnapshotIsWritten() throws {
+        let host = try FakeWatchHost()
+        #expect(host.receive(.init(commands: [add(glass)])) != nil)
+        #expect(host.confirmedAtFlush.last == [glass.uuidString])
+    }
+
+    // MARK: - Confirmations et dates
+
+    @Test func confirmationsSurviveARestartAndStopAt200() throws {
+        let host = try FakeWatchHost()
+        #expect(host.receive(.init(commands: [add(glass)])) != nil)
+        let others = (0..<199).map { _ in UUID() }
+        let restarted = FakeWatchHost(restarting: host)
+        var state = try #require(restarted.receive(.init(commands: others.map { add($0, ml: 1) })))
+        #expect(state.acknowledged == [glass] + others)
+        let last = UUID()
+        state = try #require(restarted.receive(.init(commands: [add(last, ml: 1)])))
+        #expect(state.acknowledged == others + [last])
+    }
+
+    @Test func anOutboxLongerThan200IsConfirmedInFull() throws {
+        let host = try FakeWatchHost()
+        let ids = (0..<300).map { _ in UUID() }
+        let state = try #require(host.receive(.init(commands: ids.map { add($0, ml: 5) })))
+        #expect(state.acknowledged == ids)
+        #expect(state.snapshot.currentMl == 1500)
+    }
+
+    /// Même compteur pour tous les envois, gardé d'un lancement à l'autre,
+    /// même si l'horloge recule.
+    @Test func sendingDatesAlwaysGrow() throws {
+        let host = try FakeWatchHost()
+        let first = try #require(host.watchState(now: at(15, 12)))
+        let second = try #require(host.receive(.init(commands: [])))
+        let third = try #require(FakeWatchHost(restarting: host).watchState(now: at(13, 12)))
+        #expect(first.sentAt < second.sentAt)
+        #expect(second.sentAt < third.sentAt)
+    }
+
+    // MARK: - Taille et complication
+
+    /// WatchConnectivity refuse un message de plus de 65 536 octets : une
+    /// journée très chargée et 200 confirmations restent loin dessous.
+    @Test func aBusyDayFitsInOneMessage() throws {
+        let events = (0..<60).map { IntakeEvent(date: at(15, 8, $0), amountMl: 123.456, drinkID: "coffee", factor: 0.85) }
+        let host = try FakeWatchHost(events: events)
+        #expect(host.receive(.init(commands: (0..<200).map { _ in .remove(id: UUID(), drink: UUID()) })) != nil)
+        let state = try #require(host.watchState(now: at(15, 12)))
+        #expect(state.drinks.count == 60)
+        #expect(state.acknowledged.count == 200)
+        let data = try #require(WatchPayload.encode(state).values.first as? Data)
+        #expect(data.count < 40_000)
+    }
+
+    /// La complication ne se réveille que si son pourcentage change ; un
+    /// nouveau jour compte comme un changement.
+    @Test func theComplicationMarkFollowsThePercentageAndTheDay() throws {
+        let host = try FakeWatchHost(events: [IntakeEvent(date: at(15, 9), amountMl: 500)])
+        func mark(_ date: Date) throws -> String {
+            host.clock.now = date
+            return try #require(host.watchState(now: date)).complicationMark(calendar: utc)
+        }
+        let morning = try mark(at(15, 10))
+        #expect(try mark(at(15, 11)) == morning)
+        host.journal.add(amountMl: 250, goalMl: 2000)
+        let noon = try mark(at(15, 12))
+        #expect(noon != morning)
+        #expect(try mark(at(16, 9)) != mark(at(17, 9)))
+    }
+}

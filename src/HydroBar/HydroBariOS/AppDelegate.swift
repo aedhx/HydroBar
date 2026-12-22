@@ -29,6 +29,9 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
         // Les prises du widget notées app fermée, une fois la synchro à
         // l'écoute : elles partent vers iCloud comme les autres.
         manager.applyPendingWidgetDrinks()
+        // La montre peut avoir réveillé l'app, sans écran : ses gestes arrivent
+        // dès la session activée, la synchro déjà à l'écoute.
+        MainActor.assumeIsolated { WatchBridge.shared.activate() }
         // Les notifications silencieuses de CloudKit réveillent CKSyncEngine.
         if sync.gate.allowsSync { application.registerForRemoteNotifications() }
         // Santé ne réveille l'app pour une séance que si l'observateur est

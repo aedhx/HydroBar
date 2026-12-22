@@ -83,7 +83,7 @@ struct WatchLedger: Codable {
     func drinks(at date: Date, calendar: Calendar) -> [WatchDrink] {
         guard let state else { return [] }
         let received = state.drinks.filter { !removed.contains($0.id) && calendar.isDate($0.date, inSameDayAs: date) }
-        let queued = shownAdds(on: date, calendar: calendar).reversed().map { watchDrink($0, in: state.snapshot) }
+        let queued = shownAdds(on: date, calendar: calendar).reversed().compactMap { WatchDrink(waiting: $0, in: state.snapshot) }
         return (queued + received).sorted { $0.date > $1.date }
     }
 
@@ -119,17 +119,6 @@ struct WatchLedger: Codable {
             guard let id = drink.id else { return false }
             return calendar.isDate(drink.date, inSameDayAs: date) && !removed.contains(id) && !isInState(id)
         }
-    }
-
-    /// Même part comptée que `HydrationSnapshot.adding` : une boisson inconnue
-    /// de l'instantané compte à 100 %.
-    private func watchDrink(_ drink: PendingDrink, in snapshot: HydrationSnapshot) -> WatchDrink {
-        let water = SnapshotPreset.water(drink.amountMl)
-        let kind = drink.drinkID.flatMap { $0 == SnapshotPreset.waterID ? nil : SnapshotDrink.lookup([$0], in: snapshot.drinks).first }
-        return WatchDrink(id: drink.id ?? UUID(), date: drink.date, ml: drink.amountMl,
-                          countedMl: drink.amountMl * (kind?.factor ?? water.factor),
-                          drinkID: kind?.id ?? water.drinkID, name: kind?.name ?? water.name,
-                          symbol: kind?.symbol ?? water.symbol, tintHex: kind?.tintHex ?? water.tintHex)
     }
 }
 

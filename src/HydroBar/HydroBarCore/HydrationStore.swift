@@ -86,6 +86,10 @@ final class HydrationStore {
         return log.isFromNewerVersion ? .newerVersion : nil
     }
 
+    /// Faux : la dernière écriture a échoué, le journal en mémoire est en
+    /// avance sur le fichier. Un nouvel appel à `save()` réessaie.
+    private(set) var isSaved = true
+
     var canUndo: Bool { !undoStack.isEmpty }
 
     /// Part comptée du jour.
@@ -366,6 +370,7 @@ final class HydrationStore {
     /// Vide la pile d'annulation et n'émet aucun changement.
     func replaceLog(_ newLog: IntakeLog, persist: Bool) {
         isUnavailable = false
+        isSaved = true
         log = newLog
         undoStack.removeAll()
         if persist { save() }
@@ -385,7 +390,9 @@ final class HydrationStore {
         guard let persistence, !isReadOnly else { return }
         do {
             try persistence.save(log)
+            isSaved = true
         } catch {
+            isSaved = false
             onSaveError?(error)
         }
     }

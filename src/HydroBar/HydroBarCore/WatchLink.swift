@@ -23,6 +23,21 @@ struct WatchDrink: Codable, Equatable, Identifiable {
     let tintHex: UInt32
 }
 
+extension WatchDrink {
+    /// Une prise pas encore au journal. Même part comptée que
+    /// `HydrationSnapshot.adding` : une boisson inconnue de l'instantané
+    /// compte à 100 %. `nil` : la prise n'a pas d'identifiant.
+    init?(waiting drink: PendingDrink, in snapshot: HydrationSnapshot) {
+        guard let id = drink.id else { return nil }
+        let water = SnapshotPreset.water(drink.amountMl)
+        let kind = drink.drinkID.flatMap { $0 == SnapshotPreset.waterID ? nil : SnapshotDrink.lookup([$0], in: snapshot.drinks).first }
+        self.init(id: id, date: drink.date, ml: drink.amountMl,
+                  countedMl: drink.amountMl * (kind?.factor ?? water.factor),
+                  drinkID: kind?.id ?? water.drinkID, name: kind?.name ?? water.name,
+                  symbol: kind?.symbol ?? water.symbol, tintHex: kind?.tintHex ?? water.tintHex)
+    }
+}
+
 /// iPhone → montre. Seul le dernier compte.
 struct WatchState: Codable {
     static let currentVersion = 1

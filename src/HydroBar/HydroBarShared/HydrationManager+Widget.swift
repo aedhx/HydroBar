@@ -17,22 +17,8 @@ extension HydrationManager {
     /// qu'un total à zéro.
     func writeWidgetSnapshot() {
         guard isJournalAvailable else { return }
-        let presets = quickPresets
         let previous = AppGroupStore.read()
-        let snapshot = HydrationSnapshot(
-            currentMl: currentMl,
-            targetMl: targetMl,
-            unit: selectedUnit.rawValue,
-            lastUpdated: Date(),
-            weekHistory: getLast7DaysSnapshotsForWidget(),
-            presetsMl: presets.map(\.ml),
-            presets: presets.map(snapshotPreset),
-            drinks: snapshotDrinks,
-            streak: streakSnapshot,
-            ringTheme: SupportPack.snapshotRingTheme(known: supportStateKnown,
-                                                     effective: effectiveRingTheme,
-                                                     previous: previous.ringTheme)
-        )
+        let snapshot = journalSnapshot(now: Date())
         let waiting = isLogReadOnly ? [] : AppGroupStore.pendingDrinks.waiting
         AppGroupStore.write(snapshot.counting(waiting, now: snapshot.lastUpdated))
         WidgetCenter.shared.reloadTimelines(ofKind: WidgetKeys.widgetKind)
@@ -43,6 +29,26 @@ extension HydrationManager {
             ControlCenter.shared.reloadControls(ofKind: WidgetKeys.controlKind)
         }
         #endif
+        NotificationCenter.default.post(name: .hydrationSnapshotWritten, object: nil)
+    }
+
+    /// L'instantané du journal, sans les prises qui attendent dans la file.
+    func journalSnapshot(now: Date) -> HydrationSnapshot {
+        let presets = quickPresets
+        return HydrationSnapshot(
+            currentMl: currentMl,
+            targetMl: targetMl,
+            unit: selectedUnit.rawValue,
+            lastUpdated: now,
+            weekHistory: getLast7DaysSnapshotsForWidget(),
+            presetsMl: presets.map(\.ml),
+            presets: presets.map(snapshotPreset),
+            drinks: snapshotDrinks,
+            streak: streakSnapshot,
+            ringTheme: SupportPack.snapshotRingTheme(known: supportStateKnown,
+                                                     effective: effectiveRingTheme,
+                                                     previous: AppGroupStore.read().ringTheme)
+        )
     }
 
     /// Builds the last 7 days of HistoryEntrySnapshot values for the widget.
