@@ -2,8 +2,10 @@
 //  YearAndMonthViews.swift
 //  HydroBar
 //
-//  Bilan du mois, partageable en image. La vue sur l'année est devenue la
-//  carte Volume du tableau de bord, sur 1 an.
+//  Bilan du mois dans le tableau de bord : l'aperçu est l'image partagée
+//  elle-même (`MonthlyRecapCard`), rendue une fois par changement. Le meilleur
+//  jour, qui n'est plus sur la carte, se lit dessous. La vue sur l'année est
+//  devenue la carte Volume du tableau de bord, sur 1 an.
 //
 
 import SwiftUI
@@ -15,173 +17,129 @@ import AppKit
 
 struct MonthlyRecapView: View {
     @ObservedObject var manager: HydrationManager
+    @State private var card: CGImage?
 
     var body: some View {
         if let month = manager.monthlySummaries.last, month.trackedDays > 0 {
-            let card = MonthlyRecapCard(summary: month,
-                                        streak: manager.showStreak ? manager.currentStreak : 0,
-                                        drinks: drinkLine(month: month.month),
-                                        format: manager.displayValue(for:))
+            let recap = manager.monthlyRecap(month)
             VStack(alignment: .leading, spacing: Theme.Spacing.title) {
-                card
-                    .frame(maxWidth: .infinity)
-                    #if os(iOS)
-                    .shadow(color: .black.opacity(0.14), radius: 25, y: 24)
-                    #endif
-
-                HStack(spacing: Theme.Spacing.title) {
-                    #if os(macOS)
-                    if let image = render(card) {
-                        ShareLink(item: Image(nsImage: image),
-                                  preview: SharePreview(String(localized: "My month with HydroBar",
-                                                               comment: "Share preview title of the monthly recap"),
-                                                        image: Image(nsImage: image))) {
-                            Label(String(localized: "Share", comment: "Share the monthly recap image"),
-                                  systemImage: "square.and.arrow.up")
-                        }
-                        Button {
-                            NSPasteboard.general.clearContents()
-                            NSPasteboard.general.writeObjects([image])
-                        } label: {
-                            Label(String(localized: "Copy Image", comment: "Copy the monthly recap image"),
-                                  systemImage: "doc.on.doc")
-                        }
-                    }
-                    #else
-                    if let image = render(card) {
-                        ShareLink(item: Image(uiImage: image),
-                                  preview: SharePreview(String(localized: "My month with HydroBar",
-                                                               comment: "Share preview title of the monthly recap"),
-                                                        image: Image(uiImage: image))) {
-                            Label(String(localized: "Share", comment: "Share the monthly recap image"),
-                                  systemImage: "square.and.arrow.up")
-                        }
-                    }
-                    #endif
+                preview(recap)
+                if let best = month.bestDay { bestDay(best) }
+                if let card {
+                    HStack(spacing: Theme.Spacing.title) { actions(card) }
+                        .controlSize(.small)
+                        #if os(iOS)
+                        .tint(Brand.labelOnDark)
+                        #endif
                 }
-                .controlSize(.small)
-                #if os(iOS)
-                .tint(Brand.labelOnDark)
-                #endif
+            }
+            .task(id: recap) { await render(recap) }
+        }
+    }
+
+    /// Lue d'un bloc par VoiceOver : le mois, la moyenne, les jours atteints.
+    private func preview(_ recap: MonthlyRecap) -> some View {
+        #if os(iOS)
+        let shape = RoundedRectangle(cornerRadius: 26, style: .continuous)
+        #else
+        let shape = RoundedRectangle(cornerRadius: Theme.Radius.card)
+        #endif
+        return Group {
+            if let card {
+                Image(decorative: card, scale: 1).resizable().interpolation(.high)
+            } else {
+                FeltColor.yellow
             }
         }
+        .aspectRatio(FeltCard.width / FeltCard.height, contentMode: .fit)
+        .clipShape(shape)
+        .frame(maxWidth: .infinity)
+        #if os(iOS)
+        .shadow(color: .black.opacity(0.14), radius: 25, y: 24)
+        #endif
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(verbatim: recap.spoken))
+        .accessibilityAddTraits(.isImage)
+    }
+
+    private func bestDay(_ best: HistoryEntry) -> some View {
+        Text(String(format: String(localized: "Best day: %@, %@",
+                                   comment: "Monthly recap; %1$@ is a date, %2$@ an amount"),
+                    best.date.formatted(.dateTime.day().month(.abbreviated)),
+                    manager.displayValue(for: best.amountMl)))
+            #if os(iOS)
+            .font(StatsFont.callout)
+            .foregroundStyle(Brand.labelOnDark2)
+            #else
+            .font(Theme.Font.callout)
+            .foregroundColor(.secondary)
+            #endif
+            .fixedSize(horizontal: false, vertical: true)
+    }
+
+    @ViewBuilder
+    private func actions(_ card: CGImage) -> some View {
+        let image = Image(decorative: card, scale: 1)
+        ShareLink(item: image,
+                  preview: SharePreview(String(localized: "My month with HydroBar",
+                                               comment: "Share preview title of the monthly recap"),
+                                        image: image)) {
+            Label(String(localized: "Share", comment: "Share the monthly recap image"),
+                  systemImage: "square.and.arrow.up")
+        }
+        #if os(macOS)
+        Button {
+            // 540 × 675 points à deux pixels par point : l'image garde ses 1 080 × 1 350 pixels.
+            let copy = NSImage(cgImage: card, size: NSSize(width: card.width / 2, height: card.height / 2))
+            NSPasteboard.general.clearContents()
+            NSPasteboard.general.writeObjects([copy])
+        } label: {
+            Label(String(localized: "Copy Image", comment: "Copy the monthly recap image"),
+                  systemImage: "doc.on.doc")
+        }
+        #endif
+    }
+
+    /// La première image vient tout de suite ; les suivantes attendent que le
+    /// total se pose (« Maintenir pour ajouter » le change 20 fois par seconde).
+    private func render(_ recap: MonthlyRecap) async {
+        if card != nil {
+            try? await Task.sleep(for: .milliseconds(300))
+            guard !Task.isCancelled else { return }
+        }
+        card = FeltCardRenderer.image(MonthlyRecapCard(recap: recap))
+    }
+}
+
+extension HydrationManager {
+    /// Ce que dit la carte du mois : textes traduits, montants dans l'unité choisie.
+    func monthlyRecap(_ summary: HydrationStats.MonthSummary) -> MonthlyRecap {
+        MonthlyRecap(
+            monthName: MonthlyRecap.monthName(summary.month),
+            drops: MonthDrops.make(month: summary.month, history: historyEntries, today: todayForStats, calendar: .current),
+            average: displayValue(for: summary.averageMl),
+            averageCaption: String(localized: "a day on average", comment: "Monthly recap: under the average amount"),
+            goalLine: String(localized: "Goal reached \(summary.goalDays) of \(summary.trackedDays) days",
+                             comment: "Monthly recap; goal days out of tracked days"),
+            drinksLine: recapDrinksLine(month: summary.month),
+            streakLine: showStreak && currentStreak > 1
+                ? String(localized: "Current streak: \(currentStreak) days.",
+                         comment: "Weekly summary streak; the number is the streak length")
+                : nil)
     }
 
     /// « Eau 80 % · Café 15 % · Thé 5 % » en part comptée, `nil` si le mois
     /// n'a vu que de l'eau (même règle que la carte « Boissons »).
-    private func drinkLine(month: Date) -> String? {
-        let slices = DrinkBreakdown.slices(month: month, events: manager.log.events, calendar: .current)
+    private func recapDrinksLine(month: Date) -> String? {
+        let slices = DrinkBreakdown.slices(month: month, events: log.events, calendar: .current)
         let parts = DrinkBreakdown.shareParts(slices)
         guard !parts.isEmpty else { return nil }
         return parts.map { part in
-            let name = part.drinkID.map { manager.drinkName(manager.drink(withID: $0)) }
+            let name = part.drinkID.map { drinkName(drink(withID: $0)) }
                 ?? String(localized: "Others", comment: "Monthly recap drinks line: the drinks beyond the first three")
             // Nom puis part, dans toutes les langues : « Café 15 % ».
             return name + " " + DrinkBreakdown.percentText(part.percent)
         }
         .joined(separator: " · ")
-    }
-
-    /// Rendu en image, à deux fois la résolution pour un partage net.
-    #if os(macOS)
-    @MainActor
-    private func render(_ card: MonthlyRecapCard) -> NSImage? {
-        let renderer = ImageRenderer(content: card.frame(width: 300))
-        renderer.scale = 2
-        return renderer.nsImage
-    }
-    #else
-    @MainActor
-    private func render(_ card: MonthlyRecapCard) -> UIImage? {
-        let renderer = ImageRenderer(content: card.frame(width: 300))
-        renderer.scale = 3
-        return renderer.uiImage
-    }
-    #endif
-}
-
-/// La carte elle-même : pensée pour être partagée, donc lisible seule.
-struct MonthlyRecapCard: View {
-    let summary: HydrationStats.MonthSummary
-    let streak: Int
-    /// La ligne des boissons, seulement si le mois n'est pas que de l'eau.
-    var drinks: String?
-    let format: (Double) -> String
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            HStack {
-                Label("HydroBar", systemImage: "drop.fill")
-                    #if os(iOS)
-                    .font(StatsFont.calloutEmphasis)
-                    #else
-                    .font(Theme.Font.calloutEmphasis)
-                    #endif
-                Spacer()
-                Text(summary.month.formatted(.dateTime.month(.wide).year()))
-                    #if os(iOS)
-                    .font(StatsFont.calloutMedium)
-                    #else
-                    .font(Theme.Font.calloutMedium)
-                    #endif
-            }
-            .opacity(0.9)
-
-            VStack(alignment: .leading, spacing: 0) {
-                Text(verbatim: format(summary.averageMl))
-                    #if os(iOS)
-                    .font(BrandFonts.display(26, weight: .bold, relativeTo: .title))
-                    .monospacedDigit()
-                    #else
-                    .font(Theme.Font.kpiValue)
-                    #endif
-                Text("a day on average", comment: "Monthly recap: under the average amount")
-                    #if os(iOS)
-                    .font(StatsFont.caption)
-                    #else
-                    .font(Theme.Font.caption)
-                    #endif
-                    .opacity(0.85)
-            }
-
-            VStack(alignment: .leading, spacing: 3) {
-                Text(String(localized: "Goal reached \(summary.goalDays) of \(summary.trackedDays) days",
-                            comment: "Monthly recap; goal days out of tracked days"))
-                if let best = summary.bestDay {
-                    Text(String(format: String(localized: "Best day: %@, %@",
-                                               comment: "Monthly recap; %1$@ is a date, %2$@ an amount"),
-                                best.date.formatted(.dateTime.day().month(.abbreviated)),
-                                format(best.amountMl)))
-                }
-                if let drinks {
-                    Text(verbatim: drinks)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-                if streak > 1 {
-                    Text(String(localized: "Current streak: \(streak) days.",
-                                comment: "Weekly summary streak; the number is the streak length"))
-                }
-            }
-            #if os(iOS)
-            .font(StatsFont.callout)
-            #else
-            .font(Theme.Font.callout)
-            #endif
-        }
-        .foregroundColor(.white)
-        .padding(16)
-        #if os(iOS)
-        .background(
-            LinearGradient(colors: [Brand.recapDeep, Brand.recapBright],
-                           startPoint: .topLeading, endPoint: .bottomTrailing)
-        )
-        .clipShape(RoundedRectangle(cornerRadius: 26, style: .continuous))
-        #else
-        .background(
-            LinearGradient(colors: [Theme.water, Theme.waterLight],
-                           startPoint: .topLeading, endPoint: .bottomTrailing)
-        )
-        .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.card))
-        #endif
     }
 }

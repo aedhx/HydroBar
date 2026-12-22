@@ -40,15 +40,15 @@ enum FeltColor {
     }
 }
 
-/// Les polices des cartes. Taille fixe : une image partagée ignore Dynamic
-/// Type. Les polices du site ne sont que dans l'app iPhone ; le Mac prend la
-/// police système arrondie.
+/// Les polices des cartes : celles du site, sur iPhone comme sur Mac. Taille
+/// fixe : une image partagée ignore Dynamic Type. Les écritures qu'elles n'ont
+/// pas (japonais, chinois) passent par la police du système.
 enum CardFont {
     static func display(_ size: CGFloat) -> Font {
         #if os(iOS)
         BrandFonts.display(size, weight: .heavy, relativeTo: .largeTitle)
         #else
-        .system(size: size, weight: .heavy, design: .rounded)
+        .custom(MacCardFonts.display, fixedSize: size)
         #endif
     }
 
@@ -56,7 +56,7 @@ enum CardFont {
         #if os(iOS)
         BrandFonts.text(size, weight: .semibold, relativeTo: .body)
         #else
-        .system(size: size, weight: .semibold, design: .rounded)
+        .custom(MacCardFonts.text, fixedSize: size)
         #endif
     }
 }
@@ -64,6 +64,10 @@ enum CardFont {
 /// Une pièce de feutrine : l'aplat, la trame multipliée, l'ombre courte. La
 /// trame est découpée avec l'aplat : posée tracé sur tracé, elle laisserait un
 /// liseré clair sur le bord lissé.
+///
+/// `path` est dans le repère de la carte : la pièce se pose dans un cadre à la
+/// taille de la carte (`FeltCard.size`), jamais dans un cadre à sa propre
+/// taille. Au-delà de `bleed` autour de ce cadre, elle est coupée.
 struct FeltPiece: View {
     let path: Path
     let color: Color

@@ -24,8 +24,6 @@ enum Brand {
     static let glassControl = Color.white.opacity(0.14)
     static let labelOnDark = Color.white
     static let labelOnDark2 = Color(red: 201 / 255, green: 214 / 255, blue: 238 / 255)     // #c9d6ee
-    static let recapDeep = Color(red: 0, green: 88 / 255, blue: 196 / 255)                 // #0058c4
-    static let recapBright = Color(red: 10 / 255, green: 108 / 255, blue: 214 / 255)       // #0a6cd6
     static let fill = Color(red: 120 / 255, green: 120 / 255, blue: 128 / 255).opacity(0.32)
 
     // Voiles blancs posés sur la vitre sombre. Certains ont la même valeur
