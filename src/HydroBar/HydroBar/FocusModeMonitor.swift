@@ -63,7 +63,6 @@ final class FocusModeMonitor: ObservableObject {
     func startMonitoring(manager: HydrationManager) {
         self.hydrationManager = manager
         availability = Self.availability(for: INFocusStatusCenter.default.authorizationStatus)
-        startPeriodicCheck()
     }
 
     func stopMonitoring() {
@@ -125,8 +124,10 @@ final class FocusModeMonitor: ObservableObject {
     func setAutoSync(_ enabled: Bool) {
         isAutoSyncEnabled = enabled
         if enabled {
-            checkFocusStatus()
+            // Le minuteur ne tourne que si la synchronisation sert.
+            if checkTimer == nil { startPeriodicCheck() } else { checkFocusStatus() }
         } else {
+            stopMonitoring()
             hydrationManager?.setFocusActive(false)
         }
     }

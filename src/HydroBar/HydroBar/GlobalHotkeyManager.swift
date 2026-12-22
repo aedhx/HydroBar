@@ -205,7 +205,7 @@ class GlobalHotkeyManager {
     private func setupEventHandler() {
         var eventSpec = EventTypeSpec(eventClass: OSType(kEventClassKeyboard), eventKind: OSType(kEventHotKeyPressed))
         
-        let eventHandlerCallback: EventHandlerUPP = { (nextHandler, theEvent, userData) -> OSStatus in
+        let eventHandlerCallback: EventHandlerUPP = { (_, theEvent, userData) -> OSStatus in
             guard let userData = userData,
                   let event = theEvent else { return OSStatus(eventNotHandledErr) }
             

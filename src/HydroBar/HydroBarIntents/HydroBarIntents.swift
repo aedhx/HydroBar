@@ -83,7 +83,7 @@ extension JournalRefusal: CustomLocalizedStringResourceConvertible {
 
 @MainActor
 private func todaySummary(_ manager: HydrationManager) -> String {
-    let percent = manager.targetMl > 0 ? Int((manager.currentMl / manager.targetMl * 100).rounded()) : 0
+    let percent = manager.targetMl > 0 ? ProgressPercent.whole(manager.currentMl / manager.targetMl) : 0
     return String(format: String(localized: "Today: %@ of %@ (%lld%%).",
                                  comment: "Intent result; amounts and percentage of the daily goal"),
                   manager.displayValue(for: manager.currentMl),

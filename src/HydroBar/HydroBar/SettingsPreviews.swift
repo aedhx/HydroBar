@@ -58,7 +58,7 @@ struct MenuBarPreview: View {
                 Image(nsImage: MenuBarIconRenderer.ring(progress: progress, showBadge: manager.showReminderBadge))
                     .renderingMode(.template)
             case .percentage:
-                Image(nsImage: MenuBarIconRenderer.percentage(Int(progress * 100), showBadge: manager.showReminderBadge))
+                Image(nsImage: MenuBarIconRenderer.percentage(ProgressPercent.whole(progress), showBadge: manager.showReminderBadge))
                     .renderingMode(.template)
             case .drop:
                 Image(nsImage: MenuBarIconRenderer.drop(progress: progress, showBadge: manager.showReminderBadge))

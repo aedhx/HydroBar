@@ -4,6 +4,24 @@
 
 import Foundation
 
+// MARK: - Pourcentage
+
+/// Le pourcentage affiché, le même partout : tronqué, pour ne pas annoncer
+/// 100 % à un verre de l'objectif.
+enum ProgressPercent {
+    static func whole(_ ratio: Double) -> Int {
+        guard ratio.isFinite, ratio > 0 else { return 0 }
+        // 0,29 × 100 vaut 28,999… en virgule flottante.
+        return Int(min(ratio * 100 + 1e-6, 9_999).rounded(.down))
+    }
+
+    /// Dans une phrase et pour VoiceOver : écrit selon la langue. Les anneaux
+    /// et la barre de menu gardent la forme compacte « 62% ».
+    static func localized(_ ratio: Double, locale: Locale = .current) -> String {
+        (Double(whole(ratio)) / 100).formatted(.percent.precision(.fractionLength(0)).locale(locale))
+    }
+}
+
 // MARK: - Unités
 
 /// Unité d'affichage. Le stockage interne est **toujours** en millilitres ;
@@ -130,10 +148,10 @@ struct HydrationSnapshot: Codable {
     /// Boissons proposées à Raccourcis : les visibles, et celles des touches.
     var drinks: [SnapshotDrink]?
     /// Série calme. Optionnelle : les instantanés plus anciens n'en ont pas.
-    var streak: StreakSnapshot? = nil
+    var streak: StreakSnapshot?
     /// Thème de l'anneau effectif (`RingTheme.rawValue`). Optionnel : absent des
     /// anciens instantanés ; nil veut dire Océan.
-    var ringTheme: String? = nil
+    var ringTheme: String?
 
     var progress: Double { min(currentMl / max(targetMl, 1.0), 1.0) }
     var rawProgress: Double { currentMl / max(targetMl, 1.0) }

@@ -495,7 +495,7 @@ extension PhoneOnboardingView {
                                                 isGoalReached: false,
                                                 bubbles: false),
                           // Même mise en forme que l'anneau d'Aujourd'hui.
-                          percentText: "\(Int((progress * 100).rounded()))%",
+                          percentText: "\(ProgressPercent.whole(progress))%",
                           accessibilityLabel: "")
                 .aspectRatio(1, contentMode: .fit)
                 .containerRelativeFrame(.horizontal) { width, _ in width * 0.52 }

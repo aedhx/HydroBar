@@ -63,7 +63,7 @@ struct WaterRingView: View, Animatable {
     private var percentText: String {
         if let fixedPercentText { return fixedPercentText }
         let shown = percentBounds.map { min(max(state.progress, $0.lowerBound), $0.upperBound) } ?? state.progress
-        return "\(Int((shown * 100).rounded()))%"
+        return "\(ProgressPercent.whole(shown))%"
     }
 
     /// Épaisseur de l'arc pour un anneau de ce diamètre.

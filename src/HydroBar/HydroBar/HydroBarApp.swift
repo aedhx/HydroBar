@@ -42,7 +42,7 @@ struct MenuBarIconView: View {
     }
     
     private var percentage: Int {
-        Int(progress * 100)
+        ProgressPercent.whole(progress)
     }
     
     private var displayProgress: Double {
@@ -349,7 +349,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCenterDele
                 button.image = MenuBarIconRenderer.ring(progress: progress, showBadge: manager.showReminderBadge)
             case .percentage:
                 statusItem?.length = NSStatusItem.variableLength
-                button.image = MenuBarIconRenderer.percentage(Int(progress * 100), showBadge: manager.showReminderBadge)
+                button.image = MenuBarIconRenderer.percentage(ProgressPercent.whole(progress), showBadge: manager.showReminderBadge)
             case .drop:
                 statusItem?.length = NSStatusItem.squareLength
                 button.image = MenuBarIconRenderer.drop(progress: progress, showBadge: manager.showReminderBadge)
@@ -384,7 +384,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCenterDele
                 button.title = ""
             }
             // Une image texte coûte peu : elle est redessinée à chaque changement.
-            let percentage = target > 0 ? Int((manager.currentMl / target) * 100) : 0
+            let percentage = ProgressPercent.whole(progress)
             let isGoalReached = target > 0 && manager.currentMl >= target
             button.image = createPercentageImage(percentage: percentage,
                                                  isGoalReached: isGoalReached,
@@ -542,9 +542,13 @@ class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCenterDele
     
     func showContextMenu(for sender: NSStatusBarButton) {
         let menu = NSMenu()
+        // Sinon AppKit rallume tout article dont la cible répond : « Annuler »
+        // et le jour off fixé par la Concentration semblaient disponibles.
+        menu.autoenablesItems = false
         
         // Version tout en haut (affichage seul)
-        let versionItem = NSMenuItem(title: String(localized: "Version", comment: "Context menu label for app version") + " \(currentAppVersion)", action: nil, keyEquivalent: "")
+        let versionTitle = String(localized: "Version", comment: "Context menu label for app version") + " \(currentAppVersion)"
+        let versionItem = NSMenuItem(title: versionTitle, action: nil, keyEquivalent: "")
         versionItem.isEnabled = false
         menu.addItem(versionItem)
         
@@ -637,7 +641,8 @@ class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCenterDele
         menu.addItem(aboutItem)
         
         // Ouvrir le dépôt (sources)
-        let repoItem = NSMenuItem(title: String(localized: "View Repository", comment: "Menu item to open GitHub repository"), action: #selector(openRepository), keyEquivalent: "")
+        let repoItem = NSMenuItem(title: String(localized: "View Repository", comment: "Menu item to open GitHub repository"),
+                                  action: #selector(openRepository), keyEquivalent: "")
         repoItem.target = self
         menu.addItem(repoItem)
         
@@ -673,10 +678,13 @@ class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCenterDele
     @objc func showAbout() {
         let alert = NSAlert()
         alert.messageText = String(localized: "HydroBar", comment: "App name")
-        let versionText = String(format: String(localized: "Hydration tracking app for macOS\nVersion %@\n\nMade by Antoine Deshoux - https://adx.cool", comment: "About dialog text"), currentAppVersion)
+        let versionText = String(format: String(localized: "Hydration tracking app for macOS\nVersion %@\n\nMade by Antoine Deshoux - https://adx.cool",
+                                                       comment: "About dialog text"), currentAppVersion)
         alert.informativeText = versionText
         alert.alertStyle = .informational
         alert.addButton(withTitle: String(localized: "OK", comment: "OK button"))
+        // App de barre de menu : sans cela, l'alerte s'ouvre derrière les autres.
+        NSApp.activate()
         alert.runModal()
     }
     

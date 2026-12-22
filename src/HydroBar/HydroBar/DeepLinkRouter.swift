@@ -243,7 +243,7 @@ final class DeepLinkRouter: ObservableObject {
         NSWorkspace.shared.open(callback.appending([
             "currentMl": String(format: "%.0f", manager.currentMl),
             "targetMl": String(format: "%.0f", target),
-            "percent": target > 0 ? String(Int((manager.currentMl / target) * 100)) : "0",
+            "percent": target > 0 ? String(ProgressPercent.whole(manager.currentMl / target)) : "0",
             "added": String(format: "%.0f", added),
         ]))
     }

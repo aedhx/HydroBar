@@ -47,7 +47,7 @@ struct CallSignal {
 final class CallDetector {
     static let shared = CallDetector()
 
-    private var signal = CallSignal()
+    private var signal: CallSignal
     var isInCall: Bool { signal.isInCall }
     /// Appelé sur le fil principal quand un appel commence ou se termine.
     var onChange: ((Bool) -> Void)?
@@ -57,7 +57,10 @@ final class CallDetector {
     /// rester invisible en énergie.
     private static let pollInterval: TimeInterval = 15
 
-    private init() {}
+    /// L'app n'utilise que `shared` ; un relevé de départ sert aux tests.
+    init(signal: CallSignal = CallSignal()) {
+        self.signal = signal
+    }
 
     func start() {
         guard timer == nil else { return }
@@ -68,12 +71,11 @@ final class CallDetector {
         self.timer = timer
     }
 
+    /// N'annonce rien : couper la détection n'est pas la fin d'un appel.
     func stop() {
         timer?.invalidate()
         timer = nil
-        let wasInCall = isInCall
         signal = CallSignal()
-        if wasInCall { onChange?(false) }
     }
 
     private func poll() {

@@ -91,7 +91,6 @@ private func heatmapColor(amountMl: Double, targetMl: Double) -> Color {
 struct SmallWidgetView: View {
     let entry: HydrationEntry
 
-    private var pct: Int { Int(entry.snapshot.rawProgress * 100) }
     private var unit: String { entry.snapshot.unit }
 
     #if os(iOS)
@@ -102,7 +101,8 @@ struct SmallWidgetView: View {
             // Ring — smaller lineWidth so the percentage fits without the subtitle
             ZStack {
                 HydroRing(progress: entry.snapshot.rawProgress, lineWidth: 9)
-                Text("\(pct)%")
+                Text(verbatim: "\(ProgressPercent.whole(entry.snapshot.rawProgress))%")
+                    .accessibilityLabel(ProgressPercent.localized(entry.snapshot.rawProgress))
                     .font(.system(size: 18, weight: .bold, design: .rounded))
                     .foregroundStyle(.primary)
                     .minimumScaleFactor(0.5)
@@ -164,6 +164,11 @@ struct MediumWidgetView: View {
         date.formatted(.dateTime.weekday(.narrow)).uppercased()
     }
 
+    /// Un jour pour VoiceOver : « mardi, 62 % ».
+    private func dayLabel(_ day: HistoryEntrySnapshot) -> String {
+        "\(day.date.formatted(.dateTime.weekday(.wide))), \(ProgressPercent.localized(day.amountMl / max(day.targetMl, 1)))"
+    }
+
     #if os(iOS)
     var body: some View { iosBody }
     #else
@@ -173,7 +178,8 @@ struct MediumWidgetView: View {
             ZStack {
                 HydroRing(progress: entry.snapshot.rawProgress, lineWidth: 8)
                 VStack(spacing: 1) {
-                    Text("\(min(Int(entry.snapshot.rawProgress * 100), 100))%")
+                    Text(verbatim: "\(ProgressPercent.whole(entry.snapshot.rawProgress))%")
+                        .accessibilityLabel(ProgressPercent.localized(entry.snapshot.rawProgress))
                         .font(.system(size: 15, weight: .bold))
                         .foregroundStyle(.primary)
                     Text(formatMl(entry.snapshot.currentMl, unit: unit))
@@ -195,6 +201,8 @@ struct MediumWidgetView: View {
                                 .frame(maxWidth: .infinity)
                         }
                     }
+                    // Chaque case dit son jour en entier.
+                    .accessibilityHidden(true)
                     HStack(spacing: 0) {
                         ForEach(paddedHistory, id: \.date) { day in
                             RoundedRectangle(cornerRadius: 5)
@@ -202,6 +210,8 @@ struct MediumWidgetView: View {
                                 .aspectRatio(1, contentMode: .fit)
                                 .frame(maxWidth: .infinity)
                                 .padding(2)
+                                .accessibilityElement()
+                                .accessibilityLabel(dayLabel(day))
                         }
                     }
                 }
@@ -267,12 +277,12 @@ private struct WidgetRing: View {
     var showsAmount = false
 
     var body: some View {
-        let pct = Int((snapshot.rawProgress * 100).rounded())
         WaterRingView(
             state: WaterRingState(progress: snapshot.rawProgress, paceFraction: nil, tiltRadians: 0,
                                   wavePhase: 0, isGoalReached: snapshot.rawProgress >= 1, bubbles: false),
-            percentText: "\(pct)%",
-            accessibilityLabel: "\(pct)%, \(formatMl(snapshot.currentMl, unit: snapshot.unit)) / \(formatMl(snapshot.targetMl, unit: snapshot.unit))")
+            percentText: "\(ProgressPercent.whole(snapshot.rawProgress))%",
+            accessibilityLabel: ProgressPercent.localized(snapshot.rawProgress)
+                + ", \(formatMl(snapshot.currentMl, unit: snapshot.unit)) / \(formatMl(snapshot.targetMl, unit: snapshot.unit))")
         .ringTheme(RingTheme(storedValue: snapshot.ringTheme))
         .overlay {
             if showsAmount {
@@ -369,11 +379,6 @@ extension MediumWidgetView {
         if day.amountMl >= day.targetMl { return Brand.goal }
         let ratio = min(day.amountMl / max(day.targetMl, 1), 1)
         return Brand.waterLight.opacity(0.25 + 0.6 * ratio)
-    }
-
-    fileprivate func dayLabel(_ day: HistoryEntrySnapshot) -> String {
-        let pct = Int((day.amountMl / max(day.targetMl, 1) * 100).rounded())
-        return "\(day.date.formatted(.dateTime.weekday(.wide))), \(pct)%"
     }
 
     /// Les 7 derniers jours : initiale au-dessus, pastille de couleur dessous.

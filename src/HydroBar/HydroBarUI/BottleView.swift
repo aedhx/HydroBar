@@ -96,7 +96,7 @@ struct BottleView: View {
         mark >= 1
             ? String(localized: "Bottle finished", comment: "VoiceOver: mark the bottle as finished")
             : String(format: String(localized: "%lld percent of the bottle drunk", comment: "VoiceOver: bottle level; %lld is a percentage"),
-                     Int(mark * 100))
+                     ProgressPercent.whole(mark))
     }
 
     // MARK: Dessin

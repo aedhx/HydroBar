@@ -17,6 +17,14 @@ struct WidgetStreakLabel: View {
         return streak.todayRegular ? "drop.fill" : "drop"
     }
 
+    /// Le symbole seul dit l'état : VoiceOver l'énonce.
+    private var state: Text {
+        if streak.paused { return Text("Paused", comment: "Widget streak state, VoiceOver") }
+        return streak.todayRegular
+            ? Text("Today counts", comment: "Widget streak state, VoiceOver: today already reached half of the goal")
+            : Text("Today in progress", comment: "Widget streak state, VoiceOver: today has not reached half of the goal yet")
+    }
+
     var body: some View {
         HStack(spacing: 3) {
             Image(systemName: symbol)
@@ -27,5 +35,6 @@ struct WidgetStreakLabel: View {
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text("\(streak.current) regular days",
                                  comment: "Streak length; a regular day reaches half of the goal"))
+        .accessibilityValue(state)
     }
 }

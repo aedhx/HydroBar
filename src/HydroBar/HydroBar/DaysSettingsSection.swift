@@ -259,7 +259,10 @@ struct DaysSettingsSection: View {
     private var automationRow: some View {
         DisclosureGroup(isExpanded: $showsAutomation.animation(Theme.motion(Theme.Motion.quick, reduceMotion: reduceMotion))) {
             VStack(alignment: .leading, spacing: 8) {
-                Text("A Focus can choose the day type: add the HydroBar filter to your Work Focus. The Shortcuts app can also set it with “Set Today's Day Type”.",
+                Text("""
+                    A Focus can choose the day type: add the HydroBar filter to your Work Focus. \
+                    The Shortcuts app can also set it with “Set Today's Day Type”.
+                    """,
                      comment: "Explanation of the automatic day type")
                     .font(.subheadline)
                     .foregroundStyle(.secondary)

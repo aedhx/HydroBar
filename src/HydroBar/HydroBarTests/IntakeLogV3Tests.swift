@@ -32,7 +32,8 @@ private func write(_ json: String, to store: IntakeLogStore) throws {
 }
 
 private let versionTwoJSON = #"""
-{"dailyGoals":{"2026-09-15":2200},"events":[{"amountMl":250,"date":"2026-09-15T09:00:00Z","id":"6F9619FF-8B86-D011-B42D-00C04FC964FF","isAggregate":false}],"version":2}
+{"dailyGoals":{"2026-09-15":2200},"events":[{"amountMl":250,"date":"2026-09-15T09:00:00Z","id":"6F9619FF-8B86-D011-B42D-00C04FC964FF",\#
+"isAggregate":false}],"version":2}
 """#
 
 // MARK: - Format

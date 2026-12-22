@@ -15,10 +15,14 @@ final class IntakeToastController {
 
     private var panel: NSPanel?
     private var hideWork: DispatchWorkItem?
+    /// Incrémenté à chaque affichage : la fin d'un fondu ne retire pas
+    /// l'étiquette d'une prise arrivée entre-temps.
+    private var generation = 0
 
     /// Affiche l'étiquette sous `button` pendant un peu plus d'une seconde.
     func show(_ text: String, below button: NSStatusBarButton) {
         guard let buttonWindow = button.window else { return }
+        generation += 1
         let panel = self.panel ?? makePanel()
         self.panel = panel
 
@@ -52,10 +56,12 @@ final class IntakeToastController {
     private func hide(animated: Bool) {
         guard let panel else { return }
         guard animated else { panel.orderOut(nil); return }
+        let shown = generation
         NSAnimationContext.runAnimationGroup({ context in
             context.duration = 0.3
             panel.animator().alphaValue = 0
-        }, completionHandler: {
+        }, completionHandler: { [weak self] in
+            guard self?.generation == shown else { return }
             panel.orderOut(nil)
         })
     }

@@ -209,3 +209,27 @@ private func committedMl(_ state: NumberFieldState, current: String, ml: ClosedR
     state.follow(from: .ml, to: .cl, current: "25", locale: french)
     #expect(state.text == "25")
 }
+
+@Test func anEmptiedFieldForgetsTheConvertedEntry() throws {
+    // 2500 ml tapés, montrés « 250 » en cl, puis effacés avant de revenir en
+    // ml : « 250 » retapé vaut 250 ml, pas la saisie oubliée.
+    var state = field(showing: "300", typing: "2500")
+    state.follow(from: .ml, to: .cl, current: "30", locale: french)
+    #expect(state.text == "250")
+    state.text = ""
+    state.follow(from: .cl, to: .ml, current: "300", locale: french)
+    #expect(state.text == "")
+    state.text = "250"
+    let ml = try #require(committedMl(state, current: "300", ml: HydrationLimits.single, unit: .ml))
+    #expect(ml == 250)
+}
+
+@Test func aFieldOnlySelectedKeepsTheValueJustReceived() {
+    // Le champ montre 250 ; iCloud apporte 300 pendant qu'il est sélectionné.
+    var state = NumberFieldState()
+    state.show("250")
+    #expect(state.entry(current: "300", range: 1...5_000, unit: .ml, clearable: false, locale: french) == .unchanged)
+    // Vide et sans valeur, il n'efface pas non plus celle qui arrive.
+    state.show("")
+    #expect(state.entry(current: "300", range: 1...5_000, unit: .ml, clearable: true, locale: french) == .unchanged)
+}

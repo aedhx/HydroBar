@@ -17,7 +17,7 @@ struct AccessoryCircularView: View {
         Gauge(value: snapshot.progress) {
             Image(systemName: "drop.fill")
         } currentValueLabel: {
-            Text(verbatim: "\(Int((snapshot.rawProgress * 100).rounded()))%")
+            Text(verbatim: "\(ProgressPercent.whole(snapshot.rawProgress))%")
         }
         .gaugeStyle(.accessoryCircular)
         .widgetAccentable()

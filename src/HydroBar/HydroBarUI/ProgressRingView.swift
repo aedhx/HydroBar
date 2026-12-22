@@ -41,7 +41,7 @@ struct ProgressRingView: View {
     }
 
     private var percentage: Int {
-        Int(progress * 100)
+        ProgressPercent.whole(progress)
     }
 
     /// Jusqu'à deux tours : au-delà de 200 %, l'anneau reste plein.

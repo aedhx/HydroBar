@@ -211,7 +211,7 @@ struct DrinkingGlassView: View {
     private var glassDescription: String {
         String(format: String(localized: "Glass of water, %@ full",
                               comment: "Bottoms Up glass: VoiceOver label; %@ is a percentage"),
-               glass.level.formatted(.percent.precision(.fractionLength(0))))
+               ProgressPercent.localized(glass.level))
     }
 
     private func sip() {

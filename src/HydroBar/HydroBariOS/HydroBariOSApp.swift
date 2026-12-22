@@ -49,12 +49,14 @@ struct HydroBariOSApp: App {
                 .environmentObject(appDelegate.support)
         }
         .backgroundTask(.appRefresh(BackgroundRefresh.identifier)) {
+            // D'abord : interrompue par le système, la tâche ne se
+            // reprogrammerait plus.
+            BackgroundRefresh.schedule()
             await MainActor.run {
                 HydrationManager.shared.catchUp()
                 HydrationManager.shared.flushPendingWrites()
             }
             await SanteRefresh.run()
-            BackgroundRefresh.schedule()
         }
     }
 }
@@ -260,7 +262,6 @@ struct RootView: View {
         return .today
     }
 }
-
 
 /// Le voile bleu marine du lancement, posé par-dessus l'écran. Il ne capte
 /// aucun toucher (même pendant son effacement), VoiceOver l'ignore, et il

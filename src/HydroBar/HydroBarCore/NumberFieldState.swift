@@ -40,7 +40,11 @@ struct NumberFieldState: Equatable {
         // (2500 ml → « 250 » cl) : `draft` la distingue.
         guard draft != nil || text != shownText else { return show(current) }
         // Un champ vidé le reste : la validation en décidera.
-        guard !text.trimmingCharacters(in: .whitespaces).isEmpty else { return }
+        guard !text.trimmingCharacters(in: .whitespaces).isEmpty else {
+            // La saisie d'avant est effacée : ce qui sera retapé ne la vaut pas.
+            draft = nil
+            return
+        }
         guard let next = UnitDraft.following(draft, text: text, from: old, to: new, locale: locale) else {
             return show(current)
         }
@@ -51,6 +55,9 @@ struct NumberFieldState: Equatable {
 
     func entry(current: String, range: ClosedRange<Double>, unit: AppUnit?, clearable: Bool,
                locale: Locale = .current) -> Entry {
+        // Rien de tapé : le champ peut montrer une valeur dépassée (reçue
+        // d'iCloud pendant qu'il était sélectionné), il ne la réécrit pas.
+        if draft == nil, text == shownText { return .unchanged }
         // Une saisie convertie vaut ce qui a été tapé, pas son arrondi affiché.
         var converted: Double?
         if let draft, let unit, draft.shown == text { converted = draft.value(in: unit, locale: locale) }

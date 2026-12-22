@@ -862,7 +862,11 @@ class HydrationManager: ObservableObject {
         if remindersActive && holdRemindersDuringCalls {
             CallDetector.shared.start()
         } else {
+            // Lu ici, pas par `isInCall`, déjà faux quand le réglage vient d'être
+            // coupé : les rappels retenus par l'appel se reprogramment.
+            let wasInCall = CallDetector.shared.isInCall
             CallDetector.shared.stop()
+            if wasInCall, remindersActive { scheduleNotifications() }
         }
     }
     #else
@@ -1090,7 +1094,7 @@ class HydrationManager: ObservableObject {
     /// Phrase complète pour VoiceOver : progression, quantités et allure. Partagée
     /// par l'anneau du popover et l'icône de la barre de menu.
     var progressAccessibilitySummary: String {
-        let percentage = targetMl > 0 ? Int(currentMl / targetMl * 100) : 0
+        let percentage = targetMl > 0 ? ProgressPercent.whole(currentMl / targetMl) : 0
         let base = String(
             format: String(localized: "Hydration: %lld percent, %@ of %@",
                            comment: "VoiceOver description of the progress ring"),

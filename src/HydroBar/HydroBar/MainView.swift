@@ -132,6 +132,9 @@ struct MainView: View {
                         .foregroundColor(currentView == .statistics ? Theme.water : .secondary)
                 }
                 .buttonStyle(.plain)
+                .help(String(localized: "Statistics", comment: "Title for statistics view"))
+                .accessibilityLabel(Text("Statistics", comment: "Title for statistics view"))
+                .accessibilityAddTraits(currentView == .statistics ? .isSelected : [])
                 
                 Spacer()
                 
@@ -150,6 +153,7 @@ struct MainView: View {
                 }
                 .buttonStyle(.plain)
                 .help(String(localized: "Settings", comment: "Title for settings view"))
+                .accessibilityLabel(Text("Settings", comment: "Title for settings view"))
             }
             .padding(.horizontal, 20)
             .padding(.vertical, 12)
@@ -210,6 +214,7 @@ struct MainContentView: View {
     let openStatistics: () -> Void
     @State private var isHolding = false
     @State private var holdTimer: Timer?
+    @State private var isConfirmingReset = false
 
     /// Libellé du bouton : son rôle au repos, le total ajouté pendant l'appui.
     private var holdButtonLabel: String {
@@ -289,24 +294,47 @@ struct MainContentView: View {
             TodayLogView(manager: manager)
                 .padding(.horizontal, 20)
 
-            // Footer - Reset
-            Button(action: {
-                manager.resetDay()
-            }) {
+            // Footer - Reset : la question se pose ici, jamais dans une fenêtre.
+            resetFooter
+                .padding(.vertical, 16)
+        }
+        .padding(.vertical, 16)
+        .onDisappear {
+            stopHolding()
+            isConfirmingReset = false
+        }
+    }
+
+    @ViewBuilder
+    private var resetFooter: some View {
+        if isConfirmingReset {
+            // Les boutons sous la question : sur une seule ligne, elle serait
+            // tronquée en français et en allemand (popover de 320 pt).
+            VStack(spacing: 8) {
+                Text("Reset today's intake?", comment: "Deep link confirmation title")
+                    .foregroundStyle(.secondary)
+                HStack(spacing: 12) {
+                    // Pas de raccourci Échap : rien ne garantit qu'il ne
+                    // ferme pas aussi le popover (fermé, il oublie la question).
+                    Button(String(localized: "Cancel", comment: "Cancel button")) { isConfirmingReset = false }
+                    Button(String(localized: "Reset", comment: "Button: confirm removing today's drinks"), role: .destructive) {
+                        isConfirmingReset = false
+                        manager.resetDay()
+                    }
+                }
+            }
+            .font(Theme.Font.caption)
+        } else {
+            Button { isConfirmingReset = true } label: {
                 Label(String(localized: "Reset my day", comment: "Button to reset daily progress"), systemImage: "arrow.counterclockwise")
                     .font(Theme.Font.caption)
                     .foregroundColor(.gray)
             }
             .buttonStyle(.plain)
-            .padding(.top, 16)
-            .padding(.bottom, 16)
-        }
-        .padding(.vertical, 16)
-        .onDisappear {
-            stopHolding()
+            .disabled(manager.todayEvents.isEmpty)
         }
     }
-    
+
     /// Une touche du popover : volume, et l'icône de la boisson hors eau.
     private func presetButton(_ preset: QuickPreset) -> some View {
         Button(action: {

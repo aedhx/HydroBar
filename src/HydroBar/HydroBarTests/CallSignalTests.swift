@@ -52,4 +52,18 @@ struct CallSignalTests {
         }
         #expect(signal.isInCall == false)
     }
+
+    @Test func turningTheDetectionOffIsNotTheEndOfACall() {
+        var signal = CallSignal()
+        _ = signal.update(active: true, at: at(0))
+        _ = signal.update(active: true, at: at(CallSignal.confirmation))
+        let detector = CallDetector(signal: signal)
+        var announced: [Bool] = []
+        detector.onChange = { announced.append($0) }
+        #expect(detector.isInCall)
+        detector.stop()
+        #expect(!detector.isInCall)
+        // Sinon « L'appel est fini. Un verre ? » en plein appel.
+        #expect(announced.isEmpty)
+    }
 }

@@ -15,7 +15,10 @@ struct SupportSettingsForm: View {
     var body: some View {
         Form {
             Section {
-                Text("HydroBar is free, with no ads or subscription. The support pack helps pay for the Apple membership and the tools, and unlocks colours, wallpapers and icons.",
+                Text("""
+                    HydroBar is free, with no ads or subscription. The support pack helps pay for the Apple membership \
+                    and the tools, and unlocks colours, wallpapers and icons.
+                    """,
                      comment: "Support page: why the pack exists")
             }
             if support.isUnlocked {

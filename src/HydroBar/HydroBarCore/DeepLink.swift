@@ -106,7 +106,7 @@ enum DeepLinkParser {
     private static let unitKeys: [String: (Double) -> Double] = [
         "ml": { $0 },
         "cl": { AppUnit.cl.toMl($0) },
-        "l":  { AppUnit.liter.toMl($0) },
+        "l": { AppUnit.liter.toMl($0) },
         "oz": { AppUnit.oz.toMl($0) },
     ]
 
