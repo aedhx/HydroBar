@@ -209,3 +209,39 @@ final class SyncHarness {
         driver.onEvent?(.fetchedRecords(modified: records.map(syncCKRecord), deletedIDs: []))
     }
 }
+
+// MARK: - Scénarios
+
+/// Une synchro démarrée, avec une prise déjà partie dans la file du moteur.
+@MainActor
+func startedSync(with event: IntakeEvent) async -> (SyncHarness, CKRecord.ID) {
+    let h = SyncHarness()
+    h.host.syncLog = IntakeLog(events: [event])
+    await h.coordinator.start()
+    // Le moteur a pris la fiche : ce qui y revient a été renvoyé.
+    h.driver.clearPending()
+    return (h, RecordCodec.recordID(for: .intake(event.id)))
+}
+
+@MainActor
+func refuse(_ h: SyncHarness, _ ids: [CKRecord.ID], _ code: CKError.Code) {
+    h.driver.onEvent?(.willSend)
+    h.driver.onEvent?(.sentRecords(saved: [], failed: ids.map { FailedRecordSave(recordID: $0, code: code, serverRecord: nil) }))
+    h.driver.onEvent?(.didSend)
+}
+
+@MainActor
+func accept(_ h: SyncHarness, _ event: IntakeEvent) {
+    h.driver.onEvent?(.willSend)
+    h.driver.onEvent?(.sentRecords(saved: [syncCKRecord(SyncMapper.record(for: event))], failed: []))
+    h.driver.onEvent?(.didSend)
+}
+
+/// Une récupération lancée par le moteur. `outcome` : ce qu'il dit de notre
+/// zone, `nil` s'il n'en dit rien (rien de neuf, ou panne avant la zone).
+@MainActor
+func engineFetch(_ h: SyncHarness, _ outcome: SyncEngineEvent?) {
+    h.driver.onEvent?(.willFetch)
+    if let outcome { h.driver.onEvent?(outcome) }
+    h.driver.onEvent?(.didFetch)
+}

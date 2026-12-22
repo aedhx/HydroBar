@@ -12,7 +12,7 @@ import Foundation
 import os
 
 enum SyncSendFailure: Equatable {
-    /// Le moteur garde la fiche et la renvoie.
+    /// Passager : la fiche repartira, par le moteur ou par l'app (`engineMayDrop`).
     case engineRetries
     /// Lot trop gros : on le réduit et on renvoie.
     case smallerBatch
@@ -22,13 +22,20 @@ enum SyncSendFailure: Equatable {
     static func of(_ code: CKError.Code) -> SyncSendFailure {
         switch code {
         case .notAuthenticated, .accountTemporarilyUnavailable, .networkFailure, .networkUnavailable,
-             .requestRateLimited, .serviceUnavailable, .zoneBusy, .operationCancelled:
+             .requestRateLimited, .serviceUnavailable, .zoneBusy, .operationCancelled, .serverResponseLost:
             return .engineRetries
         case .limitExceeded:
             return .smallerBatch
         default:
             return .refused
         }
+    }
+
+    /// Passager, mais absent de la liste de CKSyncEngine.h : rien ne dit que
+    /// le moteur garde ce qui a échoué. Renvoyer est sans effet s'il l'a
+    /// encore, ou si iCloud l'avait enregistré sans pouvoir répondre.
+    static func engineMayDrop(_ code: CKError.Code) -> Bool {
+        code == .operationCancelled || code == .serverResponseLost
     }
 }
 
@@ -53,10 +60,13 @@ extension SyncCoordinator {
             store.setSystemFields(RecordCodec.systemFields(of: record), forRecordName: record.recordID.recordName)
         }
         store.removeRefused(saved.map(\.recordID.recordName))
+        resentOnce.subtract(saved.map(\.recordID.recordName))
+        resending.subtract(saved.map(\.recordID.recordName) + failed.map(\.recordID.recordName))
         var retry: [CKRecord.ID] = []
         var refetch: [CKRecord.ID] = []
         var serverRecords: [CKRecord] = []
         var overQuota: [CKRecord.ID] = []
+        var withoutZone: [CKRecord.ID] = []
         var others: [FailedRecordSave] = []
         for failure in failed {
             let name = failure.recordID.recordName
@@ -74,9 +84,8 @@ extension SyncCoordinator {
                 store.setSystemFields(RecordCodec.systemFields(of: server), forRecordName: name)
                 serverRecords.append(server)
             case .zoneNotFound:
-                driver.ensureZone()
                 store.setSystemFields(nil, forRecordName: name)
-                retry.append(failure.recordID)
+                withoutZone.append(failure.recordID)
             case .unknownItem:
                 store.setSystemFields(nil, forRecordName: name)
                 retry.append(failure.recordID)
@@ -87,7 +96,7 @@ extension SyncCoordinator {
             }
         }
         store.saveSystemFields()
-        retry += toResend(among: others)
+        retry += toResend(among: others) + toResend(withoutZone: withoutZone)
         if !overQuota.isEmpty {
             // Moteur arrêté : le reste du lot attend avec ces fiches-là.
             hitQuota()
@@ -104,13 +113,13 @@ extension SyncCoordinator {
         var again: [CKRecord.ID] = []
         var tooLarge: [CKRecord.ID] = []
         var refused: [CKRecord.ID] = []
+        var dropped: [CKRecord.ID] = []
         for failure in failures {
             switch SyncSendFailure.of(failure.code) {
             case .engineRetries:
                 sendFailure = failure.code
-                // Absente de la liste de CKSyncEngine.h : rien ne dit que le
-                // moteur la garde. La remettre est sans effet s'il l'a encore.
-                if failure.code == .operationCancelled { again.append(failure.recordID) }
+                guard SyncSendFailure.engineMayDrop(failure.code) else { continue }
+                dropped.append(failure.recordID)
             case .smallerBatch:
                 tooLarge.append(failure.recordID)
             case .refused:
@@ -124,7 +133,58 @@ extension SyncCoordinator {
             if driver.reduceBatchSize() { again += tooLarge } else { refused += tooLarge }
         }
         store.addRefused(refused.map(\.recordName))
-        return again
+        return again + firstTime(dropped)
+    }
+
+    /// Tout de suite une fois, puis avec la prochaine récupération : une panne
+    /// qui dure ne doit pas tourner en boucle.
+    /// - Returns: les fiches à renvoyer tout de suite ; les autres attendent.
+    private func firstTime(_ ids: [CKRecord.ID]) -> [CKRecord.ID] {
+        let now = ids.filter { resentOnce.insert($0.recordName).inserted }
+        store.addPendingRecordNames(Set(ids).subtracting(now).map(\.recordName))
+        return now
+    }
+
+    // MARK: Zone absente
+
+    /// La zone manque : la créer et renvoyer, sauf si l'on sait déjà qu'iCloud
+    /// ne la crée pas. Renvoyer alors échouerait de même, sans fin.
+    private func toResend(withoutZone ids: [CKRecord.ID]) -> [CKRecord.ID] {
+        guard !ids.isEmpty else { return [] }
+        if store.zoneRefused {
+            store.addRefused(ids.map(\.recordName))
+            return []
+        }
+        guard let failure = zoneSaveFailure else {
+            driver.ensureZone()
+            return firstTime(ids)
+        }
+        // Le moteur réessaie la zone : les fiches partiront avec elle.
+        store.addPendingRecordNames(ids.map(\.recordName))
+        sendFailure = failure
+        if SyncSendFailure.engineMayDrop(failure) { driver.ensureZone() }
+        return []
+    }
+
+    func zoneSaveDidFail(_ code: CKError.Code) {
+        if code == .quotaExceeded { return hitQuota() }
+        guard SyncSendFailure.of(code) != .engineRetries else {
+            zoneSaveFailure = code
+            sendFailure = code
+            return
+        }
+        Self.logger.error("Zone refusée par iCloud, code \(code.rawValue, privacy: .public)")
+        zoneSaveFailure = nil
+        store.zoneRefused = true
+    }
+
+    /// La zone existe : ce qui l'attendait repart, une fois.
+    func zoneWasSaved() {
+        guard store.zoneRefused || zoneSaveFailure != nil else { return }
+        store.zoneRefused = false
+        zoneSaveFailure = nil
+        enqueueRefused()
+        flushWaiting()
     }
 
     /// Récupère avant de renvoyer : la récupération met à jour les champs
@@ -137,17 +197,28 @@ extension SyncCoordinator {
 
     /// Les fiches refusées repartent une fois par demande (démarrage,
     /// « Synchroniser maintenant ») et restent dans la liste jusqu'à ce
-    /// qu'iCloud les prenne. Celles dont la donnée n'existe plus en sortent.
+    /// qu'iCloud les prenne. La zone est redemandée avec elles : sans elle,
+    /// rien ne passerait.
     func resendRefused() {
-        if store.takePendingOverflow() {
+        let zoneIsMissing = store.zoneRefused || zoneSaveFailure != nil
+        if enqueueRefused() || zoneIsMissing { driver.ensureZone() }
+    }
+
+    /// Celles dont la donnée n'existe plus sortent de la liste.
+    /// - Returns: `false` s'il n'y avait rien à renvoyer.
+    @discardableResult
+    private func enqueueRefused() -> Bool {
+        let overflowed = store.takePendingOverflow()
+        if overflowed {
             // Une liste a débordé : tout repart, connu d'iCloud ou non.
             let all = SyncMapper.allRefs(in: host.syncLog, settingKeys: host.settingsSync.storedKeys)
-            driver.enqueueSaves(all.map(RecordCodec.recordID(for:)))
+            requeue(all.map(RecordCodec.recordID(for:)))
         }
         let ids = store.refusedRecordNames.map { CKRecord.ID(recordName: $0, zoneID: RecordCodec.zoneID) }
         let gone = Set(ids.filter { makeRecord(for: $0) == nil })
         store.removeRefused(gone.map(\.recordName))
-        driver.enqueueSaves(ids.filter { !gone.contains($0) })
+        requeue(ids.filter { !gone.contains($0) })
+        return overflowed || gone.count < ids.count
     }
 
     /// Une fiche refusée ici puis connue du serveur : la fusion a tranché, et

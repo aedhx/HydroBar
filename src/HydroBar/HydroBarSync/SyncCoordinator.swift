@@ -64,22 +64,38 @@ final class SyncCoordinator: ObservableObject {
     let host: SyncHost
     let driver: SyncEngineDriving
     let store: SyncStateStore
-    private let now: () -> Date
+    let now: () -> Date
     let calendar: () -> Calendar
     var cancellables: Set<AnyCancellable> = []
     private var isStarting = false
     /// Change à chaque démarrage et à chaque arrêt : un démarrage qui se
     /// réveille d'une attente et ne porte plus le numéro courant abandonne.
-    private var runGeneration = 0
+    private(set) var runGeneration = 0
     /// Récupérations et envois demandés ici et pas encore rendus. Le moteur en
     /// annonce la fin avant que l'appel ne dise s'ils ont réussi : aucune date
     /// n'est posée d'ici là.
-    private var callsInFlight = 0
+    var callsInFlight = 0
     /// Dernière récupération ratée : tant qu'une autre n'a pas réussi, un envoi
     /// réussi ne suffit pas à se dire à jour.
-    private var fetchFailure: CKError.Code?
+    var fetchFailure: CKError.Code?
+    /// La dernière récupération a réussi, preuve à l'appui : notre appel est
+    /// revenu sans erreur, ou le moteur a annoncé `zoneFetched`.
+    var fetchIsProven = false
+    /// Échecs annoncés pour notre zone : un appel sait ainsi si l'un d'eux est
+    /// arrivé pendant qu'il attendait.
+    var zoneFetchFailures = 0
+    /// Une récupération lancée par le moteur est en cours.
+    var engineIsFetching = false
     /// De même pour l'envoi : des fiches attendent que le moteur réessaie.
     var sendFailure: CKError.Code?
+    /// La zone n'est pas créée, mais elle peut l'être bientôt (réseau) : les
+    /// fiches attendent `zoneSaved`.
+    var zoneSaveFailure: CKError.Code?
+    /// Fiches remises dans la file du moteur, sans réponse d'iCloud depuis :
+    /// tant qu'il en reste, rien ne se date.
+    var resending: Set<String> = []
+    /// Fiches déjà renvoyées une fois tout de suite, sans succès depuis.
+    var resentOnce: Set<String> = []
     private var fetchAttempted = false
     private var quotaHitThisSession = false
     private var sawNewerSchema = false
@@ -102,7 +118,7 @@ final class SyncCoordinator: ObservableObject {
         pendingAccountQuestion = asksAboutAccount
         if gate.allowsSync && store.isEnabled {
             state = asksAboutAccount ? .accountChanged
-                : !store.refusedRecordNames.isEmpty ? .error
+                : store.hasRefusals ? .error
                 : store.lastSync.map { .upToDate(lastSync: $0) } ?? .syncing
         } else {
             state = Self.offState(gate: gate, store: store)
@@ -136,17 +152,23 @@ final class SyncCoordinator: ObservableObject {
 
     private func beginRun() -> Int {
         isStarting = true
-        runGeneration += 1
-        callsInFlight = 0
+        newGeneration()
         return runGeneration
     }
 
     /// Un arrêt (interrupteur, compte, quota, zone) rend caduc le démarrage
     /// en cours, et en permet un nouveau.
     private func invalidateRun() {
+        newGeneration()
+        isStarting = false
+    }
+
+    private func newGeneration() {
         runGeneration += 1
         callsInFlight = 0
-        isStarting = false
+        engineIsFetching = false
+        zoneSaveFailure = nil
+        resending = []
     }
 
     /// Ce démarrage a-t-il encore lieu d'être, au retour d'une attente ?
@@ -222,7 +244,7 @@ final class SyncCoordinator: ObservableObject {
 
     /// Dans une tâche : le moteur attend la fin de l'événement en cours. Une
     /// récupération ratée s'arrête là (`fetchFailure`), sans boucle.
-    private func finishFirstSync() {
+    func finishFirstSync() {
         Task { [weak self] in
             guard let self, driver.isRunning, callsInFlight == 0, !store.firstSyncDone else { return }
             await syncRound()
@@ -238,13 +260,16 @@ final class SyncCoordinator: ObservableObject {
         try await call()
     }
 
-    private func fetch() async -> Bool {
+    func fetch() async -> Bool {
         defer { fetchAttempted = true }
         let generation = runGeneration
-        fetchFailure = nil
+        let failures = zoneFetchFailures
         do {
             try await inFlight(driver.fetchChanges)
-            return fetchFailure == nil
+            // Un échec suivi d'une réussite pendant le même appel est une réussite.
+            guard generation == runGeneration, failures == zoneFetchFailures || fetchIsProven else { return false }
+            fetchSucceeded()
+            return true
         } catch {
             // Arrêté pendant la récupération (données effacées, quota,
             // interrupteur) : l'erreur vient de cet arrêt, l'état affiché est
@@ -257,39 +282,28 @@ final class SyncCoordinator: ObservableObject {
         }
     }
 
+    /// Toute la file part : les réponses diront ce qui n'est pas passé.
+    private func sendStarts() {
+        sendFailure = nil
+        resending = []
+    }
+
     private func send() async {
         let generation = runGeneration
-        sendFailure = nil
+        sendStarts()
         do {
             try await inFlight(driver.sendChanges)
         } catch {
             guard generation == runGeneration else { return }
-            // Les autres erreurs sont dites fiche par fiche (`sent`) : une fois
-            // réglées, elles ne doivent pas rester affichées.
-            if let code = (error as? CKError)?.code, SyncSendFailure.of(code) == .engineRetries { sendFailure = code }
+            let code = (error as? CKError)?.code
+            // Chaque fiche a déjà eu sa réponse (`sent`) : c'est elle qui compte.
+            if code == .partialFailure { return settle() }
+            // Une erreur sans nouvel essai n'est pas retenue : une fois réglée,
+            // elle ne doit pas rester affichée.
+            if let code, SyncSendFailure.of(code) == .engineRetries { sendFailure = code }
             return note(error)
         }
         if generation == runGeneration { settle() }
-    }
-
-    private func note(_ error: Error) {
-        switch (error as? CKError)?.code {
-        case .networkUnavailable?, .networkFailure?, .serviceUnavailable?, .requestRateLimited?,
-             .zoneBusy?, .operationCancelled?:
-            // Le moteur réessaie seul ; l'état reste celui de la dernière synchro.
-            setState(idleState(lastSync: store.lastSync))
-        case .quotaExceeded?:
-            hitQuota()
-        case .notAuthenticated?:
-            stopEngine()
-            setState(.noAccount)
-        case .accountTemporarilyUnavailable?:
-            // Compte à revérifier dans Réglages : le moteur réessaie seul
-            // quand il redevient disponible. Ce n'est pas une erreur de l'app.
-            setState(.noAccount)
-        default:
-            setState(.error)
-        }
     }
 
     // MARK: - Événements du moteur
@@ -305,11 +319,7 @@ final class SyncCoordinator: ObservableObject {
         case .stateUpdate(let data):
             store.engineState = data
         case .accountSignedIn(let user):
-            if let known = store.accountID, known != user {
-                accountSwitched(to: user)
-            } else {
-                store.accountID = user
-            }
+            accountSignedIn(user)
         case .accountSignedOut:
             stopEngine()
             setState(.noAccount)
@@ -322,31 +332,25 @@ final class SyncCoordinator: ObservableObject {
         case .sentRecords(let saved, let failed):
             sent(saved: saved, failed: failed)
         case .willFetch:
-            fetchFailure = nil
+            fetchIsProven = false
+            engineIsFetching = callsInFlight == 0
             setState(.syncing)
         case .willSend:
-            sendFailure = nil
+            sendStarts()
             setState(.syncing)
         case .zoneFetchFailed(let code):
-            // Zone pas encore créée : rien à recevoir, ce n'est pas un échec.
-            guard code != .zoneNotFound, code != .userDeletedZone else { return }
-            fetchFailure = code
-            note(CKError(code))
+            zoneFetchDidFail(code)
+        case .zoneFetched:
+            fetchSucceeded()
+        case .zoneSaved:
+            zoneWasSaved()
+        case .zoneSaveFailed(let code):
+            zoneSaveDidFail(code)
         case .didFetch:
             engineDidFetch()
         case .didSend:
             settle()
         }
-    }
-
-    private func engineDidFetch() {
-        if callsInFlight == 0, fetchFailure == nil {
-            // Première synchro restée en plan (hors ligne) : la finir, le
-            // journal n'est pas encore parti. Pas « À jour » d'ici là.
-            guard store.firstSyncDone else { return finishFirstSync() }
-            flushWaiting()
-        }
-        settle()
     }
 
     private func receive(_ modified: [CKRecord], deletedIDs: [CKRecord.ID]) {
@@ -384,24 +388,18 @@ final class SyncCoordinator: ObservableObject {
         forgetRefused(decidedBy: records)
     }
 
-    func fetchThenFlushPending() async {
-        guard driver.isRunning else { return }
-        let generation = runGeneration
-        guard await fetch(), generation == runGeneration else { return }
-        flushWaiting()
-        settle()
-    }
-
-    /// Après une récupération réussie, les fiches qui l'attendaient partent.
-    private func flushWaiting() {
-        guard driver.isRunning else { return }
-        driver.enqueueSaves(store.takePendingRecordNames().map { CKRecord.ID(recordName: $0, zoneID: RecordCodec.zoneID) })
-    }
-
     func hitQuota() {
         quotaHitThisSession = true
         stopEngine()
         setState(.quotaFull)
+    }
+
+    private func accountSignedIn(_ user: String) {
+        if let known = store.accountID, known != user {
+            accountSwitched(to: user)
+        } else {
+            store.accountID = user
+        }
     }
 
     private func accountSwitched(to user: String) {
@@ -438,29 +436,12 @@ final class SyncCoordinator: ObservableObject {
         }
     }
 
-    /// Fin d'une récupération ou d'un envoi : « À jour », et daté, seulement
-    /// si rien n'a échoué.
-    private func settle() {
-        guard driver.isRunning, callsInFlight == 0 else { return }
-        if let failure = fetchFailure ?? sendFailure { return note(CKError(failure)) }
-        let date = now()
-        store.lastSync = date
-        setState(idleState(lastSync: date))
-    }
-
-    /// Au repos : « À jour », sauf si iCloud refuse des fiches ou si rien n'a
-    /// jamais été synchronisé.
-    private func idleState(lastSync: Date?) -> SyncState {
-        guard let lastSync, store.refusedRecordNames.isEmpty, !store.hasPendingOverflow else { return .error }
-        return .upToDate(lastSync: lastSync)
-    }
-
-    private func stopEngine() {
+    func stopEngine() {
         invalidateRun()
         if driver.isRunning { driver.stop() }
     }
 
-    private func setState(_ new: SyncState) {
+    func setState(_ new: SyncState) {
         guard frozenState == nil else { return }
         if sawNewerSchema {
             switch new {

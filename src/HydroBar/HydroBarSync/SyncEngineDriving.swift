@@ -35,8 +35,15 @@ enum SyncEngineEvent: @unchecked Sendable {
     case zoneDeleted(ZoneDeletionReason)
     case sentRecords(saved: [CKRecord], failed: [FailedRecordSave])
     case willFetch, didFetch, willSend, didSend
+    /// Notre zone a été récupérée. Sans cet événement, `didFetch` ne dit pas
+    /// si la récupération a réussi : une panne avant d'atteindre la zone ne
+    /// s'annonce pas.
+    case zoneFetched
     /// La récupération de notre zone a échoué ; `didFetch` suit quand même.
     case zoneFetchFailed(CKError.Code)
+    /// Notre zone est créée (ou l'était déjà), ou iCloud ne l'a pas créée.
+    case zoneSaved
+    case zoneSaveFailed(CKError.Code)
 }
 
 @MainActor
@@ -191,6 +198,13 @@ private final class EngineBridge: CKSyncEngineDelegate, @unchecked Sendable {
         var missing: [CKRecord.ID] = []
     }
 
+    private static func zoneSave(in sent: CKSyncEngine.Event.SentDatabaseChanges) -> SyncEngineEvent? {
+        if let failure = sent.failedZoneSaves.first(where: { $0.zone.zoneID == RecordCodec.zoneID }) {
+            return .zoneSaveFailed(failure.error.code)
+        }
+        return sent.savedZones.contains { $0.zoneID == RecordCodec.zoneID } ? .zoneSaved : nil
+    }
+
     private static func translate(_ event: CKSyncEngine.Event) -> SyncEngineEvent? {
         switch event {
         case .stateUpdate(let update):
@@ -225,9 +239,11 @@ private final class EngineBridge: CKSyncEngineDelegate, @unchecked Sendable {
         case .willSendChanges: return .willSend
         case .didSendChanges: return .didSend
         case .didFetchRecordZoneChanges(let result):
-            guard result.zoneID == RecordCodec.zoneID, let error = result.error else { return nil }
-            return .zoneFetchFailed(error.code)
-        case .sentDatabaseChanges, .willFetchRecordZoneChanges: return nil
+            guard result.zoneID == RecordCodec.zoneID else { return nil }
+            return result.error.map { .zoneFetchFailed($0.code) } ?? .zoneFetched
+        case .sentDatabaseChanges(let sent):
+            return zoneSave(in: sent)
+        case .willFetchRecordZoneChanges: return nil
         @unknown default: return nil
         }
     }

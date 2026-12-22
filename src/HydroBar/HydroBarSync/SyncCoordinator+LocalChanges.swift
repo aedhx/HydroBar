@@ -72,6 +72,7 @@ extension SyncCoordinator {
         guard !ids.isEmpty else { return }
         if driver.isRunning {
             driver.enqueueSaves(ids)
+            resending.formUnion(ids.map(\.recordName))
         } else {
             store.addPendingRecordNames(ids.map(\.recordName))
         }

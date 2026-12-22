@@ -26,6 +26,7 @@ final class SyncStateStore {
         static let pendingOverflow = "syncPendingOverflow"
         static let pendingAccountID = "syncPendingAccountID"
         static let refusedRecordNames = "syncRefusedRecordNames"
+        static let zoneRefused = "syncZoneRefused"
     }
 
     /// Au-delà, la file d'attente n'est plus tenue fiche par fiche : un
@@ -151,6 +152,8 @@ final class SyncStateStore {
         }
     }
 
+    var hasPendingRecords: Bool { defaults.stringArray(forKey: Key.pendingRecordNames)?.isEmpty == false }
+
     func takePendingRecordNames() -> [String] {
         let names = defaults.stringArray(forKey: Key.pendingRecordNames) ?? []
         defaults.removeObject(forKey: Key.pendingRecordNames)
@@ -172,6 +175,16 @@ final class SyncStateStore {
     /// Fiches refusées par iCloud, sans doublon, bornées comme la file
     /// d'attente : au-delà, le repère « tout renvoyer » prend le relais.
     var refusedRecordNames: [String] { defaults.stringArray(forKey: Key.refusedRecordNames) ?? [] }
+
+    /// iCloud a refusé de créer la zone : aucune fiche ne peut partir. Gardé
+    /// jusqu'à ce qu'elle soit créée.
+    var zoneRefused: Bool {
+        get { defaults.bool(forKey: Key.zoneRefused) }
+        set { defaults.set(newValue, forKey: Key.zoneRefused) }
+    }
+
+    /// iCloud a refusé quelque chose que l'app doit encore envoyer.
+    var hasRefusals: Bool { zoneRefused || !refusedRecordNames.isEmpty }
 
     func addRefused(_ names: [String]) {
         let all = Set(refusedRecordNames).union(names).sorted()
@@ -196,7 +209,7 @@ final class SyncStateStore {
         try? FileManager.default.removeItem(at: systemFieldsURL)
         // Fiches refusées comprises : la prochaine première synchro renvoie tout.
         for key in [Key.firstSyncDone, Key.backupDone, Key.lastSync, Key.pendingRecordNames, Key.pendingOverflow,
-                    Key.refusedRecordNames] {
+                    Key.refusedRecordNames, Key.zoneRefused] {
             defaults.removeObject(forKey: key)
         }
     }

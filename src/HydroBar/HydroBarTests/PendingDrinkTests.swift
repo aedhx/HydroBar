@@ -194,14 +194,22 @@ struct PendingDrinkTests {
         #expect(store.log.goal(on: at(day: 15, 12), calendar: utc) == 1500)
     }
 
-    /// Une journée passée sans objectif reçoit le sien, daté de ce jour-là :
-    /// un objectif réellement réglé ce jour sur un autre appareil gagnera.
-    @Test func aGoalGivenToAPastDayIsDatedThatDay() throws {
+    /// Une journée passée sans objectif reçoit celui par défaut, plus ancien
+    /// que tout réglage réel : un objectif réglé ailleurs gagne, dans les deux
+    /// sens de fusion, même daté d'avant minuit ici (Tokyo vu de New York).
+    @Test func aGoalGivenToAPastDayNeverBeatsARealOne() throws {
         let (store, _) = makeStore(at: at(day: 16, 8))
         _ = try #require(store.addPending(PendingDrink(date: at(day: 15, 23), amountMl: 250), goalMl: 1500))
-        #expect(store.log.dayGoal(forKey: "2026-09-15") == DayGoal(ml: 1500, setAt: at(day: 15, 0)))
-        var log = store.log
-        #expect(log.mergeGoal(DayGoal(ml: 1800, setAt: at(day: 15, 9)), forKey: "2026-09-15") == .tookIncoming)
+        #expect(store.log.dayGoal(forKey: "2026-09-15") == DayGoal(ml: 1500, setAt: DayGoal.unknownDate))
+        let given = try #require(store.log.dayGoal(forKey: "2026-09-15"))
+        for real in [DayGoal(ml: 1200, setAt: at(day: 15, 9)), DayGoal(ml: 1200, setAt: at(day: 14, 20))] {
+            var here = store.log
+            #expect(here.mergeGoal(real, forKey: "2026-09-15") == .tookIncoming)
+            var there = IntakeLog(dailyGoals: ["2026-09-15": real])
+            #expect(there.mergeGoal(given, forKey: "2026-09-15") == .keptLocal)
+            #expect(here.dayGoal(forKey: "2026-09-15") == real)
+            #expect(there.dayGoal(forKey: "2026-09-15") == real)
+        }
     }
 
     /// Eau, autre boisson, niveau de gourde : chaque prise en attente se juge

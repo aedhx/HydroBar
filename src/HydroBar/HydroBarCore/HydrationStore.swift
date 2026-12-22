@@ -203,13 +203,14 @@ final class HydrationStore {
 
     /// Pose l'objectif d'une journée seulement s'il change (ou n'existe pas) :
     /// logguer une boisson ne doit pas redater un objectif réglé ailleurs. Un
-    /// jour passé est daté de son début : un objectif réglé ce jour-là gagne.
+    /// jour passé reçoit l'objectif par défaut sans date : le début du jour ici
+    /// peut être plus récent qu'un réglage réel fait dans un autre fuseau.
     private func noteGoal(_ goalMl: Double, on date: Date) {
         let key = IntakeLog.dayKey(for: date, calendar: calendar)
         let previous = log.dayGoal(forKey: key)
         guard previous?.ml != goalMl else { return }
         let isToday = calendar.isDate(date, inSameDayAs: now())
-        let setAt = isToday ? now().after(previous?.setAt) : calendar.startOfDay(for: date).wholeSeconds
+        let setAt = isToday ? now().after(previous?.setAt) : DayGoal.unknownDate
         log.setGoal(goalMl, on: date, calendar: calendar, setAt: setAt)
     }
 
