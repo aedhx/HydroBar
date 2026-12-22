@@ -34,6 +34,13 @@ struct WatchState: Codable {
     let drinks: [WatchDrink]
     /// Les derniers gestes reçus (`WatchInbox.remember`).
     let acknowledged: [UUID]
+
+    /// La date du prochain envoi : toujours après la précédente, même si
+    /// l'horloge de l'iPhone recule. Sans cela, la montre prendrait les
+    /// nouveaux états pour d'anciens et les ignorerait.
+    static func nextSentAt(now: Date, last: Date?) -> Date {
+        last.map { max(now, $0.addingTimeInterval(0.001)) } ?? now
+    }
 }
 
 /// Un geste fait au poignet. L'identifiant d'un ajout devient celui de la

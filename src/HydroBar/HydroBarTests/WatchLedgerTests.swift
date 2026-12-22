@@ -28,16 +28,17 @@ struct WatchLedgerTests {
         WatchDrink(id: id, date: date, ml: ml, countedMl: countedMl ?? ml, drinkID: "water", name: "", symbol: "drop.fill", tintHex: 0x0a84ff)
     }
 
-    private func state(_ sentAt: Date, total: Double = 0, drinks: [WatchDrink] = [], acknowledged: [UUID] = [],
-                       streak: Int? = nil, regular: Bool = false, version: Int = WatchState.currentVersion) -> WatchState {
-        let yesterday = utc.date(byAdding: .day, value: -1, to: utc.startOfDay(for: sentAt))!
+    private func state(_ date: Date, total: Double = 0, drinks: [WatchDrink] = [], acknowledged: [UUID] = [],
+                       streak: Int? = nil, regular: Bool = false, version: Int = WatchState.currentVersion,
+                       sentAt sendingDate: Date? = nil) -> WatchState {
+        let yesterday = utc.date(byAdding: .day, value: -1, to: utc.startOfDay(for: date))!
         let snapshot = HydrationSnapshot(
-            currentMl: total, targetMl: 2000, unit: "cl", lastUpdated: sentAt,
+            currentMl: total, targetMl: 2000, unit: "cl", lastUpdated: date,
             weekHistory: [HistoryEntrySnapshot(date: yesterday, amountMl: 1800, targetMl: 2000),
-                          HistoryEntrySnapshot(date: utc.startOfDay(for: sentAt), amountMl: total, targetMl: 2000)],
+                          HistoryEntrySnapshot(date: utc.startOfDay(for: date), amountMl: total, targetMl: 2000)],
             drinks: [coffee],
-            streak: streak.map { StreakSnapshot(current: $0, todayRegular: regular, paused: false, computedOn: sentAt) })
-        return WatchState(version: version, sentAt: sentAt, snapshot: snapshot, drinks: drinks, acknowledged: acknowledged)
+            streak: streak.map { StreakSnapshot(current: $0, todayRegular: regular, paused: false, computedOn: date) })
+        return WatchState(version: version, sentAt: sendingDate ?? date, snapshot: snapshot, drinks: drinks, acknowledged: acknowledged)
     }
 
     private func ledger(_ state: WatchState) -> WatchLedger {
@@ -124,6 +125,20 @@ struct WatchLedgerTests {
         #expect(ids(restored, at(12)) == [added])
     }
 
+    /// L'état se redemande à l'iPhone, les verres en attente non.
+    @Test func anUnreadableSavedStateKeepsTheQueue() throws {
+        var ledger = ledger(state(at(10), total: 250))
+        _ = try note(300, nil, at: at(11), in: &ledger)
+        var saved = try #require(JSONSerialization.jsonObject(with: JSONEncoder().encode(ledger)) as? [String: Any])
+        saved["state"] = ["version": 1]
+        let restored = try JSONDecoder().decode(WatchLedger.self, from: JSONSerialization.data(withJSONObject: saved))
+        #expect(restored.state == nil)
+        #expect(restored.outbox == ledger.outbox)
+
+        let empty = try JSONDecoder().decode(WatchLedger.self, from: JSONEncoder().encode(WatchLedger()))
+        #expect(empty.state == nil && empty.outbox.commands.isEmpty)
+    }
+
     // MARK: - Ajouter
 
     @Test func nothingCanBeAddedBeforeTheFirstState() {
@@ -202,6 +217,29 @@ struct WatchLedgerTests {
         #expect(ids(ledger, at(12)) == [glass.id])
     }
 
+    /// Un champ ajouté plus tard à l'instantané et oublié par le retrait
+    /// ferait échouer ce test : tous sont remplis, puis comparés un à un.
+    @Test func aRemovalKeepsEveryOtherField() throws {
+        let glass = drink(at(9))
+        let full = HydrationSnapshot(
+            currentMl: 1250, targetMl: 2000, unit: "oz", lastUpdated: at(10),
+            weekHistory: [HistoryEntrySnapshot(date: at(0), amountMl: 1250, targetMl: 2000)],
+            presetsMl: [200, 330], presets: [.water(200)], drinks: [coffee],
+            streak: StreakSnapshot(current: 4, todayRegular: true, paused: false, computedOn: at(10)),
+            ringTheme: "forest", estimatedMl: 40)
+        var ledger = ledger(WatchState(version: 1, sentAt: at(10), snapshot: full, drinks: [glass], acknowledged: []))
+        ledger.remove(drink: glass.id)
+        let shown = try #require(ledger.snapshot(at: at(12), calendar: utc))
+        #expect(shown.currentMl == 1000)
+        for (before, after) in zip(Mirror(reflecting: full).children, Mirror(reflecting: shown).children) {
+            let field = before.label ?? ""
+            let value = String(describing: before.value)
+            #expect(value != "nil", "\(field) : à remplir dans ce test")
+            guard !["currentMl", "weekHistory"].contains(field) else { continue }
+            #expect(String(describing: after.value) == value, "\(field)")
+        }
+    }
+
     @Test func theTotalNeverGoesBelowZero() {
         let glass = drink(at(9), ml: 500)
         var ledger = ledger(state(at(10), total: 300, drinks: [glass]))
@@ -210,11 +248,28 @@ struct WatchLedgerTests {
         #expect(todayBoxes(ledger, at(12)) == [0])
     }
 
-    @Test func removingAnUnknownDrinkDoesNothing() {
-        var ledger = ledger(state(at(10), total: 250, drinks: [drink(at(9))]))
-        ledger.remove(drink: UUID())
+    /// Noté à 23:59:58, confirmé par un état du nouveau jour qui ne le liste
+    /// plus, annulé à 00:00:02 : l'iPhone doit quand même le retirer.
+    @Test func aDrinkCancelledJustAfterMidnightIsStillRemoved() throws {
+        let midnight = at(0, day: 16)
+        var ledger = ledger(state(at(23), total: 500))
+        let glass = try note(250, nil, at: midnight.addingTimeInterval(-2), in: &ledger)
+        ledger.receive(state(midnight.addingTimeInterval(1), acknowledged: [glass]))
         #expect(ledger.outbox.commands.isEmpty)
+
+        ledger.remove(drink: glass)
+        ledger.remove(drink: glass)
+        #expect(ledger.outbox.commands.count == 1)
+        #expect(total(ledger, midnight.addingTimeInterval(3)) == 0)
+        #expect(WatchInbox.plan(ledger.outbox, known: [glass], deleted: [], acknowledged: [glass]).removes == [glass])
+    }
+
+    @Test func removingAnUnknownDrinkLeavesTheDisplay() {
+        let glass = drink(at(9))
+        var ledger = ledger(state(at(10), total: 250, drinks: [glass]))
+        ledger.remove(drink: UUID())
         #expect(total(ledger, at(12)) == 250)
+        #expect(ids(ledger, at(12)) == [glass.id])
     }
 
     @Test func removingTwiceQueuesOneGesture() {
@@ -291,6 +346,24 @@ struct WatchLedgerTests {
         #expect(ledger.outbox.commands.count == 2)
     }
 
+    /// Paris, 20:00 : à Tokyo il est déjà 3:00 le lendemain, mais le total reçu
+    /// compte encore le verre de 10:00. Il se retranche.
+    @Test func aRemovalStillCountsAfterChangingTimeZone() {
+        func calendar(_ zone: String) -> Calendar {
+            var calendar = Calendar(identifier: .gregorian)
+            calendar.timeZone = TimeZone(identifier: zone)!
+            return calendar
+        }
+        let (paris, tokyo) = (calendar("Europe/Paris"), calendar("Asia/Tokyo"))
+        let evening = paris.date(from: DateComponents(year: 2026, month: 9, day: 15, hour: 20))!
+        let glass = drink(evening.addingTimeInterval(-10 * 3600))
+        var ledger = ledger(state(evening, total: 750, drinks: [drink(evening, ml: 500), glass]))
+        ledger.remove(drink: glass.id)
+        let later = evening.addingTimeInterval(3600)
+        #expect(ledger.snapshot(at: later, calendar: paris)?.currentMl == 500)
+        #expect(ledger.snapshot(at: later, calendar: tokyo)?.currentMl == 500)
+    }
+
     // MARK: - Recevoir
 
     @Test func onlyConfirmedGesturesLeaveTheQueue() throws {
@@ -314,15 +387,41 @@ struct WatchLedgerTests {
         #expect(ledger.outbox.commands.isEmpty)
     }
 
-    /// Les dates des états ne se comparent qu'entre elles, jamais à l'horloge
-    /// de la montre : l'une est loin derrière, l'autre loin devant.
-    @Test func aStateFromTheFarFutureIsAccepted() {
-        var ledger = ledger(state(Date(timeIntervalSince1970: 0), total: 100))
-        #expect(ledger.state?.snapshot.currentMl == 100)
-        ledger.receive(state(at(10), total: 200))
-        #expect(ledger.state?.snapshot.currentMl == 200)
-        ledger.receive(state(at(10).addingTimeInterval(400 * 86_400), total: 300))
-        #expect(ledger.state?.snapshot.currentMl == 300)
+    /// L'horloge de l'iPhone avançait, elle est remise à l'heure : ses états
+    /// restent les plus récents, le verre confirmé reste affiché.
+    @Test(arguments: [2.0, 7 * 24])
+    func aClockSetBackKeepsTheConfirmedDrink(hours: Double) throws {
+        let fast = state(at(12).addingTimeInterval(hours * 3600), total: 400)
+        var ledger = ledger(fast)
+        let glass = try note(250, nil, at: at(12), in: &ledger)
+
+        let answer = state(at(12, 1), total: 250, drinks: [drink(at(12), id: glass)], acknowledged: [glass],
+                           sentAt: WatchState.nextSentAt(now: at(12, 1), last: fast.sentAt))
+        ledger.receive(answer)
+        #expect(ledger.state?.sentAt == answer.sentAt)
+        #expect(ledger.outbox.commands.isEmpty)
+        #expect(total(ledger, at(12, 2)) == 250)
+        #expect(ids(ledger, at(12, 2)) == [glass])
+    }
+
+    @Test func aStateTwoDaysLateIsIgnored() {
+        let glass = drink(at(9))
+        var ledger = ledger(state(at(10), total: 250, drinks: [glass]))
+        ledger.receive(state(at(10, day: 13), total: 999))
+        #expect(ledger.state?.sentAt == at(10))
+        #expect(total(ledger, at(12)) == 250)
+        #expect(ids(ledger, at(12)) == [glass.id])
+    }
+
+    @Test func sendingDatesAlwaysGrow() {
+        #expect(WatchState.nextSentAt(now: at(10), last: nil) == at(10))
+        #expect(WatchState.nextSentAt(now: at(10), last: at(9)) == at(10))
+        var last = at(10)
+        for now in [at(10), at(10), at(8), at(10, day: 8)] {
+            let next = WatchState.nextSentAt(now: now, last: last)
+            #expect(next > last && next.timeIntervalSince(last) < 0.01)
+            last = next
+        }
     }
 
     /// L'iPhone garde 200 confirmations : après une longue absence, celle de

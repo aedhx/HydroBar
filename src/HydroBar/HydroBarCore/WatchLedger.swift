@@ -16,8 +16,8 @@ struct WatchLedger: Codable {
     // MARK: - Recevoir
 
     /// Un état plus ancien que le courant est ignoré, mais ses confirmations
-    /// comptent toujours. Les deux dates viennent de l'iPhone : l'horloge de la
-    /// montre n'entre pas en jeu.
+    /// comptent toujours : le courant les contient déjà. Les deux dates viennent
+    /// de l'iPhone (`WatchState.nextSentAt`), jamais de l'horloge de la montre.
     mutating func receive(_ received: WatchState) {
         confirm(Set(received.acknowledged))
         if let state, received.sentAt < state.sentAt { return }
@@ -47,10 +47,11 @@ struct WatchLedger: Codable {
         return id
     }
 
-    /// Sans effet si la prise est inconnue ou déjà retirée. Un ajout encore en
-    /// file y reste : l'iPhone l'a peut-être déjà reçu.
+    /// Sans effet si un retrait de cette prise attend déjà. Un ajout encore en
+    /// file y reste : l'iPhone l'a peut-être déjà reçu. Une prise absente de
+    /// l'état part aussi : passé minuit, il ne liste plus le verre d'hier soir.
     mutating func remove(drink: UUID) {
-        guard isInState(drink) || queuedAdds.contains(where: { $0.id == drink }), !removed.contains(drink) else { return }
+        guard !removed.contains(drink) else { return }
         outbox.commands.append(.remove(id: UUID(), drink: drink))
     }
 
@@ -62,8 +63,10 @@ struct WatchLedger: Codable {
         guard let state else { return nil }
         let base = state.snapshot.asOf(date, calendar: calendar)
         var shown = base
-        // Une prise d'un autre jour n'est pas dans ce total.
-        let taken = state.drinks.filter { removed.contains($0.id) && calendar.isDate($0.date, inSameDayAs: date) }
+        // Le total reçu compte toutes les prises de l'état, même datées de la
+        // veille dans un autre fuseau. Passé minuit, il est remis à zéro.
+        let isCurrent = calendar.isDate(base.lastUpdated, inSameDayAs: date)
+        let taken = isCurrent ? state.drinks.filter { removed.contains($0.id) } : []
         if !taken.isEmpty {
             shown = shown.withTotal(max(0, shown.currentMl - taken.map(\.countedMl).reduce(0, +)), on: date, calendar: calendar)
         }
@@ -127,6 +130,16 @@ struct WatchLedger: Codable {
                           countedMl: drink.amountMl * (kind?.factor ?? water.factor),
                           drinkID: kind?.id ?? water.drinkID, name: kind?.name ?? water.name,
                           symbol: kind?.symbol ?? water.symbol, tintHex: kind?.tintHex ?? water.tintHex)
+    }
+}
+
+extension WatchLedger {
+    /// Un état enregistré illisible se redemande à l'iPhone ; la file, elle,
+    /// n'existe qu'ici.
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        self.init(state: try? container.decode(WatchState.self, forKey: .state),
+                  outbox: try container.decode(WatchOutbox.self, forKey: .outbox))
     }
 }
 
