@@ -7,7 +7,14 @@ src/website/
 ├── index.html        la page (HTML, CSS et JS dans le même fichier)
 ├── privacy/          la politique de confidentialité (même texte que PRIVACY.md)
 └── assets/           icônes, polices, fond d'écran (net et flouté), image Open Graph (1200 × 630)
+    └── felt/         la feutrine : texture, bords déchirés, ombres, coutures et la goutte
 ```
+
+La feutrine de `assets/felt/` est fabriquée par `src/marketing/render-site-felt.cjs`.
+`felt.webp` est transparente : on la pose sur n'importe quelle couleur (`var(--felt), var(--c)`).
+Les bords et les coutures sont des masques CSS, que les navigateurs refusent en `file://` :
+pour voir la page en local, `python3 -m http.server` dans `src/website/`. `/assets/` est gardé
+30 jours en cache : une image refaite doit changer de nom ou recevoir un `?v=`.
 
 `wallpaper-blur.jpg` est `wallpaper.jpg` flouté et saturé une fois pour toutes : le verre
 des fenêtres l'affiche au lieu de recalculer un flou à chaque image du défilement. Si le
