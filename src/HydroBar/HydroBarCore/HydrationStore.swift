@@ -113,9 +113,9 @@ final class HydrationStore {
 
     /// Une prise de `drink` : l'eau ne porte ni boisson ni coefficient, les
     /// autres copient le leur (coefficient figé, spec § 3.3).
-    static func makeEvent(amountMl: Double, date: Date, bottle: Int? = nil, drink: DrinkKind) -> IntakeEvent {
+    static func makeEvent(id: UUID = UUID(), amountMl: Double, date: Date, bottle: Int? = nil, drink: DrinkKind) -> IntakeEvent {
         let isWater = drink.id == DrinkCatalog.waterID
-        return IntakeEvent(date: date, amountMl: amountMl, bottle: bottle,
+        return IntakeEvent(id: id, date: date, amountMl: amountMl, bottle: bottle,
                            drinkID: isWater ? nil : drink.id,
                            factor: isWater || drink.factor == 1 ? nil : drink.factor)
     }
@@ -158,17 +158,21 @@ final class HydrationStore {
     /// dans le futur, si l'horloge a reculé entre-temps). Une prise du jour
     /// note l'objectif du jour, comme `add` ; une prise d'un jour passé garde
     /// l'objectif de ce jour-là, comme `addPast`. Un niveau de gourde devient
-    /// ce qui manque pour l'atteindre, `nil` s'il l'est déjà.
+    /// ce qui manque pour l'atteindre, `nil` s'il l'est déjà. La prise garde
+    /// l'identifiant du tap : `nil` aussi si le journal l'a déjà, ou l'a
+    /// supprimé.
     /// - Parameter goalMl: l'objectif du jour de la prise, pas celui d'aujourd'hui.
     @discardableResult
     func addPending(_ drink: PendingDrink, goalMl: Double) -> IntakeEvent? {
         rollOverIfNewDay()
         let current = now()
         guard !isReadOnly, drink.amountMl > 0, drink.amountMl.isFinite else { return nil }
+        let id = drink.id ?? UUID()
+        guard log.deletedIDs[id.uuidString] == nil, !log.events.contains(where: { $0.id == id }) else { return nil }
         let date = min(drink.date, current)
         let kind = DrinkCatalog.resolve(drink.drinkID, custom: log.customDrinks)
         guard let intake = pendingIntake(drink, on: date) else { return nil }
-        let event = Self.makeEvent(amountMl: intake.amountMl, date: date, bottle: intake.bottle, drink: kind)
+        let event = Self.makeEvent(id: id, amountMl: intake.amountMl, date: date, bottle: intake.bottle, drink: kind)
         log.add(event)
         if calendar.isDate(date, inSameDayAs: current) || log.goal(on: date, calendar: calendar) == nil {
             noteGoal(goalMl, on: date)

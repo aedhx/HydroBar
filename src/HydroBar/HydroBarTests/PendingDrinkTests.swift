@@ -30,6 +30,18 @@ private func withQueue(_ body: (PendingDrinkQueue, UserDefaults) throws -> Void)
     try body(PendingDrinkQueue(defaults: defaults), defaults)
 }
 
+/// Une prise relue de la file porte un identifiant tiré au hasard : seul le
+/// tap se compare.
+private struct Tap: Equatable {
+    let date: Date
+    let amountMl: Double
+    var drinkID: String?
+}
+
+private func taps(_ drinks: [PendingDrink]) -> [Tap] {
+    drinks.map { Tap(date: $0.date, amountMl: $0.amountMl, drinkID: $0.drinkID) }
+}
+
 private final class Clock {
     var now: Date
     init(_ now: Date) { self.now = now }
@@ -91,7 +103,7 @@ struct PendingDrinkTests {
             let drink = PendingDrink(date: at(10), amountMl: 250)
             queue.enqueue(drink)
             queue.enqueue(drink)
-            #expect(queue.consume(now: at(12)) == [drink, drink])
+            #expect(taps(queue.consume(now: at(12))) == taps([drink, drink]))
         }
     }
 
@@ -113,7 +125,7 @@ struct PendingDrinkTests {
             queue.enqueue(PendingDrink(date: at(9), amountMl: 200))
             #expect(queue.consume(now: at(10)).count == 1)
             queue.enqueue(PendingDrink(date: at(10, 30), amountMl: 300))
-            #expect(queue.consume(now: at(11)) == [PendingDrink(date: at(10, 30), amountMl: 300)])
+            #expect(taps(queue.consume(now: at(11))) == [Tap(date: at(10, 30), amountMl: 300)])
         }
     }
 
@@ -121,7 +133,7 @@ struct PendingDrinkTests {
         withQueue { queue, defaults in
             defaults.set("pas une prise", forKey: PendingDrinkQueue.keyPrefix + "abîmée")
             queue.enqueue(PendingDrink(date: at(9), amountMl: 200))
-            #expect(queue.consume(now: at(10)) == [PendingDrink(date: at(9), amountMl: 200)])
+            #expect(taps(queue.consume(now: at(10))) == [Tap(date: at(9), amountMl: 200)])
             #expect(defaults.object(forKey: PendingDrinkQueue.keyPrefix + "abîmée") == nil)
         }
     }
@@ -144,7 +156,7 @@ struct PendingDrinkTests {
             defaults.set(300.0, forKey: PendingDrinkQueue.legacyDeltaKey)
             queue.enqueue(PendingDrink(date: at(9), amountMl: 200))
             let drinks = queue.consume(now: at(12))
-            #expect(drinks == [PendingDrink(date: at(9), amountMl: 200), PendingDrink(date: at(12), amountMl: 300)])
+            #expect(taps(drinks) == [Tap(date: at(9), amountMl: 200), Tap(date: at(12), amountMl: 300)])
         }
     }
 

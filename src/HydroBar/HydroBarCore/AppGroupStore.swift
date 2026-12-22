@@ -488,6 +488,10 @@ struct PendingDrink: Equatable {
     /// Contenance de cette gourde : le journal relu peut la trouver finie, le
     /// niveau vaut alors pour la suivante. `nil` : entrée d'avant ce champ.
     let bottleCapacityMl: Double?
+    /// Identifiant du tap, qui devient celui de la prise du journal. Hors de
+    /// `storedValue` : c'est la fin de la clé dans la file. `nil` : pas encore
+    /// dans la file, ou clé sans UUID.
+    let id: UUID?
 
     /// Valeur stockée : `[date en secondes depuis 2001, ml]` pour l'eau,
     /// `[date, ml, drinkID]` pour une autre boisson et `[date, ml, "", gourde,
@@ -500,16 +504,18 @@ struct PendingDrink: Equatable {
         return drinkID.map { base + [$0] } ?? base
     }
 
-    init(date: Date, amountMl: Double, drinkID: String? = nil, bottle: Int? = nil, bottleCapacityMl: Double? = nil) {
+    init(date: Date, amountMl: Double, drinkID: String? = nil, bottle: Int? = nil, bottleCapacityMl: Double? = nil,
+         id: UUID? = nil) {
         self.date = date
         self.amountMl = amountMl
         self.drinkID = drinkID
         self.bottle = bottle
         self.bottleCapacityMl = bottleCapacityMl
+        self.id = id
     }
 
     /// `nil` pour une valeur illisible ou une quantité invalide.
-    init?(storedValue: Any?) {
+    init?(storedValue: Any?, id: UUID? = nil) {
         guard let values = storedValue as? [Any], (2...5).contains(values.count),
               let time = (values[0] as? NSNumber)?.doubleValue,
               let ml = (values[1] as? NSNumber)?.doubleValue,
@@ -522,7 +528,8 @@ struct PendingDrink: Equatable {
         }
         self.init(date: Date(timeIntervalSinceReferenceDate: time), amountMl: ml, drinkID: drinkID,
                   bottle: values.count >= 4 ? (values[3] as? NSNumber)?.intValue : nil,
-                  bottleCapacityMl: values.count == 5 ? (values[4] as? NSNumber)?.doubleValue : nil)
+                  bottleCapacityMl: values.count == 5 ? (values[4] as? NSNumber)?.doubleValue : nil,
+                  id: id)
     }
 }
 
@@ -542,12 +549,28 @@ struct PendingDrinkQueue {
     var waiting: [PendingDrink] {
         defaults.dictionaryRepresentation()
             .filter { $0.key.hasPrefix(Self.keyPrefix) }
-            .compactMap { PendingDrink(storedValue: $0.value) }
+            .compactMap(Self.drink)
             .sorted { $0.date < $1.date }
     }
 
+    /// Une prise déjà identifiée remplace celle de même identifiant.
     func enqueue(_ drink: PendingDrink) {
-        defaults.set(drink.storedValue, forKey: Self.keyPrefix + UUID().uuidString)
+        defaults.set(drink.storedValue, forKey: Self.key(for: drink.id ?? UUID()))
+    }
+
+    /// - Returns: `false` si la file n'a pas cette prise.
+    @discardableResult
+    func remove(id: UUID) -> Bool {
+        let key = Self.key(for: id)
+        guard defaults.object(forKey: key) != nil else { return false }
+        defaults.removeObject(forKey: key)
+        return true
+    }
+
+    private static func key(for id: UUID) -> String { keyPrefix + id.uuidString }
+
+    private static func drink(key: String, value: Any) -> PendingDrink? {
+        PendingDrink(storedValue: value, id: UUID(uuidString: String(key.dropFirst(keyPrefix.count))))
     }
 
     /// Retire et renvoie les prises en attente, de la plus ancienne à la plus
@@ -557,7 +580,7 @@ struct PendingDrinkQueue {
     func consume(now: Date = Date(), keeping: (PendingDrink) -> Bool = { _ in false }) -> [PendingDrink] {
         var drinks: [PendingDrink] = []
         for (key, value) in defaults.dictionaryRepresentation() where key.hasPrefix(Self.keyPrefix) {
-            let drink = PendingDrink(storedValue: value)
+            let drink = Self.drink(key: key, value: value)
             if let drink, keeping(drink) { continue }
             defaults.removeObject(forKey: key)
             if let drink { drinks.append(drink) }
