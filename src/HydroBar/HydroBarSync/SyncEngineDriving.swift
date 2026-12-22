@@ -35,6 +35,8 @@ enum SyncEngineEvent: @unchecked Sendable {
     case zoneDeleted(ZoneDeletionReason)
     case sentRecords(saved: [CKRecord], failed: [FailedRecordSave])
     case willFetch, didFetch, willSend, didSend
+    /// La récupération de notre zone a échoué ; `didFetch` suit quand même.
+    case zoneFetchFailed(CKError.Code)
 }
 
 @MainActor
@@ -49,17 +51,20 @@ protocol SyncEngineDriving: AnyObject {
     func stop()
     func ensureZone()
     func enqueueSaves(_ ids: [CKRecord.ID])
+    /// Réduit les prochains lots ; `false` au plancher.
+    func reduceBatchSize() -> Bool
     func fetchChanges() async throws
     func sendChanges() async throws
 }
 
 @MainActor
 final class CloudSyncEngine: SyncEngineDriving {
-    /// Fiches par envoi (CloudKit en accepte 400 par requête).
-    static let batchSize = 300
-
     var onEvent: (@MainActor (SyncEngineEvent) -> Void)?
     var recordProvider: (@MainActor (CKRecord.ID) -> CKRecord?)?
+
+    /// Fiches par envoi, réduites si iCloud juge un lot trop gros. Chaque
+    /// démarrage du moteur repart de la taille normale.
+    fileprivate private(set) var batchSize = BatchSize.initial
 
     private let containerIdentifier: String
     private var engine: CKSyncEngine?
@@ -90,6 +95,7 @@ final class CloudSyncEngine: SyncEngineDriving {
 
     func start(stateData: Data?) {
         guard engine == nil else { return }
+        batchSize = BatchSize.initial
         let serialization = stateData.flatMap {
             try? JSONDecoder().decode(CKSyncEngine.State.Serialization.self, from: $0)
         }
@@ -115,6 +121,12 @@ final class CloudSyncEngine: SyncEngineDriving {
     func enqueueSaves(_ ids: [CKRecord.ID]) {
         guard !ids.isEmpty else { return }
         engine?.state.add(pendingRecordZoneChanges: ids.map { .saveRecord($0) })
+    }
+
+    func reduceBatchSize() -> Bool {
+        guard let smaller = BatchSize.halved(batchSize) else { return false }
+        batchSize = smaller
+        return true
     }
 
     func fetchChanges() async throws {
@@ -157,7 +169,7 @@ private final class EngineBridge: CKSyncEngineDelegate, @unchecked Sendable {
         let built: Built? = await MainActor.run {
             guard let owner, owner.isCurrent(syncEngine), let provider = owner.recordProvider else { return nil }
             var result = Built()
-            for id in ids where result.records.count < CloudSyncEngine.batchSize {
+            for id in ids where result.records.count < owner.batchSize {
                 if let record = provider(id) {
                     result.records.append(record)
                 } else {
@@ -212,7 +224,10 @@ private final class EngineBridge: CKSyncEngineDelegate, @unchecked Sendable {
         case .didFetchChanges: return .didFetch
         case .willSendChanges: return .willSend
         case .didSendChanges: return .didSend
-        case .sentDatabaseChanges, .willFetchRecordZoneChanges, .didFetchRecordZoneChanges: return nil
+        case .didFetchRecordZoneChanges(let result):
+            guard result.zoneID == RecordCodec.zoneID, let error = result.error else { return nil }
+            return .zoneFetchFailed(error.code)
+        case .sentDatabaseChanges, .willFetchRecordZoneChanges: return nil
         @unknown default: return nil
         }
     }

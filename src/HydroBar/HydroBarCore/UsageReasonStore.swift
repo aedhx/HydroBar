@@ -11,7 +11,8 @@
 import Foundation
 
 struct UsageReasonStore {
-    /// Valeur brute de `UsageReason`, absente si aucune raison n'a été choisie.
+    /// Valeur brute de `UsageReason`, vide pour « Non précisé », absente si
+    /// la question n'a jamais reçu de réponse.
     static let reasonKey = "usageReason"
     /// Vrai dès que la question a reçu une réponse, a été passée ou écartée.
     static let askedKey = "usageReasonAsked"
@@ -27,18 +28,17 @@ struct UsageReasonStore {
         defaults.string(forKey: Self.reasonKey).flatMap(UsageReason.init(rawValue:))
     }
 
+    /// « Non précisé » reçu d'un autre appareil est aussi une réponse.
     var asked: Bool {
-        defaults.bool(forKey: Self.askedKey)
+        defaults.bool(forKey: Self.askedKey) || defaults.string(forKey: Self.reasonKey)?.isEmpty == true
     }
 
-    /// Carte, Réglages, fin de l'accueil. `nil` (« Non précisé ») efface la
-    /// raison ; dans tous les cas, la question est marquée posée.
+    /// Carte, Réglages, fin de l'accueil. `nil` (« Non précisé ») vide la
+    /// raison sans retirer la clé : une clé absente ne s'envoie pas, et l'autre
+    /// appareil garderait l'ancienne. Dans tous les cas, la question est
+    /// marquée posée.
     func setReason(_ reason: UsageReason?) {
-        if let reason {
-            defaults.set(reason.rawValue, forKey: Self.reasonKey)
-        } else {
-            defaults.removeObject(forKey: Self.reasonKey)
-        }
+        defaults.set(reason?.rawValue ?? "", forKey: Self.reasonKey)
         markAsked()
     }
 

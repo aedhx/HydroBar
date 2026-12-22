@@ -159,6 +159,7 @@ final class HydrationStore {
     /// note l'objectif du jour, comme `add` ; une prise d'un jour passé garde
     /// l'objectif de ce jour-là, comme `addPast`. Un niveau de gourde devient
     /// ce qui manque pour l'atteindre, `nil` s'il l'est déjà.
+    /// - Parameter goalMl: l'objectif du jour de la prise, pas celui d'aujourd'hui.
     @discardableResult
     func addPending(_ drink: PendingDrink, goalMl: Double) -> IntakeEvent? {
         rollOverIfNewDay()
@@ -183,6 +184,15 @@ final class HydrationStore {
         return event
     }
 
+    /// Applique des prises en attente, chacune jugée sur l'objectif de son
+    /// jour : une prise d'hier lue ce matin ne donne pas à hier l'objectif
+    /// d'aujourd'hui.
+    /// - Parameter goalOn: l'objectif prévu pour la journée d'une date.
+    @discardableResult
+    func applyPending(_ drinks: [PendingDrink], goalOn: (Date) -> Double) -> [IntakeEvent] {
+        drinks.compactMap { addPending($0, goalMl: goalOn(min($0.date, now()))) }
+    }
+
     /// Retire de la file les prises du widget à appliquer. Journal en lecture
     /// seule : la file reste intacte, elles attendent une version qui sait
     /// l'écrire au lieu d'être refusées une à une, donc perdues.
@@ -192,11 +202,15 @@ final class HydrationStore {
     }
 
     /// Pose l'objectif d'une journée seulement s'il change (ou n'existe pas) :
-    /// logguer une boisson ne doit pas redater un objectif réglé ailleurs.
+    /// logguer une boisson ne doit pas redater un objectif réglé ailleurs. Un
+    /// jour passé est daté de son début : un objectif réglé ce jour-là gagne.
     private func noteGoal(_ goalMl: Double, on date: Date) {
         let key = IntakeLog.dayKey(for: date, calendar: calendar)
-        guard log.dayGoal(forKey: key)?.ml != goalMl else { return }
-        log.setGoal(goalMl, on: date, calendar: calendar, setAt: now().wholeSeconds)
+        let previous = log.dayGoal(forKey: key)
+        guard previous?.ml != goalMl else { return }
+        let isToday = calendar.isDate(date, inSameDayAs: now())
+        let setAt = isToday ? now().after(previous?.setAt) : calendar.startOfDay(for: date).wholeSeconds
+        log.setGoal(goalMl, on: date, calendar: calendar, setAt: setAt)
     }
 
     @discardableResult
@@ -279,7 +293,7 @@ final class HydrationStore {
         var saved = drink
         saved.name = name
         saved.factor = DrinkCatalog.snappedFactor(drink.factor)
-        saved.modifiedAt = now().wholeSeconds
+        saved.modifiedAt = now().after(log.customDrinks.first { $0.id == drink.id }?.modifiedAt)
         log.upsertCustomDrink(saved)
         save()
         changes.send(.drinksChanged([saved]))

@@ -194,6 +194,36 @@ struct PendingDrinkTests {
         #expect(store.log.goal(on: at(day: 15, 12), calendar: utc) == 1500)
     }
 
+    /// Une journée passée sans objectif reçoit le sien, daté de ce jour-là :
+    /// un objectif réellement réglé ce jour sur un autre appareil gagnera.
+    @Test func aGoalGivenToAPastDayIsDatedThatDay() throws {
+        let (store, _) = makeStore(at: at(day: 16, 8))
+        _ = try #require(store.addPending(PendingDrink(date: at(day: 15, 23), amountMl: 250), goalMl: 1500))
+        #expect(store.log.dayGoal(forKey: "2026-09-15") == DayGoal(ml: 1500, setAt: at(day: 15, 0)))
+        var log = store.log
+        #expect(log.mergeGoal(DayGoal(ml: 1800, setAt: at(day: 15, 9)), forKey: "2026-09-15") == .tookIncoming)
+    }
+
+    /// Eau, autre boisson, niveau de gourde : chaque prise en attente se juge
+    /// sur l'objectif de son jour, et compte une fois.
+    @Test func everyKindOfPendingDrinkUsesTheGoalOfItsOwnDay() {
+        let entries = [PendingDrink(date: at(day: 13, 23), amountMl: 250),
+                       PendingDrink(date: at(day: 14, 23), amountMl: 200, drinkID: "coffee"),
+                       PendingDrink(date: at(day: 15, 23), amountMl: 400, bottle: 1),
+                       PendingDrink(date: at(day: 16, 7), amountMl: 300),
+                       // Horloge reculée : comptée aujourd'hui, objectif d'aujourd'hui.
+                       PendingDrink(date: at(day: 17, 7), amountMl: 100)]
+        withQueue { queue, _ in
+            entries.forEach(queue.enqueue)
+            let (store, _) = makeStore(at: at(day: 16, 8))
+            let goalOn: (Date) -> Double = { 1000 + 100 * Double(utc.component(.day, from: $0)) }
+            #expect(store.applyPending(store.consumePendingDrinks(from: queue), goalOn: goalOn).map(\.amountMl) == [250, 200, 400, 300, 100])
+            #expect(store.log.dailyGoals.mapValues(\.ml) == ["2026-09-13": 2300, "2026-09-14": 2400, "2026-09-15": 2500, "2026-09-16": 2600])
+            #expect(store.applyPending(store.consumePendingDrinks(from: queue), goalOn: goalOn).isEmpty)
+            #expect(store.log.events.count == 5)
+        }
+    }
+
     /// Horloge reculée entre le tap et l'application : la prise ne part pas dans le futur.
     @Test func aDrinkFromTheFutureIsLoggedNow() throws {
         let (store, _) = makeStore(at: at(10))

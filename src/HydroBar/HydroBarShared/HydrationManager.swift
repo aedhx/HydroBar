@@ -1211,13 +1211,11 @@ class HydrationManager: ObservableObject {
         // Une prise d'hier lue ce matin : la journée bascule d'abord.
         rollOverIfNewDay()
         let previousTotal = journal.todayTotal
-        let goal = targetMl
         let now = Date()
         let previousLastDrink = getLastWaterAddedDate()
         var latestTap: Date?
         var addedTodayMl = 0.0
-        for drink in drinks {
-            guard let event = journal.addPending(drink, goalMl: goal) else { continue }
+        for event in journal.applyPending(drinks, goalOn: { clampedGoal(plannedGoal(on: $0)) }) {
             if journal.calendar.isDate(event.date, inSameDayAs: now) { addedTodayMl += event.hydratedMl }
             latestTap = max(latestTap ?? event.date, event.date)
         }

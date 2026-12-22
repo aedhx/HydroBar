@@ -25,6 +25,7 @@ final class SyncStateStore {
         static let cloudDataDeleted = "syncCloudDataDeleted"
         static let pendingOverflow = "syncPendingOverflow"
         static let pendingAccountID = "syncPendingAccountID"
+        static let refusedRecordNames = "syncRefusedRecordNames"
     }
 
     /// Au-delà, la file d'attente n'est plus tenue fiche par fiche : un
@@ -163,6 +164,29 @@ final class SyncStateStore {
         return overflowed
     }
 
+    /// Tout reste à renvoyer (`takePendingOverflow()`).
+    var hasPendingOverflow: Bool { defaults.bool(forKey: Key.pendingOverflow) }
+
+    // MARK: - Fiches refusées
+
+    /// Fiches refusées par iCloud, sans doublon, bornées comme la file
+    /// d'attente : au-delà, le repère « tout renvoyer » prend le relais.
+    var refusedRecordNames: [String] { defaults.stringArray(forKey: Key.refusedRecordNames) ?? [] }
+
+    func addRefused(_ names: [String]) {
+        let all = Set(refusedRecordNames).union(names).sorted()
+        guard !names.isEmpty, all != refusedRecordNames else { return }
+        if all.count > Self.pendingLimit { defaults.set(true, forKey: Key.pendingOverflow) }
+        defaults.set(Array(all.prefix(Self.pendingLimit)), forKey: Key.refusedRecordNames)
+    }
+
+    func removeRefused(_ names: [String]) {
+        let current = refusedRecordNames
+        guard !current.isEmpty, !names.isEmpty else { return }
+        let left = Set(current).subtracting(names).sorted()
+        if left.count != current.count { defaults.set(left, forKey: Key.refusedRecordNames) }
+    }
+
     /// Interrupteur coupé, zone supprimée, autre compte : on repart de zéro.
     /// L'interrupteur, le compte connu, la question de compte en attente et
     /// l'avis de données effacées restent.
@@ -170,7 +194,9 @@ final class SyncStateStore {
         engineState = nil
         systemFieldsByName = [:]
         try? FileManager.default.removeItem(at: systemFieldsURL)
-        for key in [Key.firstSyncDone, Key.backupDone, Key.lastSync, Key.pendingRecordNames, Key.pendingOverflow] {
+        // Fiches refusées comprises : la prochaine première synchro renvoie tout.
+        for key in [Key.firstSyncDone, Key.backupDone, Key.lastSync, Key.pendingRecordNames, Key.pendingOverflow,
+                    Key.refusedRecordNames] {
             defaults.removeObject(forKey: key)
         }
     }

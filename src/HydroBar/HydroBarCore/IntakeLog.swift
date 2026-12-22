@@ -92,6 +92,13 @@ extension Date {
     /// Arrondie à la seconde : le fichier (ISO 8601) n'en garde pas plus, et
     /// un tampon doit se comparer égal avant et après une relecture.
     var wholeSeconds: Date { Date(timeIntervalSinceReferenceDate: timeIntervalSinceReferenceDate.rounded(.down)) }
+
+    /// Maintenant, à la seconde, mais jamais avant `previous` : une horloge
+    /// en retard sur l'autre appareil ne doit pas faire perdre un geste plus
+    /// récent.
+    func after(_ previous: Date?) -> Date {
+        max(wholeSeconds, previous?.addingTimeInterval(1).wholeSeconds ?? .distantPast)
+    }
 }
 
 // MARK: - Journal

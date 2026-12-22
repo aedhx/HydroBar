@@ -97,8 +97,32 @@ struct UsageReasonTests {
         store.setReason(.habit)
         store.setReason(nil)
         #expect(store.reason == nil)
-        #expect(defaults.object(forKey: UsageReasonStore.reasonKey) == nil)
+        // Une valeur vide, pas une clé absente : retirée, il n'y aurait rien à envoyer.
+        #expect(defaults.string(forKey: UsageReasonStore.reasonKey) == "")
         #expect(store.asked)
+    }
+
+    /// « Non précisé » choisi sur un appareil remplace la raison de l'autre,
+    /// et n'y fait pas revenir la question.
+    @Test func notSpecifiedReachesTheOtherDevice() throws {
+        let t0 = Date(timeIntervalSince1970: 1_790_000_000)
+        let here = freshDefaults(), there = freshDefaults()
+        UsageReasonStore(defaults: here).setReason(.habit)
+        UsageReasonStore(defaults: here).setReason(nil)
+        let settings = SettingsSyncStore(defaults: here, now: { t0 })
+        settings.noteLocalWrite(UsageReasonStore.reasonKey)
+        let sent = try #require(settings.syncedValue(forKey: UsageReasonStore.reasonKey))
+
+        there.set("habit", forKey: UsageReasonStore.reasonKey)
+        let received = SyncMapper.settingRecord(key: UsageReasonStore.reasonKey, json: sent.json, modifiedAt: sent.modifiedAt)
+        let outcome = SyncMerge.apply([received], to: IntakeLog(), settingKeys: SyncedSettings.keys,
+                                      localSetting: { SyncedSettings.json(forKey: $0, in: there).map { ($0, t0.addingTimeInterval(-60)) } })
+        let update = try #require(outcome.settings.first)
+        #expect(SyncedSettings.write(json: update.json, forKey: update.key, to: there))
+        let other = UsageReasonStore(defaults: there)
+        #expect(other.reason == nil)
+        #expect(!UsageReasonGate.isMedical(defaults: there))
+        #expect(!UsageReasonCard.isNeeded(onboardingCompleted: true, reason: other.reason, asked: other.asked))
     }
 
     @Test func laterOnlyMarksAsked() {

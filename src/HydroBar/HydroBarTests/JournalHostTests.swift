@@ -60,7 +60,7 @@ private final class FakeJournalHost: JournalHost {
 
     func journalDidReturn() {
         returns += 1
-        for drink in journal.consumePendingDrinks(from: pendingDrinks) { journal.addPending(drink, goalMl: 2000) }
+        journal.applyPending(journal.consumePendingDrinks(from: pendingDrinks), goalOn: { _ in 2000 })
     }
 
     func addDrink(amount: Double, drink: DrinkKind, bottle: Int?) -> IntakeEvent? {

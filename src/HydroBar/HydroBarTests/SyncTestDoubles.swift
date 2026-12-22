@@ -66,8 +66,36 @@ final class SyncFakeDriver: SyncEngineDriving {
     func enqueueSaves(_ ids: [CKRecord.ID]) {
         for id in ids where !pending.contains(id) { pending.append(id) }
     }
+    /// Le moteur retire de sa file ce qu'il envoie : à vider avant de vérifier
+    /// ce qui repart.
+    func clearPending() { pending.removeAll() }
+
+    private(set) var batchReductions = 0
+    /// `false` : la taille des lots est au plancher.
+    var canReduceBatch = true
+
+    func reduceBatchSize() -> Bool {
+        guard canReduceBatch else { return false }
+        batchReductions += 1
+        return true
+    }
+
+    /// `true` : la prochaine récupération attend `releaseFetch(throwing:)`.
+    var holdsNextFetch = false
+    private(set) var heldFetch: CheckedContinuation<Void, Error>?
+
+    func releaseFetch(throwing error: Error) {
+        let held = heldFetch
+        heldFetch = nil
+        held?.resume(throwing: error)
+    }
+
     func fetchChanges() async throws {
         fetchCount += 1
+        if holdsNextFetch {
+            holdsNextFetch = false
+            try await withCheckedThrowingContinuation { heldFetch = $0 }
+        }
         if let error = fetchError {
             fetchError = nil
             throw error

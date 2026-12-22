@@ -217,10 +217,11 @@ final class SettingsSyncStore: NSObject {
         noteLocalWrite(key)
     }
 
-    /// Tamponne `key` maintenant et prévient la synchro.
+    /// Tamponne `key` maintenant, toujours après la valeur qu'elle remplace,
+    /// et prévient la synchro.
     func noteLocalWrite(_ key: String) {
         guard SyncedSettings.registry[key] != nil else { return }
-        setStamp(now().wholeSeconds, forKey: key)
+        setStamp(now().after(stamp(forKey: key)), forKey: key)
         onLocalChange?(key)
     }
 
