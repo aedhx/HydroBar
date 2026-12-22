@@ -332,8 +332,9 @@ final class SyncCoordinator: ObservableObject {
         case .sentRecords(let saved, let failed):
             sent(saved: saved, failed: failed)
         case .willFetch:
-            fetchIsProven = false
             engineIsFetching = callsInFlight == 0
+            // Pendant un de nos appels, notre propre récupération fait foi.
+            if engineIsFetching { fetchIsProven = false }
             setState(.syncing)
         case .willSend:
             sendStarts()
@@ -342,8 +343,9 @@ final class SyncCoordinator: ObservableObject {
             zoneFetchDidFail(code)
         case .zoneFetched:
             fetchSucceeded()
+            zoneIsThere()
         case .zoneSaved:
-            zoneWasSaved()
+            zoneIsThere()
         case .zoneSaveFailed(let code):
             zoneSaveDidFail(code)
         case .didFetch:

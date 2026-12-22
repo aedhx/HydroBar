@@ -62,6 +62,7 @@ extension SyncCoordinator {
         store.removeRefused(saved.map(\.recordID.recordName))
         resentOnce.subtract(saved.map(\.recordID.recordName))
         resending.subtract(saved.map(\.recordID.recordName) + failed.map(\.recordID.recordName))
+        if !saved.isEmpty { zoneIsThere() }
         var retry: [CKRecord.ID] = []
         var refetch: [CKRecord.ID] = []
         var serverRecords: [CKRecord] = []
@@ -178,8 +179,9 @@ extension SyncCoordinator {
         store.zoneRefused = true
     }
 
-    /// La zone existe : ce qui l'attendait repart, une fois.
-    func zoneWasSaved() {
+    /// La zone existe, créée, récupérée ou prouvée par une fiche enregistrée :
+    /// ce qui l'attendait repart, une fois.
+    func zoneIsThere() {
         guard store.zoneRefused || zoneSaveFailure != nil else { return }
         store.zoneRefused = false
         zoneSaveFailure = nil

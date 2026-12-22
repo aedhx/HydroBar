@@ -313,6 +313,36 @@ import Testing
         #expect(h.store.lastSync == h.clock.now)
     }
 
+    /// Une récupération du moteur pendant notre envoi, sans nouvelles de notre
+    /// zone : la nôtre vient de réussir, elle compte toujours.
+    @Test func anEngineFetchDuringOurSendKeepsOurProof() async {
+        let h = SyncHarness()
+        h.driver.onSend = { [unowned h] in engineFetch(h, nil) }
+        await h.coordinator.start()
+        #expect(h.coordinator.state == .upToDate(lastSync: t0))
+
+        h.clock.now = t0.addingTimeInterval(600)
+        await h.coordinator.syncNow()
+        #expect(h.coordinator.state == .upToDate(lastSync: h.clock.now))
+    }
+
+    /// Elle annonce un vrai échec, ou la nôtre lève une erreur : rien ne se date.
+    @Test func aRealFetchFailureAroundOurSendStillCounts() async {
+        let first = SyncHarness()
+        first.driver.onSend = { [unowned first] in engineFetch(first, .zoneFetchFailed(.networkFailure)) }
+        await first.coordinator.start()
+        #expect(first.store.lastSync == nil)
+        #expect(first.coordinator.state == .error)
+
+        let (h, _) = syncedAnHourAgo()
+        await h.coordinator.start()
+        h.clock.now = t0.addingTimeInterval(600)
+        h.driver.onSend = { [unowned h] in engineFetch(h, nil) }
+        h.driver.fetchError = CKError(.networkFailure)
+        await h.coordinator.syncNow()
+        #expect(h.coordinator.state == .upToDate(lastSync: t0))
+    }
+
     /// Un échec connu ne s'efface pas parce qu'une récupération commence.
     @Test func aKnownFetchFailureStaysUntilAProvenSuccess() async {
         let (h, _) = syncedAnHourAgo()

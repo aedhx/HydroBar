@@ -114,6 +114,28 @@ private func sendWithoutAZone(_ h: SyncHarness, _ code: CKError.Code?, limit: In
         #expect(relaunched.state != .error)
     }
 
+    /// La zone existe finalement (créée par l'autre appareil, par exemple) : une
+    /// récupération ou une fiche enregistrée le prouve, sans `zoneSaved`.
+    @Test(arguments: [true, false])
+    func aRefusalEndsAsSoonAsTheZoneIsSeen(byFetch: Bool) async {
+        let event = IntakeEvent(date: t0, amountMl: 250)
+        let (h, id) = await startedSync(with: event)
+        h.driver.enqueueSaves([id])
+        _ = sendWithoutAZone(h, .permissionFailure)
+        #expect(h.store.zoneRefused)
+        if byFetch {
+            engineFetch(h, .zoneFetched)
+        } else {
+            accept(h, IntakeEvent(date: t0, amountMl: 100))
+        }
+        #expect(!h.store.zoneRefused)
+        // La fiche refusée faute de zone repart, une fois.
+        #expect(h.driver.pending == [id])
+        accept(h, event)
+        #expect(h.driver.pending == [id])
+        #expect(h.store.refusedRecordNames.isEmpty)
+    }
+
     /// Fiches refusées une par une, sans refus de zone connu : la zone est
     /// redemandée avec elles.
     @Test func resendingRefusedRecordsAsksForTheZoneToo() async {
