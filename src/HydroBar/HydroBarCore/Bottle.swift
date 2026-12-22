@@ -24,9 +24,12 @@ enum Bottle {
     /// Volume déjà bu dans la gourde `bottle` du jour `day` : le niveau d'une
     /// gourde est physique, le coefficient n'y change rien.
     static func drunkMl(events: [IntakeEvent], bottle: Int, on day: Date, calendar: Calendar) -> Double {
-        events
-            .filter { $0.bottle == bottle && calendar.isDate($0.date, inSameDayAs: day) }
-            .totalVolumeMl
+        intakes(in: events, bottle: bottle, on: day, calendar: calendar).totalVolumeMl
+    }
+
+    /// Les prises de la gourde `bottle` du jour `day`.
+    static func intakes(in events: [IntakeEvent], bottle: Int, on day: Date, calendar: Calendar) -> [IntakeEvent] {
+        events.filter { $0.bottle == bottle && calendar.isDate($0.date, inSameDayAs: day) }
     }
 
     /// Quantité à enregistrer pour atteindre `fraction` de la gourde ; `nil`
@@ -47,6 +50,15 @@ enum Bottle {
     /// niveaux seraient « déjà atteints », il faut une gourde neuve.
     static func isOutgrown(drunkMl: Double, from oldCapacityMl: Double, to newCapacityMl: Double) -> Bool {
         isFinished(drunkMl: drunkMl, capacityMl: oldCapacityMl) && !isFinished(drunkMl: drunkMl, capacityMl: newCapacityMl)
+    }
+
+    /// La même question au moment du changement : reçu d'iCloud, il peut
+    /// arriver avec des prises bues après lui, dans la gourde déjà agrandie.
+    /// - Parameter intakes: les prises de la gourde en cours.
+    static func isOutgrown(intakes: [IntakeEvent], changedAt: Date,
+                           from oldCapacityMl: Double, to newCapacityMl: Double) -> Bool {
+        isOutgrown(drunkMl: intakes.filter { $0.date <= changedAt }.totalVolumeMl,
+                   from: oldCapacityMl, to: newCapacityMl)
     }
 
     /// Le numéro noté aujourd'hui, ou un plus grand déjà dans le journal (autre

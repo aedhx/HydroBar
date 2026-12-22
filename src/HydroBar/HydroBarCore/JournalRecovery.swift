@@ -12,6 +12,8 @@ import Foundation
 enum JournalRecovery {
     static let firstSyncKey = "syncFirstSyncDone"
     static let lossKey = "syncJournalWasLost"
+    /// Journal perdu, état de synchro vidé, et iCloud pas encore tout relu.
+    static let recoveringKey = "syncJournalRecovering"
     static let enabledKey = "syncEnabled"
     /// Au dernier essai, l'appareil n'avait pas de compte iCloud. Effacé à
     /// chaque démarrage de la synchro, qui relit l'état du compte.
@@ -24,7 +26,7 @@ enum JournalRecovery {
     /// Cet appareil a déjà échangé avec iCloud : son historique v1 y est, le
     /// re-migrer ferait revenir des jours supprimés.
     static func hasSynced(in defaults: UserDefaults) -> Bool {
-        defaults.bool(forKey: firstSyncKey) || defaults.bool(forKey: lossKey)
+        [firstSyncKey, lossKey, recoveringKey].contains { defaults.bool(forKey: $0) }
     }
 
     /// Sans effet sur un appareil jamais synchronisé.

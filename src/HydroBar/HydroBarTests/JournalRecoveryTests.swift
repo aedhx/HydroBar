@@ -217,6 +217,30 @@ import Testing
         #expect(h.host.backups == 1)
     }
 
+    /// Récupération commencée, état de synchro vidé, puis hors ligne : une
+    /// seconde perte ne doit pas passer pour un appareil jamais synchronisé,
+    /// dont `rebuildLog` reprendrait l'historique v1.
+    @MainActor @Test func aSecondLossDuringARecoveryNeverBringsV1Back() async {
+        let h = SyncHarness()
+        h.store.firstSyncDone = true
+        h.store.journalWasLost = true
+        h.driver.fetchError = CKError(.networkUnavailable)
+        await h.coordinator.start()
+        #expect(!h.store.firstSyncDone && !h.store.journalWasLost)
+        #expect(JournalRecovery.hasSynced(in: h.defaults))
+
+        JournalRecovery.noteLoss(in: h.defaults)
+        #expect(h.store.journalWasLost)
+
+        // Au lancement suivant, la récupération va au bout.
+        let driver = SyncFakeDriver()
+        let relaunched = SyncCoordinator(host: h.host, driver: driver, store: h.store, gate: h.coordinator.gate)
+        await relaunched.start()
+        #expect(h.store.firstSyncDone && !h.store.journalWasLost)
+        #expect(h.defaults.object(forKey: JournalRecovery.recoveringKey) == nil)
+        #expect(JournalRecovery.hasSynced(in: h.defaults))
+    }
+
     /// Compte absent : une boisson perso perdue ne reviendra pas d'elle-même.
     @MainActor @Test func aMissingAccountIsRememberedUntilItReturns() async {
         let h = SyncHarness()

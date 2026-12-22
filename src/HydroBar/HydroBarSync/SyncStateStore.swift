@@ -67,13 +67,26 @@ final class SyncStateStore {
 
     var firstSyncDone: Bool {
         get { defaults.bool(forKey: Key.firstSyncDone) }
-        set { defaults.set(newValue, forKey: Key.firstSyncDone) }
+        set {
+            defaults.set(newValue, forKey: Key.firstSyncDone)
+            if newValue { defaults.removeObject(forKey: JournalRecovery.recoveringKey) }
+        }
     }
 
     /// Le journal local a été perdu depuis la dernière synchro.
     var journalWasLost: Bool {
         get { defaults.bool(forKey: JournalRecovery.lossKey) }
         set { defaults.set(newValue, forKey: JournalRecovery.lossKey) }
+    }
+
+    /// Tout est à relire après une perte du journal : l'état est vidé, et cet
+    /// appareil reste connu d'iCloud (`JournalRecovery.hasSynced`) jusqu'à la
+    /// fin de la récupération (`firstSyncDone`). Le repère est posé d'abord :
+    /// un arrêt en cours de route ne l'oublie pas.
+    func beginRecovery() {
+        defaults.set(true, forKey: JournalRecovery.recoveringKey)
+        clear()
+        journalWasLost = false
     }
 
     /// Pas de compte iCloud au dernier essai : rien ne peut revenir de là.
@@ -207,8 +220,8 @@ final class SyncStateStore {
     }
 
     /// Interrupteur coupé, zone supprimée, autre compte : on repart de zéro.
-    /// L'interrupteur, le compte connu, la question de compte en attente et
-    /// l'avis de données effacées restent.
+    /// L'interrupteur, le compte connu, la question de compte en attente,
+    /// l'avis de données effacées et les repères de perte restent.
     func clear() {
         engineState = nil
         systemFieldsByName = [:]

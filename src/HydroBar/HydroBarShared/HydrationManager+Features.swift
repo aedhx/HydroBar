@@ -12,8 +12,8 @@ extension HydrationManager {
 
     // MARK: - Mode gourde
 
-    // `journal.log`, pas `log` : pendant une réception, le journal est déjà à
-    // jour quand la contenance change, et publié ensuite seulement.
+    // `journal.log`, pas `log` : pendant une réception, le journal est à jour
+    // avant d'être publié, et la contenance se juge entre les deux.
     var currentBottle: Int {
         let now = Date()
         let stored = bottleDayKey == IntakeLog.dayKey(for: now, calendar: .current) ? bottleNumber : 1
@@ -33,12 +33,10 @@ extension HydrationManager {
         addWater(amount: next.amountMl, bottle: next.bottle)
     }
 
-    /// Contenance réglée ici ou reçue d'iCloud. Une gourde finie qui ne l'est
-    /// plus laisse place à une neuve.
+    /// Contenance réglée ici, maintenant. Reçue d'iCloud, elle a déjà été
+    /// jugée à sa date (`SyncReception.apply`) : rien ne change alors.
     func bottleCapacityDidChange() {
-        let old = knownBottleCapacityMl
-        knownBottleCapacityMl = bottleCapacityMl
-        if Bottle.isOutgrown(drunkMl: bottleDrunkMl, from: old, to: bottleCapacityMl) { startNewBottle() }
+        bottleCapacityDidChange(to: bottleCapacityMl, at: Date())
     }
 
     func startNewBottle() {

@@ -214,10 +214,8 @@ final class SyncCoordinator: ObservableObject {
         if store.journalWasLost {
             // Tout relire : l'état du moteur dit que cet appareil a déjà tout.
             // Rien ne se perd, les fiches inconnues repartent après la récupération.
-            // Pas avant d'avoir un compte : sans lui, une seconde perte ferait
-            // revenir l'historique v1 (`JournalRecovery.hasSynced`).
-            store.clear()
-            store.journalWasLost = false
+            // Pas avant d'avoir un compte : sans lui, rien ne serait relu.
+            store.beginRecovery()
         }
         setState(.syncing)
         if !store.firstSyncDone, !store.backupDone {

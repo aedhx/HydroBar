@@ -192,12 +192,13 @@ final class SyncHarness {
     let host = SyncFakeHost()
     let driver = SyncFakeDriver()
     let clock = SyncTestClock()
+    let defaults: UserDefaults
     let store: SyncStateStore
     let coordinator: SyncCoordinator
 
     init(gate: SyncCoordinator.Gate = SyncCoordinator.Gate(cloudKitAvailable: true, forcedOff: false)) {
         let name = "HydroBarTests.coordinator.\(UUID().uuidString)"
-        let defaults = UserDefaults(suiteName: name)!
+        defaults = UserDefaults(suiteName: name)!
         defaults.removePersistentDomain(forName: name)
         store = SyncStateStore(directory: FileManager.default.temporaryDirectory.appendingPathComponent(name, isDirectory: true),
                                defaults: defaults)

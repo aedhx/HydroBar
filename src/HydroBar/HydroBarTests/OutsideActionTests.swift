@@ -159,6 +159,16 @@ import Testing
         #expect(smaller.bottle == 2 && smaller.amountMl == 250)
     }
 
+    /// Seules comptent les prises notées quand la contenance a changé, celle
+    /// de cet instant comprise.
+    @Test func aCapacityChangeIsJudgedAtItsDate() {
+        let intakes = [IntakeEvent(date: at(15, 9), amountMl: 500, bottle: 1),
+                       IntakeEvent(date: at(15, 11), amountMl: 400, bottle: 1)]
+        #expect(!Bottle.isOutgrown(intakes: intakes, changedAt: at(15, 10), from: 750, to: 1000))
+        #expect(Bottle.isOutgrown(intakes: intakes, changedAt: at(15, 11), from: 750, to: 1000))
+        #expect(!Bottle.isOutgrown(intakes: intakes, changedAt: at(15, 8), from: 750, to: 1000))
+    }
+
     @Test func theBottleNumberFollowsTheJournal() {
         let events = [IntakeEvent(date: at(15, 9), amountMl: 750, bottle: 1),
                       IntakeEvent(date: at(15, 11), amountMl: 200, bottle: 3),

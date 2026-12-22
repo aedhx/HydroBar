@@ -273,10 +273,9 @@ private final class ReceptionHost: SyncReceptionHost {
     var targetMl: Double = 2000
     var lastDrinkDate: Date?
     private(set) var effects: [String] = []
-    /// Contenance vue avant la réception, comme `knownBottleCapacityMl`.
-    var knownCapacityMl = Bottle.defaultCapacityMl
-    /// La réception a trouvé finie une gourde qui ne l'est plus.
-    private(set) var startedNewBottle = false
+    var knownBottleCapacityMl = Bottle.defaultCapacityMl
+    private var storedBottle = 1
+    var currentBottle: Int { Bottle.current(stored: storedBottle, events: journal.log.events, on: t0, calendar: utc) }
 
     init(journal: HydrationStore) {
         self.journal = journal
@@ -284,13 +283,10 @@ private final class ReceptionHost: SyncReceptionHost {
     }
 
     func rollOverIfNewDay() -> Bool { false }
-    /// Avec le contrôle de la gourde de `HydrationManager.bottleCapacityDidChange()`.
-    func reloadSyncedStorage() {
-        effects.append("reload")
-        guard let capacity = settingsSync.syncedValue(forKey: "bottleCapacityMl").flatMap({ Double($0.json) }) else { return }
-        let drunk = Bottle.drunkMl(events: journal.log.events, bottle: 1, on: t0, calendar: utc)
-        startedNewBottle = Bottle.isOutgrown(drunkMl: drunk, from: knownCapacityMl, to: capacity)
-        knownCapacityMl = capacity
+    func reloadSyncedStorage() { effects.append("reload") }
+    func startNewBottle() {
+        storedBottle = currentBottle + 1
+        effects.append("newBottle")
     }
     func publishJournal() { effects.append("publish") }
     func reminderAnsweredElsewhere() { effects.append("answered") }
@@ -359,19 +355,40 @@ private func receptionOfAnotherDevicesDrink(goal: Double, initialSync: Bool)
     #expect(!host.effects.contains("celebrate"))
 }
 
-/// L'autre appareil a fini la gourde, puis agrandi sa contenance : les deux
-/// arrivent ensemble. La gourde se juge finie sous l'ancienne contenance,
-/// journal reçu compris, sinon elle se rouvrirait ici à 750 ml sur 1 L.
-@Test @MainActor func aBottleFinishedElsewhereIsJudgedBeforeItsNewCapacity() {
+// MARK: - Contenance de la gourde agrandie ailleurs
+
+/// Des prises (minutes avant `t0`, ml, gourde) et une contenance passée de
+/// 750 ml à 1 L dix minutes avant `t0`, reçues dans le même lot.
+@MainActor
+private func receptionOfABiggerBottle(_ drinks: [(minutesAgo: Double, ml: Double, bottle: Int)]) -> ReceptionHost {
     let host = ReceptionHost(journal: HydrationStore(calendar: utc, now: { t0 }))
-    let finished = IntakeEvent(date: t0.addingTimeInterval(-60), amountMl: 750, bottle: 1)
-    var outcome = SyncMerge.apply([SyncMapper.record(for: finished)], to: host.journal.log,
+    let events = drinks.map { IntakeEvent(date: t0.addingTimeInterval(-60 * $0.minutesAgo), amountMl: $0.ml, bottle: $0.bottle) }
+    var outcome = SyncMerge.apply(events.map { SyncMapper.record(for: $0) }, to: host.journal.log,
                                   settingKeys: SyncedSettings.keys, localSetting: { _ in nil })
-    outcome.settings = [.init(key: "bottleCapacityMl", json: "1000", modifiedAt: t0)]
-
+    outcome.settings = [.init(key: "bottleCapacityMl", json: "1000", modifiedAt: t0.addingTimeInterval(-600))]
     SyncReception.apply(outcome, to: host, now: t0)
+    #expect(host.knownBottleCapacityMl == 1000)
+    #expect(host.effects.contains("reload"))
+    return host
+}
 
-    #expect(host.effects.first == "reload")
-    #expect(host.knownCapacityMl == 1000)
-    #expect(host.startedNewBottle)
+/// Sinon elle se rouvrirait ici, à 750 ml sur 1 L.
+@Test @MainActor func aBottleFinishedThenEnlargedElsewhereGivesWayToANewOne() {
+    let host = receptionOfABiggerBottle([(30, 500, 1), (20, 250, 1)])
+    #expect(host.effects.first == "newBottle")
+    #expect(host.currentBottle == 2)
+}
+
+/// 500 ml au moment du changement, 900 à l'arrivée : la gourde continue.
+@Test @MainActor func aBottleEnlargedThenDrunkElsewhereGoesOn() {
+    let host = receptionOfABiggerBottle([(30, 500, 1), (5, 400, 1)])
+    #expect(!host.effects.contains("newBottle"))
+    #expect(host.currentBottle == 1)
+}
+
+/// L'autre appareil a déjà ouvert la suivante : pas une troisième.
+@Test @MainActor func aNextBottleStartedElsewhereIsKept() {
+    let host = receptionOfABiggerBottle([(30, 750, 1), (5, 800, 2)])
+    #expect(!host.effects.contains("newBottle"))
+    #expect(host.currentBottle == 2)
 }
