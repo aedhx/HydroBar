@@ -14,9 +14,11 @@ enum DayKey {
     /// HydroBar n'existait pas avant 2025.
     private static let plausibleYears = 2025...2200
 
-    /// Calendriers qu'un système propose par défaut selon la région. Pas les
-    /// calendriers islamiques : ils diffèrent entre eux d'un jour ou deux.
-    private static let regionalCalendars: [Calendar.Identifier] = [.buddhist, .japanese, .republicOfChina, .persian, .hebrew, .indian]
+    /// Calendriers qu'un système propose par défaut selon la région, et dont
+    /// l'année ne se confond avec aucune autre. Pas les calendriers islamiques,
+    /// qui diffèrent entre eux d'un jour ou deux, ni l'indien national : le
+    /// télougou, le marathi, le kannada et le tamoul ont la même année.
+    private static let regionalCalendars: [Calendar.Identifier] = [.buddhist, .japanese, .republicOfChina, .persian, .hebrew]
 
     static func gregorian(like calendar: Calendar) -> Calendar {
         guard calendar.identifier != .gregorian else { return calendar }
@@ -51,32 +53,53 @@ enum DayKey {
     /// La clé grégorienne d'une clé écrite dans un autre calendrier ; `nil` si
     /// elle est déjà juste, ou si on ne sait pas la lire sans deviner.
     static func repaired(_ key: String, calendar: Calendar, now: Date = Date()) -> String? {
-        guard let year = components(of: key)?.year, !plausibleYears.contains(year) else { return nil }
+        // Le cas courant, sans expression régulière : chaque objectif du
+        // journal passe ici à chaque lancement.
+        guard !hasPlausibleYear(key), components(of: key) != nil else { return nil }
         // Le calendrier actuel de l'utilisateur d'abord, puis les autres, à
         // condition qu'un seul donne une date récente.
-        if calendar.identifier != .gregorian, let own = convert(key, from: calendar, now: now) { return own }
+        if calendar.identifier != .gregorian {
+            switch convert(key, from: calendar, now: now) {
+            case .day(let own): return own
+            case .twoDays: return nil
+            case .unknown: break
+            }
+        }
         let candidates = Set(regionalCalendars.compactMap { identifier -> String? in
             var other = Calendar(identifier: identifier)
             other.timeZone = calendar.timeZone
-            return convert(key, from: other, now: now)
+            guard case .day(let found) = convert(key, from: other, now: now) else { return nil }
+            return found
         })
         return candidates.count == 1 ? candidates.first : nil
     }
 
-    private static func convert(_ key: String, from calendar: Calendar, now: Date) -> String? {
-        guard var parts = components(of: key) else { return nil }
+    private static func hasPlausibleYear(_ key: String) -> Bool {
+        Int(key.prefix(4)).map(plausibleYears.contains) ?? false
+    }
+
+    private enum Conversion {
+        case day(String)
+        /// Une clé pour deux jours (calendriers lunaires).
+        case twoDays
+        /// Pas un jour récent de ce calendrier.
+        case unknown
+    }
+
+    private static func convert(_ key: String, from calendar: Calendar, now: Date) -> Conversion {
+        guard var parts = components(of: key) else { return .unknown }
         parts.era = calendar.component(.era, from: now)
         // Pas plus d'un an devant (congés prévus), jamais avant 2025. Relue,
         // la date redonne la clé : `Calendar` accepte un 30 février.
         guard let date = calendar.date(from: parts), date < now.addingTimeInterval(400 * 86_400),
-              digits(of: date, in: calendar) == key else { return nil }
-        // Mois ou jour redoublé (calendriers lunaires) : deux jours, une clé.
+              digits(of: date, in: calendar) == key else { return .unknown }
+        let converted = string(for: date, calendar: calendar)
+        guard hasPlausibleYear(converted) else { return .unknown }
+        // Mois ou jour redoublé : deux jours, une clé.
         parts.isLeapMonth = true
         let twins = [calendar.date(from: parts)] + [-1, 1].map { calendar.date(byAdding: .day, value: $0, to: date) }
-        guard !twins.contains(where: { $0.map { $0 != date && digits(of: $0, in: calendar) == key } ?? false }) else { return nil }
-        let converted = string(for: date, calendar: calendar)
-        guard let year = components(of: converted)?.year, plausibleYears.contains(year) else { return nil }
-        return converted
+        guard !twins.contains(where: { $0.map { $0 != date && digits(of: $0, in: calendar) == key } ?? false }) else { return .twoDays }
+        return .day(converted)
     }
 
     // MARK: - Réglages
@@ -118,6 +141,20 @@ enum DayKey {
         return try? JSONSerialization.data(withJSONObject: result, options: [.sortedKeys])
     }
 
+    /// Premier et dernier jour d'une période : congés, pause.
+    private static let ranges = [["leaveStart", "leaveEnd"], ["startDay", "endDay"]]
+
+    /// Les périodes dont une borne ne se lit pas : l'autre reste aussi. Une
+    /// pause de 1448 à 2026 couvrirait tous les jours passés.
+    private static func unreadableRanges(in object: [String: Any], calendar: Calendar, now: Date) -> Set<String> {
+        Set(ranges.filter { range in
+            range.contains { bound in
+                guard let key = object[bound] as? String else { return false }
+                return !hasPlausibleYear(key) && repaired(key, calendar: calendar, now: now) == nil
+            }
+        }.joined())
+    }
+
     private static func repair(_ value: Any, calendar: Calendar, now: Date, changed: inout Bool) -> Any {
         switch value {
         case let text as String:
@@ -128,9 +165,10 @@ enum DayKey {
             return list.map { repair($0, calendar: calendar, now: now, changed: &changed) }
         case let object as [String: Any]:
             var result: [String: Any] = [:]
+            let unreadable = unreadableRanges(in: object, calendar: calendar, now: now)
             // Dans un ordre fixe : deux appareils réparent pareil.
             for (key, item) in object.sorted(by: { $0.key < $1.key }) {
-                let item = repair(item, calendar: calendar, now: now, changed: &changed)
+                let item = unreadable.contains(key) ? item : repair(item, calendar: calendar, now: now, changed: &changed)
                 guard let better = repaired(key, calendar: calendar, now: now) else {
                     result[key] = item
                     continue

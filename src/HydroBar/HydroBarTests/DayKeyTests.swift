@@ -31,9 +31,9 @@ private let everyDay: [Date] = {
     return (0..<980).map { gregorian.date(byAdding: .day, value: $0, to: first)! }
 }()
 
-private let regional: [Calendar.Identifier] = [.buddhist, .japanese, .republicOfChina, .persian, .hebrew, .indian]
+private let regional: [Calendar.Identifier] = [.buddhist, .japanese, .republicOfChina, .persian, .hebrew]
 private let islamic: [Calendar.Identifier] = [.islamic, .islamicCivil, .islamicTabular, .islamicUmmAlQura]
-private let others: [Calendar.Identifier] = [.coptic, .ethiopicAmeteMihret, .ethiopicAmeteAlem]
+private let others: [Calendar.Identifier] = [.indian, .coptic, .ethiopicAmeteMihret, .ethiopicAmeteAlem]
 
 @Suite struct DayKeyTests {
     @Test(arguments: [Calendar.Identifier.gregorian, .iso8601, .chinese] + regional + islamic + others)
@@ -86,6 +86,36 @@ private let others: [Calendar.Identifier] = [.coptic, .ethiopicAmeteMihret, .eth
                 || DayKey.repaired(old, calendar: gregorian, now: day) != nil
         }
         #expect(wrong.isEmpty)
+    }
+
+    /// Même année que le calendrier national indien, autres mois : lue comme
+    /// telle, le 15 septembre deviendrait le 26 août. Certains jours y sont
+    /// redoublés : leur clé reste.
+    @Test func keysFromTheIndianRegionalCalendarsNeverMoveToAWrongDay() {
+        guard #available(macOS 26, iOS 26, *) else { return }
+        let gregorian = calendar(.gregorian)
+        for identifier in [Calendar.Identifier.telugu, .marathi, .kannada, .tamil] {
+            let user = calendar(identifier)
+            // 2026 et un mois : ces calendriers sont lents, et 2026 redouble un mois.
+            let days = Dictionary(grouping: everyDay[365..<765]) { oldKey($0, user) }
+            let wrong = days.filter { key, dates in
+                let own = DayKey.repaired(key, calendar: user, now: day)
+                return DayKey.repaired(key, calendar: gregorian, now: day) != nil
+                    || (dates.count == 1 ? own != nil && own != oldKey(dates[0], gregorian) : own != nil)
+            }
+            #expect(wrong.isEmpty, "\(identifier) : \(wrong.count)")
+            // Le tamoul est solaire : aucun jour n'y est redoublé.
+            #expect(days.values.contains { $0.count > 1 } == (identifier != .tamil), "\(identifier)")
+            let read = days.keys.filter { DayKey.repaired($0, calendar: user, now: day) != nil }
+            #expect(read.count > 300, "\(identifier) : \(read.count)")
+        }
+        // Les autres calendriers récents : aucun ne passe pour un des nôtres.
+        for identifier in [Calendar.Identifier.bangla, .gujarati, .malayalam, .odia, .vikram, .dangi, .vietnamese] {
+            let user = calendar(identifier)
+            let read = stride(from: 0, to: everyDay.count, by: 7).map { oldKey(everyDay[$0], user) }
+                .filter { DayKey.repaired($0, calendar: gregorian, now: day) != nil }
+            #expect(read.isEmpty, "\(identifier) : \(read.count)")
+        }
     }
 
     /// Mois redoublé : deux jours ont la même clé, elle reste.
@@ -290,6 +320,32 @@ private let others: [Calendar.Identifier] = [.coptic, .ethiopicAmeteMihret, .eth
         #expect(object["leaveStart"] as? String == "2026-09-20")
         #expect(object["note"] as? String == "2569-09-15T10")
         #expect(DayKey.repairedJSON(repaired, calendar: calendar(.buddhist), now: day) == nil)
+    }
+
+    /// Une borne lisible, l'autre non : convertir la première seule mettrait en
+    /// pause tous les jours passés, ou couperait des congés en cours.
+    @Test(arguments: [("startDay", "endDay"), ("leaveStart", "leaveEnd")])
+    func bothEndsOfARangeMoveTogetherOrNotAtAll(_ range: (start: String, end: String)) throws {
+        func repaired(_ start: String, _ end: String) throws -> [String]? {
+            let json = try JSONSerialization.data(withJSONObject: [[range.start: start, range.end: end]])
+            guard let data = DayKey.repairedJSON(json, calendar: calendar(.gregorian), now: day) else { return nil }
+            let object = try #require(try JSONSerialization.jsonObject(with: data) as? [[String: String]]).first
+            return [try #require(object?[range.start]), try #require(object?[range.end])]
+        }
+        #expect(try repaired("1448-04-02", "2569-09-20") == nil)
+        #expect(try repaired("2569-09-10", "1448-04-02") == nil)
+        // Trop loin pour être lue sans deviner.
+        #expect(try repaired("2569-09-10", "2571-09-10") == nil)
+        #expect(try repaired("2569-09-10", "2569-09-20") == ["2026-09-10", "2026-09-20"])
+        #expect(try repaired("2026-09-10", "2569-09-20") == ["2026-09-10", "2026-09-20"])
+        #expect(try repaired("2569-09-10", "2026-09-20") == ["2026-09-10", "2026-09-20"])
+    }
+
+    /// Le reste du réglage ne dépend pas d'une période illisible.
+    @Test func anUnreadableLeaveDoesNotHoldBackTheOverrides() throws {
+        let json = #"{"dayOverrides":{"2569-09-15":"off"},"leaveEnd":"1448-04-02","leaveStart":"2569-09-10"}"#
+        #expect(DayKey.repairedText(json, calendar: calendar(.gregorian), now: day)
+            == #"{"dayOverrides":{"2026-09-15":"off"},"leaveEnd":"1448-04-02","leaveStart":"2569-09-10"}"#)
     }
 
     /// Chaque réglage dans son vrai format, relu par le vrai code.

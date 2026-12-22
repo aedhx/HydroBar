@@ -113,7 +113,9 @@ struct IntakeLogStore {
 
     /// Copie le fichier actuel sous `name`, une seule fois. À appeler avant une
     /// réparation : `false` si la copie n'existe pas à la sortie, et la
-    /// réparation attend alors.
+    /// réparation attend alors. Une copie déjà là n'est jamais remplacée :
+    /// elle montre le journal d'avant la première réparation, pas d'avant les
+    /// suivantes.
     @discardableResult
     func keepCopy(named name: String) -> Bool {
         let copy = directory.appendingPathComponent(name)
