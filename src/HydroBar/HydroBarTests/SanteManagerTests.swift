@@ -14,6 +14,7 @@ import Foundation
 
 @MainActor
 private func withKeys(_ keys: [String], _ body: () -> Void) {
+    precondition(TestIsolation.home != nil, "Écrirait dans les vrais réglages")
     let defaults = UserDefaults.standard
     let saved = keys.map { ($0, defaults.object(forKey: $0)) }
     defer { for (key, value) in saved { defaults.set(value, forKey: key) } }
