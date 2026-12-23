@@ -1,0 +1,1 @@
+Erste Version für das iPhone. Getränke, Ziel und Challenges werden über deinen iCloud-Account mit HydroBar auf dem Mac synchronisiert.

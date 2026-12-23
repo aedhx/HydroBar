@@ -1,0 +1,39 @@
+HydroBar helpt je genoeg water te drinken. Eén tik noteert een glas, de ring laat zien hoe je ervoor staat. Gratis, geen abonnement, geen account.
+
+Herinneringen komen minder vaak als je niet reageert. Een dag telt zodra je de helft van je doel bereikt.
+
+ALLES WAT JE DRINKT TELT MEE
+Koffie, thee, soep: elk drankje telt mee voor zijn deel water. Een koffie van 25 cl voegt 20 cl toe aan je dag. Maak je eigen dranken en stel hun deel in. Drink je uit een fles? Geef aan hoeveel er op is en HydroBar noteert het verschil.
+
+EEN DOEL DAT MET JE DAG MEEBEWEEGT
+Kies één doel voor de hele week, of een doel per dag. Als je wilt, stelt HydroBar iets meer voor na het sporten of op een warme dag. Jij beslist: niets verandert zonder een tik.
+
+HERINNERINGEN DIE KUNNEN WACHTEN
+Ze komen tijdens je actieve uren, iets eerder als je achterloopt, en stoppen zodra je doel is bereikt. Voeg een glas toe vanuit de melding. Vrije dagen kunnen eigen uren hebben.
+
+ÉÉN GEWOONTE ERBIJ, IN EEN WEEK
+Kies een uitdaging, zoals ‘Een glas bij het opstaan’ of ‘Geen frisdrank’. Vijf van de zeven dagen is genoeg.
+
+EEN REEKS DIE VERGEEFT
+Een dag gemist? Een genadedag kan die dekken. Je bewaart er maximaal twee en verdient er elke zeven regelmatige dagen een terug. Ziek of op reis? Zet je reeks op pauze.
+
+JE VOORTGANG IN ÉÉN OOGOPSLAG
+Bekijk je laatste 7 dagen of een heel jaar, per drankje of dag van de week. Zie op welke uren je drinkt. Deel het overzicht van je maand als afbeelding.
+
+ZONDER DE APP TE OPENEN
+Voeg een glas toe via de widget, het bedieningspaneel of de Opdrachten-app. Of zeg tegen Siri: ‘Voeg water toe in HydroBar’. Op het toegangsscherm laat een widget je voortgang zien.
+
+OP JE IPHONE, EN JE MAC
+HydroBar is er ook voor de Mac, in de menubalk. Een glas dat je op de een noteert, verschijnt op de ander. Je kunt de herinneringen op één van de twee uitzetten.
+
+JE GEGEVENS
+HydroBar heeft geen server en geen accounts, en volgt je niet. Met synchronisatie gaan je gegevens via je eigen iCloud-account. Je kunt dat uitzetten in Instellingen: dan blijft alles op elk apparaat zelf. Exporteer naar CSV of maak een reservekopie in JSON wanneer je wilt.
+Als je het aanzet, schrijft HydroBar het water dat je drinkt naar de Gezondheid-app. Je work-outs leest het alleen als je daarom vraagt. Niets uit Gezondheid gaat naar iCloud.
+Zet je ‘Hitte’ aan, dan gaat je locatie bij benadering naar Apple Weer, hooguit één keer per dag. HydroBar bewaart die niet.
+
+GRATIS
+Alle functies zijn gratis, zonder advertenties. Vind je de app fijn, dan ontgrendelt een optioneel steunpakket kleuren, achtergronden en pictogrammen. Je koopt het één keer.
+
+HydroBar is er in het Nederlands, Engels, Frans, Duits, Spaans, Italiaans, Japans, Portugees en vereenvoudigd Chinees.
+
+HydroBar geeft algemene herinneringen. Het is geen medisch hulpmiddel. Volg je een behandeling of heb je een vochtbeperking, vraag het dan aan je arts.

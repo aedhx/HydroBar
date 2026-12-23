@@ -1,33 +1,34 @@
-O HydroBar fica na barra de menus e ajuda você a beber água suficiente, sem atrapalhar.
+O HydroBar ajuda você a beber água suficiente, direto da barra de menus. Um clique e o copo está anotado. Grátis, sem assinatura nem conta.
 
-Registre um copo com um clique, veja seu dia num relance no anel e receba lembretes que fazem sentido.
+O anel mostra como você está. Os lembretes ficam mais espaçados quando você não responde. Um dia conta assim que você chega à metade do objetivo.
 
-REGISTRE EM UM SEGUNDO
-• Suas próprias predefinições, um clique cada
-• Mantenha pressionado para qualquer quantidade
-• Modo garrafa: diga quanto da garrafa já foi
-• Atalhos de teclado, app Atalhos, Siri, widget na mesa e Central de Controle
+UM LEMBRETE, UM CLIQUE, ANOTADO
+O lembrete diz como você está, por exemplo: “1.500 ml de 2.000 ml · faltam 500 ml até 22:00”. Adicione um copo ou digite uma quantidade na própria notificação. Durante uma chamada ou videoconferência, os lembretes esperam. Quando você atinge o objetivo, eles param.
 
-LEMBRETES QUE RESPEITAM SEU DIA
-• Só durante suas horas ativas, e param quando você atinge o objetivo
-• Um pouco antes quando você está atrás do seu ritmo, mais espaçados quando você não responde
-• Mostram como você está: “1,2 L de 2 L · faltam 800 ml até 22:00”
-• Registre um copo ou digite uma quantidade direto na notificação
-• Esperam enquanto você está numa chamada ou videoconferência
-• Seguem seus modos de Foco, e um último aviso chega antes do fim do dia
+DIAS DE TRABALHO, DIAS DE FOLGA
+Os dias de folga têm horas ativas, lembretes e objetivo próprios. Marque suas férias com duas datas, ou deixe um modo de Foco escolher o tipo de dia.
 
-DIAS DE TRABALHO E DE FOLGA
-Os dias de folga têm horários, lembretes e objetivo próprios. Marque um feriado com um clique, adicione suas férias ou deixe seu Foco Trabalho decidir.
+TUDO O QUE VOCÊ BEBE CONTA
+Café, chá, sopa: cada bebida conta pela sua parte de água. Um café de 250 ml soma 200 ml ao seu dia. Crie suas próprias bebidas e ajuste a parte de cada uma. Bebe de uma garrafa? Diga quanto já foi, e o HydroBar registra a diferença.
 
-ACOMPANHE SEU PROGRESSO
-• Sequências, resumo semanal e um resumo do mês para compartilhar
-• Seu ano num relance
-• Quando você bebe ao longo do dia, e seu maior período sem beber
-• Um objetivo diferente para cada dia da semana
+DESAFIOS QUE CONTINUAM TRANQUILOS
+Um desafio por vez, durante uma semana, como “Um copo ao acordar” ou “Sem refrigerante”. Cinco dias em sete bastam. A sequência também perdoa: se você perder um dia, um dia de tolerância pode cobri-lo.
 
-PRIVADO POR PRINCÍPIO
-Sem conta, sem rastreamento, nenhum dado coletado. Tudo fica no seu Mac. Exporte para CSV ou faça backup em JSON quando quiser.
+SEUS HÁBITOS, BEM À VISTA
+Veja os últimos 7 dias ou um ano inteiro, por bebida ou dia da semana. Descubra em que horários você bebe. Compartilhe o resumo do mês como imagem.
 
-Disponível em português, inglês, francês, alemão, espanhol, italiano, japonês, holandês e chinês simplificado.
+SEM ABRIR O APP
+Adicione um copo com um atalho de teclado, o widget da mesa, o app Atalhos ou a Siri. No macOS 26, há também um botão para a Central de Controle.
 
-O HydroBar oferece lembretes gerais de hidratação. Não é um dispositivo médico; consulte um médico sobre suas necessidades.
+NO SEU MAC E NO SEU IPHONE
+Um copo anotado no iPhone aparece no Mac, e vice-versa. Você pode desativar os lembretes em só um dos dois. Se você aceitar no iPhone um objetivo um pouco maior, depois do treino ou em um dia de calor, o do Mac acompanha.
+
+SEUS DADOS
+O HydroBar não tem servidor nem contas, e não rastreia você. Com a sincronização, seus dados passam pela sua própria conta do iCloud. Você pode desativá-la em Configurações: aí tudo fica em cada dispositivo. Exporte em CSV ou faça backup em JSON quando quiser.
+
+GRÁTIS
+Todos os recursos são gratuitos, sem anúncios. Se você gostar do app, um pacote Apoio opcional desbloqueia cores, papéis de parede e ícones. A compra é única.
+
+O HydroBar está em português, inglês, francês, alemão, espanhol, italiano, japonês, holandês e chinês simplificado.
+
+O HydroBar oferece lembretes gerais. Não é um dispositivo médico. Se você está em tratamento ou tem restrição de líquidos, consulte seu médico.

@@ -1,0 +1,1 @@
+hydrate,daily,intake,goal,log,counter,habit,bottle,glass,cup,h2o,widget,streak,challenge,coffee,tea

@@ -97,10 +97,16 @@ définitive reste la recette TestFlight Mac (`docs/TESTFLIGHT_IOS.md` § 7).
 - **Catégorie** Health & Fitness, copyright, équipe de signature `S8YKU5RDHK`
   sur l'app et le widget.
 - Les **options de debug** n'existent que dans les builds Debug.
-- **Fiche App Store** en 9 langues dans `src/fastlane/metadata/` : nom,
-  sous-titre, mots-clés, texte promotionnel, description, notes de version,
-  URL de support et de confidentialité. Vérification des longueurs :
-  `python3 src/fastlane/check_metadata.py`.
+- **Fiches App Store** en 9 langues, un dossier par plateforme :
+  `src/fastlane/metadata/` pour le Mac, `src/fastlane/metadata_ios/` pour
+  l'iPhone. Chacun contient nom, sous-titre, mots-clés, texte promotionnel,
+  description, notes de version, URL de support et de confidentialité.
+  Vérification des deux dossiers (longueurs, champs manquants, prix dans le nom,
+  le sous-titre ou les mots-clés) : `python3 src/fastlane/check_metadata.py`.
+- **Champs partagés** : le nom, le sous-titre, l'URL de confidentialité et les
+  catégories appartiennent à l'app, pas à une plateforme. Ils sont identiques
+  dans les deux dossiers (le contrôle le vérifie) et ne parlent ni de la barre
+  des menus ni de l'iPhone. Les catégories ne sont que dans `metadata/`.
 - **Notes pour l'équipe de review** : `src/fastlane/metadata/review_information/notes.txt`.
 - **Politique de confidentialité** : [`PRIVACY.md`](../PRIVACY.md), en anglais, publiée
   à `https://hydrobar.adx.cool/privacy/` (`src/website/privacy/index.html` reprend son texte :
@@ -127,7 +133,8 @@ définitive reste la recette TestFlight Mac (`docs/TESTFLIGHT_IOS.md` § 7).
 3. **Fiche dans App Store Connect** › Apps › « + » › Nouvelle app :
    - plateforme **macOS** ;
    - nom : `HydroBar – Water Tracker`. S'il est pris, essaie
-     `HydroBar – Hydration`, puis mets à jour `src/fastlane/metadata/*/name.txt` ;
+     `HydroBar – Hydration`, puis mets à jour `name.txt` dans `src/fastlane/metadata/*/` et
+     `src/fastlane/metadata_ios/*/` ;
    - langue principale : **English (U.S.)** ;
    - identifiant de lot : `com.adxcool.HydroBar` ;
    - SKU : `hydrobar-mac`.
@@ -149,11 +156,13 @@ définitive reste la recette TestFlight Mac (`docs/TESTFLIGHT_IOS.md` § 7).
 ### Envoyer la fiche texte
 
 **Option A, copier-coller.** Chaque champ est un fichier texte dans
-`src/fastlane/metadata/<langue>/`. Ajoute d'abord les 8 langues en plus de
+`src/fastlane/metadata/<langue>/` (version macOS) ou
+`src/fastlane/metadata_ios/<langue>/` (version iOS). Ajoute d'abord les 8 langues en plus de
 l'anglais dans App Store Connect (« Langues de l'app »).
 
 **Option B, fastlane** (plus rapide pour 9 langues) : `./src/scripts/upload-listing.sh` envoie
-les textes et les captures de toutes les langues en une commande.
+les textes et les captures **du Mac** dans toutes les langues en une commande. Il ne
+touche pas à la fiche de l'iPhone, qui part avec la commande juste après.
 
 ```bash
 brew install fastlane
@@ -165,6 +174,25 @@ ASC_KEY_ID=XXXXXXXXXX ASC_ISSUER_ID=xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx ./src/s
 
 Le script n'envoie pas de build et ne soumet rien : il remplit la fiche de la
 version en préparation.
+
+Pour l'iPhone, textes et captures, avec la même clé d'API :
+
+```bash
+python3 src/fastlane/check_metadata.py
+cd src && fastlane deliver --platform ios --app_version 1.0 \
+  --app_identifier com.adxcool.HydroBar \
+  --metadata_path fastlane/metadata_ios --screenshots_path fastlane/screenshots_ios \
+  --skip_binary_upload --overwrite_screenshots --run_precheck_before_submit false \
+  --submit_for_review false --force --api_key_path <clé.json>
+```
+
+- `--app_version` est la version de l'app **iPhone** (`MARKETING_VERSION` de la cible
+  HydroBariOS, 1.0 aujourd'hui), pas celle du Mac. Sans `--metadata_path`, deliver
+  prend `fastlane/metadata`, donc les textes du Mac.
+- `<clé.json>` : `key_id`, `issuer_id` et `key` (le contenu du .p8), comme le fichier
+  temporaire qu'écrit `upload-listing.sh`. À garder hors du dépôt.
+- Notes de version : l'App Store n'en affiche pas pour la première version d'une
+  plateforme, et deliver saute alors `metadata_ios/*/release_notes.txt`.
 
 ---
 
@@ -182,7 +210,7 @@ Envoi (depuis `src/`, avec la clé d'API comme dans `upload-listing.sh`) :
 ```bash
 # Mac : le script existant (textes + captures Mac, --platform osx)
 SKIP_METADATA=1 ./src/scripts/upload-listing.sh
-# iPhone : deliver sans binaire ni textes, plateforme explicite
+# iPhone, captures seules (textes et captures ensemble : voir § 3)
 cd src && fastlane deliver --platform ios --app_identifier com.adxcool.HydroBar \
   --screenshots_path fastlane/screenshots_ios --skip_metadata --skip_binary_upload \
   --overwrite_screenshots --force --api_key_path <clé.json>
@@ -264,9 +292,14 @@ clique 5 fois sur le numéro de version dans Réglages › Général, puis
   « synchronisé par iCloud ». La build envoyée doit donc livrer la synchro iCloud en
   production : schéma CloudKit déployé en production, champ `traits` des boissons
   compris. Sinon, le texte annonce une fonction absente.
-- Relecture par des locuteurs natifs des 8 légendes non françaises.
-- Description et métadonnées App Store orientées iPhone (`metadata/*/description.txt`) :
-  hors périmètre de ce chantier, à revoir séparément.
+- **Même porte pour les textes** : les deux descriptions, les textes promotionnels et les
+  notes de version du Mac annoncent la gratuité, l'iPhone et la synchro iCloud. Ils partent
+  le jour J, avec le prix à 0 €, pas avant.
+- Relecture par des locuteurs natifs des 8 langues non françaises : légendes, et textes
+  des deux dossiers (`metadata/`, `metadata_ios/`).
+- **Notes pour l'équipe de review** : celles du Mac disent encore « no network access » et
+  « Everything is stored in its sandbox container », faux avec la synchro iCloud. Celles de
+  l'iPhone (Santé, météo, synchro) sont à écrire dans `metadata_ios/review_information/notes.txt`.
 
 **Aperçu social GitHub** : `Resources/v2/social-preview.jpg` (1280 × 640), à
 déposer dans Settings › General › Social preview du dépôt.
@@ -360,7 +393,8 @@ La review prend en général 1 à 3 jours.
 
 - **Mises à jour** : incrémente `MARKETING_VERSION` (2.0.1, 2.1…) et
   `CURRENT_PROJECT_VERSION`, mets à jour
-  `src/fastlane/metadata/*/release_notes.txt`, puis `UPLOAD=1 ./src/scripts/build-appstore.sh`.
+  `src/fastlane/metadata/*/release_notes.txt` (et `metadata_ios/` pour l'iPhone), puis
+  `UPLOAD=1 ./src/scripts/build-appstore.sh`.
 - **DMG GitHub** : `./src/scripts/build-dmg.sh` continue de fonctionner comme avant,
   pour ceux qui préfèrent l'installer hors du Store.
 - **Passer du DMG au Store** : les deux versions ont le même identifiant,

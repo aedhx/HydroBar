@@ -1,1 +1,1 @@
-drink,hydrate,daily,intake,goal,log,counter,alarm,habit,bottle,glass,cup,h2o,menubar,widget,siri,oz
+hydrate,daily,intake,goal,log,counter,habit,bottle,glass,cup,h2o,menubar,widget,streak,coffee,tea,oz

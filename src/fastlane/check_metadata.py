@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
-"""Vérifie la fiche App Store (src/fastlane/metadata) avant l'envoi.
+"""Vérifie les deux fiches App Store (Mac et iPhone) avant l'envoi.
 
-App Store Connect refuse une fiche dont un champ dépasse sa limite, mais ne
-le dit qu'au moment de l'envoi, champ par champ. Ce script le dit tout de
-suite, pour toutes les langues.
+`metadata/` est la fiche Mac, `metadata_ios/` celle de l'iPhone. App Store
+Connect refuse une fiche dont un champ dépasse sa limite, mais ne le dit qu'au
+moment de l'envoi, champ par champ. Ce script le dit tout de suite, pour toutes
+les langues des deux dossiers.
 
 Usage : python3 src/fastlane/check_metadata.py
 """
@@ -14,7 +15,9 @@ import pathlib
 import re
 import sys
 
-ROOT = pathlib.Path(__file__).parent / "metadata"
+HERE = pathlib.Path(__file__).parent
+MAC, IOS = "metadata", "metadata_ios"
+FOLDERS = [MAC, IOS]
 
 # Limites d'App Store Connect, en caractères.
 LIMITS = {
@@ -25,46 +28,75 @@ LIMITS = {
     "description": 4000,
     "release_notes": 4000,
 }
-REQUIRED = ["name", "subtitle", "keywords", "description", "support_url", "privacy_url"]
+REQUIRED = [*LIMITS, "support_url", "privacy_url"]
 LOCALES = ["en-US", "fr-FR", "de-DE", "es-ES", "it", "ja", "nl-NL", "pt-BR", "zh-Hans"]
 
+# Une seule fiche pour les deux plateformes : App Store Connect partage ces
+# champs, et le second envoi écraserait le premier.
+SHARED = ["name", "subtitle", "privacy_url"]
+# Règle 2.3.7 : pas de prix dans le nom, le sous-titre ni les mots-clés.
+PRICE = re.compile(r"\bfree\b|\bgratuit|\bgratis|\bgrátis|kostenlos|無料|免费|[€$£¥]|\d+[.,]\d\d", re.IGNORECASE)
+PROSE = ["description", "promotional_text", "release_notes"]
+# Le français met une espace fine insécable (U+202F) devant ces signes, sauf dans une heure ou une URL.
+FRENCH_SPACE = re.compile(r"(?<!\u202f)[;?!%»]|(?<![\u202f\d]):(?!//)|«(?!\u202f)")
 
-def read(locale: str, field: str) -> str | None:
-    path = ROOT / locale / f"{field}.txt"
+
+def read(folder: str, locale: str, field: str) -> str | None:
+    path = HERE / folder / locale / f"{field}.txt"
     return path.read_text(encoding="utf-8").strip() if path.exists() else None
 
 
-def check() -> list[str]:
+def check_locale(folder: str, locale: str) -> list[str]:
     errors = []
+    fields = {field: read(folder, locale, field) or "" for field in REQUIRED}
+    where = f"{folder}/{locale}"
+
+    for field, value in fields.items():
+        if not value:
+            errors.append(f"{where}/{field} : manquant")
+        elif len(value) > LIMITS.get(field, len(value)):
+            errors.append(f"{where}/{field} : {len(value)} caractères, limite {LIMITS[field]}")
+
+    words = [word.strip().lower() for word in fields["keywords"].split(",")]
+    if any(not word for word in words):
+        errors.append(f"{where}/keywords : mot-clé vide (virgule en trop)")
+    if len(set(words)) != len(words):
+        errors.append(f"{where}/keywords : mot-clé en double")
+    # Le nom et le sous-titre sont déjà indexés : y répéter un mot dans les
+    # mots-clés gâche de la place. Une expression de plusieurs mots aussi :
+    # l'App Store combine lui-même les mots séparés par des virgules.
+    indexed = f"{fields['name']} {fields['subtitle']}".lower()
+    indexed_words = set(re.findall(r"\w+", indexed))
+    for word in words:
+        if " " in word:
+            errors.append(f"{where}/keywords : « {word} » en plusieurs mots, à séparer par des virgules")
+        elif word in indexed_words or (locale in ("ja", "zh-Hans") and len(word) > 1 and word in indexed):
+            errors.append(f"{where}/keywords : « {word} » est déjà dans le nom ou le sous-titre")
+
+    for field in ("name", "subtitle", "keywords"):
+        if match := PRICE.search(fields[field]):
+            errors.append(f"{where}/{field} : « {match[0]} » parle de prix (règle 2.3.7)")
+
+    for field in PROSE:
+        if "<" in fields[field]:
+            errors.append(f"{where}/{field} : pas de HTML")
+        if "—" in fields[field]:
+            errors.append(f"{where}/{field} : pas de tiret long")
+        if locale == "fr-FR":
+            if match := FRENCH_SPACE.search(fields[field]):
+                excerpt = fields[field][max(match.start() - 15, 0):match.end() + 5]
+                errors.append(f"{where}/{field} : espace fine (U+202F) manquante dans « {excerpt} »")
+            if "’" in fields[field]:
+                errors.append(f"{where}/{field} : apostrophe courbe")
+    return errors
+
+
+def check() -> list[str]:
+    errors = [error for folder in FOLDERS for locale in LOCALES for error in check_locale(folder, locale)]
     for locale in LOCALES:
-        for field in REQUIRED:
-            if not read(locale, field):
-                errors.append(f"{locale}/{field} : manquant")
-        for field, limit in LIMITS.items():
-            value = read(locale, field)
-            if value and len(value) > limit:
-                errors.append(f"{locale}/{field} : {len(value)} caractères, limite {limit}")
-
-        keywords = read(locale, "keywords") or ""
-        words = [word.strip().lower() for word in keywords.split(",")]
-        if any(not word for word in words):
-            errors.append(f"{locale}/keywords : mot-clé vide (virgule en trop)")
-        if len(set(words)) != len(words):
-            errors.append(f"{locale}/keywords : mot-clé en double")
-        # Le nom et le sous-titre sont déjà indexés : y répéter un mot dans les
-        # mots-clés gâche de la place. Une expression de plusieurs mots aussi :
-        # l'App Store combine lui-même les mots séparés par des virgules.
-        indexed = f"{read(locale, 'name') or ''} {read(locale, 'subtitle') or ''}".lower()
-        indexed_words = set(re.findall(r"\w+", indexed))
-        for word in words:
-            if " " in word:
-                errors.append(f"{locale}/keywords : « {word} » en plusieurs mots, à séparer par des virgules")
-            elif word in indexed_words or (locale in ("ja", "zh-Hans") and len(word) > 1 and word in indexed):
-                errors.append(f"{locale}/keywords : « {word} » est déjà dans le nom ou le sous-titre")
-
-        description = read(locale, "description") or ""
-        if "<" in description:
-            errors.append(f"{locale}/description : pas de HTML dans une description")
+        for field in SHARED:
+            if read(MAC, locale, field) != read(IOS, locale, field):
+                errors.append(f"{locale}/{field} : différent entre {MAC} et {IOS}, alors que l'App Store le partage")
     return errors
 
 
@@ -74,4 +106,4 @@ if __name__ == "__main__":
         print(f"✗ {problem}")
     if problems:
         sys.exit(1)
-    print(f"✓ Fiche App Store valide pour {len(LOCALES)} langues")
+    print(f"✓ Fiches App Store Mac et iPhone valides pour {len(LOCALES)} langues")

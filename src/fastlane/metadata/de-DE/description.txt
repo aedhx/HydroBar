@@ -1,33 +1,34 @@
-HydroBar lebt in deiner Menüleiste und hilft dir, genug Wasser zu trinken, ohne dich zu stören.
+HydroBar hilft dir, genug Wasser zu trinken, direkt in der Menüleiste. Ein Klick, und das Glas ist notiert. Kostenlos, ohne Abo, ohne Konto.
 
-Trage ein Glas mit einem Klick ein, sieh deinen Tag auf einen Blick im Ring und erhalte Erinnerungen, die Sinn ergeben.
+Der Ring zeigt, wo du stehst. Erinnerungen werden seltener, wenn du nicht reagierst. Ein Tag zählt, sobald du die Hälfte deines Ziels erreichst.
 
-IN EINER SEKUNDE EINGETRAGEN
-• Deine eigenen Voreinstellungen, je ein Klick
-• Gedrückt halten für jede beliebige Menge
-• Flaschenmodus: Sag einfach, wie viel deiner Flasche leer ist
-• Tastenkürzel, Kurzbefehle-App, Siri, Schreibtisch-Widget und Kontrollzentrum
+EINE ERINNERUNG, EIN KLICK, NOTIERT
+Die Erinnerung sagt dir, wo du stehst, zum Beispiel: „150 cl von 200 cl · noch 50 cl bis 22:00“. Trag ein Glas oder eine beliebige Menge direkt in der Mitteilung ein. Während du telefonierst oder in einer Videokonferenz bist, warten die Erinnerungen. Ist dein Ziel erreicht, hören sie auf.
 
-ERINNERUNGEN, DIE DEINEN TAG RESPEKTIEREN
-• Nur während deiner aktiven Zeit, und sie hören auf, sobald dein Ziel erreicht ist
-• Etwas früher, wenn du hinter deinem Tempo liegst, und seltener, wenn du nicht reagierst
-• Sie zeigen deinen Stand: „1,2 L von 2 L · noch 800 ml bis 22 Uhr“
-• Trage direkt aus der Mitteilung ein Glas oder eine beliebige Menge ein
-• Sie warten, während du telefonierst oder in einer Videokonferenz bist
-• Sie folgen deinen Fokus-Modi, und vor Tagesende kommt ein letzter Aufruf
+ARBEITSTAGE, FREIE TAGE
+Freie Tage haben eigene aktive Zeiten, eigene Erinnerungen und ein eigenes Ziel. Trag deinen Urlaub mit zwei Daten ein, oder lass einen Fokus die Art des Tages bestimmen.
 
-ARBEITSTAGE UND FREIE TAGE
-Freie Tage haben eigene Zeiten, Erinnerungen und ein eigenes Ziel. Markiere einen Feiertag mit einem Klick, trage deinen Urlaub ein oder lass deinen Arbeitsfokus entscheiden.
+ALLES, WAS DU TRINKST, ZÄHLT
+Kaffee, Tee, Suppe: Jedes Getränk zählt mit seinem Wasseranteil. Ein Kaffee mit 25 cl bringt 20 cl für deinen Tag. Leg eigene Getränke an und bestimme ihren Anteil. Du trinkst aus einer Flasche? Sag, wie viel schon weg ist, und HydroBar trägt den Unterschied ein.
 
-DEINE FORTSCHRITTE
-• Serien, Wochenbilanz und eine Monatsbilanz zum Teilen
-• Dein Jahr auf einen Blick
-• Wann du über den Tag trinkst, und deine längste Pause
-• Ein eigenes Ziel für jeden Wochentag
+CHALLENGES, DIE ENTSPANNT BLEIBEN
+Eine Challenge nach der anderen, jeweils eine Woche, zum Beispiel „Ein Glas nach dem Aufwachen“ oder „Ohne Limonade“. Fünf von sieben Tagen reichen. Auch deine Serie verzeiht: Verpasst du einen Tag, kann ein Gnadentag einspringen.
 
-PRIVAT VON GRUND AUF
-Kein Konto, kein Tracking, keine Datenerfassung. Alles bleibt auf deinem Mac. Exportiere als CSV oder sichere als JSON, wann immer du willst.
+DEINE GEWOHNHEITEN AUF EINEN BLICK
+Sieh dir die letzten 7 Tage oder ein ganzes Jahr an, nach Getränk oder Wochentag. Du siehst auch, zu welchen Uhrzeiten du trinkst. Deinen Monat kannst du als Bild teilen.
 
-Verfügbar auf Deutsch, Englisch, Französisch, Spanisch, Italienisch, Japanisch, Niederländisch, Portugiesisch und vereinfachtem Chinesisch.
+OHNE DIE APP ZU ÖFFNEN
+Füge ein Glas per Tastenkürzel, über das Schreibtisch-Widget, die Kurzbefehle-App oder Siri hinzu. Mit macOS 26 gibt es auch eine Taste für das Kontrollzentrum.
 
-HydroBar gibt allgemeine Trink-Erinnerungen. Es ist kein Medizinprodukt; frag eine Ärztin oder einen Arzt nach deinem persönlichen Bedarf.
+AUF DEINEM MAC UND DEINEM IPHONE
+Ein Glas, das du auf dem iPhone einträgst, erscheint auf dem Mac, und umgekehrt. Du kannst die Erinnerungen auf nur einem der beiden ausschalten. Wenn du auf dem iPhone nach dem Sport oder an einem heißen Tag ein etwas höheres Ziel annimmst, zieht der Mac mit.
+
+DEINE DATEN
+HydroBar hat keinen Server und kein Konto, und es gibt kein Tracking. Mit der Synchronisierung laufen deine Daten über deinen eigenen iCloud-Account. Du kannst sie in den Einstellungen ausschalten: Dann bleibt alles auf dem jeweiligen Gerät. Export als CSV und Sicherung als JSON, wann immer du willst.
+
+KOSTENLOS
+Alle Funktionen sind kostenlos, ohne Werbung. Wenn dir die App gefällt, schaltet ein freiwilliges Supportpaket Farben, Hintergründe und Symbole frei. Du kaufst es nur einmal.
+
+HydroBar gibt es auf Deutsch, Englisch, Französisch, Spanisch, Italienisch, Japanisch, Niederländisch, Portugiesisch und vereinfachtem Chinesisch.
+
+HydroBar gibt allgemeine Erinnerungen. Es ist kein Medizinprodukt. Wenn du in Behandlung bist oder nur eine begrenzte Menge trinken sollst, frag deine Ärztin oder deinen Arzt.

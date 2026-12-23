@@ -1,33 +1,34 @@
-HydroBar vive en tu barra de menús y te ayuda a beber suficiente agua, sin estorbar.
+HydroBar te ayuda a beber suficiente agua desde la barra de menús. Un clic y el vaso queda anotado. Gratis, sin suscripción ni cuenta.
 
-Registra un vaso con un clic, ve tu día de un vistazo en el anillo y recibe recordatorios con sentido.
+El anillo te muestra cómo vas. Los recordatorios se espacian cuando no respondes. Un día cuenta en cuanto llegas a la mitad del objetivo.
 
-REGISTRA EN UN SEGUNDO
-• Tus propios preajustes, un clic cada uno
-• Mantén pulsado para cualquier cantidad
-• Modo botella: indica cuánto de tu botella has bebido
-• Atajos de teclado, la app Atajos, Siri, widget de escritorio y Centro de control
+UN RECORDATORIO, UN CLIC, ANOTADO
+El recordatorio te dice cómo vas, por ejemplo: «150 cl de 200 cl · faltan 50 cl antes de las 22:00». Añade un vaso o escribe una cantidad en la propia notificación. Durante una llamada o una videoconferencia, los recordatorios esperan. Cuando alcanzas tu objetivo, se detienen.
 
-RECORDATORIOS QUE RESPETAN TU DÍA
-• Solo durante tus horas activas, y se detienen al alcanzar tu objetivo
-• Un poco antes cuando vas por detrás de tu ritmo, y más espaciados cuando no respondes
-• Te dicen cómo vas: «1,2 L de 2 L · faltan 800 ml antes de las 22:00»
-• Registra un vaso o escribe cualquier cantidad desde la notificación
-• Esperan mientras estás en una llamada o una videoconferencia
-• Siguen tus modos de concentración, y un último aviso llega antes de que acabe el día
+DÍAS LABORABLES, DÍAS LIBRES
+Los días libres tienen sus propias horas activas, recordatorios y objetivo. Anota tus vacaciones con dos fechas, o deja que un modo de concentración elija el tipo de día.
 
-DÍAS LABORABLES Y DÍAS LIBRES
-Los días libres tienen sus propias horas, recordatorios y objetivo. Marca un festivo con un clic, añade tus vacaciones o deja que tu modo Trabajo decida.
+TODO LO QUE BEBES CUENTA
+Café, té, sopa: cada bebida cuenta por su parte de agua. Un café de 25 cl suma 20 cl a tu día. Crea tus propias bebidas y ajusta su parte. ¿Bebes de una botella? Indica cuánto llevas y HydroBar anota la diferencia.
 
-SIGUE TU PROGRESO
-• Rachas, resumen semanal y un resumen del mes para compartir
-• Tu año de un vistazo
-• A qué horas bebes durante el día, y tu periodo más largo sin beber
-• Un objetivo distinto para cada día de la semana
+RETOS QUE SIGUEN EN CALMA
+Un reto a la vez, durante una semana, como «Un vaso al despertar» o «Sin refrescos». Cinco días de siete bastan. La racha también perdona: si te saltas un día, un día de gracia puede cubrirlo.
 
-PRIVADO POR DISEÑO
-Sin cuenta, sin rastreo, sin datos recopilados. Todo se queda en tu Mac. Exporta a CSV o haz una copia en JSON cuando quieras.
+TUS HÁBITOS, DE UN VISTAZO
+Mira tus últimos 7 días o un año entero, por bebida o por día de la semana. Descubre a qué horas bebes. Comparte el resumen de tu mes como imagen.
 
-Disponible en español, inglés, francés, alemán, italiano, japonés, neerlandés, portugués y chino simplificado.
+SIN ABRIR LA APP
+Añade un vaso con un atajo de teclado, el widget del escritorio, la app Atajos o Siri. Con macOS 26 también hay un botón para el Centro de control.
 
-HydroBar ofrece recordatorios generales de hidratación. No es un dispositivo médico; consulta a un médico sobre tus necesidades.
+EN TU MAC Y EN TU IPHONE
+Un vaso anotado en el iPhone aparece en el Mac, y al revés. Puedes desactivar los recordatorios en uno solo de los dos. Si en el iPhone aceptas un objetivo un poco más alto, después de entrenar o en un día de calor, el del Mac también cambia.
+
+TUS DATOS
+HydroBar no tiene servidor ni cuentas, y no te rastrea. Con la sincronización, tus datos pasan por tu propia cuenta de iCloud. Puedes desactivarla en Configuración: entonces todo se queda en cada dispositivo. Exporta a CSV o haz una copia en JSON cuando quieras.
+
+GRATIS
+Todas las funciones son gratis, sin anuncios. Si te gusta la app, un pack Soporte opcional desbloquea colores, fondos e iconos. Se compra una sola vez.
+
+HydroBar está en español, inglés, francés, alemán, italiano, japonés, neerlandés, portugués y chino simplificado.
+
+HydroBar ofrece recordatorios generales. No es un dispositivo médico. Si estás en tratamiento o tienes una restricción de líquidos, consulta a tu médico.

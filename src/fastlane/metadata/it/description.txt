@@ -1,33 +1,34 @@
-HydroBar vive nella barra dei menu e ti aiuta a bere abbastanza acqua, senza mai disturbarti.
+HydroBar ti aiuta a bere abbastanza acqua, dalla barra dei menu. Un clic e il bicchiere è registrato. Gratis, senza abbonamento né account.
 
-Registra un bicchiere con un clic, guarda la tua giornata a colpo d'occhio nell'anello e ricevi promemoria sensati.
+L'anello mostra a che punto sei. I promemoria si diradano quando non rispondi. Un giorno conta non appena raggiungi metà obiettivo.
 
-REGISTRA IN UN SECONDO
-• I tuoi preset, un clic ciascuno
-• Tieni premuto per qualsiasi quantità
-• Modalità borraccia: indica quanto ne hai bevuto
-• Abbreviazioni da tastiera, app Comandi, Siri, widget sulla scrivania e Centro di Controllo
+UN PROMEMORIA, UN CLIC, REGISTRATO
+Il promemoria ti dice a che punto sei, per esempio: «150 cl di 200 cl · ancora 50 cl entro le 22:00». Aggiungi un bicchiere o scrivi una quantità direttamente nella notifica. Durante una chiamata o una videoconferenza, i promemoria aspettano. Quando raggiungi l'obiettivo, si fermano.
 
-PROMEMORIA CHE RISPETTANO LA TUA GIORNATA
-• Solo durante le tue ore attive, e si fermano quando raggiungi l'obiettivo
-• Un po' prima quando sei indietro sul tuo ritmo, più distanziati quando non rispondi
-• Ti dicono a che punto sei: «1,2 L di 2 L · ancora 800 ml entro le 22:00»
-• Registra un bicchiere o scrivi una quantità direttamente dalla notifica
-• Aspettano mentre sei in chiamata o in videoconferenza
-• Seguono le tue modalità Full immersion, e un'ultima chiamata arriva prima di fine giornata
+GIORNI LAVORATIVI, GIORNI LIBERI
+I giorni liberi hanno ore attive, promemoria e obiettivo propri. Segna le ferie con due date, oppure lascia che una full immersion scelga il tipo di giornata.
 
-GIORNI LAVORATIVI E GIORNI LIBERI
-I giorni liberi hanno orari, promemoria e obiettivo propri. Segna un festivo con un clic, aggiungi le ferie o lascia decidere alla tua modalità Lavoro.
+TUTTO CIÒ CHE BEVI CONTA
+Caffè, tè, zuppa: ogni bevanda conta per la sua quota d'acqua. Un caffè da 25 cl aggiunge 20 cl alla tua giornata. Crea le tue bevande e scegli la loro quota. Bevi dalla borraccia? Indica quanto ne hai bevuto e HydroBar registra la differenza.
 
-SEGUI I TUOI PROGRESSI
-• Serie, riepilogo settimanale e un riepilogo del mese da condividere
-• Il tuo anno a colpo d'occhio
-• Quando bevi durante la giornata, e la tua pausa più lunga
-• Un obiettivo diverso per ogni giorno della settimana
+SFIDE CHE RESTANO SERENE
+Una sfida alla volta, per una settimana, come «Un bicchiere al risveglio» o «Senza bibite gassate». Bastano cinque giorni su sette. Anche la serie perdona: se salti un giorno, un giorno di tolleranza può coprirlo.
 
-PRIVATO PER SCELTA
-Nessun account, nessun tracciamento, nessun dato raccolto. Tutto resta sul tuo Mac. Esporta in CSV o salva in JSON quando vuoi.
+LE TUE ABITUDINI, A COLPO D'OCCHIO
+Guarda gli ultimi 7 giorni o un anno intero, per bevanda o giorno della settimana. Scopri a che ora bevi. Condividi il riepilogo del mese come immagine.
 
-Disponibile in italiano, inglese, francese, tedesco, spagnolo, giapponese, olandese, portoghese e cinese semplificato.
+SENZA APRIRE L'APP
+Aggiungi un bicchiere con una scorciatoia da tastiera, il widget della scrivania, l'app Comandi o Siri. Con macOS 26 c'è anche un pulsante per il Centro di Controllo.
 
-HydroBar offre promemoria generali di idratazione. Non è un dispositivo medico; chiedi a un medico quali sono le tue esigenze.
+SUL TUO MAC, E SUL TUO IPHONE
+Un bicchiere registrato su iPhone appare sul Mac, e viceversa. Puoi disattivare i promemoria su uno solo dei due. Se su iPhone accetti un obiettivo un po' più alto, dopo l'allenamento o in una giornata calda, quello del Mac lo segue.
+
+I TUOI DATI
+HydroBar non ha server né account, e non ti traccia. Con la sincronizzazione, i tuoi dati passano dal tuo account iCloud. Puoi disattivarla nelle Impostazioni: in quel caso tutto resta su ciascun dispositivo. Esporta in CSV o fai un backup in JSON quando vuoi.
+
+GRATIS
+Tutte le funzioni sono gratuite, senza pubblicità. Se l'app ti piace, un pacchetto Sostegno facoltativo sblocca colori, sfondi e icone. Si acquista una volta sola.
+
+HydroBar è in italiano, inglese, francese, tedesco, spagnolo, giapponese, olandese, portoghese e cinese semplificato.
+
+HydroBar offre promemoria generali. Non è un dispositivo medico. Se sei in cura o hai una restrizione di liquidi, chiedi al tuo medico.

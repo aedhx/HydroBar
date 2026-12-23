@@ -1,0 +1,39 @@
+O HydroBar ajuda você a beber água suficiente. Um toque anota um copo, e o anel mostra como você está. Grátis, sem assinatura nem conta.
+
+Os lembretes ficam mais espaçados quando você não responde. Um dia conta assim que você chega à metade do objetivo.
+
+TUDO O QUE VOCÊ BEBE CONTA
+Café, chá, sopa: cada bebida conta pela sua parte de água. Um café de 250 ml soma 200 ml ao seu dia. Crie suas próprias bebidas e ajuste a parte de cada uma. Bebe de uma garrafa? Diga quanto já foi, e o HydroBar registra a diferença.
+
+UM OBJETIVO QUE ACOMPANHA O SEU DIA
+Escolha um objetivo para a semana toda, ou um para cada dia. Se você quiser, o HydroBar sugere um pouco mais depois do treino ou em um dia de calor. Você decide: nada muda sem um toque.
+
+LEMBRETES QUE SABEM ESPERAR
+Eles chegam durante suas horas ativas, um pouco antes quando você está atrasado, e param quando você atinge o objetivo. Adicione um copo direto na notificação. Os dias de folga podem ter horários próprios.
+
+UM HÁBITO A MAIS, EM UMA SEMANA
+Escolha um desafio, como “Um copo ao acordar” ou “Sem refrigerante”. Cinco dias em sete bastam.
+
+UMA SEQUÊNCIA QUE PERDOA
+Perdeu um dia? Um dia de tolerância pode cobri-lo. Você guarda até dois e recupera um a cada sete dias regulares. Se estiver doente ou viajando, pause a sequência.
+
+TODO O SEU PROGRESSO À VISTA
+Veja os últimos 7 dias ou um ano inteiro, por bebida ou dia da semana. Descubra em que horários você bebe. Compartilhe o resumo do mês como imagem.
+
+SEM NEM ABRIR O APP
+Adicione um copo pelo widget, pela Central de Controle ou pelo app Atalhos. Ou diga à Siri: “Adicionar água no HydroBar”. Na Tela Bloqueada, um widget mostra seu progresso.
+
+NO SEU IPHONE E NO SEU MAC
+O HydroBar também está no Mac, na barra de menus. Um copo anotado em um aparece no outro. Você pode desativar os lembretes em só um dos dois.
+
+SEUS DADOS
+O HydroBar não tem servidor nem contas, e não rastreia você. Com a sincronização, seus dados passam pela sua própria conta do iCloud. Você pode desativá-la em Configurações: aí tudo fica em cada dispositivo. Exporte em CSV ou faça backup em JSON quando quiser.
+Se você ativar, o HydroBar registra no app Saúde a água que você bebe. Ele só lê seus treinos se você pedir. Nada do Saúde vai para o iCloud.
+Se você ativar “Calor”, sua localização aproximada é enviada ao Tempo da Apple, no máximo uma vez por dia. O HydroBar não a guarda.
+
+GRÁTIS
+Todos os recursos são gratuitos, sem anúncios. Se você gostar do app, um pacote Apoio opcional desbloqueia cores, papéis de parede e ícones. A compra é única.
+
+O HydroBar está em português, inglês, francês, alemão, espanhol, italiano, japonês, holandês e chinês simplificado.
+
+O HydroBar oferece lembretes gerais. Não é um dispositivo médico. Se você está em tratamento ou tem restrição de líquidos, consulte seu médico.

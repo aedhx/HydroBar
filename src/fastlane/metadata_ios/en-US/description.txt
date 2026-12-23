@@ -1,0 +1,39 @@
+HydroBar helps you drink enough water. One tap logs a glass, and the ring shows where you are. Free, no subscription, no account.
+
+Reminders space out when you don't respond. A day counts once you reach half your goal.
+
+EVERYTHING YOU DRINK COUNTS
+Coffee, tea, soup: each drink counts for its share of water. A 10 oz coffee adds 8 oz to your day. Create your own drinks and set their share. Drinking from a bottle? Say how much is gone, and HydroBar logs the difference.
+
+A GOAL THAT FOLLOWS YOUR DAY
+Pick one goal for the whole week, or one for each day. If you like, HydroBar suggests a little more after a workout or on a hot day. You decide: nothing changes without a tap.
+
+REMINDERS THAT KNOW HOW TO WAIT
+They come during your active hours, a little sooner when you're behind, and stop once you reach your goal. Add a glass right from the notification. Days off can have their own hours.
+
+ONE MORE HABIT, IN A WEEK
+Pick a challenge, like "A Glass When You Wake Up" or "No Soda". Five days out of seven is enough.
+
+A STREAK THAT FORGIVES
+Missed a day? A grace day can cover it. You keep up to two, and earn one back every seven regular days. Sick or travelling? Pause your streak.
+
+YOUR PROGRESS, AT A GLANCE
+Look at your last 7 days or a whole year, by drink or day of the week. See what time of day you drink. Share your month as an image.
+
+WITHOUT EVEN OPENING THE APP
+Add a glass from the widget, Control Center or the Shortcuts app. Or tell Siri: "Add water in HydroBar". On the Lock Screen, a widget shows your progress.
+
+ON YOUR IPHONE, AND YOUR MAC
+HydroBar is also on the Mac, in the menu bar. A glass logged on one shows up on the other. You can turn off reminders on just one of them.
+
+YOUR DATA
+HydroBar has no server and no account, and it doesn't track you. With sync, your data goes through your own iCloud account. You can turn sync off in Settings, and everything then stays on each device. Export to CSV or back up to JSON whenever you want.
+If you turn it on, HydroBar writes the water you drink to the Health app. It reads your workouts only if you ask it to. Nothing from Health goes to iCloud.
+If you turn on "Heat", your approximate location is sent to Apple Weather, at most once a day. HydroBar doesn't store it.
+
+FREE
+Every feature is free, with no ads. If you like the app, an optional support pack unlocks colors, wallpapers and icons. You buy it once.
+
+HydroBar speaks English, French, German, Spanish, Italian, Japanese, Dutch, Portuguese and Simplified Chinese.
+
+HydroBar gives general reminders. It is not a medical device. If you're on treatment or a fluid restriction, ask your doctor.

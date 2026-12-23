@@ -1,33 +1,34 @@
-HydroBar vit dans votre barre des menus et vous aide à boire assez d'eau, sans jamais vous gêner.
+HydroBar vous aide à boire assez d'eau, depuis la barre des menus. Un clic note un verre. Gratuit, sans abonnement ni compte.
 
-Ajoutez un verre en un clic, voyez votre journée d'un coup d'œil dans l'anneau, et recevez des rappels qui ont du sens.
+L'anneau montre où vous en êtes. Les rappels s'espacent quand vous n'y répondez pas. Un jour compte dès la moitié de l'objectif.
 
-AJOUTER EN UNE SECONDE
-• Vos propres presets, un clic chacun
-• Appui long pour n'importe quelle quantité
-• Mode gourde : dites simplement où en est votre gourde
-• Raccourcis clavier, app Raccourcis, Siri, widget de bureau et Centre de contrôle
+UN RAPPEL, UN CLIC, C'EST NOTÉ
+Le rappel dit où vous en êtes, par exemple « 150 cl sur 200 cl · encore 50 cl d'ici 22:00 ». Ajoutez un verre ou tapez une quantité dans la notification. Pendant un appel ou une visio, les rappels attendent. Une fois l'objectif atteint, ils s'arrêtent.
 
-DES RAPPELS QUI RESPECTENT VOTRE JOURNÉE
-• Seulement pendant votre plage active, et ils s'arrêtent une fois l'objectif atteint
-• Un peu plus tôt quand vous êtes en retard sur votre allure, plus espacés quand vous n'y répondez pas
-• Ils disent où vous en êtes : « 1,2 L sur 2 L · encore 800 ml d'ici 22 h »
-• Ajoutez un verre, ou tapez une quantité, directement depuis la notification
-• Ils attendent la fin de vos appels et de vos visios
-• Ils suivent vos modes de concentration, et un dernier appel arrive avant la fin de la journée
+JOURS DE TRAVAIL, JOURS OFF
+Les jours off ont leur plage active, leurs rappels et leur objectif. Notez vos congés avec deux dates, ou laissez votre mode de concentration choisir le type de journée.
 
-JOURS DE TRAVAIL ET JOURS OFF
-Les jours off ont leur propre plage, leurs rappels et leur objectif. Un férié en un clic, vos congés en deux dates, ou laissez votre concentration Travail décider.
+TOUT CE QUE VOUS BUVEZ COMPTE
+Café, thé, soupe : chaque boisson compte pour sa part d'eau. Un café de 25 cl ajoute 20 cl à votre journée. Créez vos propres boissons et réglez leur part. Vous buvez à la gourde ? Dites où elle en est, HydroBar note la différence.
 
-SUIVEZ VOS PROGRÈS
-• Séries, bilan de la semaine et bilan du mois à partager
-• Votre année en un coup d'œil
-• Vos heures de boisson dans la journée, et votre plus longue période sans boire
-• Un objectif différent pour chaque jour de la semaine
+DES DÉFIS QUI RESTENT CALMES
+Un défi à la fois, pendant une semaine, comme « Un verre au réveil » ou « Sans soda ». Cinq jours sur sept suffisent. La série aussi pardonne : si vous manquez un jour, un jour de grâce peut le couvrir.
 
-CONFIDENTIEL PAR NATURE
-Pas de compte, pas de pistage, aucune donnée collectée. Tout reste sur votre Mac. Exportez en CSV ou sauvegardez en JSON quand vous voulez.
+VOS HABITUDES, D'UN COUP D'ŒIL
+Regardez vos 7 derniers jours ou toute une année, par boisson ou par jour de la semaine. Voyez à quelles heures vous buvez. Partagez le bilan de votre mois en image.
 
-Disponible en français, anglais, allemand, espagnol, italien, japonais, néerlandais, portugais et chinois simplifié.
+SANS OUVRIR L'APP
+Ajoutez un verre avec un raccourci clavier, le widget du bureau, l'app Raccourcis ou Siri. Avec macOS 26, un bouton s'ajoute au Centre de contrôle.
 
-HydroBar donne des rappels d'hydratation généraux. Ce n'est pas un dispositif médical : demandez à un médecin quels sont vos besoins.
+SUR VOTRE MAC, ET VOTRE IPHONE
+Un verre noté sur l'iPhone apparaît sur le Mac, et inversement. Vous pouvez couper les rappels sur un seul des deux. Quand vous acceptez sur l'iPhone un objectif un peu plus haut, après le sport ou un jour de chaleur, celui du Mac suit.
+
+VOS DONNÉES
+HydroBar n'a ni serveur ni compte, et ne vous suit pas. Avec la synchronisation, vos données passent par votre propre compte iCloud. Vous pouvez la couper dans les Réglages : tout reste alors sur chaque appareil. Export en CSV et sauvegarde en JSON quand vous voulez.
+
+GRATUIT
+Toutes les fonctions sont gratuites, sans publicité. Si l'app vous plaît, un pack Soutien facultatif débloque des couleurs, des fonds et des icônes. Il s'achète une seule fois.
+
+HydroBar est en français, anglais, allemand, espagnol, italien, japonais, néerlandais, portugais et chinois simplifié.
+
+HydroBar donne des rappels généraux. Ce n'est pas un dispositif médical. Si vous suivez un traitement ou une restriction hydrique, demandez conseil à votre médecin.

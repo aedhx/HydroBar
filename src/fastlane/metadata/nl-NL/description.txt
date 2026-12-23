@@ -1,33 +1,34 @@
-HydroBar woont in je menubalk en helpt je genoeg water te drinken, zonder in de weg te zitten.
+HydroBar helpt je genoeg water te drinken, vanuit de menubalk. Eén klik en je glas is genoteerd. Gratis, geen abonnement, geen account.
 
-Registreer een glas met één klik, zie je dag in één oogopslag in de ring en krijg herinneringen die kloppen.
+De ring laat zien hoe je ervoor staat. Herinneringen komen minder vaak als je niet reageert. Een dag telt zodra je de helft van je doel bereikt.
 
-IN EEN SECONDE GEREGISTREERD
-• Je eigen voorinstellingen, één klik per stuk
-• Ingedrukt houden voor elke hoeveelheid
-• Flesmodus: geef gewoon aan hoeveel van je fles op is
-• Toetscombinaties, de Opdrachten-app, Siri, een bureaubladwidget en Bedieningspaneel
+ÉÉN HERINNERING, ÉÉN KLIK, GENOTEERD
+De herinnering vertelt hoe je ervoor staat, bijvoorbeeld: ‘150 cl van 200 cl · nog 50 cl vóór 22:00’. Voeg een glas toe of typ een hoeveelheid, direct in de melding. Tijdens een telefoongesprek of videovergadering wachten de herinneringen. Heb je je doel bereikt, dan stoppen ze.
 
-HERINNERINGEN DIE JE DAG RESPECTEREN
-• Alleen tijdens je actieve uren, en ze stoppen zodra je doel is gehaald
-• Iets eerder als je achterloopt op je tempo, minder vaak als je niet reageert
-• Ze laten zien hoe je ervoor staat: '1,2 L van 2 L · nog 800 ml vóór 22:00'
-• Registreer een glas of typ een hoeveelheid, direct vanuit de melding
-• Ze wachten terwijl je belt of in een videogesprek zit
-• Ze volgen je focusmodi, en een laatste oproep komt voor het einde van de dag
+WERKDAGEN, VRIJE DAGEN
+Vrije dagen hebben eigen actieve uren, eigen herinneringen en een eigen doel. Vul je vakantie in met twee datums, of laat een focus het soort dag kiezen.
 
-WERKDAGEN EN VRIJE DAGEN
-Vrije dagen hebben eigen uren, herinneringen en een eigen doel. Markeer een feestdag met één klik, voeg je vakantie toe of laat je Werk-focus beslissen.
+ALLES WAT JE DRINKT TELT MEE
+Koffie, thee, soep: elk drankje telt mee voor zijn deel water. Een koffie van 25 cl voegt 20 cl toe aan je dag. Maak je eigen dranken en stel hun deel in. Drink je uit een fles? Geef aan hoeveel er op is en HydroBar noteert het verschil.
 
-VOLG JE VOORTGANG
-• Reeksen, een weekoverzicht en een maandoverzicht om te delen
-• Je jaar in één oogopslag
-• Wanneer je drinkt over de dag, en je langste droge periode
-• Een ander doel voor elke dag van de week
+UITDAGINGEN DIE RUSTIG BLIJVEN
+Eén uitdaging tegelijk, een week lang, zoals ‘Een glas bij het opstaan’ of ‘Geen frisdrank’. Vijf van de zeven dagen is genoeg. Ook je reeks vergeeft: mis je een dag, dan kan een genadedag die dekken.
 
-PRIVÉ VAN NATURE
-Geen account, geen tracking, geen gegevensverzameling. Alles blijft op je Mac. Exporteer naar CSV of maak een reservekopie in JSON wanneer je wilt.
+JE GEWOONTEN IN ÉÉN OOGOPSLAG
+Bekijk je laatste 7 dagen of een heel jaar, per drankje of dag van de week. Zie op welke uren je drinkt. Deel het overzicht van je maand als afbeelding.
 
-Beschikbaar in het Nederlands, Engels, Frans, Duits, Spaans, Italiaans, Japans, Portugees en vereenvoudigd Chinees.
+ZONDER DE APP TE OPENEN
+Voeg een glas toe met een sneltoets, de bureaubladwidget, de Opdrachten-app of Siri. Met macOS 26 is er ook een knop voor het bedieningspaneel.
 
-HydroBar geeft algemene herinneringen om te drinken. Het is geen medisch hulpmiddel; vraag een arts wat jij nodig hebt.
+OP JE MAC, EN JE IPHONE
+Een glas dat je op je iPhone noteert, verschijnt op je Mac, en andersom. Je kunt de herinneringen op één van de twee uitzetten. Accepteer je op je iPhone een iets hoger doel, na het sporten of op een warme dag, dan gaat je Mac mee.
+
+JE GEGEVENS
+HydroBar heeft geen server en geen accounts, en volgt je niet. Met synchronisatie gaan je gegevens via je eigen iCloud-account. Je kunt dat uitzetten in Instellingen: dan blijft alles op elk apparaat zelf. Exporteer naar CSV of maak een reservekopie in JSON wanneer je wilt.
+
+GRATIS
+Alle functies zijn gratis, zonder advertenties. Vind je de app fijn, dan ontgrendelt een optioneel steunpakket kleuren, achtergronden en pictogrammen. Je koopt het één keer.
+
+HydroBar is er in het Nederlands, Engels, Frans, Duits, Spaans, Italiaans, Japans, Portugees en vereenvoudigd Chinees.
+
+HydroBar geeft algemene herinneringen. Het is geen medisch hulpmiddel. Volg je een behandeling of heb je een vochtbeperking, vraag het dan aan je arts.

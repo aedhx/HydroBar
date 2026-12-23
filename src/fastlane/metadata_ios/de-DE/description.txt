@@ -1,0 +1,39 @@
+HydroBar hilft dir, genug Wasser zu trinken. Einmal tippen, Glas notiert, und der Ring zeigt, wo du stehst. Kostenlos, ohne Abo, ohne Konto.
+
+Erinnerungen werden seltener, wenn du nicht reagierst. Ein Tag zählt, sobald du die Hälfte deines Ziels erreichst.
+
+ALLES, WAS DU TRINKST, ZÄHLT
+Kaffee, Tee, Suppe: Jedes Getränk zählt mit seinem Wasseranteil. Ein Kaffee mit 25 cl bringt 20 cl für deinen Tag. Leg eigene Getränke an und bestimme ihren Anteil. Du trinkst aus einer Flasche? Sag, wie viel schon weg ist, und HydroBar trägt den Unterschied ein.
+
+EIN ZIEL, DAS SICH DEINEM TAG ANPASST
+Wähle ein Ziel für die ganze Woche oder eines für jeden Tag. Wenn du möchtest, schlägt HydroBar nach dem Sport oder an einem heißen Tag etwas mehr vor. Du entscheidest: Ohne Tippen ändert sich nichts.
+
+ERINNERUNGEN, DIE WARTEN KÖNNEN
+Sie kommen während deiner aktiven Zeit, etwas früher, wenn du im Rückstand bist, und enden, sobald dein Ziel erreicht ist. Trag ein Glas direkt in der Mitteilung ein. Freie Tage können eigene Zeiten haben.
+
+EINE GEWOHNHEIT MEHR, IN EINER WOCHE
+Such dir eine Challenge aus, zum Beispiel „Ein Glas nach dem Aufwachen“ oder „Ohne Limonade“. Fünf von sieben Tagen reichen.
+
+EINE SERIE, DIE VERZEIHT
+Einen Tag verpasst? Ein Gnadentag kann einspringen. Du behältst bis zu zwei und bekommst alle sieben regelmäßigen Tage einen zurück. Krank oder auf Reisen? Dann pausiere deine Serie.
+
+DEINE FORTSCHRITTE AUF EINEN BLICK
+Sieh dir die letzten 7 Tage oder ein ganzes Jahr an, nach Getränk oder Wochentag. Du siehst auch, zu welchen Uhrzeiten du trinkst. Deinen Monat kannst du als Bild teilen.
+
+OHNE DIE APP ZU ÖFFNEN
+Füge ein Glas über das Widget, das Kontrollzentrum oder die Kurzbefehle-App hinzu. Oder sag zu Siri: „Füge Wasser in HydroBar hinzu“. Auf dem Sperrbildschirm zeigt ein Widget deinen Fortschritt.
+
+AUF DEINEM IPHONE UND DEINEM MAC
+HydroBar gibt es auch für den Mac, in der Menüleiste. Ein Glas, das du auf dem einen einträgst, erscheint auf dem anderen. Du kannst die Erinnerungen auf nur einem der beiden ausschalten.
+
+DEINE DATEN
+HydroBar hat keinen Server und kein Konto, und es gibt kein Tracking. Mit der Synchronisierung laufen deine Daten über deinen eigenen iCloud-Account. Du kannst sie in den Einstellungen ausschalten: Dann bleibt alles auf dem jeweiligen Gerät. Export als CSV und Sicherung als JSON, wann immer du willst.
+Wenn du es einschaltest, schreibt HydroBar das Wasser, das du trinkst, in die App Health. Deine Trainings liest es nur, wenn du das möchtest. Nichts aus Health geht in die iCloud.
+Wenn du „Hitze“ einschaltest, wird dein ungefährer Standort höchstens einmal am Tag an Apple Wetter gesendet. HydroBar speichert ihn nicht.
+
+KOSTENLOS
+Alle Funktionen sind kostenlos, ohne Werbung. Wenn dir die App gefällt, schaltet ein freiwilliges Supportpaket Farben, Hintergründe und Symbole frei. Du kaufst es nur einmal.
+
+HydroBar gibt es auf Deutsch, Englisch, Französisch, Spanisch, Italienisch, Japanisch, Niederländisch, Portugiesisch und vereinfachtem Chinesisch.
+
+HydroBar gibt allgemeine Erinnerungen. Es ist kein Medizinprodukt. Wenn du in Behandlung bist oder nur eine begrenzte Menge trinken sollst, frag deine Ärztin oder deinen Arzt.

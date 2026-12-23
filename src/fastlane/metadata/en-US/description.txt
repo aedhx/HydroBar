@@ -1,33 +1,34 @@
-HydroBar lives in your menu bar and helps you drink enough water, without getting in your way.
+HydroBar helps you drink enough water, right from the menu bar. One click logs a glass. Free, no subscription, no account.
 
-Log a glass in one click, see your day at a glance in the ring, and get reminders that make sense.
+The ring shows where you are. Reminders space out when you don't respond. A day counts once you reach half your goal.
 
-LOG IN A SECOND
-• Your own presets, one click each
-• Hold to Add for any amount
-• Bottle mode: just say how much of your bottle is gone
-• Keyboard shortcuts, the Shortcuts app, Siri, a desktop widget and Control Center
+ONE REMINDER, ONE CLICK, LOGGED
+The reminder tells you where you are, like "48 oz of 64 oz · 16 oz to go by 10:00 PM". Add a glass or type an amount right in the notification. During a call or a video meeting, reminders wait. Once you reach your goal, they stop.
 
-REMINDERS THAT RESPECT YOUR DAY
-• Only during your active hours, and they stop once your goal is reached
-• A little sooner when you're behind your pace, further apart when you don't respond
-• They tell you where you are: "1.2 L of 2 L · 800 ml to go by 10 PM"
-• Log a drink or type any amount right from the notification
-• They wait while you're on a call or in a video meeting
-• They follow your Focus modes, and a last call comes before the day ends
+WORK DAYS, DAYS OFF
+Days off get their own active hours, reminders and goal. Add your time off with two dates, or let a Focus choose the day type.
 
-WORK DAYS AND DAYS OFF
-Days off get their own hours, reminders and goal. Mark a holiday in one click, add your time off, or let your Work Focus decide.
+EVERYTHING YOU DRINK COUNTS
+Coffee, tea, soup: each drink counts for its share of water. A 10 oz coffee adds 8 oz to your day. Create your own drinks and set their share. Drinking from a bottle? Say how much is gone, and HydroBar logs the difference.
 
-SEE YOUR PROGRESS
-• Streaks, a weekly summary and a monthly recap you can share
-• Your year at a glance
-• When you drink during the day, and your longest dry spell
-• A different goal for each day of the week
+CHALLENGES THAT STAY CALM
+One challenge at a time, for a week, like "A Glass When You Wake Up" or "No Soda". Five days out of seven is enough. Your streak forgives too: if you miss a day, a grace day can cover it.
 
-PRIVATE BY DESIGN
-No account, no tracking, no data collected. Everything stays on your Mac. Export to CSV or back up to JSON whenever you want.
+YOUR HABITS, AT A GLANCE
+Look at your last 7 days or a whole year, by drink or day of the week. See what time of day you drink. Share your month as an image.
 
-Available in English, French, German, Spanish, Italian, Japanese, Dutch, Portuguese and Simplified Chinese.
+WITHOUT OPENING THE APP
+Add a glass with a keyboard shortcut, the desktop widget, the Shortcuts app or Siri. On macOS 26, there's a button for Control Center too.
 
-HydroBar gives general hydration reminders. It is not a medical device; ask a doctor about your own needs.
+ON YOUR MAC, AND YOUR IPHONE
+A glass logged on your iPhone shows up on your Mac, and the other way around. You can turn off reminders on just one of them. When you accept a slightly higher goal on your iPhone, after a workout or on a hot day, your Mac follows.
+
+YOUR DATA
+HydroBar has no server and no account, and it doesn't track you. With sync, your data goes through your own iCloud account. You can turn sync off in Settings, and everything then stays on each device. Export to CSV or back up to JSON whenever you want.
+
+FREE
+Every feature is free, with no ads. If you like the app, an optional support pack unlocks colors, wallpapers and icons. You buy it once.
+
+HydroBar speaks English, French, German, Spanish, Italian, Japanese, Dutch, Portuguese and Simplified Chinese.
+
+HydroBar gives general reminders. It is not a medical device. If you're on treatment or a fluid restriction, ask your doctor.
