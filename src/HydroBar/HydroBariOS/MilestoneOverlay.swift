@@ -133,18 +133,22 @@ struct MilestoneOverlay: View {
         .foregroundStyle(Brand.labelOnDark)
     }
 
-    /// Une seule fois, et jamais avant la fin de l'entrée.
+    /// Jamais avant la fin de l'entrée. `isReady` reste vrai : rouverte pendant
+    /// son fondu de sortie, la carte reprend cet état et doit encore répondre.
+    /// Une seconde fermeture est sans effet chez les appelants.
     private func close() {
         guard isReady else { return }
-        isReady = false
         onClose()
     }
 
     /// Rend la carte, puis fait entrer le fond et la carte : l'image doit être
     /// en place avant que rien ne bouge (le rendu occupe le fil principal).
     private func open() async {
-        guard card == nil else { return }
-        card = FeltCardRenderer.image(MilestoneCard(milestone: milestone, shares: shares))
+        // État repris d'une carte qui sortait : elle est déjà rendue et visible.
+        guard !appeared else { isReady = true; return }
+        if card == nil {
+            card = FeltCardRenderer.image(MilestoneCard(milestone: milestone, shares: shares))
+        }
         await Task.yield()
         withAnimation(reduceMotion ? .easeOut(duration: 0.2) : Brand.springy) {
             appeared = true

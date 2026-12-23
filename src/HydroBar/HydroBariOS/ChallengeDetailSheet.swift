@@ -35,6 +35,14 @@ struct ChallengeDetailSheet: View {
             .navigationDestination(isPresented: $showsChooser) { ChallengesSettingsForm(manager: manager) }
         }
         .presentationDetents([.medium, .large], selection: $detent)
+        .onChange(of: hasNothingToShow, initial: true) { if hasNothingToShow { dismiss() } }
+    }
+
+    /// Le défi n'est plus là (abandonné sur le Mac) : la feuille se ferme au
+    /// lieu de rester vide. Pas sous le choix des défis, où l'on peut justement
+    /// abandonner pour en prendre un autre.
+    private var hasNothingToShow: Bool {
+        !showsChooser && manager.cardChallengeProgress() == nil
     }
 
     private static var launchDetent: PresentationDetent {

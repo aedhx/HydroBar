@@ -53,7 +53,8 @@ struct StreakSheet: View {
                     withAnimation(.easeOut(duration: 0.2), completionCriteria: .removed) {
                         reopened = nil
                     } completion: {
-                        focusedMedal = milestone
+                        // Rouverte entre-temps : le focus reste à la carte.
+                        if reopened == nil { focusedMedal = milestone }
                     }
                 }
                 .id(milestone)
