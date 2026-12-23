@@ -92,6 +92,11 @@ struct WatchLedger: Codable {
         !isInState(drink) && queuedAdds.contains { $0.id == drink }
     }
 
+    /// Cette prise existe encore : dans l'état reçu ou dans la file, et pas retirée.
+    func holds(_ drink: UUID) -> Bool {
+        !removed.contains(drink) && (isInState(drink) || queuedAdds.contains { $0.id == drink })
+    }
+
     // MARK: - File
 
     private var queuedAdds: [PendingDrink] {

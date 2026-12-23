@@ -43,7 +43,9 @@ struct TodayFace<Key: View>: View {
                 waterRing
                 line(height: lineHeight)
                     .frame(height: lineHeight)
-                    .padding(.vertical, 4)
+                    .padding(.top, 4)
+                    // « Annuler » et la touche font le contraire l'un de l'autre.
+                    .padding(.bottom, UndoTarget.gap)
                 // Sa place reste prise sans elle : l'anneau ne saute pas.
                 Color.clear
                     .frame(height: keyHeight)
@@ -87,8 +89,7 @@ struct TodayFace<Key: View>: View {
                     .padding(.horizontal, 14)
                     .frame(maxHeight: .infinity)
                     .background(Capsule().fill(Brand.glassControl))
-                    // Plus facile à toucher ; la touche, dessinée après, garde sa place.
-                    .contentShape(Rectangle().inset(by: -8))
+                    .contentShape(UndoTarget())
             }
             .buttonStyle(PressableStyle())
         } else if let snapshot {
@@ -119,6 +120,16 @@ struct TodayFace<Key: View>: View {
     }
 }
 
+/// La zone d'« Annuler » : plus large que sa capsule vers le haut et les côtés,
+/// jamais vers la touche d'ajout, à `gap` dessous.
+private struct UndoTarget: Shape {
+    static let gap: CGFloat = 8
+
+    func path(in rect: CGRect) -> Path {
+        Path(CGRect(x: rect.minX - 10, y: rect.minY - 10, width: rect.width + 20, height: rect.height + 10))
+    }
+}
+
 /// Les textes communs aux écrans de la montre.
 enum WatchText {
     /// « 120 / 200 cl » : l'unité une seule fois, faute de place.
@@ -134,9 +145,42 @@ enum WatchText {
                       Int64(ProgressPercent.whole(snapshot.rawProgress)), unit.format(ml: snapshot.currentMl), unit.format(ml: snapshot.targetMl))
     }
 
-    /// « 25 cl · Eau ». L'eau arrive sans nom.
-    static func key(_ key: SnapshotPreset, unit: AppUnit) -> String {
+    /// « 25 cl · Eau ».
+    static func key(_ key: SnapshotPreset, unit: AppUnit) -> String { drink(ml: key.ml, name: key.name, unit: unit) }
+
+    static func drink(_ drink: WatchDrink, unit: AppUnit) -> String { self.drink(ml: drink.ml, name: drink.name, unit: unit) }
+
+    private static func drink(ml: Double, name: String, unit: AppUnit) -> String {
         String(format: String(localized: "%1$@ · %2$@", comment: "A key: the amount, then the drink name"),
-               unit.format(ml: key.ml), key.name.isEmpty ? String(localized: "Water", comment: "Drink type") : key.name)
+               unit.format(ml: ml), drinkName(name))
+    }
+
+    /// L'eau arrive sans nom ; les autres boissons, déjà traduites par l'iPhone.
+    static func drinkName(_ name: String) -> String {
+        name.isEmpty ? String(localized: "Water", comment: "Drink type") : name
+    }
+}
+
+extension DrinkRow {
+    init(key: SnapshotPreset, unit: AppUnit, size: CGFloat) {
+        self.init(symbol: key.symbol, tintHex: key.tintHex, name: WatchText.drinkName(key.name),
+                  amount: unit.format(ml: key.ml), size: size)
+    }
+
+    init(drink: WatchDrink, unit: AppUnit, isWaiting: Bool, size: CGFloat) {
+        self.init(symbol: drink.symbol, tintHex: drink.tintHex, name: WatchText.drinkName(drink.name),
+                  amount: unit.format(ml: drink.ml), time: drink.date.formatted(date: .omitted, time: .shortened),
+                  isWaiting: isWaiting, size: size)
+    }
+}
+
+extension Text {
+    static var emptyLog: Text {
+        Text("Nothing logged today. Tap + to begin.", comment: "Watch: empty state of today's log; + is the add key of the main screen")
+    }
+
+    static var noKeys: Text {
+        Text("No keys yet. Add some in HydroBar on your iPhone: “Edit Today”.",
+             comment: "Watch: the app has no keys; the quoted text is the iPhone button Edit Today, word for word")
     }
 }

@@ -5,7 +5,8 @@ import Testing
 /// une espace fine insécable.
 @Suite struct FrenchSpacingTests {
     private static let catalogs = ["HydroBarShared/Localizable", "HydroBarWidget/Localizable",
-                                   "HydroBarIntents/AppShortcuts", "HydroBariOS/InfoPlist"]
+                                   "HydroBarIntents/AppShortcuts", "HydroBariOS/InfoPlist",
+                                   "HydroBarWatch/Localizable", "HydroBarWatchWidget/Localizable"]
 
     @Test(arguments: catalogs) func noPlainSpaceBeforeHighPunctuation(_ name: String) throws {
         let url = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()

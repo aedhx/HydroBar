@@ -2,8 +2,9 @@
 //  WatchAmounts.swift
 //  HydroBarCore
 //
-//  La touche de la montre (spec Apple Watch § 4.1) : les quantités que la
-//  couronne propose, celle qui est choisie, et ce qu'un ajout change. Pur.
+//  Les touches de la montre (spec Apple Watch § 4) : celles de l'app, les
+//  quantités que la couronne propose, celle qui est choisie, et ce qu'un ajout
+//  change. Pur.
 //
 
 import Foundation
@@ -14,6 +15,12 @@ extension HydrationSnapshot {
 }
 
 enum WatchAmounts {
+    /// L'écran Boissons : les touches de l'app, dans son ordre. Vide si
+    /// l'iPhone n'en a aucune : des touches par défaut n'y seraient pas les siennes.
+    static func keys(snapshot: HydrationSnapshot) -> [SnapshotPreset] {
+        (snapshot.presets ?? snapshot.widgetPresets(limit: .max)).filter { WatchInbox.isValid(ml: $0.ml) }
+    }
+
     /// Volumes des touches de l'app et volumes courants, triés. Deux volumes
     /// écrits pareil dans l'unité affichée ne font qu'un cran : le premier
     /// cité garde son volume exact.
@@ -49,20 +56,36 @@ enum WatchAmounts {
 
 /// Ce que la touche ajoutera. Tant que la couronne n'a pas tourné, elle suit la
 /// première touche de l'app ; ensuite, ni un ajout ni un nouvel état reçu ne
-/// changent la quantité choisie.
+/// changent la quantité choisie. Elle est oubliée après une longue absence.
 struct WatchPick: Equatable {
+    /// Absence au-delà de laquelle la touche redevient la première de l'app.
+    static let longestAbsence: TimeInterval = 3_600
+
+    /// Les crans au début d'une rotation.
+    private struct Turning: Equatable {
+        let choices: [Double]
+        let startMl: Double
+    }
+
     private var chosenMl: Double?
+    /// Quand l'écran a cessé d'être actif ; `nil` : il l'est.
+    private var leftAt: Date?
+    private var turning: Turning?
 
     init() {}
 
+    /// L'écran n'est pas actif : la quantité peut encore changer, la touche ne
+    /// doit rien noter.
+    var isAway: Bool { leftAt != nil }
+
     func choices(in snapshot: HydrationSnapshot) -> [Double] {
-        WatchAmounts.choices(snapshot: snapshot, keeping: chosenMl)
+        turning?.choices ?? WatchAmounts.choices(snapshot: snapshot, keeping: chosenMl)
     }
 
     func index(in snapshot: HydrationSnapshot) -> Int {
         let choices = choices(in: snapshot)
-        guard let chosenMl else { return WatchAmounts.startIndex(snapshot: snapshot, choices: choices) }
-        return WatchAmounts.index(of: chosenMl, in: choices)
+        guard let ml = chosenMl ?? turning?.startMl else { return WatchAmounts.startIndex(snapshot: snapshot, choices: choices) }
+        return WatchAmounts.index(of: ml, in: choices)
     }
 
     /// La quantité choisie, avec la boisson de la première touche de l'app.
@@ -80,5 +103,31 @@ struct WatchPick: Equatable {
         let choices = choices(in: snapshot)
         guard choices.indices.contains(index), index != self.index(in: snapshot) else { return }
         chosenMl = choices[index]
+    }
+
+    // MARK: - La couronne
+
+    /// Un état reçu pendant la rotation ne déplace pas les crans sous le doigt.
+    mutating func crownTurned(in snapshot: HydrationSnapshot) {
+        guard turning == nil else { return }
+        turning = Turning(choices: choices(in: snapshot), startMl: key(in: snapshot).ml)
+    }
+
+    mutating func crownRested() {
+        turning = nil
+    }
+
+    // MARK: - L'écran
+
+    /// À appeler à chaque changement de l'écran, et de temps en temps pendant
+    /// une absence. La quantité choisie est oubliée après plus d'une heure, ou
+    /// un autre jour. Une horloge reculée de plus d'une heure ne dit plus
+    /// combien de temps a passé : même règle.
+    mutating func screenChanged(isActive: Bool, at date: Date, calendar: Calendar) {
+        crownRested()
+        if let leftAt, abs(date.timeIntervalSince(leftAt)) > Self.longestAbsence || !calendar.isDate(date, inSameDayAs: leftAt) {
+            chosenMl = nil
+        }
+        leftAt = isActive ? nil : leftAt ?? date
     }
 }

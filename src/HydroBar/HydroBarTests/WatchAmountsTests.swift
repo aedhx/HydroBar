@@ -134,6 +134,137 @@ struct WatchAmountsTests {
         #expect(pick == WatchPick())
     }
 
+    // MARK: - Quitter et rouvrir l'écran
+
+    private let utc: Calendar = {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "UTC")!
+        return calendar
+    }()
+
+    /// La quantité de la touche après une sortie, puis un retour.
+    private func amount(leftAt left: DateComponents, openedAt opened: DateComponents) -> Double {
+        let state = snapshot([key(200), key(350)])
+        var pick = WatchPick()
+        pick.turn(to: WatchAmounts.choices(snapshot: state).firstIndex(of: 500)!, in: state)
+        pick.screenChanged(isActive: false, at: utc.date(from: left)!, calendar: utc)
+        pick.screenChanged(isActive: true, at: utc.date(from: opened)!, calendar: utc)
+        return pick.key(in: state).ml
+    }
+
+    private func at(_ hour: Int, _ minute: Int, _ second: Int = 0, day: Int = 15) -> DateComponents {
+        DateComponents(year: 2026, month: 9, day: day, hour: hour, minute: minute, second: second)
+    }
+
+    @Test func theChosenAmountIsKeptForAnHour() {
+        #expect(amount(leftAt: at(9, 0), openedAt: at(9, 1)) == 500)
+        #expect(amount(leftAt: at(9, 0), openedAt: at(10, 0)) == 500)
+        #expect(amount(leftAt: at(9, 0), openedAt: at(10, 0, 1)) == 200)
+    }
+
+    @Test func anotherDayStartsFromTheFirstKey() {
+        #expect(amount(leftAt: at(23, 50), openedAt: at(0, 5, day: 16)) == 200)
+        #expect(amount(leftAt: at(9, 0), openedAt: at(9, 0, day: 17)) == 200)
+    }
+
+    /// Une horloge remise à l'heure de quelques minutes ne fait rien perdre ;
+    /// un grand recul ne dit plus combien de temps a passé.
+    @Test func aClockSetBackKeepsTheAmountOnlyWithinTheHour() {
+        #expect(amount(leftAt: at(9, 30), openedAt: at(9, 20)) == 500)
+        #expect(amount(leftAt: at(9, 30), openedAt: at(8, 0)) == 200)
+        #expect(amount(leftAt: at(0, 5, day: 16), openedAt: at(23, 50)) == 200)
+    }
+
+    /// Chaque retour repart de la dernière sortie, pas de la première.
+    @Test func onlyTheLastExitCounts() {
+        let state = snapshot([key(200)])
+        var pick = WatchPick()
+        pick.turn(to: WatchAmounts.choices(snapshot: state).firstIndex(of: 500)!, in: state)
+        for minutes in [(0, 5), (50, 55)] {
+            pick.screenChanged(isActive: false, at: utc.date(from: at(9, minutes.0))!, calendar: utc)
+            pick.screenChanged(isActive: true, at: utc.date(from: at(9, minutes.1))!, calendar: utc)
+        }
+        // Sans nouvelle sortie, le temps passé à l'écran ne compte pas.
+        pick.screenChanged(isActive: true, at: utc.date(from: at(15, 0))!, calendar: utc)
+        #expect(pick.key(in: state).ml == 500)
+    }
+
+    /// L'écran quitte d'abord `.active`, puis passe en arrière-plan : la
+    /// première étape compte. Au retour, la touche a déjà sa nouvelle quantité
+    /// quand elle redevient utilisable.
+    @Test func theAmountIsBackBeforeTheKeyCanBeUsed() {
+        let state = snapshot([key(200)])
+        var pick = WatchPick()
+        pick.turn(to: WatchAmounts.choices(snapshot: state).firstIndex(of: 500)!, in: state)
+        #expect(!pick.isAway)
+        pick.screenChanged(isActive: false, at: utc.date(from: at(9, 0))!, calendar: utc)
+        pick.screenChanged(isActive: false, at: utc.date(from: at(9, 2))!, calendar: utc)
+        #expect(pick.isAway && pick.key(in: state).ml == 500)
+        pick.screenChanged(isActive: false, at: utc.date(from: at(10, 1))!, calendar: utc)
+        #expect(pick.isAway && pick.key(in: state).ml == 200)
+        pick.screenChanged(isActive: true, at: utc.date(from: at(10, 1))!, calendar: utc)
+        #expect(!pick.isAway && pick.key(in: state).ml == 200)
+    }
+
+    // MARK: - Un état reçu pendant la rotation
+
+    @Test func aStateReceivedWhileTurningDoesNotMoveTheSteps() {
+        let before = snapshot([key(200)]), after = snapshot([key(120), key(180)])
+        var pick = WatchPick()
+        let start = pick.index(in: before)
+        pick.crownTurned(in: before)
+        pick.turn(to: start + 1, in: before)
+        #expect(pick.choices(in: after) == WatchAmounts.choices(snapshot: before))
+        pick.crownTurned(in: after)
+        pick.turn(to: start + 2, in: after)
+        #expect(pick.key(in: after).ml == 330)
+        // Au repos, les nouvelles touches entrent dans la liste ; le choix reste.
+        pick.crownRested()
+        #expect(pick.choices(in: after).contains(120))
+        #expect(pick.key(in: after).ml == 330)
+    }
+
+    /// Première touche changée avant le premier cran : la couronne ne saute pas.
+    @Test func aStateReceivedBeforeTheFirstStepWaitsForTheCrownToRest() {
+        let before = snapshot([key(200)]), after = snapshot([key(500)])
+        var pick = WatchPick()
+        pick.crownTurned(in: before)
+        #expect(pick.index(in: after) == pick.index(in: before))
+        #expect(pick.key(in: after).ml == 200)
+        pick.crownRested()
+        #expect(pick.key(in: after).ml == 500)
+    }
+
+    @Test func leavingTheScreenReleasesTheList() {
+        let before = snapshot([key(200)]), after = snapshot([key(120)])
+        var pick = WatchPick()
+        pick.crownTurned(in: before)
+        pick.screenChanged(isActive: false, at: .now, calendar: utc)
+        #expect(pick.key(in: after).ml == 120)
+    }
+
+    // MARK: - Écran Boissons
+
+    @Test func theDrinksAreTheKeysInTheOrderOfTheApp() {
+        let keys = [key(500), key(200, coffee: true), key(330), key(150), key(750), key(1_000)]
+        #expect(WatchAmounts.keys(snapshot: snapshot(keys)) == keys)
+    }
+
+    /// Un volume que la montre refuserait n'est pas proposé : le tap ne noterait rien.
+    @Test func aKeyTheWatchWouldRefuseIsNotListed() {
+        let keys = [key(250), key(0), key(HydrationSnapshot.maxTapMl + 1)]
+        #expect(WatchAmounts.keys(snapshot: snapshot(keys)) == [key(250)])
+    }
+
+    @Test func withoutKeysOnTheIPhoneTheListIsEmpty() {
+        #expect(WatchAmounts.keys(snapshot: snapshot([])).isEmpty)
+    }
+
+    @Test func anOldSnapshotListsItsVolumes() {
+        let old = HydrationSnapshot(currentMl: 0, targetMl: 2000, unit: "cl", lastUpdated: .now, weekHistory: [], presetsMl: [300, 600])
+        #expect(WatchAmounts.keys(snapshot: old) == [key(300), key(600)])
+    }
+
     // MARK: - Objectif atteint par ce geste
 
     /// Avant et après un geste, lus comme la montre les lit.
