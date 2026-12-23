@@ -52,6 +52,16 @@ enum SourceCatalog {
         (try? String(contentsOf: root.appendingPathComponent(path), encoding: .utf8)) ?? ""
     }
 
+    /// Une déclaration entière, de sa première ligne à l'accolade fermante de
+    /// même retrait ; vide si elle est introuvable.
+    static func declaration(_ start: String, in path: String) -> String {
+        let lines = source(path).components(separatedBy: "\n")
+        guard let first = lines.firstIndex(where: { $0.contains(start) }) else { return "" }
+        let end = lines[first].prefix { $0 == " " } + "}"
+        guard let last = lines[first...].firstIndex(where: { $0.hasPrefix(end) }) else { return "" }
+        return lines[first...last].joined(separator: "\n")
+    }
+
     /// Toutes les sources Swift du projet sauf les tests, relatives à `root`.
     static func appSources() throws -> [String] {
         try FileManager.default.subpathsOfDirectory(atPath: root.path)

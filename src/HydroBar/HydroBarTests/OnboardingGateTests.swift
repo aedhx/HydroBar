@@ -82,11 +82,24 @@ import Testing
         #expect(SyncedSettings.registry[OnboardingGate.startedKey] == nil)
     }
 
-    /// Le branchement que les tests ne peuvent pas jouer : une réception
-    /// oublie l'accueil commencé.
+    // Les branchements que les tests ne peuvent pas jouer, relus dans la source.
+
+    /// Une réception oublie l'accueil commencé.
     @Test(.enabled(if: SourceCatalog.isReadable))
     func aReceptionForgetsTheStart() {
-        let source = SourceCatalog.source("HydroBarShared/HydrationManager+Sync.swift")
-        #expect(source.contains("OnboardingGate.forgetStart(in: .standard)"))
+        let reception = SourceCatalog.declaration("func remoteSettingsDidChange()", in: "HydroBarShared/HydrationManager+Sync.swift")
+        #expect(reception.contains("OnboardingGate.forgetStart(in: .standard)"))
+    }
+
+    /// L'iPhone note l'accueil ouvert, l'oublie s'il est inutile, et le finit à « Terminé ».
+    @Test(.enabled(if: SourceCatalog.isReadable))
+    func thePhoneNotesTheStartAndTheEnd() {
+        let app = "HydroBariOS/HydroBariOSApp.swift"
+        #expect(SourceCatalog.declaration("func showOnboardingIfNeeded(", in: app).contains("noteOnboardingStart(needsOnboarding)"))
+        let note = SourceCatalog.declaration("func noteOnboardingStart(", in: app)
+        #expect(note.contains("OnboardingGate.noteStarted(in: .standard)"))
+        #expect(note.contains("OnboardingGate.forgetStart(in: .standard)"))
+        let cover = SourceCatalog.declaration(".fullScreenCover(isPresented: $showsOnboarding", in: app)
+        #expect(cover.contains("OnboardingGate.noteFinished(in: .standard)"))
     }
 }

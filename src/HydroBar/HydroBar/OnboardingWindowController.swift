@@ -24,13 +24,8 @@ final class OnboardingWindowController {
     /// app : on ne lui impose pas l'accueil.
     func showIfNeeded() {
         guard !isCompleted else { return }
-        let defaults = UserDefaults.standard
-        let needed = OnboardingGate.isNeeded(
-            completed: false,
-            hasEvents: !HydrationManager.shared.log.events.isEmpty,
-            hasStoredGoal: defaults.object(forKey: "targetMl") != nil,
-            hasStoredPresets: QuickPresetStorage.hasStored(in: defaults))
-        if !needed {
+        // Le Mac n'écrit jamais « accueil commencé » : sa fenêtre peut se fermer.
+        if !OnboardingGate.isNeeded(in: .standard, hasEvents: !HydrationManager.shared.log.events.isEmpty) {
             isCompleted = true
             return
         }
