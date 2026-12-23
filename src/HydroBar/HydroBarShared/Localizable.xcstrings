@@ -13595,60 +13595,6 @@
         }
       }
     },
-    "Reason" : {
-      "comment" : "Streak pause form: reason picker",
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Grund"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Motivo"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Motif"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Motivo"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "理由"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Reden"
-          }
-        },
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Motivo"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "原因"
-          }
-        }
-      }
-    },
     "RECENT DEEP LINKS" : {
       "comment" : "Debug section title for deep link log",
       "localizations" : {
@@ -14613,60 +14559,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "重置今天的饮水量？"
-          }
-        }
-      }
-    },
-    "Rest" : {
-      "comment" : "Streak pause reason",
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ruhetag"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Descanso"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Repos"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Riposo"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "休息"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Rust"
-          }
-        },
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Descanso"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "休息"
           }
         }
       }
@@ -15837,60 +15729,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "显示连续记录详情"
-          }
-        }
-      }
-    },
-    "Sick" : {
-      "comment" : "Streak pause reason",
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Krank"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Enfermedad"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Malade"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Malattia"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "体調不良"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ziek"
-          }
-        },
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Doença"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "生病"
           }
         }
       }
@@ -18308,60 +18146,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "累计"
-          }
-        }
-      }
-    },
-    "Travelling" : {
-      "comment" : "Streak pause reason",
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Unterwegs"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "De viaje"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "En voyage"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "In viaggio"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "旅行中"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Op reis"
-          }
-        },
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Em viagem"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "旅行中"
           }
         }
       }
@@ -25647,60 +25431,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "每次饮水都会以“水”记录写入“健康”，数值为计入目标的部分。开启前记录的饮水不会添加。"
-          }
-        }
-      }
-    },
-    "HydroBar never reads water logged by other apps, and nothing from Health goes to iCloud." : {
-      "comment" : "Health settings footer",
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "HydroBar liest nie Wasser aus anderen Apps, und nichts aus Health geht in die iCloud."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "HydroBar nunca lee el agua anotada por otras apps, y nada de Salud va a iCloud."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "HydroBar ne lit jamais l'eau notée par d'autres apps, et rien de Santé ne part dans iCloud."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "HydroBar non legge mai l'acqua registrata da altre app, e niente di Salute va su iCloud."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "HydroBarが他のAppの水分記録を読むことはなく、ヘルスケアのデータがiCloudに送られることもありません。"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "HydroBar leest nooit water van andere apps, en niets uit Gezondheid gaat naar iCloud."
-          }
-        },
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "O HydroBar nunca lê a água registrada por outros apps, e nada do Saúde vai para o iCloud."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "HydroBar 从不读取其他 App 记录的饮水，“健康”中的数据也不会上传到 iCloud。"
           }
         }
       }
@@ -37143,6 +36873,168 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ 的锻炼很棒 · 记得喝水。"
+          }
+        }
+      }
+    },
+    "Goal suggestions are off." : {
+      "comment" : "Adaptive goal settings, turned off from another device; never say why",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zielvorschläge sind ausgeschaltet."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Las sugerencias de objetivo están desactivadas."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les suggestions d'objectif sont coupées."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "I suggerimenti sull'obiettivo sono disattivati."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "目標の提案はオフになっています。"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Doelsuggesties staan uit."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "As sugestões de objetivo estão desativadas."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "目标建议已关闭。"
+          }
+        }
+      }
+    },
+    "To turn them back on, choose an answer for “Why HydroBar” in Settings › Hydration." : {
+      "comment" : "Adaptive goal settings footer when suggestions are off; quotes the “Why HydroBar” picker label",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Um sie wieder einzuschalten, wähle unter Einstellungen › Trinken eine Antwort bei „Warum HydroBar“."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Para volver a activarlas, elige una respuesta en «Por qué HydroBar», en Ajustes › Hidratación."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pour les rétablir, choisissez une réponse à « Pourquoi HydroBar » dans Réglages › Hydratation."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Per riattivarli, scegli una risposta per «Perché HydroBar» in Impostazioni › Idratazione."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "再びオンにするには、設定 › 水分補給の「HydroBarを使う理由」で回答を選んでください。"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kies een antwoord bij ‘Waarom HydroBar’ in Instellingen › Hydratatie om ze weer aan te zetten."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Para reativá-las, escolha uma resposta em “Por que HydroBar” em Ajustes › Hidratação."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "若要重新开启，请在“设置 › 饮水”的“为何使用 HydroBar”中选择一个答案。"
+          }
+        }
+      }
+    },
+    "HydroBar never reads water logged by other apps. Nothing it reads from Health goes to iCloud: only the goal bonus you accept syncs, like your goal." : {
+      "comment" : "Health settings footer",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "HydroBar liest nie Wasser aus anderen Apps. Nichts, was es aus Health liest, geht in die iCloud: Nur der Zielbonus, den du annimmst, wird synchronisiert, wie dein Ziel."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "HydroBar nunca lee el agua anotada por otras apps. Nada de lo que lee en Salud va a iCloud: solo se sincroniza la bonificación de objetivo que aceptas, igual que tu objetivo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "HydroBar ne lit jamais l'eau notée par d'autres apps. Rien de ce qu'il lit dans Santé ne part dans iCloud : seul le bonus d'objectif que vous acceptez est synchronisé, comme votre objectif."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "HydroBar non legge mai l'acqua registrata da altre app. Niente di ciò che legge in Salute va su iCloud: si sincronizza solo il bonus sull'obiettivo che accetti, come il tuo obiettivo."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "HydroBarが他のAppの水分記録を読むことはありません。ヘルスケアから読み取った内容がiCloudに送られることもありません。同期されるのは、目標と同じく、あなたが承認した目標のボーナスの量だけです。"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "HydroBar leest nooit water van andere apps. Niets wat het uit Gezondheid leest, gaat naar iCloud: alleen de doelbonus die je accepteert wordt gesynchroniseerd, net als je doel."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O HydroBar nunca lê a água registrada por outros apps. Nada do que ele lê no Saúde vai para o iCloud: só o bônus de objetivo que você aceita é sincronizado, como o seu objetivo."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "HydroBar 从不读取其他 App 记录的饮水。它从“健康”中读取的内容不会上传到 iCloud：只有你接受的目标加量会像目标一样同步。"
           }
         }
       }

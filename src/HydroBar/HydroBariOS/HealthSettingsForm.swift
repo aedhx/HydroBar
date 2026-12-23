@@ -36,7 +36,8 @@ struct HealthSettingsForm: View {
                 }
             } footer: {
                 if HealthAccess.isAvailable {
-                    Text("HydroBar never reads water logged by other apps, and nothing from Health goes to iCloud.",
+                    // swiftlint:disable:next line_length
+                    Text("HydroBar never reads water logged by other apps. Nothing it reads from Health goes to iCloud: only the goal bonus you accept syncs, like your goal.",
                          comment: "Health settings footer")
                 } else {
                     Text("Health isn't available in this version of HydroBar.",

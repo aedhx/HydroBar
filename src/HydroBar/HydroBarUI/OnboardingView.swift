@@ -145,7 +145,7 @@ struct OnboardingView: View {
                 Label(UsageReasonText.doctorNote, systemImage: "stethoscope")
                     .font(Theme.Font.calloutMedium)
                     .fixedSize(horizontal: false, vertical: true)
-            } else {
+            } else if manager.offersWeightSuggestion(for: reason) {
                 weightSuggestion
             }
         }

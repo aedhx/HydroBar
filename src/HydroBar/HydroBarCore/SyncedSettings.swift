@@ -19,11 +19,11 @@ enum SyncedSettings {
         case data
     }
 
-    /// Les 28 réglages partagés par l'iPhone et le Mac (spec § 6.2, spec
+    /// Les 29 réglages partagés par l'iPhone et le Mac (spec § 6.2, spec
     /// Santé pour six d'entre eux, la série calme et la raison d'usage depuis
     /// la fusion, puis les pauses et les jalons fêtés, spec Accueil « Et
     /// aussi » § 7 b). Rien de ce qui vient de Santé ou de la météo n'y entre
-    /// (`DeviceOnlyKeys`).
+    /// (`DeviceOnlyKeys`), ni une réponse de santé (`HealthAnswers`).
     static let registry: [String: ValueType] = [
         // Objectifs
         "targetMl": .double,
@@ -60,9 +60,11 @@ enum SyncedSettings {
         "challengeHistory": .string,
         // Série calme : l'afficher ou non (spec synchro § 6.2, après la fusion)
         "showStreak": .bool,
-        // « Qu'est-ce qui vous amène ? » : la raison, lue aussi par le verrou
-        // médical de Santé (`UsageReasonGate`). « Déjà demandé » reste local.
+        // « Qu'est-ce qui vous amène ? » : la raison, et « ne plus proposer
+        // d'objectif plus haut » (`UsageReasonGate`). « Avis médical » et
+        // « déjà demandé » restent locaux.
         "usageReason": .string,
+        "goalSuggestionsOff": .bool,
         // Série calme, suite (spec Accueil « Et aussi » § 7 b) : les pauses
         // (le plus récent gagne : « Reprendre » efface ou raccourcit) et les
         // jalons fêtés (union, `unionKeys`). « Amorcé » reste local.
@@ -75,7 +77,7 @@ enum SyncedSettings {
     /// pas modifié). Une réception n'a rien à recharger.
     static let directKeys: Set<String> = [
         "goalBonus", "programWake", "programBedtime", "programBedtimeLeadMinutes", "challengeActive", "challengeHistory",
-        "usageReason", "streakPauses", "celebratedMilestones",
+        "usageReason", "goalSuggestionsOff", "streakPauses", "celebratedMilestones",
     ]
 
     /// Réglages fusionnés par union plutôt que « le plus récent gagne » : des
@@ -86,9 +88,11 @@ enum SyncedSettings {
     static var keys: Set<String> { Set(registry.keys) }
 
     /// La valeur stockée sous `key`, en JSON ; `nil` si la clé n'est pas
-    /// synchronisée ou n'a jamais été écrite.
+    /// synchronisée ou n'a jamais été écrite. Seule sortie vers iCloud : une
+    /// réponse de santé y prend sa valeur neutre (`HealthAnswers`).
     static func json(forKey key: String, in defaults: UserDefaults) -> String? {
-        guard let type = registry[key], let object = defaults.object(forKey: key) else { return nil }
+        guard let type = registry[key], let stored = defaults.object(forKey: key) else { return nil }
+        let object = HealthAnswers.neutral(stored, forKey: key)
         let encoder = JSONEncoder()
         let data: Data?
         switch type {

@@ -47,9 +47,9 @@ extension HydrationManager {
     }
 
     @discardableResult
-    func declarePause(reason: StreakPause.Reason, start: StreakPauses.Start, days: Int) -> Bool {
+    func declarePause(start: StreakPauses.Start, days: Int) -> Bool {
         let store = StreakPauseStore()
-        switch StreakPauses.declare(reason: reason, start: start, days: days, existing: store.load(),
+        switch StreakPauses.declare(start: start, days: days, existing: store.load(),
                                     today: Date(), calendar: .current) {
         case .success(let pauses):
             store.save(pauses)

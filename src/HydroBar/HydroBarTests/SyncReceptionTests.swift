@@ -220,7 +220,7 @@ private func appStorageKeys(of object: Any) -> [String: String] {
         "weeklySummaryEnabled": "false", "hiddenDrinks": "\"h1\"",
         "goalBonus": "\"g1\"", "programWake": "true", "programBedtime": "true",
         "programBedtimeLeadMinutes": "30", "challengeActive": "\"a1\"", "challengeHistory": "\"c1\"",
-        "showStreak": "false", "usageReason": "\"medical\"",
+        "showStreak": "false", "usageReason": "\"habit\"", "goalSuggestionsOff": "true",
         "streakPauses": "\"AQID\"", "celebratedMilestones": "[\"days7\"]",
     ]
     #expect(Set(received.keys) == SyncedSettings.keys)
@@ -250,7 +250,8 @@ private func appStorageKeys(of object: Any) -> [String: String] {
     #expect(model.hiddenDrinksRaw == "h1")
     #expect(!model.showStreak)
     // La raison d'usage n'a pas de propriété : lue dans UserDefaults.
-    #expect(defaults.string(forKey: "usageReason") == "medical")
+    #expect(defaults.string(forKey: "usageReason") == "habit")
+    #expect(defaults.bool(forKey: "goalSuggestionsOff"))
     // Les pauses (données) et les jalons fêtés (liste) non plus.
     #expect(defaults.data(forKey: "streakPauses") == Data([1, 2, 3]))
     #expect(defaults.stringArray(forKey: "celebratedMilestones") == ["days7"])

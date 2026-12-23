@@ -20,7 +20,7 @@ private func at(_ hour: Int, _ minute: Int = 0, day: Int = 14) -> Date {
 }
 
 private let workout = GoalBonus.Workout(id: "w1", kind: .other, minutes: 45)
-private let settings = GoalBonus.Settings(sport: true, heat: false, isMedical: false)
+private let settings = GoalBonus.Settings(sport: true, heat: false, suggestionsOff: false)
 private let fresh = GoalBonusDecisions(day: "2026-12-14", keys: [])
 
 private func proposal(now: Date, isReadOnly: Bool = false, settings: GoalBonus.Settings = settings,
@@ -46,7 +46,7 @@ private func proposal(now: Date, isReadOnly: Bool = false, settings: GoalBonus.S
 }
 
 @Test func goalBonusGateNothingForAMedicalProfile() {
-    let medical = GoalBonus.Settings(sport: true, heat: true, isMedical: true)
+    let medical = GoalBonus.Settings(sport: true, heat: true, suggestionsOff: true)
     #expect(proposal(now: at(12), settings: medical) == nil)
 }
 

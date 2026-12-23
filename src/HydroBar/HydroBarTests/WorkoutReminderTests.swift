@@ -29,7 +29,7 @@ private let run45 = GoalBonus.Workout(id: "w1", kind: .other, minutes: 45)
 private func inputs(now: Date = at(12), readOnly: Bool = false, medical: Bool = false, sport: Bool = true,
                     bonusRaw: String = "", decisions: GoalBonusDecisions = fresh) -> GoalBonus.Inputs {
     GoalBonus.Inputs(now: now, window: window, isReadOnly: readOnly, workouts: [],
-                     temperatureMaxC: nil, settings: GoalBonus.Settings(sport: sport, heat: false, isMedical: medical),
+                     temperatureMaxC: nil, settings: GoalBonus.Settings(sport: sport, heat: false, suggestionsOff: medical),
                      bonusRaw: bonusRaw, decisions: decisions)
 }
 

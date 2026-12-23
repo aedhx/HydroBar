@@ -38,9 +38,9 @@ final class GoalBonusCenter: ObservableObject {
         let current = settings
         let window = HydrationManager.shared.todayActiveWindow(now)
         let calendar = Calendar.current
-        let read = current.sport && !current.isMedical ? await WorkoutObserver.shared.todayWorkouts(now: now) : []
+        let read = current.sport && !current.suggestionsOff ? await WorkoutObserver.shared.todayWorkouts(now: now) : []
         workouts = DayStamped(read, at: now, calendar: calendar)
-        let degrees = current.heat && !current.isMedical
+        let degrees = current.heat && !current.suggestionsOff
             ? await HeatService.shared.todayMaxCelsius(now: now, window: window)
             : nil
         celsius = DayStamped(degrees, at: now, calendar: calendar)

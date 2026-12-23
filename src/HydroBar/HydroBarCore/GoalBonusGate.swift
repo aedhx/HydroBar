@@ -29,7 +29,7 @@ extension GoalBonus {
     /// du jour ferment tout. La plaque, la notification et leurs actions
     /// (Ajouter, Non merci) passent par ici.
     static func isOpen(_ inputs: Inputs, calendar: Calendar) -> Bool {
-        !inputs.isReadOnly && !inputs.settings.isMedical
+        !inputs.isReadOnly && !inputs.settings.suggestionsOff
             && isProposalTime(now: inputs.now, window: inputs.window)
             && !GoalBonusState.isClosed(in: inputs.bonusRaw, on: inputs.now, calendar: calendar)
     }

@@ -26,7 +26,7 @@ extension HydrationManager {
     /// `track`.
     func setUsageReason(_ reason: UsageReason?) {
         objectWillChange.send()
-        UsageReasonStore().setReason(reason)
+        UsageReasonStore(sync: settingsSync).setReason(reason)
     }
 
     /// « Plus tard » sur la carte : elle ne revient plus.
@@ -40,8 +40,14 @@ extension HydrationManager {
     /// `track`. Jamais au simple tap sur une raison.
     func completeOnboarding(with reason: UsageReason?) {
         objectWillChange.send()
-        let streakVisible = UsageReasonStore().completeOnboarding(with: reason, showStreak: showStreak)
+        let streakVisible = UsageReasonStore(sync: settingsSync).completeOnboarding(with: reason, showStreak: showStreak)
         if streakVisible != showStreak { setShowStreak(streakVisible) }
+    }
+
+    /// L'étape Objectif de l'accueil. Sans réponse ici, celle d'un autre
+    /// appareil, reçue entre-temps, tient.
+    func offersWeightSuggestion(for reason: UsageReason?) -> Bool {
+        reason?.offersWeightSuggestion ?? !goalSuggestionsAreOff
     }
 
     /// L'accueil n'a plus lieu d'être : il est terminé, ou l'app était déjà

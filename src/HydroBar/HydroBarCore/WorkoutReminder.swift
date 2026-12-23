@@ -55,8 +55,9 @@ enum WorkoutReminder {
         own.settings.heat = false
         let bonus = GoalBonus.currentProposal(own, calendar: calendar)
         let duration = GoalBonus.durationText(minutes: workout.minutes)
-        // La quantité d'un suivi médical vient du médecin, jamais d'ici.
-        guard !inputs.settings.isMedical else {
+        // La quantité d'un suivi médical vient du médecin, jamais d'ici. Même
+        // texte quand un autre appareil a coupé les propositions.
+        guard !inputs.settings.suggestionsOff else {
             return Content(body: String(format: String(localized: "Nice %@ workout · remember to drink.",
                                                        comment: "After-workout reminder without an amount; %@ is a duration (45 min)"),
                                         duration), bonus: nil)

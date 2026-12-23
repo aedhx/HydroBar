@@ -4,7 +4,8 @@
 //
 //  Réglages › Objectif adaptatif (spec Santé § 4.3) : Sport et Chaleur,
 //  éteints par défaut. Montants et seuils non réglables en v1. Profil
-//  médical : les deux interrupteurs sont remplacés par un rappel.
+//  médical : les deux interrupteurs sont remplacés par un rappel ; coupé
+//  depuis un autre appareil : par une note neutre.
 //
 
 import SwiftUI
@@ -24,6 +25,13 @@ struct AdaptiveGoalSettingsForm: View {
                 } footer: {
                     Text("With a medical reason, HydroBar never changes your goal on its own.",
                          comment: "Adaptive goal settings footer with a medical reason")
+                }
+            } else if manager.goalSuggestionsAreOff {
+                Section {
+                    Text("Goal suggestions are off.", comment: "Adaptive goal settings, turned off from another device; never say why")
+                } footer: {
+                    Text("To turn them back on, choose an answer for “Why HydroBar” in Settings › Hydration.",
+                         comment: "Adaptive goal settings footer when suggestions are off; quotes the “Why HydroBar” picker label")
                 }
             } else {
                 sportSection

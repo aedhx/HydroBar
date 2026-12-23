@@ -245,7 +245,7 @@ extension PhoneOnboardingView {
             goalField
             if reason == .medical {
                 doctorNoteCard
-            } else {
+            } else if manager.offersWeightSuggestion(for: reason) {
                 suggestionCard
             }
         }

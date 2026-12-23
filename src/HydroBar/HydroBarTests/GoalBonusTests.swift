@@ -20,7 +20,7 @@ private func at(_ hour: Int, _ minute: Int = 0, day: Int = 14) -> Date {
     paris.date(from: DateComponents(year: 2026, month: 12, day: day, hour: hour, minute: minute))!
 }
 
-private let allOn = GoalBonus.Settings(sport: true, heat: true, isMedical: false)
+private let allOn = GoalBonus.Settings(sport: true, heat: true, suggestionsOff: false)
 private let fresh = GoalBonusDecisions(day: "2026-12-14", keys: [])
 
 private func sport(_ minutes: Int, id: String = "w1") -> GoalBonus.Workout {
@@ -43,7 +43,7 @@ private func sport(_ minutes: Int, id: String = "w1") -> GoalBonus.Workout {
 }
 
 @Test func goalBonusHeatStepsAtTwentyEightAndThirtyTwo() {
-    let heatOnly = GoalBonus.Settings(sport: false, heat: true, isMedical: false)
+    let heatOnly = GoalBonus.Settings(sport: false, heat: true, suggestionsOff: false)
     func amount(_ celsius: Double) -> Double? {
         GoalBonus.compute(workouts: [], temperatureMaxC: celsius, settings: heatOnly).first?.amountMl
     }
@@ -55,15 +55,15 @@ private func sport(_ minutes: Int, id: String = "w1") -> GoalBonus.Workout {
 }
 
 @Test func goalBonusSwitchesOffEachSource() {
-    let sportOnly = GoalBonus.Settings(sport: true, heat: false, isMedical: false)
-    let heatOnly = GoalBonus.Settings(sport: false, heat: true, isMedical: false)
+    let sportOnly = GoalBonus.Settings(sport: true, heat: false, suggestionsOff: false)
+    let heatOnly = GoalBonus.Settings(sport: false, heat: true, suggestionsOff: false)
     #expect(GoalBonus.compute(workouts: [sport(45)], temperatureMaxC: 33, settings: sportOnly).map(\.id) == ["workout:w1"])
     #expect(GoalBonus.compute(workouts: [sport(45)], temperatureMaxC: 33, settings: heatOnly).map(\.id) == ["heat"])
     #expect(GoalBonus.compute(workouts: [sport(45)], temperatureMaxC: nil, settings: allOn).map(\.id) == ["workout:w1"])
 }
 
 @Test func goalBonusMedicalProfileGetsNothing() {
-    let medical = GoalBonus.Settings(sport: true, heat: true, isMedical: true)
+    let medical = GoalBonus.Settings(sport: true, heat: true, suggestionsOff: true)
     #expect(GoalBonus.compute(workouts: [sport(60)], temperatureMaxC: 34, settings: medical).isEmpty)
 }
 

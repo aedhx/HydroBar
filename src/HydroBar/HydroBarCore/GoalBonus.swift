@@ -27,8 +27,9 @@ enum GoalBonus {
     struct Settings: Equatable {
         var sport: Bool
         var heat: Bool
-        /// Raison d'utilisation « médical » : ni calcul ni proposition.
-        var isMedical: Bool
+        /// Avis médical, ou coupé depuis un autre appareil
+        /// (`UsageReasonGate.suggestionsAreOff`) : ni calcul ni proposition.
+        var suggestionsOff: Bool
     }
 
     enum Source: Equatable, Hashable {
@@ -71,7 +72,7 @@ enum GoalBonus {
     /// Items du jour, chaleur d'abord (connue dès le matin), puis les
     /// séances dans l'ordre reçu (de la plus ancienne à la plus récente).
     static func compute(workouts: [Workout], temperatureMaxC: Double?, settings: Settings) -> [Item] {
-        guard !settings.isMedical else { return [] }
+        guard !settings.suggestionsOff else { return [] }
         var items: [Item] = []
         if settings.heat, let temperatureMaxC, let item = heatItem(celsius: temperatureMaxC) {
             items.append(item)

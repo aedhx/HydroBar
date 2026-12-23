@@ -56,6 +56,7 @@ extension HydrationManager: JournalHost {
             journal.markUnavailable()
         }
         repairDayKeysIfNeeded()
+        moveHealthAnswersOffSync()
         publishJournal()
     }
 
@@ -74,6 +75,19 @@ extension HydrationManager: JournalHost {
         }
         // Écrit sans passer par `@AppStorage` ; les autres se lisent à la demande.
         StoredSettingReload.reload(\.dayPlanRaw, of: self, fromKey: "dayPlan", in: .standard)
+    }
+
+    /// Avis médical et pauses « malade » d'avant (`HealthAnswers`). Comme la
+    /// réparation des clés de jour : avant l'observation des réglages, et par la
+    /// file de la synchro, qui n'écoute pas encore.
+    private func moveHealthAnswersOffSync() {
+        guard ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] == nil else { return }
+        let moved = HealthAnswers.moveOffSync(in: .standard, stamping: settingsSync)
+        guard !moved.isEmpty else { return }
+        let directory = logFile.directory
+        SyncCoordinator.onMain {
+            SyncStateStore(directory: directory).addPendingRecordNames(moved.map { SyncRecordRef.setting($0).recordName })
+        }
     }
 
     /// Plus de journal : iCloud le rend si cet appareil a déjà synchronisé,

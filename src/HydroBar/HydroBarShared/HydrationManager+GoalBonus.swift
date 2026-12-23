@@ -22,8 +22,12 @@ extension HydrationManager {
     /// Le bonus accepté aujourd'hui, 0 sans bonus.
     var todayGoalBonusMl: Double { goalBonusMl(on: Date()) }
 
-    /// Raison d'utilisation « médical » : ni calcul, ni proposition.
+    /// « Je suis un avis médical », choisi sur cet appareil : seul cas où l'app
+    /// parle du médecin.
     var isMedicalProfile: Bool { UsageReasonGate.isMedical(defaults: .standard) }
+
+    /// Ni calcul, ni proposition : avis médical, ou coupé depuis un autre appareil.
+    var goalSuggestionsAreOff: Bool { UsageReasonGate.suggestionsAreOff(defaults: .standard) }
 
     /// La plage active d'aujourd'hui en dates (repli 8 h – 22 h).
     func todayActiveWindow(_ now: Date = Date()) -> ActiveWindow {
@@ -47,7 +51,7 @@ extension HydrationManager {
         let defaults = UserDefaults.standard
         let settings = GoalBonus.Settings(sport: defaults.bool(forKey: DeviceOnlyKeys.adaptiveSport),
                                           heat: defaults.bool(forKey: DeviceOnlyKeys.adaptiveHeat),
-                                          isMedical: isMedicalProfile)
+                                          suggestionsOff: goalSuggestionsAreOff)
         return GoalBonus.Inputs(now: now, window: todayActiveWindow(now), isReadOnly: isLogReadOnly,
                                 workouts: workouts, temperatureMaxC: temperatureMaxC, settings: settings,
                                 bonusRaw: goalBonusRaw, decisions: goalBonusDecisions(now: now))
