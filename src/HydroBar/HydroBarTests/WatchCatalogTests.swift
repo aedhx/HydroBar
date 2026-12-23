@@ -71,6 +71,14 @@ import Foundation
         #expect(gaps == [])
     }
 
+    /// Un refus est affiché par Raccourcis ou Siri, qui n'ont pas nos textes :
+    /// une clé leur arriverait en anglais. L'app envoie la phrase déjà traduite.
+    @Test func theRefusalsLeaveTheAppAlreadyTranslated() {
+        let code = SourceCatalog.source("HydroBarWatch/WatchIntents.swift")
+        #expect(code.contains("CustomLocalizedStringResourceConvertible"))
+        #expect(!code.contains("LocalizedStringResource(\""))
+    }
+
     @Test func theCoreTextsShownOnTheWristAreInTheCatalog() {
         let strings = catalog("HydroBarWatch")
         for (key, file) in Self.coreKeys {

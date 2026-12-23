@@ -33,12 +33,16 @@ struct AddFirstKeyIntent: AppIntent {
     }
 }
 
+/// La phrase part traduite, comme la réponse : Raccourcis et Siri l'affichent
+/// depuis leur propre processus et n'y trouvaient qu'une clé, en anglais.
 extension WatchQuickAdd.Refusal: CustomLocalizedStringResourceConvertible {
-    var localizedStringResource: LocalizedStringResource {
+    var localizedStringResource: LocalizedStringResource { "\(text)" }
+
+    private var text: String {
         switch self {
-        case .locked: LocalizedStringResource("Nothing was logged. Unlock your watch, then try again.")
-        case .noState: LocalizedStringResource("Open HydroBar on your iPhone to begin.")
-        case .notSaved: LocalizedStringResource("Nothing was logged: the watch couldn't save it. Try again.")
+        case .locked: String(localized: "Nothing was logged. Unlock your watch, then try again.")
+        case .noState: String(localized: "Open HydroBar on your iPhone to begin.")
+        case .notSaved: String(localized: "Nothing was logged: the watch couldn't save it. Try again.")
         }
     }
 }
