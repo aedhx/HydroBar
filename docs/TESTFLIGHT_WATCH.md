@@ -160,6 +160,7 @@ Sur la montre, activez le mode Avion et vérifiez que Bluetooth et le Wi-Fi sont
 50. ★ Refaites l'essai 45, puis quittez HydroBar sur la montre. Coupez le mode Avion sans rouvrir
     l'app, attendez quelques minutes, et regardez le widget de l'iPhone sans ouvrir HydroBar → les
     trois verres sont dans le total. Notez le temps qu'il a fallu.
+    À refaire quelques heures après la dernière ouverture de l'app iPhone.
 51. Redémarrez l'iPhone sans le déverrouiller, puis notez un verre au poignet → la petite horloge
     reste dans Journal.
 52. Déverrouillez l'iPhone, puis rouvrez HydroBar sur la montre → l'horloge disparaît, une seule
@@ -211,6 +212,7 @@ couronne est sur une autre quantité.
     Aujourd'hui : 145 cl sur 200 cl (72 %). » L'app ne s'ouvre pas.
 72. ★ iPhone verrouillé, HydroBar fermé sur la montre, un rappel prévu dans 5 minutes : demandez un
     verre à Siri au poignet → le rappel n'arrive pas à l'heure prévue, il est repoussé.
+    À refaire quelques heures après la dernière ouverture de l'app iPhone.
 73. « Dis Siri, note une boisson dans HydroBar » → même réponse, un verre de plus.
 74. « Dis Siri, ajouter de l'eau dans HydroBar » → même réponse.
 75. « Dis Siri, note un verre dans HydroBar » → même réponse.
