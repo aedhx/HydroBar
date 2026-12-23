@@ -34279,60 +34279,6 @@
         }
       }
     },
-    "Everything syncs through iCloud, no HydroBar account needed." : {
-      "comment" : "Onboarding last step: iCloud sync, no HydroBar account",
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Alles wird über iCloud synchronisiert, ganz ohne HydroBar-Konto."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Todo se sincroniza con iCloud, sin cuenta de HydroBar."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tout se synchronise par iCloud, sans compte HydroBar."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tutto si sincronizza con iCloud, senza un account HydroBar."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "すべてiCloudで同期されます。HydroBarのアカウント登録は不要です。"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Alles synchroniseert via iCloud, zonder HydroBar-account."
-          }
-        },
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tudo é sincronizado pelo iCloud, sem precisar de conta HydroBar."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "一切通过 iCloud 同步，无需注册 HydroBar 账户。"
-          }
-        }
-      }
-    },
     "Sign in to iCloud in Settings to sync." : {
       "comment" : "Onboarding last step on iPhone, when no iCloud account",
       "extractionState" : "manual",
@@ -36931,60 +36877,6 @@
         }
       }
     },
-    "To turn them back on, choose an answer for “Why HydroBar” in Settings › Hydration." : {
-      "comment" : "Adaptive goal settings footer when suggestions are off; quotes the “Why HydroBar” picker label",
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Um sie wieder einzuschalten, wähle unter Einstellungen › Trinken eine Antwort bei „Warum HydroBar“."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Para volver a activarlas, elige una respuesta en «Por qué HydroBar», en Ajustes › Hidratación."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pour les rétablir, choisissez une réponse à « Pourquoi HydroBar » dans Réglages › Hydratation."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Per riattivarli, scegli una risposta per «Perché HydroBar» in Impostazioni › Idratazione."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "再びオンにするには、設定 › 水分補給の「HydroBarを使う理由」で回答を選んでください。"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Kies een antwoord bij ‘Waarom HydroBar’ in Instellingen › Hydratatie om ze weer aan te zetten."
-          }
-        },
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Para reativá-las, escolha uma resposta em “Por que HydroBar” em Ajustes › Hidratação."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "若要重新开启，请在“设置 › 饮水”的“为何使用 HydroBar”中选择一个答案。"
-          }
-        }
-      }
-    },
     "HydroBar never reads water logged by other apps. Nothing it reads from Health goes to iCloud: only the goal bonus you accept syncs, like your goal." : {
       "comment" : "Health settings footer",
       "extractionState" : "manual",
@@ -37035,6 +36927,168 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "HydroBar 从不读取其他 App 记录的饮水。它从“健康”中读取的内容不会上传到 iCloud：只有你接受的目标加量会像目标一样同步。"
+          }
+        }
+      }
+    },
+    "Suggestions for a higher goal are off. Choosing another answer turns them back on." : {
+      "comment" : "Settings, under the “Why HydroBar” picker, when goal suggestions were turned off from another device; never say why",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vorschläge für ein höheres Ziel sind ausgeschaltet. Eine andere Antwort schaltet sie wieder ein."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Las sugerencias de un objetivo más alto están desactivadas. Elegir otra respuesta las vuelve a activar."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les suggestions d'un objectif plus haut sont coupées. Choisir une autre réponse les rétablit."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "I suggerimenti per un obiettivo più alto sono disattivati. Scegliendo un'altra risposta si riattivano."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "目標を上げる提案はオフになっています。別の回答を選ぶと、再びオンになります。"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Suggesties voor een hoger doel staan uit. Kies een ander antwoord om ze weer aan te zetten."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "As sugestões de um objetivo mais alto estão desativadas. Escolher outra resposta as reativa."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "提高目标的建议已关闭。选择其他答案即可重新开启。"
+          }
+        }
+      }
+    },
+    "To turn them back on, choose another answer for “Why HydroBar” in Settings › Hydration." : {
+      "comment" : "Adaptive goal settings footer when suggestions are off; quotes the “Why HydroBar” picker label",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Um sie wieder einzuschalten, wähle unter Einstellungen › Trinken eine andere Antwort bei „Warum HydroBar“."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Para volver a activarlas, elige otra respuesta en «Por qué HydroBar», en Ajustes › Hidratación."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pour les rétablir, choisissez une autre réponse à « Pourquoi HydroBar » dans Réglages › Hydratation."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Per riattivarli, scegli un'altra risposta per «Perché HydroBar» in Impostazioni › Idratazione."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "再びオンにするには、設定 › 水分補給の「HydroBarを使う理由」で別の回答を選んでください。"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kies een ander antwoord bij ‘Waarom HydroBar’ in Instellingen › Hydratatie om ze weer aan te zetten."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Para reativá-las, escolha outra resposta em “Por que HydroBar” em Ajustes › Hidratação."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "若要重新开启，请在“设置 › 饮水”的“为何使用 HydroBar”中选择其他答案。"
+          }
+        }
+      }
+    },
+    "Your drinks and shared settings sync through iCloud, no HydroBar account needed." : {
+      "comment" : "Onboarding last step: iCloud sync, no HydroBar account",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deine Getränke und gemeinsamen Einstellungen werden über iCloud synchronisiert, ganz ohne HydroBar-Konto."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tus bebidas y los ajustes compartidos se sincronizan con iCloud, sin cuenta de HydroBar."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vos boissons et les réglages communs se synchronisent par iCloud, sans compte HydroBar."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le tue bevande e le impostazioni condivise si sincronizzano con iCloud, senza un account HydroBar."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "飲み物の記録と共通の設定はiCloudで同期されます。HydroBarのアカウント登録は不要です。"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Je drankjes en gedeelde instellingen synchroniseren via iCloud, zonder HydroBar-account."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Suas bebidas e os ajustes compartilhados são sincronizados pelo iCloud, sem precisar de conta HydroBar."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你的饮品记录和共用设置通过 iCloud 同步，无需注册 HydroBar 账户。"
           }
         }
       }

@@ -9,6 +9,7 @@
 
 import Testing
 import Foundation
+import CloudKit
 @testable import HydroBar
 
 private let t0 = Date(timeIntervalSince1970: 1_790_000_000)
@@ -50,6 +51,7 @@ private final class Device {
         let outcome = SyncMerge.apply(records, to: IntakeLog(), settingKeys: SyncedSettings.keys,
                                       localSetting: { self.sync.syncedValue(forKey: $0) })
         for update in outcome.settings { sync.applyRemote(update) }
+        for update in outcome.restamped { sync.adoptStamp(update) }
     }
 }
 
@@ -198,6 +200,17 @@ private func exchange(_ one: Device, _ other: Device) {
         #expect(StreakPauseStore(defaults: mac.defaults).load() == [rested, trip])
     }
 
+    /// Une pause illisible : « malade » pourrait être à côté. Rien ne part.
+    @Test func unreadablePausesAreNotSent() throws {
+        let phone = Device()
+        let sick = StreakPause(id: UUID(), startDay: "2026-12-01", endDay: "2026-12-03", reason: .sick)
+        let good = String(data: try JSONEncoder().encode(sick), encoding: .utf8)!
+        phone.defaults.set(Data("[\(good),{\"reason\":\"flu\"}]".utf8), forKey: StreakPauseStore.key)
+        #expect(phone.sync.syncedValue(forKey: StreakPauseStore.key) == nil)
+        #expect(!phone.sync.storedKeys.contains(StreakPauseStore.key))
+        #expect(HealthAnswers.moveOffSync(phone.sync).isEmpty)
+    }
+
     // MARK: - Valeurs d'avant
 
     @Test func oldValuesMoveOnceAndReplaceWhatICloudHas() {
@@ -212,7 +225,7 @@ private func exchange(_ one: Device, _ other: Device) {
         phone.defaults.set("medical", forKey: reasonKey)
         StreakPauseStore(defaults: phone.defaults).save([sick])
 
-        let moved = HealthAnswers.moveOffSync(in: phone.defaults, stamping: phone.sync)
+        let moved = HealthAnswers.moveOffSync(phone.sync)
         #expect(Set(moved) == [reasonKey, offKey, StreakPauseStore.key])
         #expect(phone.isMedical)
         #expect(phone.defaults.string(forKey: reasonKey) == "")
@@ -227,23 +240,174 @@ private func exchange(_ one: Device, _ other: Device) {
         #expect(outcome.staleRemote == [.setting(reasonKey)])
 
         let stamps = moved.map { phone.sync.stamp(forKey: $0) }
-        #expect(HealthAnswers.moveOffSync(in: phone.defaults, stamping: phone.sync).isEmpty)
+        #expect(HealthAnswers.moveOffSync(phone.sync).isEmpty)
         #expect(moved.map { phone.sync.stamp(forKey: $0) } == stamps)
     }
 
     @Test func nothingMovesOnAPlainDevice() {
         let phone = Device(observing: false)
         phone.answer(.habit, after: 0)
-        #expect(HealthAnswers.moveOffSync(in: phone.defaults, stamping: phone.sync).isEmpty)
+        #expect(HealthAnswers.moveOffSync(phone.sync).isEmpty)
         #expect(phone.reasons.reason == .habit)
     }
 
-    /// Avant l'observation des réglages, et vers la file de la synchro.
-    @Test(.enabled(if: SourceCatalog.isReadable)) func theLaunchMovesThemBeforeObserving() {
-        let load = SourceCatalog.declaration("func loadLog()", in: "HydroBarShared/HydrationManager+Journal.swift")
-        #expect(load.contains("moveHealthAnswersOffSync()"))
-        let move = SourceCatalog.declaration("func moveHealthAnswersOffSync()", in: "HydroBarShared/HydrationManager+Journal.swift")
-        #expect(move.contains("HealthAnswers.moveOffSync(") && move.contains("addPendingRecordNames("))
+    /// La nouvelle date suit celle de l'ancienne valeur : une réponse donnée
+    /// depuis sur un autre appareil reste la plus récente.
+    @Test func aMovedValueNeverBeatsANewerAnswer() {
+        let phone = Device(), mac = Device()
+        phone.sync.applyRemote(.init(key: reasonKey, json: "\"medical\"", modifiedAt: t0))
+        phone.clock.now = t0.addingTimeInterval(3_600)
+        mac.answer(.habit, after: 600)
+        #expect(!HealthAnswers.moveOffSync(phone.sync).isEmpty)
+        for key in UsageReasonStore.syncedKeys { #expect(phone.sync.stamp(forKey: key) == t0.addingTimeInterval(1), "\(key)") }
+        exchange(phone, mac)
+        for device in [phone, mac] {
+            #expect(device.reasons.reason == .habit)
+            #expect(!device.suggestionsAreOff)
+        }
+    }
+
+    /// iCloud connaît déjà la fiche : le filet des fiches inconnues ne la
+    /// rattraperait pas, la file si.
+    @Test func aMovedAnswerIsResentThroughTheCoordinator() async throws {
+        let h = SyncHarness()
+        h.store.firstSyncDone = true
+        h.host.defaults.set("medical", forKey: reasonKey)
+        for key in UsageReasonStore.syncedKeys { h.store.setSystemFields(Data([1]), forRecordName: key) }
+        let moved = HealthAnswers.moveOffSync(h.host.settingsSync)
+        h.store.addPendingRecordNames(moved.map { SyncRecordRef.setting($0).recordName })
+        h.coordinator.activate()
+        await settleSync { h.driver.sendCount == 1 }
+        let id = RecordCodec.recordID(for: .setting(reasonKey))
+        #expect(h.driver.pending.contains(id))
+        #expect(h.driver.pending.contains(RecordCodec.recordID(for: .setting(offKey))))
+        let record = try #require(h.coordinator.makeRecord(for: id))
+        guard case .setting(_, let json, _) = RecordCodec.decode(record).map({ SyncMapper.decode($0) }) else {
+            Issue.record("fiche illisible")
+            return
+        }
+        #expect(json == "\"\"")
+    }
+
+    // MARK: - Dates
+
+    /// Horloge de l'iPhone en avance de 10 s, et une valeur égale des deux
+    /// côtés : sans la date de l'autre, la réponse suivante perdrait.
+    @Test func anEqualValueStillTeachesItsDate() {
+        let mac = Device(), phone = Device()
+        mac.answer(.active, after: 101)
+        exchange(mac, phone)
+        phone.answer(.active, after: 1_010)
+        exchange(mac, phone)
+        mac.answer(.medical, after: 1_005)
+        exchange(mac, phone)
+        #expect(mac.isMedical)
+        #expect(mac.suggestionsAreOff && phone.suggestionsAreOff)
+
+        // L'inverse : une réponse qui lève le drapeau n'est pas refusée.
+        phone.answer(.medical, after: 2_010)
+        exchange(mac, phone)
+        mac.answer(.habit, after: 2_005)
+        exchange(mac, phone)
+        for device in [mac, phone] {
+            #expect(device.reasons.reason == .habit)
+            #expect(!device.suggestionsAreOff)
+        }
+    }
+
+    /// Reprendre une date ne renvoie rien, ne relit rien, et ne se répète pas.
+    @Test func adoptingADateIsSilent() async {
+        let h = SyncHarness()
+        h.store.firstSyncDone = true
+        h.host.settingsSync.applyRemote(.init(key: "targetMl", json: "2400", modifiedAt: t0))
+        h.host.settingsSync.startObserving()
+        await h.coordinator.start()
+        h.driver.enqueueSaves([])
+        let waiting = h.driver.pending, newer = t0.addingTimeInterval(60)
+        for _ in 0..<2 { h.deliver([SyncMapper.settingRecord(key: "targetMl", json: "2400", modifiedAt: newer)]) }
+        #expect(h.host.settingsSync.stamp(forKey: "targetMl") == newer)
+        #expect(h.host.applied == 0)
+        #expect(h.host.settingsReloads == 0)
+        #expect(h.driver.pending == waiting)
+        // Une date plus ancienne ne fait pas reculer la nôtre.
+        h.deliver([SyncMapper.settingRecord(key: "targetMl", json: "2400", modifiedAt: t0)])
+        #expect(h.host.settingsSync.stamp(forKey: "targetMl") == newer)
+    }
+
+    /// Envoi refusé, le serveur a la même valeur, datée d'avant : la nôtre
+    /// repart, une fois. Sinon l'autre appareil n'apprendrait jamais sa date.
+    @Test func aNewerDateIsNotLostInAConflict() async throws {
+        let h = SyncHarness()
+        h.store.firstSyncDone = true
+        await h.coordinator.start()
+        let newer = t0.addingTimeInterval(1_010)
+        h.host.settingsSync.applyRemote(.init(key: offKey, json: "false", modifiedAt: newer))
+        let server = syncCKRecord(SyncMapper.settingRecord(key: offKey, json: "false", modifiedAt: t0))
+        h.coordinator.sent(saved: [], failed: [FailedRecordSave(recordID: server.recordID, code: .serverRecordChanged, serverRecord: server)])
+        #expect(h.driver.pending.contains(server.recordID))
+        // Même date des deux côtés : plus rien à dire.
+        h.driver.stop()
+        h.driver.start(stateData: nil)
+        h.deliver([SyncMapper.settingRecord(key: offKey, json: "false", modifiedAt: newer)])
+        #expect(!h.driver.pending.contains(server.recordID))
+    }
+
+    /// Une date reprise vaut aussi pour la suite du même lot.
+    @Test func anAdoptedDateCountsWithinTheBatch() {
+        let key = "targetMl"
+        let lot = [("2400", 60.0), ("2500", 30.0)].map {
+            SyncMapper.settingRecord(key: key, json: $0.0, modifiedAt: t0.addingTimeInterval($0.1))
+        }
+        let outcome = SyncMerge.apply(lot, to: IntakeLog(), settingKeys: SyncedSettings.keys, localSetting: { _ in ("2400", t0) })
+        #expect(outcome.settings.isEmpty)
+        #expect(outcome.restamped == [.init(key: key, json: "2400", modifiedAt: t0.addingTimeInterval(60))])
+        // L'ordre inverse finit pareil, sur la même valeur.
+        let reversed = SyncMerge.apply(lot.reversed(), to: IntakeLog(), settingKeys: SyncedSettings.keys, localSetting: { _ in ("2400", t0) })
+        #expect(reversed.settings == [.init(key: key, json: "2400", modifiedAt: t0.addingTimeInterval(60))])
+        #expect(reversed.restamped.isEmpty)
+    }
+
+    /// Une réponse, une date : une seconde d'écart ne la coupe pas en deux.
+    @Test(arguments: [(UsageReason.habit, UsageReason.medical), (.medical, .habit)])
+    func oneSecondApartNeverMixesTwoAnswers(first: UsageReason, last: UsageReason) {
+        let phone = Device(), mac = Device()
+        phone.answer(.track, after: -600)
+        phone.answer(first, after: 0)
+        mac.answer(last, after: 1)
+        #expect(phone.sync.stamp(forKey: reasonKey) == phone.sync.stamp(forKey: offKey))
+        #expect(phone.sync.stamp(forKey: reasonKey) == t0)
+        exchange(phone, mac)
+        #expect(phone.suggestionsAreOff == (last == .medical))
+        #expect(mac.suggestionsAreOff == (last == .medical))
+        #expect(phone.sync.syncedValue(forKey: reasonKey)?.json == mac.sync.syncedValue(forKey: reasonKey)?.json)
+        #expect(mac.reasons.reason == last)
+        #expect(phone.reasons.reason == (last == .medical ? nil : last))
+    }
+
+    // MARK: - Drapeau seul
+
+    /// Drapeau levé par l'autre appareil et raison restée ici : elle se lit
+    /// « Non précisé », donc chaque réponse, la même comprise, est un choix.
+    @Test func theFlagAloneReadsAsNotSpecified() {
+        let mac = Device()
+        mac.receive([SyncMapper.settingRecord(key: reasonKey, json: "\"habit\"", modifiedAt: t0),
+                     SyncMapper.settingRecord(key: offKey, json: "true", modifiedAt: t0)])
+        #expect(mac.reasons.reason == nil)
+        #expect(mac.reasons.asked)
+        #expect(!mac.isMedical)
+        mac.answer(.habit, after: 60)
+        #expect(mac.reasons.reason == .habit)
+        #expect(!mac.suggestionsAreOff)
+    }
+
+    @Test func theWeightSuggestionFollowsTheAnswerThenTheFlag() {
+        let mac = Device()
+        #expect(UsageReasonGate.offersWeightSuggestion(for: nil, defaults: mac.defaults))
+        #expect(!UsageReasonGate.offersWeightSuggestion(for: .medical, defaults: mac.defaults))
+        mac.receive([SyncMapper.settingRecord(key: offKey, json: "true", modifiedAt: t0)])
+        #expect(!UsageReasonGate.offersWeightSuggestion(for: nil, defaults: mac.defaults))
+        // Répondre pendant cet accueil, c'est répondre de nouveau.
+        #expect(UsageReasonGate.offersWeightSuggestion(for: .habit, defaults: mac.defaults))
     }
 
     // MARK: - Textes
@@ -252,8 +416,10 @@ private func exchange(_ one: Device, _ other: Device) {
         let strings = SourceCatalog.strings(SourceCatalog.localizable)
         let form = SourceCatalog.source("HydroBariOS/AdaptiveGoalSettingsForm.swift")
         let health = SourceCatalog.source("HydroBariOS/HealthSettingsForm.swift")
-        let keys = [("Goal suggestions are off.", form),
-                    ("To turn them back on, choose an answer for “Why HydroBar” in Settings › Hydration.", form),
+        let picker = SourceCatalog.source("HydroBarUI/UsageReasonText.swift")
+        let keys = [("Suggestions for a higher goal are off. Choosing another answer turns them back on.", picker),
+                    ("Goal suggestions are off.", form),
+                    ("To turn them back on, choose another answer for “Why HydroBar” in Settings › Hydration.", form),
                     ("HydroBar never reads water logged by other apps. Nothing it reads from Health goes to iCloud: "
                         + "only the goal bonus you accept syncs, like your goal.", health)]
         for (key, source) in keys {
@@ -262,6 +428,9 @@ private func exchange(_ one: Device, _ other: Device) {
                 #expect(SourceCatalog.value(strings, key: key, language: language)?.isEmpty == false, "\(key) [\(language)]")
             }
             #expect(SourceCatalog.hasFrenchSpacing(SourceCatalog.value(strings, key: key, language: "fr") ?? ""), "\(key)")
+        }
+        for file in ["HydroBariOS/HydrationSettingsForm.swift", "HydroBar/HydrationSettingsPage.swift"] {
+            #expect(SourceCatalog.source(file).contains("UsageReasonText.suggestionsOffNote"), "\(file)")
         }
         // Plus rien de la raison d'une pause, ni l'ancienne promesse absolue.
         for old in ["Reason", "Sick", "Travelling", "Rest",

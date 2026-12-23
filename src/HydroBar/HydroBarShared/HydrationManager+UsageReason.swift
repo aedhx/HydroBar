@@ -44,10 +44,8 @@ extension HydrationManager {
         if streakVisible != showStreak { setShowStreak(streakVisible) }
     }
 
-    /// L'étape Objectif de l'accueil. Sans réponse ici, celle d'un autre
-    /// appareil, reçue entre-temps, tient.
     func offersWeightSuggestion(for reason: UsageReason?) -> Bool {
-        reason?.offersWeightSuggestion ?? !goalSuggestionsAreOff
+        UsageReasonGate.offersWeightSuggestion(for: reason, defaults: .standard)
     }
 
     /// L'accueil n'a plus lieu d'être : il est terminé, ou l'app était déjà

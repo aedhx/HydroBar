@@ -33,30 +33,36 @@ struct UsageReasonStore {
         self.sync = sync
     }
 
-    /// `nil` sans raison, ou pour une valeur brute inconnue.
+    /// `nil` sans raison, ou pour une valeur brute inconnue. Drapeau seul (posé
+    /// par un autre appareil) : `nil` aussi, quelle que soit la raison restée
+    /// ici. Les deux ne se contredisent donc jamais à l'écran, et choisir
+    /// n'importe quelle raison est une nouvelle réponse.
     var reason: UsageReason? {
         if UsageReasonGate.isMedical(defaults: defaults) { return .medical }
+        guard !UsageReasonGate.suggestionsAreOff(defaults: defaults) else { return nil }
         return defaults.string(forKey: Self.reasonKey).flatMap(UsageReason.init(rawValue:))
     }
 
-    /// « Non précisé » reçu d'un autre appareil est aussi une réponse.
+    /// « Non précisé » reçu d'un autre appareil est aussi une réponse, le
+    /// drapeau également.
     var asked: Bool {
         defaults.bool(forKey: Self.askedKey) || defaults.string(forKey: Self.reasonKey)?.isEmpty == true
+            || UsageReasonGate.suggestionsAreOff(defaults: defaults)
     }
 
     /// Carte, Réglages, fin de l'accueil. `nil` (« Non précisé ») vide la
     /// raison sans retirer la clé : une clé absente ne s'envoie pas, et l'autre
     /// appareil garderait l'ancienne. Dans tous les cas, la question est
     /// marquée posée.
-    ///
-    /// Les deux valeurs synchronisées portent l'heure de la réponse, même
-    /// inchangées : la réponse la plus récente gagne en entier.
-    func setReason(_ reason: UsageReason?) {
+    /// - Parameter date: celle de la réponse ; maintenant par défaut.
+    func setReason(_ reason: UsageReason?, at date: Date? = nil) {
         let isMedical = reason == .medical
-        defaults.set(isMedical, forKey: DeviceOnlyKeys.usageReasonMedical)
-        defaults.set(isMedical, forKey: Self.suggestionsOffKey)
-        defaults.set(isMedical ? "" : reason?.rawValue ?? "", forKey: Self.reasonKey)
-        Self.syncedKeys.forEach { sync?.noteLocalWrite($0) }
+        let write = {
+            defaults.set(isMedical, forKey: DeviceOnlyKeys.usageReasonMedical)
+            defaults.set(isMedical, forKey: Self.suggestionsOffKey)
+            defaults.set(isMedical ? "" : reason?.rawValue ?? "", forKey: Self.reasonKey)
+        }
+        if let sync { sync.write(together: Self.syncedKeys, at: date, write) } else { write() }
         markAsked()
     }
 

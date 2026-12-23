@@ -26,11 +26,11 @@ struct AdaptiveGoalSettingsForm: View {
                     Text("With a medical reason, HydroBar never changes your goal on its own.",
                          comment: "Adaptive goal settings footer with a medical reason")
                 }
-            } else if manager.goalSuggestionsAreOff {
+            } else if manager.showsSuggestionsOffNote {
                 Section {
                     Text("Goal suggestions are off.", comment: "Adaptive goal settings, turned off from another device; never say why")
                 } footer: {
-                    Text("To turn them back on, choose an answer for “Why HydroBar” in Settings › Hydration.",
+                    Text("To turn them back on, choose another answer for “Why HydroBar” in Settings › Hydration.",
                          comment: "Adaptive goal settings footer when suggestions are off; quotes the “Why HydroBar” picker label")
                 }
             } else {

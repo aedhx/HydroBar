@@ -22,6 +22,12 @@ enum UsageReasonGate {
             || (defaults.bool(forKey: DeviceOnlyKeys.usageReasonMedical) && defaults.bool(forKey: UsageReasonStore.suggestionsOffKey))
     }
 
+    /// L'étape Objectif de l'accueil. Sans réponse ici, celle d'un autre
+    /// appareil, reçue entre-temps, tient.
+    static func offersWeightSuggestion(for reason: UsageReason?, defaults: UserDefaults) -> Bool {
+        reason?.offersWeightSuggestion ?? !suggestionsAreOff(defaults: defaults)
+    }
+
     /// Aucun objectif plus haut à proposer, ici ou d'après un autre appareil.
     static func suggestionsAreOff(defaults: UserDefaults) -> Bool {
         isMedical(defaults: defaults) || defaults.bool(forKey: UsageReasonStore.suggestionsOffKey)

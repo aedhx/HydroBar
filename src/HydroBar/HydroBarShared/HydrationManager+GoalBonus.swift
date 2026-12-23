@@ -29,6 +29,9 @@ extension HydrationManager {
     /// Ni calcul, ni proposition : avis médical, ou coupé depuis un autre appareil.
     var goalSuggestionsAreOff: Bool { UsageReasonGate.suggestionsAreOff(defaults: .standard) }
 
+    /// Coupé depuis un autre appareil : le dire ici, sans la raison.
+    var showsSuggestionsOffNote: Bool { goalSuggestionsAreOff && !isMedicalProfile }
+
     /// La plage active d'aujourd'hui en dates (repli 8 h – 22 h).
     func todayActiveWindow(_ now: Date = Date()) -> ActiveWindow {
         let rules = dayRules(on: now)

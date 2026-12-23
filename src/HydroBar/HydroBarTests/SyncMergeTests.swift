@@ -149,10 +149,21 @@ private func apply(_ records: [SyncRecord], to log: IntakeLog,
     // Jamais écrit ici : la valeur reçue est prise, quel que soit son tampon.
     let fresh = apply([SyncMapper.settingRecord(key: "selectedUnit", json: "\"ml\"", modifiedAt: .distantPast)], to: IntakeLog())
     #expect(fresh.settings.map(\.json) == ["\"ml\""])
-    // Même valeur : rien à faire.
-    let same = apply([tie], to: IntakeLog(), local: { _ in ("\"oz\"", t0.addingTimeInterval(9)) })
-    #expect(same.settings.isEmpty)
+    // Même valeur, même tampon : rien à faire.
+    let same = apply([tie], to: IntakeLog(), local: { _ in ("\"oz\"", t0) })
+    #expect(same.settings.isEmpty && same.restamped.isEmpty)
     #expect(same.staleRemote.isEmpty)
+    // Même valeur, tampons différents : le plus récent passe d'un côté à
+    // l'autre, sans rien réécrire. L'union n'en a pas besoin.
+    let ours = apply([tie], to: IntakeLog(), local: { _ in ("\"oz\"", t0.addingTimeInterval(9)) })
+    #expect(ours.settings.isEmpty && ours.restamped.isEmpty)
+    #expect(ours.staleRemote == [.setting("selectedUnit")])
+    let theirs = apply([tie], to: IntakeLog(), local: { _ in ("\"oz\"", t0.addingTimeInterval(-9)) })
+    #expect(theirs.settings.isEmpty && theirs.staleRemote.isEmpty)
+    #expect(theirs.restamped == [SyncMerge.SettingUpdate(key: "selectedUnit", json: "\"oz\"", modifiedAt: t0)])
+    let union = apply([SyncMapper.settingRecord(key: MilestoneTracker.celebratedKey, json: "[\"days7\"]", modifiedAt: t0)],
+                      to: IntakeLog(), local: { _ in ("[\"days7\"]", t0.addingTimeInterval(9)) })
+    #expect(union.staleRemote.isEmpty)
 }
 
 @Test func anUnknownSettingKeyIsIgnored() {

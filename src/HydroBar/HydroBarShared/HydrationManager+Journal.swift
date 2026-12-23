@@ -56,7 +56,6 @@ extension HydrationManager: JournalHost {
             journal.markUnavailable()
         }
         repairDayKeysIfNeeded()
-        moveHealthAnswersOffSync()
         publishJournal()
     }
 
@@ -77,16 +76,10 @@ extension HydrationManager: JournalHost {
         StoredSettingReload.reload(\.dayPlanRaw, of: self, fromKey: "dayPlan", in: .standard)
     }
 
-    /// Avis médical et pauses « malade » d'avant (`HealthAnswers`). Comme la
-    /// réparation des clés de jour : avant l'observation des réglages, et par la
-    /// file de la synchro, qui n'écoute pas encore.
-    private func moveHealthAnswersOffSync() {
-        guard ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] == nil else { return }
-        let moved = HealthAnswers.moveOffSync(in: .standard, stamping: settingsSync)
-        guard !moved.isEmpty else { return }
+    func resendSettings(_ keys: [String]) {
         let directory = logFile.directory
         SyncCoordinator.onMain {
-            SyncStateStore(directory: directory).addPendingRecordNames(moved.map { SyncRecordRef.setting($0).recordName })
+            SyncStateStore(directory: directory).addPendingRecordNames(keys.map { SyncRecordRef.setting($0).recordName })
         }
     }
 

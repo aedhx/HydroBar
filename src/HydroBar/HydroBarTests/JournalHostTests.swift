@@ -70,6 +70,10 @@ private final class FakeJournalHost: JournalHost {
         repairDayKeys(in: settings, now: september) { goalsToSend += $0 }
     }
 
+    /// Réglages à renvoyer, et si l'observation avait déjà commencé.
+    private(set) var resent: [(keys: Set<String>, whileObserving: Bool)] = []
+    func resendSettings(_ keys: [String]) { resent.append((Set(keys), settingsSync.isObserving)) }
+
     func repairDoubledLegacyHistory() { returnsAtRepair.append(returns) }
 
     func journalDidReturn() {
@@ -107,6 +111,36 @@ private final class FakeJournalHost: JournalHost {
         host.loadLog()
         #expect(host.journal.isUnavailable)
         return host
+    }
+
+    // MARK: - Réponses de santé d'une version antérieure
+
+    /// Déplacées avant l'observation, une seule fois, et mises dans la file.
+    @Test func oldHealthAnswersMoveBeforeSettingsAreObserved() throws {
+        let host = try FakeJournalHost()
+        host.settings.set("medical", forKey: UsageReasonStore.reasonKey)
+        host.observeSettingsIfReadable()
+        #expect(host.resent.count == 1)
+        #expect(host.resent.first?.keys == Set(UsageReasonStore.syncedKeys))
+        #expect(host.resent.first?.whileObserving == false)
+        #expect(host.settingsSync.isObserving)
+        #expect(host.settings.string(forKey: UsageReasonStore.reasonKey) == "")
+        #expect(UsageReasonGate.isMedical(defaults: host.settings))
+        host.observeSettingsIfReadable()
+        #expect(host.resent.count == 1)
+    }
+
+    /// Verrouillé, les réglages peuvent se lire vides : rien ne bouge avant.
+    @Test func oldHealthAnswersWaitForAReadableJournal() throws {
+        let host = try makeUnavailableHost()
+        host.settings.set("medical", forKey: UsageReasonStore.reasonKey)
+        host.observeSettingsIfReadable()
+        #expect(host.resent.isEmpty)
+        #expect(!host.settingsSync.isObserving)
+        host.setReadable(true)
+        host.reloadJournalIfUnavailable()
+        #expect(host.resent.count == 1)
+        #expect(host.resent.first?.whileObserving == false)
     }
 
     // MARK: - Raccourci, lien, intention
