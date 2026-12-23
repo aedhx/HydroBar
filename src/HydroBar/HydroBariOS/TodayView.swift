@@ -472,6 +472,10 @@ struct TodayView: View {
                 HoldToAddButton(manager: manager,
                                 onHoldChange: { isHolding = $0 },
                                 onAdded: { didAdd($0) })
+                    // Plafonnée : au-delà, la touche mangerait la moitié de l'écran.
+                    // Pas de loupe d'accessibilité : elle s'ouvre par un appui long,
+                    // le geste même qui verse ici.
+                    .dynamicTypeSize(...DynamicTypeSize.accessibility1)
                     // En mode Modifier, le bouton se montre sans agir.
                     .allowsHitTesting(!isEditing)
                     .opacity(isEditing ? 0.45 : 1)

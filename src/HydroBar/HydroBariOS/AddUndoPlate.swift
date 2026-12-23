@@ -75,22 +75,25 @@ struct AddUndoPlate: View {
     @ObservedObject var undo: TodayAddUndo
     let manager: HydrationManager
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
         Group {
             if let event = undo.event {
                 HStack(spacing: 6) {
                     DrinkBadge(drink: manager.drink(withID: event.drinkID ?? DrinkCatalog.waterID), diameter: 32)
-                    Text(verbatim: manager.addedText(for: event))
+                    addedLabel(event)
                         .font(BrandFonts.text(15, weight: .semibold, relativeTo: .subheadline))
                         .monospacedDigit()
                         .foregroundStyle(Brand.labelOnDark)
                         .lineLimit(1)
-                        .minimumScaleFactor(0.8)
                     Button { undo.undo(manager); HapticsService.shared.play(HapticPatterns.undo) } label: {
                         Text("Undo", comment: "Undo menu item")
                             .font(BrandFonts.text(15, weight: .semibold, relativeTo: .subheadline))
                             .foregroundStyle(Brand.waterLight)
+                            // Jamais coupé : c'est la prise qui cède la place.
+                            .lineLimit(1)
+                            .fixedSize()
                             .padding(.horizontal, 12)
                             .frame(minHeight: 44)
                             .contentShape(Rectangle())
@@ -105,7 +108,26 @@ struct AddUndoPlate: View {
                 .transition(.opacity.combined(with: .scale(scale: 0.95)))
             }
         }
+        // Plafonnée : au-delà, « Rückgängig » ne tient plus à côté de la prise.
+        .dynamicTypeSize(...DynamicTypeSize.accessibility1)
         .animation(reduceMotion ? nil : Brand.uiCurve(0.3), value: undo.event?.id)
+    }
+
+    /// La prise. Aux tailles d'accessibilité, le nom de la boisson part
+    /// d'abord (sa pastille le dit déjà), puis la quantité rétrécit.
+    @ViewBuilder
+    private func addedLabel(_ event: IntakeEvent) -> some View {
+        let text = manager.addedText(for: event)
+        if dynamicTypeSize.isAccessibilitySize {
+            ViewThatFits(in: .horizontal) {
+                Text(verbatim: text)
+                Text(verbatim: "+" + manager.displayValue(for: event.amountMl)).minimumScaleFactor(0.5)
+            }
+            .accessibilityElement()
+            .accessibilityLabel(Text(verbatim: text))
+        } else {
+            Text(verbatim: text).minimumScaleFactor(0.8)
+        }
     }
 
     /// Le filet de décompte : 2 pt au bas de la capsule, il se vide sur la

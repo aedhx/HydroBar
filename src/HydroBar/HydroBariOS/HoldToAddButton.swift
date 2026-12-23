@@ -47,6 +47,7 @@ struct HoldToAddButton: View {
     @State private var sessionID = 0
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     /// Le segment « Choisir la boisson » et sa pastille suivent Dynamic Type.
     @ScaledMetric(relativeTo: .headline) private var segmentWidth: CGFloat = 58
     @ScaledMetric(relativeTo: .headline) private var badgeSize: CGFloat = 22
@@ -129,6 +130,10 @@ struct HoldToAddButton: View {
             .foregroundStyle(.white)
             .monospacedDigit()
             .multilineTextAlignment(.center)
+            // Aux tailles d'accessibilité (l'écran plafonne la touche à la
+            // première) : deux lignes au plus, un mot n'est jamais coupé.
+            .lineLimit(dynamicTypeSize.isAccessibilitySize ? 2 : nil)
+            .minimumScaleFactor(dynamicTypeSize.isAccessibilitySize ? 0.6 : 1)
             .padding(.vertical, 14)
             .padding(.horizontal, 12)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -182,7 +187,8 @@ struct HoldToAddButton: View {
                     .font(.system(size: 11, weight: .bold))
                     .foregroundStyle(Color.white.opacity(0.85))
             }
-            .frame(width: segmentWidth)
+            // Aux tailles d'accessibilité, la place va au libellé.
+            .frame(width: dynamicTypeSize.isAccessibilitySize ? min(segmentWidth, 78) : segmentWidth)
             .frame(maxHeight: .infinity)
             .contentShape(Rectangle())
         }
