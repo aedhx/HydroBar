@@ -12,7 +12,7 @@ import Testing
 
 /// Les réglages de l'app, sur un domaine de test : écrits dans les vraies
 /// clés, pour que `SettingsSyncStore` les voie.
-private final class DraftSettings: OnboardingSettings {
+final class DraftSettings: OnboardingSettings {
     let defaults: UserDefaults
     var writes = 0
     init(_ defaults: UserDefaults) { self.defaults = defaults }
@@ -137,6 +137,22 @@ private final class DraftSettings: OnboardingSettings {
         }
     }
 
+    /// Écrit une fois : fermer la fenêtre après « Terminé » ne réécrit rien.
+    @Test func aSavedDraftIsEmpty() throws {
+        try withSettings { settings in
+            let holder = OnboardingDraftHolder()
+            holder.draft.goalMl = 2500
+            holder.save(to: settings)
+            #expect(settings.defaultTargetMl == 2500)
+            #expect(holder.draft == OnboardingDraft())
+            settings.defaultTargetMl = 3000
+            settings.writes = 0
+            holder.save(to: settings)
+            #expect(settings.writes == 0)
+            #expect(settings.defaultTargetMl == 3000)
+        }
+    }
+
     // MARK: - Branchement
 
     /// Dans l'accueil, sur les deux appareils, seul le brouillon connaît
@@ -153,6 +169,6 @@ private final class DraftSettings: OnboardingSettings {
             }
         }
         let finish = SourceCatalog.declaration("func finishOnboarding(", in: "HydroBarUI/OnboardingView.swift")
-        #expect(finish.contains("draft.write(to: manager)"))
+        #expect(finish.contains("drafting.save(to: manager)"))
     }
 }

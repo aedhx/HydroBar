@@ -35,8 +35,9 @@ struct OnboardingView: View {
     /// La raison choisie à l'étape 1 ; `nil` tant que rien n'est choisi.
     /// Elle n'est enregistrée qu'à « Terminé » (`finishOnboarding`).
     @State private var reason: UsageReason?
-    /// L'unité, l'objectif et les touches choisis, écrits à « Terminé » eux aussi.
-    @State private var draft = OnboardingDraft()
+    /// L'unité, l'objectif et les touches choisis, écrits à « Terminé » eux
+    /// aussi. Le Mac le fournit : sa fenêtre l'écrit quand on la ferme.
+    @StateObject private var drafting: OnboardingDraftHolder
     #if os(iOS)
     /// La disposition d'Aujourd'hui montrée à l'étape 4 : Essentiel à la
     /// première installation. Enregistrée elle aussi à « Terminé ».
@@ -44,6 +45,16 @@ struct OnboardingView: View {
     #endif
 
     private let stepCount = OnboardingStep.count
+
+    init(manager: HydrationManager, drafting: @autoclosure @escaping () -> OnboardingDraftHolder = OnboardingDraftHolder(),
+         onFinish: @escaping () -> Void, onShowChallenges: (() -> Void)? = nil) {
+        self.manager = manager
+        self.onFinish = onFinish
+        self.onShowChallenges = onShowChallenges
+        _drafting = StateObject(wrappedValue: drafting())
+    }
+
+    private var draft: OnboardingDraft { drafting.draft }
 
     var body: some View {
         #if os(macOS)
@@ -106,7 +117,7 @@ struct OnboardingView: View {
             header(title: String(localized: "Your daily goal", comment: "Onboarding step title"),
                    subtitle: goalSubtitle)
 
-            Picker("", selection: Binding(get: { unit }, set: { draft.unit = $0 })) {
+            Picker("", selection: Binding(get: { unit }, set: { drafting.draft.unit = $0 })) {
                 ForEach(AppUnit.allCases, id: \.self) { unit in
                     Text(verbatim: unit.pickerLabel).tag(unit)
                 }
@@ -120,7 +131,7 @@ struct OnboardingView: View {
                     range: displayRange(HydrationLimits.goal),
                     format: formatForInput,
                     unit: unit,
-                    onCommit: { draft.goalMl = unit.toMl($0) }
+                    onCommit: { drafting.draft.goalMl = unit.toMl($0) }
                 )
                 .frame(width: 120)
                 Text(verbatim: unit.symbol)
@@ -155,7 +166,7 @@ struct OnboardingView: View {
                 if let suggestion = suggestedGoal {
                     Button(String(format: String(localized: "Use %@", comment: "Onboarding: apply the suggested goal; %@ is an amount"),
                                   draft.displayValue(for: suggestion, in: manager))) {
-                        draft.goalMl = suggestion
+                        drafting.draft.goalMl = suggestion
                     }
                 }
             }
@@ -363,7 +374,7 @@ struct OnboardingView: View {
     /// d'Aujourd'hui, puis l'hôte ferme l'accueil (et écrit
     /// hasCompletedOnboarding). Les défis s'ouvrent après, chez l'hôte.
     private func finishOnboarding(showingChallenges: Bool = false) {
-        draft.write(to: manager)
+        drafting.save(to: manager)
         manager.completeOnboarding(with: reason)
         #if os(iOS)
         UserDefaults.standard.set(layout.encoded(), forKey: TodayLayout.key)
@@ -396,7 +407,7 @@ struct OnboardingView: View {
     }
 
     private func updatePreset(at index: Int, displayValue: Double) {
-        draft.presetVolumesMl[index] = unit.toMl(displayValue)
+        drafting.draft.presetVolumesMl[index] = unit.toMl(displayValue)
     }
 
     /// Debug : `-HBOnboardingStep 1…6` (5 sur Mac) ouvre l'accueil à une étape donnée
@@ -428,7 +439,7 @@ extension OnboardingView {
                             remindersDenied: $remindersDenied,
                             reason: $reason,
                             layout: $layout,
-                            draft: $draft,
+                            draft: $drafting.draft,
                             stepCount: stepCount,
                             goalSubtitle: goalSubtitle,
                             presetsSubtitle: presetsSubtitle,

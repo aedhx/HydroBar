@@ -3,11 +3,13 @@
 //  HydroBarCore
 //
 //  Le brouillon de l'accueil, iPhone et Mac : l'unité, l'objectif et les
-//  touches choisis, écrits à « Terminé » seulement. Écrits à leur étape, ils
+//  touches choisis, écrits à « Terminé » seulement (sur Mac, aussi quand la
+//  fenêtre se ferme ou que l'app se quitte). Écrits à leur étape, ils
 //  partaient vers iCloud avec un tampon récent : un accueil abandonné après
 //  une réinstallation hors ligne écrasait les réglages de l'autre appareil.
 //
 
+import Combine
 import Foundation
 
 /// Les réglages que l'accueil lit et écrit (`HydrationManager`).
@@ -59,5 +61,16 @@ struct OnboardingDraft: Equatable {
         presetVolumesMl.reduce(presets) { result, change in
             QuickPresetStorage.settingVolume(change.value, at: change.key, in: result) ?? result
         }
+    }
+}
+
+/// Le brouillon tenu hors de la vue : la fenêtre du Mac l'écrit quand on la ferme.
+final class OnboardingDraftHolder: ObservableObject {
+    @Published var draft = OnboardingDraft()
+
+    /// Écrit le brouillon et le vide : l'écrire de nouveau ne change rien.
+    func save(to settings: some OnboardingSettings) {
+        draft.write(to: settings)
+        draft = OnboardingDraft()
     }
 }

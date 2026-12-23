@@ -203,6 +203,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCenterDele
     /// L'écriture de l'historique est différée d'une demi-seconde : on la vide à
     /// la fermeture pour qu'un délai ne coûte jamais une donnée.
     func applicationWillTerminate(_ notification: Notification) {
+        OnboardingWindowController.shared.saveBeforeQuitting()
         HydrationManager.shared.flushPendingWrites()
     }
 

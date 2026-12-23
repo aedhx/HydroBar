@@ -14,6 +14,8 @@ final class OnboardingWindowController {
 
     private static let completedKey = OnboardingGate.completedKey
     private var window: NSWindow?
+    /// Garde le brouillon si la fenêtre se ferme ou si l'app se quitte.
+    private var keeper: OnboardingDraftKeeper?
 
     var isCompleted: Bool {
         get { UserDefaults.standard.bool(forKey: Self.completedKey) }
@@ -38,20 +40,27 @@ final class OnboardingWindowController {
             NSApp.activate(ignoringOtherApps: true)
             return
         }
-        let view = OnboardingView(manager: .shared) { [weak self] in self?.finish() }
+        let drafting = OnboardingDraftHolder()
+        let view = OnboardingView(manager: .shared, drafting: drafting) { [weak self] in self?.finish() }
         let window = NSWindow(contentViewController: NSHostingController(rootView: view))
         window.title = String(localized: "Welcome to HydroBar", comment: "Onboarding window title")
         window.styleMask = [.titled, .closable]
         window.isReleasedWhenClosed = false
+        keeper = OnboardingDraftKeeper(window: window, drafting: drafting, settings: HydrationManager.shared)
         window.center()
         self.window = window
         window.makeKeyAndOrderFront(nil)
         NSApp.activate(ignoringOtherApps: true)
     }
 
+    func saveBeforeQuitting() {
+        keeper?.saveBeforeQuitting()
+    }
+
     private func finish() {
         isCompleted = true
         window?.close()
         window = nil
+        keeper = nil
     }
 }
