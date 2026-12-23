@@ -116,6 +116,30 @@ struct WatchCourier {
     }
 }
 
+/// Réessayer d'activer la session, sans insister : au plus une fois de suite
+/// tant que l'app reste à l'écran, puis au passage ou au réveil suivant.
+struct WatchActivation {
+    private(set) var hasFailed = false
+    private var hasRetriedOnScreen = false
+
+    /// L'app arrive à l'écran.
+    mutating func opened() { hasRetriedOnScreen = false }
+
+    /// - Returns: `true` : réessayer tout de suite.
+    mutating func completed(isActivated: Bool, isOnScreen: Bool) -> Bool {
+        hasFailed = !isActivated
+        guard hasFailed, isOnScreen, !hasRetriedOnScreen else { return false }
+        hasRetriedOnScreen = true
+        return true
+    }
+
+    /// - Returns: `false` : rien n'a échoué, ou l'essai est déjà en route.
+    mutating func retry() -> Bool {
+        defer { hasFailed = false }
+        return hasFailed
+    }
+}
+
 private extension WatchOutbox {
     var ids: Set<UUID> { Set(commands.map(\.id)) }
 }

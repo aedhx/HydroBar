@@ -66,6 +66,8 @@ struct TodayWatchView: View {
             }
         }
         .onChange(of: scenePhase) { _, phase in screenChanged(isActive: phase == .active) }
+        // Un tap sur la complication : la touche d'ajout, pas la feuille restée ouverte.
+        .onOpenURL { _ in sheet = nil }
     }
 
     @ViewBuilder

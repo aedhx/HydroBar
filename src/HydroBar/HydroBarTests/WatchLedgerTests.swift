@@ -226,7 +226,7 @@ struct WatchLedgerTests {
             weekHistory: [HistoryEntrySnapshot(date: at(0), amountMl: 1250, targetMl: 2000)],
             presetsMl: [200, 330], presets: [.water(200)], drinks: [coffee],
             streak: StreakSnapshot(current: 4, todayRegular: true, paused: false, computedOn: at(10)),
-            ringTheme: "forest", estimatedMl: 40)
+            ringTheme: "forest", estimatedMl: 40, nextTargetMl: 1800)
         var ledger = ledger(WatchState(version: 1, sentAt: at(10), snapshot: full, drinks: [glass], acknowledged: []))
         ledger.remove(drink: glass.id)
         let shown = try #require(ledger.snapshot(at: at(12), calendar: utc))

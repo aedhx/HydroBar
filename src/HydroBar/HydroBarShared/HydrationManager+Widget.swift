@@ -48,7 +48,8 @@ extension HydrationManager {
             streak: streakSnapshot,
             ringTheme: SupportPack.snapshotRingTheme(known: supportStateKnown,
                                                      effective: effectiveRingTheme,
-                                                     previous: AppGroupStore.read().ringTheme)
+                                                     previous: AppGroupStore.read().ringTheme),
+            nextTargetMl: Calendar.current.date(byAdding: .day, value: 1, to: now).map { clampedGoal(plannedGoal(on: $0)) }
         )
     }
 

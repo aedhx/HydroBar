@@ -112,7 +112,10 @@ final class WatchStore: ObservableObject {
     private func publish(reloading: Bool) {
         guard let snapshot = snapshot(at: Date()) else { return }
         AppGroupStore.write(snapshot)
-        if reloading { WidgetCenter.shared.reloadAllTimelines() }
+        guard reloading else { return }
+        WidgetCenter.shared.reloadTimelines(ofKind: WatchGlance.kind)
+        // Objectif atteint ou non : sa place dans la pile intelligente en dépend.
+        WidgetCenter.shared.invalidateRelevance(ofKind: WatchGlance.kind)
     }
 
     // MARK: - Disque

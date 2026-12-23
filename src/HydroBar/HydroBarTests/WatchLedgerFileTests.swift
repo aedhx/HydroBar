@@ -21,9 +21,9 @@ struct WatchLedgerFileTests {
     }
 
     private func snapshot(_ total: Double = 500, target: Double = 2000, unit: String = "cl", streak: StreakSnapshot? = nil,
-                          theme: String? = nil, at date: Date? = nil) -> HydrationSnapshot {
+                          theme: String? = nil, nextTarget: Double? = nil, at date: Date? = nil) -> HydrationSnapshot {
         HydrationSnapshot(currentMl: total, targetMl: target, unit: unit, lastUpdated: date ?? now, weekHistory: [],
-                          streak: streak, ringTheme: theme)
+                          streak: streak, ringTheme: theme, nextTargetMl: nextTarget)
     }
 
     private func ledger(glasses: Int) -> WatchLedger {
@@ -89,6 +89,8 @@ struct WatchLedgerFileTests {
         #expect(face != WatchFace(snapshot(unit: "oz")))
         #expect(face != WatchFace(snapshot(streak: streak)))
         #expect(face != WatchFace(snapshot(theme: "forest")))
+        // L'entrée de minuit est déjà dessinée.
+        #expect(face != WatchFace(snapshot(nextTarget: 1800)))
     }
 
     /// La confirmation d'un geste déjà affiché ne coûte pas un rechargement.

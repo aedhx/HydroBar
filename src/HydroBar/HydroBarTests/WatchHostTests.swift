@@ -468,8 +468,18 @@ private final class FakeWatchHost: WatchHost {
         mark.noteShown(try state(of: host))
         let reply = try #require(host.receive(.init(commands: [add(glass)])))
         #expect(mark.isNews(reply))
-        mark.noteShown(reply)
+        mark.noteReply(reply, to: .init(commands: [add(glass)]))
         #expect(mark.isNews(try state(of: host, at: at(15, 12, 0, 1))) == false)
+    }
+
+    /// Une simple demande d'état : la montre ne la répétera pas si la réponse
+    /// se perd, la complication resterait en retard.
+    @Test func aReplyToAnEmptyQueueMayBeLost() throws {
+        let host = try FakeWatchHost()
+        let mark = complication(of: host)
+        let reply = try #require(host.receive(.init(commands: [])))
+        mark.noteReply(reply, to: .init(commands: []))
+        #expect(mark.isNews(reply))
     }
 
     /// App de la montre ou complication retirée puis remise : elle est vide.

@@ -120,7 +120,7 @@ final class WatchBridge: NSObject {
         let message = WatchPayload.encode(state)
         // L'app de la montre redessine sa complication : l'envoi groupé qui
         // suit l'écriture n'a plus rien à lui apprendre.
-        if !message.isEmpty { complicationMark.noteShown(state) }
+        if !message.isEmpty { complicationMark.noteReply(state, to: outbox) }
         return message
     }
 

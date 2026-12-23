@@ -93,7 +93,7 @@ struct TodayFace<Key: View>: View {
             }
             .buttonStyle(PressableStyle())
         } else if let snapshot {
-            Text(verbatim: WatchText.total(snapshot))
+            Text(verbatim: WatchGlance.total(snapshot))
                 .font(BrandFonts.text(fixed: size, weight: .medium))
                 .monospacedDigit()
                 .foregroundStyle(Brand.labelOnDark2)
@@ -132,12 +132,6 @@ private struct UndoTarget: Shape {
 
 /// Les textes communs aux écrans de la montre.
 enum WatchText {
-    /// « 120 / 200 cl » : l'unité une seule fois, faute de place.
-    static func total(_ snapshot: HydrationSnapshot) -> String {
-        let unit = snapshot.displayUnit
-        return "\(unit.formattedNumber(ml: snapshot.currentMl)) / \(unit.format(ml: snapshot.targetMl))"
-    }
-
     static func summary(_ snapshot: HydrationSnapshot) -> String {
         let unit = snapshot.displayUnit
         // `Int` fait 32 bits sur les montres d'avant la Series 9, « %lld » en lit 64.

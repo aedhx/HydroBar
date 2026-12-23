@@ -302,3 +302,40 @@ struct WatchCourierTests {
         #expect(plan(courier, .stateDelivered, ledger(stateFrom: 1), link()) == .nothing)
     }
 }
+
+/// Une session qui ne s'active pas.
+struct WatchActivationTests {
+    /// Écran allumé : un seul nouvel essai sans attendre, puis un par passage.
+    @Test func aFailureOnScreenIsRetriedOnce() {
+        var activation = WatchActivation()
+        activation.opened()
+        let retries = [activation.completed(isActivated: false, isOnScreen: true),
+                       activation.completed(isActivated: false, isOnScreen: true)]
+        #expect(retries == [true, false])
+        #expect(activation.hasFailed)
+        activation.opened()
+        let again = activation.completed(isActivated: false, isOnScreen: true)
+        #expect(again)
+    }
+
+    @Test func aFailureOffScreenWaitsForTheNextVisit() {
+        var activation = WatchActivation()
+        let offScreen = activation.completed(isActivated: false, isOnScreen: false)
+        #expect(!offScreen && activation.hasFailed)
+    }
+
+    @Test func aSuccessIsNotRetried() {
+        var activation = WatchActivation()
+        let first = activation.completed(isActivated: false, isOnScreen: true)
+        let second = activation.completed(isActivated: true, isOnScreen: true)
+        #expect(first && !second && !activation.hasFailed)
+    }
+
+    /// Le nouvel essai est en route : ni l'écran ni une tâche de fond n'en ajoute un.
+    @Test func anActivationUnderWayIsNotAFailure() {
+        var activation = WatchActivation()
+        _ = activation.completed(isActivated: false, isOnScreen: false)
+        let first = activation.retry(), second = activation.retry()
+        #expect(first && !second)
+    }
+}

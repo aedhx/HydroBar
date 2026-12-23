@@ -9,11 +9,6 @@
 
 import Foundation
 
-extension HydrationSnapshot {
-    /// Unité inconnue : centilitres, comme les widgets.
-    var displayUnit: AppUnit { AppUnit(rawValue: unit) ?? .cl }
-}
-
 enum WatchAmounts {
     /// L'écran Boissons : les touches de l'app, dans son ordre. Vide si
     /// l'iPhone n'en a aucune : des touches par défaut n'y seraient pas les siennes.

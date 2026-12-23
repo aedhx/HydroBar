@@ -18,7 +18,7 @@ final class PhoneLink: NSObject {
 
     private var courier = WatchCourier()
     private var isOnScreen = false
-    private var didActivationFail = false
+    private var activation = WatchActivation()
     private var contentPending: NSKeyValueObservation?
     /// Gardées tant que la session a quelque chose à livrer : l'app pourrait
     /// s'endormir avant de l'avoir enregistré.
@@ -49,18 +49,18 @@ final class PhoneLink: NSObject {
                 DispatchQueue.main.async { self?.finishBackgroundTasks() }
             }
         } else {
-            guard didActivationFail, session.activationState != .activated else { return }
-            didActivationFail = false
+            guard session.activationState != .activated, activation.retry() else { return }
         }
         session.activate()
     }
 
     private func activationCompleted(_ state: WCSessionActivationState) {
-        didActivationFail = state != .activated
+        let retries = activation.completed(isActivated: state == .activated, isOnScreen: isOnScreen)
         readLatestContext()
         send(.activated)
         // Sans session, rien ne sera livré.
-        finishBackgroundTasks(evenIfPending: didActivationFail)
+        finishBackgroundTasks(evenIfPending: activation.hasFailed)
+        if retries { activate() }
     }
 
     /// Une seule source, `scenePhase` : l'app est visible et répond, ou non.
@@ -71,6 +71,7 @@ final class PhoneLink: NSObject {
             picturedFace = store.face
             return send(.leaving)
         }
+        activation.opened()
         activate()
         readLatestContext()
         store.refresh()

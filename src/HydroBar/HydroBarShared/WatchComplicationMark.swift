@@ -20,8 +20,14 @@ struct WatchComplicationMark {
         defaults.string(forKey: WatchLinkKeys.complicationMark) != text(state)
     }
 
-    /// L'état est parti vers la complication, ou en réponse à l'app de la
-    /// montre, qui la redessine elle-même.
+    /// Répondu à l'app de la montre, qui redessine elle-même la complication.
+    /// Une file vide ne sera pas renvoyée si la réponse se perd : la
+    /// complication reste alors à prévenir.
+    func noteReply(_ state: WatchState, to outbox: WatchOutbox) {
+        if !outbox.commands.isEmpty { noteShown(state) }
+    }
+
+    /// L'état est parti vers la complication.
     func noteShown(_ state: WatchState) {
         defaults.set(text(state), forKey: WatchLinkKeys.complicationMark)
     }
