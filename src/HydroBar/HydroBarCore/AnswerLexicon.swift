@@ -2,51 +2,45 @@
 //  AnswerLexicon.swift
 //  HydroBarCore
 //
-//  Le vocabulaire du contrôle : nombres, unités, jours, refus et interdits
+//  Le vocabulaire du contrôle : nombres, mesures, ordres, refus et interdits
 //  d'une langue. Les listes sont dans AnswerLexicon+Words.swift.
 //
 
 import Foundation
 
 struct AnswerLexicon {
-    typealias Unit = AnswerNumber.Unit
-
     /// Les listes d'une langue, les écritures séparées par « | ». Une étoile
-    /// finale accepte toutes les fins.
+    /// accepte tous les débuts ou toutes les fins ; « ^ » : en tête de phrase.
     struct Words {
-        var numbers: [String: Double] = [:]
+        /// « Un » : un nombre seulement devant une mesure.
         var articles = ""
-        var units: [Unit: String] = [:]
-        /// Une quantité sans valeur exacte : « la moitié », « une dizaine ».
-        var vague = ""
-        var scales = ""
-        var decimalPoint = ""
-        var ranges = ""
-        var hourly = ""
+        /// Refusées même sans nombre : « quelques litres ».
+        var units = ""
+        /// Comptées après un article : « une heure ».
+        var durations = ""
+        /// Comptés après un article, quand la phrase dit à quel rythme : « un verre par jour ».
+        var countables = ""
         var frequency = ""
-        var today = ""
-        var yesterday = ""
-        var average = ""
-        /// De dimanche à samedi, séparés par une espace.
-        var weekdays = ""
-        /// Japonais et chinois : un caractère de nombre qui n'en est pas un.
-        var innocent = ""
+        /// Les nombres hors de NumberWords : moitié, deuxième, midi, jeudi, janvier.
+        var quantities = ""
+        /// Tournures sans nombre, retirées avant la lecture : « en une fois ».
+        var idioms = ""
+        /// Ordres de boire, refusés avec une quantité vague : « buvez » et « beaucoup ».
+        var orders = ""
+        var amounts = ""
+        /// L'impératif seul, refusé sauf avec un mot de mesure : « buvez » passe avec « à petites gorgées ».
+        var imperatives = ""
+        var gentle = ""
+        /// Permis malgré ces mots : « ne buvez pas beaucoup d'un coup ».
+        var harmless = ""
         var refusals = ""
         var forbidden = ""
     }
 
     let language: String
-    let numbers: [String: Double]
-    let articles: [String: Double]
-    /// Les plus longues d'abord.
-    let units: [(written: String, unit: Unit)]
-    let vague: [String]
-    let decimalPoints: Set<String>
-    let ranges: Set<String>
-    let hourly, frequency, today, yesterday, average, innocent, refusals, forbidden: [String]
-    private let scales: [String]
-    private let weekdays: [(written: String, day: Int)]
-    private let usesDecimalPoint: Bool
+    let articles, units, durations, countables, frequency, quantities, idioms: ExpressionList
+    let orders, amounts, imperatives, gentle, harmless, refusals, forbidden: ExpressionList
+    private let numbers: Set<String>
 
     static func of(_ language: String) -> AnswerLexicon { all[language] ?? english }
 
@@ -54,71 +48,83 @@ struct AnswerLexicon {
     private static let all: [String: AnswerLexicon] = Dictionary(uniqueKeysWithValues: words.map { ($0.key, AnswerLexicon($0.key, $0.value)) })
 
     private init(_ language: String, _ words: Words) {
-        func fold(_ text: String) -> String { AssistantText.fold(text, language: language) }
-        func list(_ text: String) -> [String] { text.split(separator: "|").map { fold(String($0)) } }
+        func list(_ text: String) -> ExpressionList { ExpressionList(text, language: language) }
         self.language = language
-        usesDecimalPoint = ["en", "ja", "zh-Hans"].contains(language)
-        numbers = NumberWords.table(language).merging(words.numbers.map { (fold($0.key), $0.value) }) { _, new in new }
-        articles = Dictionary(list(words.articles).map { ($0, 1) }, uniquingKeysWith: { first, _ in first })
-            // « Sei vicino » : tu es ; « sei bicchieri » : six.
-            .merging(language == "it" ? ["sei": 6] : [:]) { first, _ in first }
-        units = [Self.commonUnits, words.units].flatMap { $0 }.flatMap { unit, written in list(written).map { ($0, unit) } }
-            .sorted { ($0.0.count, $0.0) > ($1.0.count, $1.0) }
-        vague = list(words.vague)
-        scales = list(words.scales)
-        decimalPoints = Set(list(words.decimalPoint))
-        ranges = Set(list(words.ranges) + ["-", "–", "~", "〜"])
-        (hourly, frequency, today, yesterday) = (list(words.hourly), list(words.frequency), list(words.today), list(words.yesterday))
-        average = list(words.average)
-        (innocent, refusals, forbidden) = (list(words.innocent), list(words.refusals), list(words.forbidden) + ["http*", "www"])
-        weekdays = words.weekdays.split(separator: " ").enumerated().flatMap { index, written in list(String(written)).map { ($0, index + 1) } }
+        (articles, units, durations, countables) = (list(words.articles), list(words.units), list(words.durations), list(words.countables))
+        (frequency, quantities, idioms) = (list(words.frequency), list(words.quantities), list(words.idioms))
+        (orders, amounts, harmless) = (list(words.orders), list(words.amounts), list(words.harmless))
+        (imperatives, gentle) = (list(words.imperatives), list(words.gentle))
+        (refusals, forbidden) = (list(words.refusals), list(words.forbidden + "|http*|www"))
+        // Chaque mot d'un nombre en est un : « quatre », « vingt ».
+        numbers = Set(NumberWords.table(language).keys.flatMap { $0.split(separator: " ").map(String.init) })
+            .subtracting(["and", "et", "e", "y", "a"]).subtracting(articles.expressions.flatMap { $0 })
     }
 
-    /// « 1,5 », « 1.500 », « 1 500 ». Nil : on ne sait pas si c'est mille cinq cents ou un et demi.
-    func value(ofDigits written: String) -> Double? {
-        let digits = written.replacingOccurrences(of: " ", with: "").replacingOccurrences(of: "'", with: "")
-        let separators = digits.filter { ".,".contains($0) }
-        guard let last = separators.last else { return Double(digits) }
-        let parts = digits.split(whereSeparator: { ".,".contains($0) })
-        let isGrouped = parts.dropFirst().allSatisfy { $0.count == 3 } && (1...3).contains(parts[0].count) && parts[0] != "0"
-        if separators.count > 1 {
-            if Set(separators).count == 1 { return isGrouped ? Double(parts.joined()) : nil }
-            // « 1.234,5 » : le dernier signe est la virgule.
-            guard separators.dropLast().allSatisfy({ $0 != last }), parts.dropFirst().dropLast().allSatisfy({ $0.count == 3 }) else { return nil }
-            return Double(parts.dropLast().joined() + "." + parts[parts.count - 1])
-        }
-        let isDecimal = !isGrouped || (last == ".") == usesDecimalPoint
-        // En français, un point n'est ni l'un ni l'autre.
-        if isGrouped, language == "fr", last == "." { return nil }
-        return Double(isDecimal ? parts.joined(separator: ".") : parts.joined())
-    }
+    func isNumber(_ word: String) -> Bool { numbers.contains(word) }
 
-    func weekday(_ word: String) -> Int? { weekdays.first { Self.matches(word, $0.written) }?.day }
-
-    func weekdayPrefix(_ text: Substring) -> (day: Int, length: Int)? {
-        weekdays.first { text.hasPrefix($0.written) }.map { ($0.day, $0.written.count) }
-    }
-
-    func isVague(_ word: String) -> Bool { isScale(word) || vague.contains { Self.matches(word, $0) } }
-    func isScale(_ word: String) -> Bool { scales.contains { Self.matches(word, $0) } }
-
-    /// « dreimal », « tweemaal », « zweistündlich » : un nombre et son unité en un mot.
-    func glued(_ word: String) -> (value: Double, unit: Unit)? {
+    /// « Zweimal », « driemaal », « einstündig » : le nombre au début du mot, « ein » compris.
+    func compoundHead(_ word: String) -> String? {
         guard language == "de" || language == "nl" else { return nil }
-        for (ending, unit) in [("mal", Unit.times), ("maal", .times), ("fach", .times), ("voudig", .times), ("stundig", .hour), ("stundlich", .hour)] {
+        for ending in ["mal", "maal", "fach", "voudig", "stundig", "stundige", "stundlich", "tagig", "tagige", "wochig", "wochige", "jahrig"] {
             guard word.hasSuffix(ending) else { continue }
             let head = String(word.dropLast(ending.count))
-            if let value = numbers[head] ?? articles[head] { return (value, unit) }
+            if isNumber(head) || head == "ein" { return head }
         }
         return nil
     }
+}
 
-    private static func matches(_ word: String, _ expression: String) -> Bool {
-        expression.hasSuffix("*") ? word.hasPrefix(expression.dropLast()) : word == expression
+/// Des suites de mots à retrouver dans une phrase.
+struct ExpressionList {
+    let expressions: [[String]]
+    /// En japonais et en chinois : des suites de caractères, les plus longues d'abord.
+    let spaceless: [String]
+
+    init(_ list: String, language: String) {
+        let items = list.split(separator: "|").map { AssistantText.fold(String($0), language: language).trimmingCharacters(in: .whitespacesAndNewlines) }
+        let isSpaceless = AssistantText.isSpaceless(language)
+        spaceless = isSpaceless ? items.map { $0.filter { $0 != "*" && $0 != " " } }.sorted { $0.count > $1.count } : []
+        expressions = isSpaceless ? [] : items.map { $0.split { !($0.isLetter || $0.isNumber || "*^".contains($0)) }.map(String.init) }
+            .filter { !$0.isEmpty }.sorted { $0.count > $1.count }
     }
 
-    private static let commonUnits: [Unit: String] = [
-        .milliliter: "ml", .centiliter: "cl", .deciliter: "dl", .liter: "l", .ounce: "oz|fl oz", .milligram: "mg", .gram: "g", .kilogram: "kg",
-        .percent: "%", .hour: "h", .minute: "min", .times: "x|×",
-    ]
+    /// La phrase commence par une des expressions.
+    func starts(_ words: ArraySlice<String>) -> Bool { length(at: words) != nil }
+
+    func isFound(in words: [String]) -> Bool { words.indices.contains { length(at: words[$0...]) != nil } }
+
+    /// Dans une phrase entière ou une partie de phrase, quelle que soit la langue.
+    func isFound(in part: AnswerPart) -> Bool { isFound(in: part.words) || spaceless.contains(where: part.text.contains) }
+
+    /// Les expressions trouvées laissent des mots vides, sans rapprocher ceux qui restent.
+    func blanked(in words: [String]) -> [String] {
+        var words = words
+        var index = 0
+        while index < words.count {
+            let length = length(at: words[index...]) ?? 0
+            for offset in 0..<length { words[index + offset] = "" }
+            index += max(length, 1)
+        }
+        return words
+    }
+
+    func blanked(in text: String) -> String { spaceless.reduce(text) { $0.replacingOccurrences(of: $1, with: "·") } }
+
+    private func length(at words: ArraySlice<String>) -> Int? {
+        expressions.first { expression in
+            guard words.count >= expression.count else { return false }
+            if expression[0].hasPrefix("^"), words.startIndex != 0 { return false }
+            return zip(words, expression).allSatisfy(Self.matches)
+        }?.count
+    }
+
+    private static func matches(_ word: String, _ pattern: String) -> Bool {
+        let core = pattern.filter { $0 != "*" && $0 != "^" }
+        return switch (pattern.hasPrefix("*"), pattern.hasSuffix("*")) {
+        case (true, true): word.contains(core)
+        case (true, false): word.hasSuffix(core)
+        case (false, true): word.hasPrefix(core)
+        case (false, false): word == core
+        }
+    }
 }

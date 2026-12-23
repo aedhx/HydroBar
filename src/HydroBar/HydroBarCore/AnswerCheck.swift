@@ -2,27 +2,27 @@
 //  AnswerCheck.swift
 //  HydroBarCore
 //
-//  Le contrôle d'une réponse du modèle, avant tout affichage : aucun nombre
-//  absent des notes, aucun ordre, aucune promesse, aucune maladie. Une bonne
-//  réponse refusée ne coûte rien (les fiches la remplacent) ; une mauvaise
-//  acceptée trompe : dans le doute, refusée.
+//  Le contrôle d'une réponse du modèle, avant tout affichage : aucun nombre,
+//  aucun ordre, aucune promesse, aucune maladie. Une bonne réponse refusée ne
+//  coûte rien (les fiches la remplacent) ; une mauvaise acceptée trompe :
+//  dans le doute, refusée.
 //
 
 import Foundation
 
 enum AnswerCheck {
-    enum Failure: Error, Equatable { case empty, unknownNumber(String), wrongLanguage, tooLong, refusal, forbidden }
+    enum Failure: Error, Equatable { case empty, number(String), wrongLanguage, tooLong, refusal, forbidden }
 
     static let maxLength = 320
     static let maxSentences = 2
 
     /// - Parameter detected: la langue reconnue dans la réponse, par
     ///   l'appelant (NaturalLanguage est hors de Core). Nil : inconnue, donc refusée.
-    static func check(_ answer: String, notes: AssistantNotes, question: String, language: String, detected: String?) -> Result<String, Failure> {
-        check(answer, source: notes.text + "\n" + question, language: language, detected: detected)
+    static func check(_ answer: String, notes: AssistantNotes, language: String, detected: String?) -> Result<String, Failure> {
+        check(answer, source: notes.text, language: language, detected: detected)
     }
 
-    /// - Parameter source: tout ce que la réponse a le droit de citer.
+    /// - Parameter source: les textes donnés au modèle ; leurs mots de santé sont permis.
     static func check(_ answer: String, source: String, language: String, detected: String?) -> Result<String, Failure> {
         let answer = answer.trimmingCharacters(in: .whitespacesAndNewlines)
         guard answer.contains(where: { $0.isLetter || $0.isNumber }) else { return .failure(.empty) }
@@ -31,34 +31,47 @@ enum AnswerCheck {
 
         let text = AssistantText(answer, language: language)
         let lexicon = AnswerLexicon.of(text.language)
-        if lexicon.refusals.contains(where: text.contains) { return .failure(.refusal) }
-        if let number = unknownNumber(in: answer, source: source, language: language) { return .failure(.unknownNumber(number)) }
-        if lexicon.forbidden.contains(where: text.contains) || hasNewHealthWord(text, source: AssistantText(source, language: language)) {
+        let whole = AnswerPart(answer, language: text.language)
+        if lexicon.refusals.isFound(in: whole) { return .failure(.refusal) }
+        if let number = AnswerNumbers.first(in: answer, language: language) { return .failure(.number(number)) }
+        if lexicon.forbidden.isFound(in: whole) || hasVagueOrder(answer, lexicon)
+            || hasNewHealthWord(text, source: AssistantText(source, language: language)) {
             return .failure(.forbidden)
         }
         return .success(answer)
     }
 
-    // MARK: Nombres
+    // MARK: Ordres
 
-    private static func unknownNumber(in answer: String, source: String, language: String) -> String? {
-        let sentences = AnswerNumber.sentences(answer, language: language).filter { !$0.isEmpty }
-        guard !sentences.isEmpty else { return nil }
-        let known = AnswerNumber.all(in: source, language: language)
-        for sentence in sentences {
-            if let number = sentence.first(where: { number in !known.contains(where: number.comes) }) { return number.text }
-            // « Vous avez bu 2 L aujourd'hui », quand 2 L est l'objectif : une
-            // phrase sur aujourd'hui cite au moins un chiffre d'aujourd'hui.
-            guard let subject = sentence[0].subject else { continue }
-            let isAbout = sentence.contains { number in known.contains { $0.traits.contains(subject) && number.comes(from: $0) } }
-            if !isAbout { return sentence[0].text }
+    /// « Buvez beaucoup », « drink a lot more » : un ordre de boire et une
+    /// quantité dans la même partie de phrase, ou au début de la suivante.
+    /// L'impératif « buvez » n'est permis qu'avec un mot de mesure :
+    /// « à petites gorgées », « quand vous avez soif ».
+    private static func hasVagueOrder(_ answer: String, _ lexicon: AnswerLexicon) -> Bool {
+        guard !AssistantText.isSpaceless(lexicon.language) else {
+            return AnswerPart.sentences(answer, language: lexicon.language)
+                .contains { part in
+                    let text = lexicon.harmless.blanked(in: part.text)
+                    return lexicon.orders.spaceless.contains(where: text.contains)
+                        || (lexicon.imperatives.spaceless.contains(where: text.contains) && !lexicon.gentle.spaceless.contains(where: text.contains))
+                }
         }
-        return nil
+        let clauses = AnswerPart.clauses(answer, language: lexicon.language).map(\.words)
+        for (index, clause) in clauses.enumerated() {
+            let next = index + 1 < clauses.count ? clauses[index + 1] : []
+            let words = lexicon.harmless.blanked(in: clause)
+            let isImperative = lexicon.imperatives.isFound(in: words)
+            // « Trink, wenn du Durst hast » : la mesure vient après la virgule.
+            if isImperative, !lexicon.gentle.isFound(in: clause), !lexicon.gentle.isFound(in: next) { return true }
+            guard isImperative || lexicon.orders.isFound(in: words) else { continue }
+            if lexicon.amounts.isFound(in: words) || lexicon.amounts.starts(lexicon.harmless.blanked(in: next)[...]) { return true }
+        }
+        return false
     }
 
     // MARK: Santé
 
-    /// Un mot d'alerte (« insuline », « tension ») que ni les notes ni la question n'emploient.
+    /// Un mot d'alerte (« insuline », « tension ») que les notes n'emploient pas.
     private static func hasNewHealthWord(_ answer: AssistantText, source: AssistantText) -> Bool {
         let rest: String
         if AssistantText.isSpaceless(answer.language) {

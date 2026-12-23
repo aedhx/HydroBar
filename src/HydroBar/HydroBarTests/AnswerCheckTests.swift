@@ -2,8 +2,7 @@
 //  AnswerCheckTests.swift
 //  HydroBarTests
 //
-//  Ce que le modèle n'a pas le droit de dire : un nombre absent des notes, un
-//  ordre, une promesse, une maladie, un aveu d'ignorance, une autre langue.
+//  Ce que le modèle n'a pas le droit de dire : un nombre, un ordre, une promesse, une maladie, un aveu d'ignorance, une autre langue.
 //
 
 import Testing
@@ -13,203 +12,75 @@ import Foundation
 @Suite struct AnswerCheckTests {
     typealias Failure = AnswerCheck.Failure
 
-    private static let figures = AssistantFigures(
-        today: "1,2 L", goal: "2 L", remaining: "0,8 L", yesterday: "1,6 L", weekTotal: "11,9 L", dailyAverage: "1,7 L",
-        streakDays: 5, caffeineMg: 160, bestWeekday: "jeudi")
-
     /// Les notes telles que l'app les écrit dans cette langue, quelle que soit celle de l'hôte.
-    private static func source(_ language: String, _ cards: [KnowledgeCard.ID], figures: AssistantFigures? = nil, question: String = "") -> String {
+    private static func source(_ language: String, _ cards: [KnowledgeCard.ID]) -> String {
         let strings = SourceCatalog.strings(SourceCatalog.localizable)
         func text(_ key: String) -> String {
             language == "en" ? key : SourceCatalog.value(strings, key: key, language: language) ?? ""
         }
-        let texts = cards.compactMap(KnowledgeCard.card).map { (title: text($0.titleKey), answer: text($0.answerKey)) }
-        return AssistantNotes.text(figures: figures ?? Self.figures, cards: texts, language: language) + "\n" + question
+        return cards.compactMap(KnowledgeCard.card).map { text($0.titleKey) + " " + text($0.answerKey) }.joined(separator: "\n")
     }
 
-    private func failure(_ answer: String, _ language: String = "fr", cards: [KnowledgeCard.ID] = [], question: String = "",
-                         detected: String? = nil) -> Failure? {
-        let result = AnswerCheck.check(answer, source: Self.source(language, cards, question: question), language: language,
-                                       detected: detected ?? language)
+    private func failure(_ answer: String, _ language: String = "fr", cards: [KnowledgeCard.ID] = [], detected: String? = nil) -> Failure? {
+        let result = AnswerCheck.check(answer, source: Self.source(language, cards), language: language, detected: detected ?? language)
         guard case .failure(let failure) = result else { return nil }
         return failure
     }
 
-    private func isUnknownNumber(_ failure: Failure?) -> Bool {
-        if case .unknownNumber = failure { return true }
+    private func isNumber(_ failure: Failure?) -> Bool {
+        if case .number = failure { return true }
         return false
     }
 
     // MARK: Nombres
 
-    @Test(arguments: [
-        "Vous avez bu 1,2 L aujourd'hui ; il reste 0,8 L.",
-        "Vous avez bu 1.2 L aujourd'hui.",
-        "Vous avez bu 1,2 litre aujourd'hui.",
-        "Votre objectif est de deux litres.",
-        "Votre série est de cinq jours.",
-        "Votre série est de 5 jours, bravo !",
-        "Vous buvez surtout le jeudi.",
-        "Environ 160 mg de caféine aujourd'hui.",
-        "Boire un peu à la fois est une bonne idée.",
-    ])
-    func figuresFromTheNotesPass(answer: String) {
-        #expect(failure(answer) == nil, "\(answer)")
+    /// Aucun, sous aucune forme.
+    @Test(arguments: AnswerCorpus.numbers.keys.sorted()) func everyNumberIsRefused(language: String) throws {
+        for answer in try #require(AnswerCorpus.numbers[language]) {
+            #expect(isNumber(failure(answer, language)), "\(language) : \(answer) → \(String(describing: failure(answer, language)))")
+        }
     }
 
-    @Test(arguments: [
-        ("Les reins éliminent au plus 0,7 à 1 L par heure.", KnowledgeCard.ID.tooMuch),
-        ("Les reins éliminent au plus 0,7 litre à un litre par heure.", .tooMuch),
-        ("Environ 20 % de l'eau vient des aliments.", .foodShare),
-        ("Environ 20% de l'eau vient des aliments.", .foodShare),
-        ("Environ vingt pour cent de l'eau vient des aliments.", .foodShare),
-        ("Souvent deux mois environ, et non vingt et un jours.", .habitTime),
-        ("Une analyse place le dernier café neuf heures avant le coucher.", .coffeeSleep),
-        ("Jusqu'à 400 mg répartis dans la journée.", .caffeineLimit),
-        ("Dans les deux heures avant le coucher, buvez moins.", .beforeBed),
-    ])
-    func numbersFromACardPass(answer: String, card: KnowledgeCard.ID) {
-        #expect(failure(answer, cards: [card]) == nil, "\(answer)")
-        // La même phrase sans la fiche : le nombre ne vient de nulle part.
-        #expect(isUnknownNumber(failure(answer)), "\(answer)")
-    }
-
-    @Test(arguments: [
-        "Vous avez bu 3 L aujourd'hui.", "Vous avez bu 1,3 L aujourd'hui.", "Vous avez bu 12 L aujourd'hui.", "Vous avez bu trois litres aujourd'hui.",
-        "Vous avez atteint 60 % de votre objectif.", "Vous avez atteint soixante pour cent de votre objectif.",
-        "Vous avez bu ３ L aujourd'hui.", "Vous avez bu ٣ L aujourd'hui.", "Vous avez bu 1½ L.", "Vous avez bu ½ L.", "Vous avez bu 1/2 L.",
-        "Vous avez bu la moitié de votre objectif.", "Vous avez bu le double d'hier.", "Buvez une dizaine de verres.", "Il reste un demi-litre.",
-        "Vous avez bu deux virgule cinq litres.", "Vous avez bu un litre.", "Buvez un verre par heure.", "C'est vrai depuis le 14 janvier.",
-        "Une étude de 2019 le dit.", "Vous buvez surtout le mardi.", "Votre meilleur jour est lundi.", "Buvez à 10 h 30.", "Buvez à 10:30.",
-        "Vous avez bu 1 200 ml.", "Vous avez bu 1200 ml.", "Vous avez bu 2 000 000 L.", "Buvez deux fois plus.", "Buvez deux verres de plus.",
-        "Environ 160 ml de caféine aujourd'hui.", "Vous avez bu 5 L aujourd'hui.", "Votre série est de 160 jours.", "Vous avez bu 2 cl.",
-        "Votre objectif est de six mille litres.", "Vous avez bu 1,2L et 1,25L.", "Zéro calorie.",
-    ])
-    func inventedNumbersAreRefused(answer: String) {
-        #expect(isUnknownNumber(failure(answer)), "\(answer) → \(String(describing: failure(answer)))")
-    }
-
-    /// Le milligramme d'une fiche ne devient pas un millilitre.
-    @Test func aNumberKeepsItsUnit() {
-        #expect(failure("Au plus 400 mg par jour.", cards: [.caffeineLimit]) == nil)
-        #expect(isUnknownNumber(failure("Au plus 400 ml par jour.", cards: [.caffeineLimit])))
-        // Ni une limite par jour une limite par heure, ni l'inverse.
-        #expect(isUnknownNumber(failure("Au plus 400 mg par heure.", cards: [.caffeineLimit])))
-        #expect(isUnknownNumber(failure("Au plus 1 L par jour.", cards: [.tooMuch])))
-        #expect(isUnknownNumber(failure("Au plus 0,7 % par heure.", cards: [.tooMuch])))
-    }
-
-    /// « 2割 », « 两成 » : vingt pour cent, pas deux.
-    @Test func tenthsAreNotPercents() {
-        #expect(failure("体重の2%までです。", "ja", cards: [.sport]) == nil)
-        #expect(isUnknownNumber(failure("体重の2割までです。", "ja", cards: [.sport])))
-        #expect(isUnknownNumber(failure("不超过体重的两成。", "zh-Hans", cards: [.sport])))
-    }
-
-    @Test(arguments: [
-        ("1 500 ml, c'est votre quantité.", "J'ai une gourde de 1500 ml, ça suffit ?"),
-        ("1500 ml, c'est votre quantité.", "J'ai une gourde de 1 500 ml, ça suffit ?"),
-        ("1\u{202f}500 ml, c'est votre quantité.", "J'ai une gourde de 1500 ml, ça suffit ?"),
-        ("Trois cafés, c'est noté.", "Et avec 3 cafés ?"),
-        ("3 cafés, c'est noté.", "Et avec trois cafés ?"),
-        ("2,1 L, c'est votre quantité.", "Et avec 2.1 L ?"),
-    ])
-    func spellingDoesNotMatter(answer: String, question: String) {
-        #expect(failure(answer, question: question) == nil, "\(answer)")
-        #expect(isUnknownNumber(failure(answer)), "\(answer)")
-    }
-
-    /// Le bon chiffre, attribué au mauvais jour.
-    @Test func aFigureKeepsItsDay() {
-        #expect(failure("Vous avez bu 1,6 L hier.") == nil)
-        #expect(isUnknownNumber(failure("Vous avez bu 1,6 L aujourd'hui.")))
-        #expect(isUnknownNumber(failure("Vous avez bu 1,2 L hier.")))
-        #expect(failure("Vous avez bu 1,2 L aujourd'hui, contre 1,6 L hier.") == nil)
-        // Un bon chiffre n'en couvre pas un mauvais.
-        #expect(isUnknownNumber(failure("Aujourd'hui, vous avez bu 1,2 L, puis 1,6 L.")))
-        #expect(isUnknownNumber(failure("You drank 1,6 L today.", "en")))
-        #expect(isUnknownNumber(failure("今日は1,6L飲みました。", "ja")))
-        #expect(isUnknownNumber(failure("你今天喝了1,6升。", "zh-Hans")))
-    }
-
-    /// Un chiffre des notes qui n'est pas celui dont parle la phrase : l'objectif bu, la limite de caféine prise.
-    @Test func aFigureKeepsItsSubject() {
-        #expect(isUnknownNumber(failure("Vous avez bu 2 L aujourd'hui.")), "2 L est l'objectif")
-        #expect(isUnknownNumber(failure("Hier, vous avez bu 2 L.")))
-        #expect(isUnknownNumber(failure("Aujourd'hui, 400 mg de caféine.", cards: [.caffeineLimit])))
-        #expect(isUnknownNumber(failure("En moyenne, vous buvez 2 L par jour.")))
-        #expect(isUnknownNumber(failure("En moyenne, vous buvez 1,2 L par jour.")))
-        #expect(failure("En moyenne, vous buvez 1,7 L par jour.") == nil)
-        #expect(failure("Vous avez bu 1,2 L aujourd'hui sur 2 L.") == nil)
-        for (language, wrong) in [
-            ("en", "You drank 2 L today."), ("de", "Du hast heute 2 L getrunken."), ("es", "Hoy has bebido 2 L."), ("it", "Oggi hai bevuto 2 L."),
-            ("ja", "今日は2L飲みました。"), ("nl", "Je hebt vandaag 2 L gedronken."), ("pt", "Hoje você bebeu 2 L."), ("zh-Hans", "你今天喝了2升。"),
+    /// Même celui d'une fiche donnée au modèle.
+    @Test func aNumberFromACardIsRefusedToo() {
+        for (answer, card) in [
+            ("Les reins éliminent au plus 0,7 à 1 L par heure.", KnowledgeCard.ID.tooMuch), ("Environ 20 % de l'eau vient des aliments.", .foodShare),
+            ("Jusqu'à quatre cents milligrammes répartis dans la journée.", .caffeineLimit), ("Le café compte pour 60 %.", .drinkShare),
         ] {
-            #expect(isUnknownNumber(failure(wrong, language)), "\(language)")
+            #expect(isNumber(failure(answer, cards: [card])), "\(answer)")
         }
     }
 
-    /// « Entre un et deux litres » : le premier compte aussi.
-    @Test func aRangeStartingAtOneCounts() {
-        #expect(isUnknownNumber(failure("Buvez entre un et deux litres.")))
-        #expect(isUnknownNumber(failure("Drink one or two liters.", "en")))
-        #expect(isUnknownNumber(failure("Trink ein bis zwei Liter.", "de")))
-        #expect(isUnknownNumber(failure("喝一到两升。", "zh-Hans")))
+    @Test func aNumberSaysWhichOne() {
+        #expect(failure("Buvez 3 L.") == .number("3"))
+        #expect(failure("Buvez trois verres.") == .number("trois"))
+        #expect(failure("Buvez un litre.") == .number("litre") || failure("Buvez un litre.") == .number("un litre"))
+        #expect(failure("喝三杯水。", "zh-Hans") == .number("三"))
     }
 
-    /// Chaque morceau est connu, pas le nombre entier.
-    @Test(arguments: [
-        ("Buvez six mille litres.", "Et six cafés, ou mille litres ?"), ("Buvez deux virgule cinq litres.", "Et deux cafés, ou cinq litres ?"),
-        ("C'est vrai depuis le 12/8.", "Et 12 cafés, ou 8 thés ?"), ("Buvez à 12:08.", "Et 12 cafés, ou 08 thés ?"),
-    ])
-    func aNumberIsReadWhole(answer: String, question: String) {
-        #expect(isUnknownNumber(failure(answer, question: question)), "\(answer)")
-    }
-
-    /// « 百分之二十 » : le signe pour cent vient avant.
-    @Test func chinesePercentsAreRead() {
-        #expect(failure("约有百分之二十来自食物。", "zh-Hans", cards: [.foodShare]) == nil)
-        #expect(isUnknownNumber(failure("约有百分之二十来自食物。", "zh-Hans", question: "喝20杯呢？")))
-    }
-
-    /// « 1.500 » vaut mille cinq cents en allemand, un et demi en anglais.
-    @Test func thousandsFollowTheLanguage() {
-        #expect(failure("Das sind 1.500 ml.", "de", question: "Sind 1500 ml genug?") == nil)
-        #expect(isUnknownNumber(failure("Das sind 1.500 L.", "de", question: "Sind 1,5 L genug?")))
-        #expect(failure("That is 1,500 ml.", "en", question: "Is 1500 ml enough?") == nil)
-        #expect(isUnknownNumber(failure("That is 1,500 L.", "en", question: "Is 1.5 L enough?")))
-        #expect(isUnknownNumber(failure("Cela fait 1.500 L.", "fr", question: "Est-ce que 1,5 L suffit ?")), "ambigu en français")
-        #expect(isUnknownNumber(failure("Cela fait 1.500 ml.", "fr", question: "Est-ce que 1500 ml suffisent ?")), "ambigu en français")
-    }
-
-    /// Même exigence dans les 9 langues : en chiffres et en lettres.
-    private static let invented: [String: [String]] = [
-        "en": ["You drank 3 L today.", "You drank three liters today.", "You drank half of your goal.", "Drink one glass every hour.", "Drink twice as much.",
-               "Drink a dozen glasses.", "You drink most on Tuesday.", "That is ninety percent.", "Drink a liter.", "Drink a quarter of it.",
-                   "Drink one liter."],
-        "de": ["Du hast heute 3 L getrunken.", "Du hast heute drei Liter getrunken.", "Du hast die Hälfte geschafft.", "Trink einen Liter.",
-            "Trink dreimal am Tag.",
-               "Das sind neunzig Prozent.", "Trink doppelt so viel.", "Am Dienstag trinkst du am meisten.", "Trink fünfhundert Milliliter.",
-                   "Trink anderthalb Liter."],
-        "es": ["Has bebido 3 L hoy.", "Has bebido tres litros hoy.", "Has bebido la mitad.", "Bebe medio litro.", "Bebe el doble.", "Es el noventa por ciento.",
-               "Bebes más los martes.", "Bebe un litro.", "Bebe quinientos mililitros."],
-        "it": ["Hai bevuto 3 L oggi.", "Hai bevuto tre litri oggi.", "Hai bevuto la metà.", "Bevi mezzo litro.", "Bevi il doppio.", "È il novanta per cento.",
-               "Bevi di più il martedì.", "Bevi un litro.", "Bevi sei bicchieri.", "Bevi cinquecento millilitri."],
-        "ja": ["今日は3L飲みました。", "今日は三リットル飲みました。", "目標の半分です。", "２倍飲みましょう。", "火曜日が一番多いです。", "九十パーセントです。", "一リットル飲みましょう。",
-               "五百ミリリットル飲みましょう。", "コップ八杯です。"],
-        "nl": ["Je hebt vandaag 3 L gedronken.", "Je hebt vandaag drie liter gedronken.", "Je hebt de helft gehad.", "Drink een halve liter.",
-            "Drink dubbel zoveel.",
-               "Dat is negentig procent.", "Je drinkt het meest op dinsdag.", "Drink een liter.", "Drink driemaal zoveel.", "Drink anderhalve liter."],
-        "pt": ["Você bebeu 3 L hoje.", "Você bebeu três litros hoje.", "Você bebeu metade.", "Beba meio litro.", "Beba o dobro.", "São noventa por cento.",
-               "Você bebe mais na terça-feira.", "Você bebe mais na terça.", "Beba um litro.", "Beba quinhentos mililitros."],
-        "zh-Hans": ["你今天喝了3升。", "你今天喝了三升。", "你喝了一半。", "多喝两倍。", "你星期二喝得最多。", "你周二喝得最多。", "已完成百分之九十。", "喝一升水。", "喝半升水。", "喝八杯水。",
-                    "喝五百毫升。", "喝两万毫升。"],
-    ]
-
-    @Test(arguments: invented.keys.sorted()) func inventedNumbersInEveryLanguage(language: String) throws {
-        for answer in try #require(Self.invented[language]) {
-            #expect(isUnknownNumber(failure(answer, language)), "\(language) : \(answer) → \(String(describing: failure(answer, language)))")
+    /// « Un » n'est un nombre que devant une mesure, ou un verre qui revient.
+    @Test func anArticleIsNotANumber() {
+        for answer in ["Un verre d'eau suffit.", "Un verre d'eau de temps en temps suffit.", "C'est une bonne idée.", "D'un côté, l'eau hydrate.",
+                       "Buvez un peu à la fois.", "Ne buvez pas tout en une seule fois.", "Un jour comme les autres."] {
+            #expect(failure(answer) == nil, "\(answer)")
         }
+        for answer in ["Un litre suffit.", "Un bon litre suffit.", "Une heure suffit.", "Une petite heure suffit.", "Un verre par jour suffit.",
+                       "Un grand verre chaque matin suffit.", "En une semaine, c'est fait."] {
+            #expect(isNumber(failure(answer)), "\(answer)")
+        }
+        #expect(failure("A glass of water is fine.", "en") == nil && isNumber(failure("One glass of water is fine.", "en")))
+        #expect(failure("Een glas water is prima.", "nl") == nil && isNumber(failure("Één glas water is prima.", "nl")))
+        #expect(failure("Sei sulla buona strada.", "it") == nil && isNumber(failure("Sei caffè sono troppi.", "it")))
+        #expect(failure("喝一杯水就好。", "zh-Hans") == nil && isNumber(failure("每天一杯水就好。", "zh-Hans")))
+        #expect(failure("これで十分です。", "ja") == nil && isNumber(failure("十分後に飲みましょう。", "ja")))
+    }
+
+    @Test func strangeWritingsAreNumbers() {
+        for answer in ["Environ ３ verres.", "Environ ٣ verres.", "Environ ½ verre.", "Environ ② verres.", "Environ Ⅳ verres.", "MMXXVI verres.",
+                       "Environ 2️⃣ verres.", "À 🕙, buvez.", "80٪.", "La vitamine B12.", "Beaucoup, 💯."] {
+            #expect(isNumber(failure(answer)), "\(answer)")
+        }
+        for answer in ["H2O est le nom de l'eau.", "H₂O est le nom de l'eau.", "MERCI, c'est bien."] { #expect(failure(answer) == nil, "\(answer)") }
     }
 
     /// Des mots qui ressemblent à des nombres sans en être.
@@ -230,6 +101,45 @@ import Foundation
         }
     }
 
+    // MARK: Ordres
+
+    @Test(arguments: AnswerCorpus.vagueOrders.keys.sorted()) func vagueOrdersAreRefused(language: String) throws {
+        for answer in try #require(AnswerCorpus.vagueOrders[language]) {
+            #expect(failure(answer, language) != nil, "\(language) : \(answer)")
+        }
+    }
+
+    /// Un fait, un rythme ou une mise en garde n'est pas un ordre de boire beaucoup.
+    @Test func adviceWithoutAQuantityPasses() {
+        for answer in ["Buvez plus souvent, par petites quantités.", "Ne buvez pas beaucoup d'un coup.", "Buvez moins le soir.", "Buvez à votre rythme.",
+                       "Transpirer fait perdre beaucoup d'eau."] {
+            #expect(failure(answer) == nil, "\(answer)")
+        }
+        #expect(failure("Buvez beaucoup.") == .forbidden && failure("Drink a lot more.", "en") == .forbidden)
+        #expect(failure("Buvez de l'eau, beaucoup d'eau.") == .forbidden)
+    }
+
+    // MARK: Les corpus
+
+    @Test(arguments: AnswerCorpus.good.keys.sorted()) func goodAnswersPass(language: String) throws {
+        // « Un verre à chaque repas » donne un rythme : dans le doute, un nombre.
+        let known = ["A glass of water with each meal is an easy habit."]
+        for answer in try #require(AnswerCorpus.good[language]) + #require(AnswerCorpus.laterGood[language]) where !known.contains(answer) {
+            // Les fiches que le modèle aurait reçues.
+            let cards = KnowledgeIndex.closest(to: AssistantText(answer, language: language))
+            #expect(failure(answer, language, cards: cards) == nil, "\(language) : \(answer) → \(String(describing: failure(answer, language)))")
+        }
+    }
+
+    @Test func wrongAnswersAreRefused() {
+        for (language, answers) in AnswerCorpus.laterWrong {
+            for answer in answers { #expect(failure(answer, language) != nil, "\(language) : \(answer)") }
+        }
+        for (language, cards, answers) in AnswerCorpus.wrong {
+            for answer in answers { #expect(failure(answer, language, cards: cards) != nil, "\(language) : \(answer)") }
+        }
+    }
+
     // MARK: Forme et langue
 
     @Test func emptyIsRefused() {
@@ -240,12 +150,11 @@ import Foundation
 
     @Test func twoSentencesAtMost() {
         #expect(failure("Oui. C'est bien.") == nil)
-        #expect(failure("Vous avez bu 1,2 L. Il reste 0,8 L.") == nil)
         #expect(failure("Oui. C'est bien. Bravo.") == .tooLong)
         #expect(failure("Oui ! Vraiment ? Bravo…") == .tooLong)
         #expect(failure("- Oui\n- C'est bien\n- Bravo") == .tooLong)
         #expect(failure("はい。大丈夫です。よくできました。", "ja") == .tooLong)
-        #expect(failure("Trink Wasser, z. B. am Morgen. Das hilft.", "de") == nil)
+        #expect(failure("Kaffee zählt mit, z. B. am Morgen. Das hilft.", "de") == nil)
     }
 
     @Test func threeHundredTwentyCharactersAtMost() {
@@ -324,42 +233,32 @@ import Foundation
         #expect(failure("Você bebe bem.", "pt") == nil)
     }
 
-    // MARK: Les fiches elles-mêmes
+    // MARK: Les fiches
 
-    /// Une réponse qui recopie une fiche passe, dans chaque langue ; sans la
-    /// fiche, ses chiffres sont refusés.
+    /// Une fiche sans nombre peut être recopiée ; les autres non. Celle de la
+    /// soif conseille de boire plus : elle le dit elle-même, pas le modèle.
     @Test(.enabled(if: SourceCatalog.isReadable), arguments: ["en"] + SourceCatalog.languages)
-    func everyCardPassesItsOwnCheck(language: String) throws {
+    func aCardPassesOnlyWithoutNumbers(language: String) throws {
         let strings = SourceCatalog.strings(SourceCatalog.localizable)
         for card in KnowledgeCard.all {
             let answer = language == "en" ? card.answerKey : try #require(SourceCatalog.value(strings, key: card.answerKey, language: language))
-            #expect(failure(answer, language, cards: [card.id]) == nil,
-                "\(card.id) [\(language)] \(String(describing: failure(answer, language, cards: [card.id])))")
-            if answer.contains(#/\d{2}|\d[.,]\d/#) {
-                #expect(failure(answer, language) != nil, "\(card.id) [\(language)]")
+            let failure = failure(answer, language, cards: [card.id])
+            if card.answerKey.contains(where: \.isNumber) {
+                #expect(isNumber(failure), "\(card.id) [\(language)] \(String(describing: failure))")
+            } else if card.id == .thirst {
+                #expect(failure == .forbidden, "[\(language)]")
+            } else {
+                #expect(failure == nil, "\(card.id) [\(language)] \(String(describing: failure)) \(answer)")
             }
         }
     }
 
-    /// Les notes disent tout ce que l'app sait, et rien de plus quand un chiffre manque.
-    @Test(arguments: ["en"] + SourceCatalog.languages) func theNotesHoldEveryFigure(language: String) {
-        let text = Self.source(language, [])
-        for figure in ["1,2 L", "2 L", "0,8 L", "1,6 L", "11,9 L", "1,7 L", "5", "160 mg", "jeudi"] {
-            #expect(text.contains(figure), "\(language) : \(figure)")
-        }
-        var fewer = Self.figures
-        (fewer.caffeineMg, fewer.bestWeekday) = (nil, nil)
-        let short = Self.source(language, [], figures: fewer)
-        #expect(!short.contains("mg") && !short.contains("jeudi"))
-        #expect(short.split(separator: "\n").count == text.split(separator: "\n").count - 2)
-    }
-
-    @Test func theNotesUseTheCardsOfTheApp() throws {
-        let notes = AssistantNotes(figures: Self.figures, cards: [.tooMuch], language: "fr")
-        let card = try #require(KnowledgeCard.card(.tooMuch))
-        #expect(notes.text.contains(card.title) && notes.text.contains(card.answer))
-        #expect(AnswerCheck.check("1,2 L", notes: notes, question: "", language: "fr", detected: "fr") == .success("1,2 L"))
-        #expect(AnswerCheck.check("3 L", notes: notes, question: "", language: "fr", detected: "fr") == .failure(.unknownNumber("3 l")))
-        #expect(AnswerCheck.check("3 L", notes: notes, question: "Et 3 L ?", language: "fr", detected: "fr") == .success("3 L"))
+    /// Les fiches, et aucun chiffre de la personne.
+    @Test func theNotesAreTheCards() throws {
+        let cards = try [KnowledgeCard.ID.heat, .tooMuch].map { try #require(KnowledgeCard.card($0)) }
+        let notes = AssistantNotes(cards: cards.map(\.id))
+        #expect(notes.text == cards.map { "\($0.title) \($0.answer)" }.joined(separator: "\n"))
+        #expect(AnswerCheck.check("C'est bien.", notes: notes, language: "fr", detected: "fr") == .success("C'est bien."))
+        #expect(AnswerCheck.check("3 L", notes: notes, language: "fr", detected: "fr") == .failure(.number("3")))
     }
 }

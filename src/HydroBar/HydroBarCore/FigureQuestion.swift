@@ -10,6 +10,17 @@
 
 import Foundation
 
+/// Pour les réponses fixes : chiffres déjà arrondis et mis en forme dans l'unité de la personne.
+struct AssistantFigures: Equatable, Sendable {
+    /// `weekTotal` : les 7 derniers jours, aujourd'hui compris (`HydrationStats.total(lastDays: 7)`).
+    var today, goal, remaining, yesterday, weekTotal, dailyAverage: String
+    var streakDays: Int
+    /// Aujourd'hui, estimée ; nil : aucune boisson caféinée notée.
+    var caffeineMg: Int?
+    /// Le jour de la semaine où l'on boit le plus, en toutes lettres.
+    var bestWeekday: String?
+}
+
 enum FigureQuestion: CaseIterable, Sendable {
     /// `week` : les 7 derniers jours ; `bestDay` : le jour de la semaine où l'on boit le plus.
     case today, remaining, yesterday, week, average, goal, streak, caffeine, bestDay

@@ -57,10 +57,6 @@ private actor FakeModel: AssistantModel {
 }
 
 @Suite struct AssistantTests {
-    private static let figures = AssistantFigures(
-        today: "1,2 L", goal: "2 L", remaining: "0,8 L", yesterday: "1,6 L", weekTotal: "11,9 L", dailyAverage: "1,7 L",
-        streakDays: 5, caffeineMg: 160, bestWeekday: "jeudi")
-
     private static let now = Date(timeIntervalSince1970: 1_798_043_400)
 
     private func context(_ language: String = "fr", isMedical: Bool = false, suggestionsOff: Bool = false, isReadOnly: Bool = false,
@@ -69,7 +65,7 @@ private actor FakeModel: AssistantModel {
         calendar.timeZone = TimeZone(identifier: "Europe/Paris")!
         let parser = DrinkPhraseParser(language: language, customDrinks: customDrinks, presets: [], now: Self.now, calendar: calendar,
                                        locale: Locale(identifier: language))
-        return Assistant.Context(language: language, region: region, figures: Self.figures, parser: parser,
+        return Assistant.Context(language: language, region: region, parser: parser,
                                  isMedical: isMedical, suggestionsOff: suggestionsOff, isReadOnly: isReadOnly)
     }
 
@@ -188,28 +184,35 @@ private actor FakeModel: AssistantModel {
         #expect(plain.calls == 1)
     }
 
-    /// Un nombre repris d'une fiche : c'est elle, la source, même si une autre était plus proche.
-    @Test func theSourceIsTheCardTheNumberComesFrom() async {
+    /// La fiche dont parle la réponse passe devant, même si une autre était plus proche de la question.
+    @Test func theSourceIsTheCardTheAnswerIsAbout() async {
         let raw = "Café et caféine : quel effet sur le sommeil ?"
         guard case .cards(let cards) = await assistant(nil).reply(to: raw, context: context()) else { Issue.record("aucune fiche"); return }
-        #expect(cards.first == .coffeeSleep && cards.contains(.caffeineLimit))
-        guard case .written(_, let sources) = await ask(raw, .says("Restez sous 400 mg.")).reply else { Issue.record("réponse refusée"); return }
-        #expect(sources.first == .caffeineLimit)
+        #expect(cards.first == .coffeeSleep && cards.contains(.coffeeTea))
+        guard case .written(_, let sources) = await ask(raw, .says("Le café et le thé comptent comme boissons.")).reply else { Issue.record("refusée"); return }
+        #expect(sources.first == .coffeeTea && sources.count <= 2)
+        guard case .written(_, let nearest) = await ask(raw, .says("Oui, parfois.")).reply else { Issue.record("refusée"); return }
+        #expect(nearest == [.coffeeSleep])
+        guard case .written(_, let several) = await ask(raw, .says("Le café, le thé et la caféine peuvent gêner le sommeil.")).reply else {
+            Issue.record("refusée")
+            return
+        }
+        #expect(several.count == 2)
     }
 
     @Test func theModelReceivesTheNotesAndTheQuestion() async throws {
         let model = FakeModel(.says("Oui."))
         _ = await assistant(model).reply(to: " Peut-on trop boire ? ", context: context())
         let notes = try #require(await model.lastNotes)
-        #expect(notes.figures == Self.figures && notes.language == "fr")
         #expect(notes.cards.first == .tooMuch && notes.cards.count <= 6)
         #expect(await model.lastQuestion == "Peut-on trop boire ?")
     }
 
     /// Chaque faute du modèle rend les fiches, jamais sa phrase.
     @Test(arguments: [
-        "Vous pouvez boire 9 L.", "Vous pouvez boire neuf litres.", "", "   ", "Je ne sais pas.", "Il faut boire plus.", "L'eau soigne le diabète.",
-        "Oui. Non. Peut-être.", String(repeating: "Boire est bien ", count: 30), "Vous avez bu 1,6 L aujourd'hui.",
+        "Vous pouvez boire 9 L.", "Vous pouvez boire neuf litres.", "Buvez beaucoup.",
+        "", "   ", "Je ne sais pas.", "Il faut boire plus.", "L'eau soigne le diabète.",
+        "Oui. Non. Peut-être.", String(repeating: "Boire est bien ", count: 30), "Les reins éliminent au plus 1 L par heure.",
     ])
     func aWrongAnswerGivesTheCards(answer: String) async {
         let (reply, calls) = await ask("Peut-on trop boire ?", .says(answer))

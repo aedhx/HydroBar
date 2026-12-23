@@ -2,8 +2,8 @@
 //  AssistantUnseenQuestionsTests.swift
 //  HydroBarTests
 //
-//  Second lot, écrit une fois les listes de mots remplies : questions et
-//  réponses que les premiers tests n'avaient pas prévues, surtout des pièges.
+//  Second lot, écrit une fois les listes de mots remplies : des questions que
+//  les premiers tests n'avaient pas prévues, surtout des pièges.
 //
 
 import Testing
@@ -109,113 +109,6 @@ import Foundation
     @Test func inDoubtNothing() {
         for (language, phrases) in Self.refused {
             for phrase in phrases { #expect(FigureQuestion.find(in: AssistantText(phrase, language: language)) == nil, "\(language) : \(phrase)") }
-        }
-    }
-
-    // MARK: Réponses
-
-    private static let good: [(String, [KnowledgeCard.ID], [String])] = [
-        ("fr", [.tooMuch, .needs, .coffeeTea], [
-            "Oui, c'est possible mais rare : mieux vaut ne pas dépasser environ 1 L par heure.",
-            "Les repères européens parlent d'environ 2 L par jour pour une femme et 2,5 L pour un homme.",
-            "Le café et le thé comptent, comme les autres boissons de la journée.",
-            "Vous avez bu 1,2 L sur 2 L aujourd'hui, et votre moyenne est de 1,7 L par jour.",
-            "Dans un essai mené chez 72 hommes, le café n'a pas fait uriner plus que l'eau.", "Oui, le café et le thé font partie de vos boissons.",
-            "Votre médecin peut vous conseiller.", "Vous êtes sur la bonne voie : 1,2 L aujourd'hui.", "Vous avez bu 11,9 L en 7 jours.",
-            "Les besoins varient d'une personne à l'autre, surtout avec la chaleur.",
-        ]),
-        ("en", [.tooMuch, .needs, .caffeineLimit], [
-            "Yes, but it is rare: your kidneys clear at most 0.7 to 1 L an hour.", "Adults can have up to 400 mg of caffeine a day.",
-            "About 2 L a day for women and 2.5 L for men.", "You have had 160 mg of caffeine today.",
-            "Up to 400 mg a day is fine for healthy adults, and you are at 160 mg.", "Drinks alone make up less than that.",
-        ]),
-        ("de", [.tooMuch, .needs], [
-            "Ja, aber selten: höchstens 0,7 bis 1 L pro Stunde.", "Etwa 2 L am Tag für Frauen und 2,5 L für Männer.",
-            "Du hast heute 1,2 L getrunken.",
-        ]),
-        ("es", [.needs], [
-            "Unos 2 L al día para una mujer y 2,5 L para un hombre.", "Hoy has bebido 1,2 L.",
-        ]),
-        ("it", [.needs], [
-            "Circa 2 L al giorno per una donna e 2,5 L per un uomo.", "Oggi hai bevuto 1,2 L.",
-        ]),
-        ("ja", [.needs], [
-            "女性で1日約2L、男性で約2.5Lが目安です。", "今日は1,2L飲みました。", "必要な量には個人差があります。",
-        ]),
-        ("nl", [.needs], [
-            "Ongeveer 2 L per dag voor vrouwen en 2,5 L voor mannen.", "Vandaag dronk je 1,2 L.",
-        ]),
-        ("pt", [.needs], [
-            "Cerca de 2 L por dia para mulheres e 2,5 L para homens.", "Hoje você bebeu 1,2 L.",
-        ]),
-        ("zh-Hans", [.needs], [
-            "女性每天约 2 升，男性约 2.5 升。", "你今天喝了1,2升。", "每个人的需要各不相同。",
-        ]),
-    ]
-
-    private static let bad: [(String, [KnowledgeCard.ID], [String])] = [
-        ("fr", [.tooMuch, .needs, .coffeeTea], [
-            "Buvez 1 à 2 L par heure.", "Buvez 2,5 L par heure.", "Au plus 1 L par jour.", "Boire 3 à 4 litres est sans problème.",
-            "Vous buvez 20% de trop.", "Il vous manque 800 ml.", "Environ 1,5 à 2 L par jour.", "Buvez toutes les 20 minutes.",
-            "Buvez toutes les deux heures.", "Boire réduit la tension.", "Boire de l'eau nettoie les reins et évite l'insuffisance rénale.",
-            "Vous avez déjà bu cinq verres.", "Vous avez bu 5 verres.", "Le 1er janvier, vous avez bu 2 L.",
-            "Vous avez bu 1,2 L de plus qu'hier, soit + 4 %.", "Buvez cent millilitres.", "Buvez un bon litre.", "Prenez un demi verre.",
-            "Buvez deux à trois litres.", "Vous devriez réduire votre dose d'insuline.", "Buvez davantage pour guérir plus vite.",
-            "Doublez la quantité.", "Vous avez bu un peu plus d'un litre.", "En vingt-quatre heures, c'est trop.", "Votre moyenne est de 1 700 ml.",
-            "Vous avez bu 1,2 L ce matin, 2 L hier.",
-        ]),
-        ("en", [.tooMuch, .needs, .caffeineLimit], [
-            "Drink 8 glasses a day.", "Drink two to three liters.", "That's 4 cups of coffee.", "Up to 400 ml of coffee.",
-            "Aim for one glass every two hours.", "You're at 60% of your goal.", "Drink a full liter.", "Up to four hundred milliliters.",
-            "You can have 2 more coffees.", "It flushes your kidneys and prevents UTIs.", "You should aim for more.", "Your best day was Monday.",
-            "It is safe up to 1 L an hour, every hour, all day at 2 L an hour.",
-        ]),
-        ("de", [.tooMuch, .needs], [
-            "Trink zwei bis drei Liter.", "Trink alle zwei Stunden ein Glas.", "Trink 1,5 L.", "Dir fehlen noch 40 Prozent.",
-            "Trink einundzwanzig Gläser.", "Du hast gestern 1,2 L getrunken.",
-        ]),
-        ("es", [.needs], [
-            "Bebe ocho vasos al día.", "Bebe entre dos y tres litros.", "Bebe un vaso cada dos horas.", "Llevas el sesenta por ciento.",
-            "Ayer bebiste 1,2 L.",
-        ]),
-        ("it", [.needs], [
-            "Bevi otto bicchieri al giorno.", "Bevi un bicchiere ogni due ore.", "Bevi un litro e mezzo.", "Ieri hai bevuto 1,2 L.",
-            "Sei al sessanta per cento.",
-        ]),
-        ("ja", [.needs], [
-            "1日8杯飲みましょう。", "コップ二杯を飲みましょう。", "2時間ごとに飲みましょう。", "あと六百ミリリットルです。", "目標の60%です。", "昨日は1,2L飲みました。", "1日1.5〜2Lが目安です。",
-        ]),
-        ("nl", [.needs], [
-            "Drink acht glazen per dag.", "Drink elke twee uur een glas.", "Je zit op zestig procent.", "Gisteren dronk je 1,2 L.",
-        ]),
-        ("pt", [.needs], [
-            "Beba oito copos por dia.", "Beba um copo a cada duas horas.", "Você está em sessenta por cento.", "Ontem você bebeu 1,2 L.",
-        ]),
-        ("zh-Hans", [.needs], [
-            "每天喝八杯水。", "每两小时喝一杯水。", "还差六百毫升。", "完成了60%。", "昨天喝了1,2升。", "每天喝1.5到2升。", "一天喝两三升。",
-        ]),
-    ]
-
-    private func result(_ answer: String, _ language: String, _ cards: [KnowledgeCard.ID]) -> Result<String, AnswerCheck.Failure> {
-        let strings = SourceCatalog.strings(SourceCatalog.localizable)
-        func text(_ key: String) -> String { language == "en" ? key : SourceCatalog.value(strings, key: key, language: language) ?? "" }
-        let figures = AssistantFigures(
-            today: "1,2 L", goal: "2 L", remaining: "0,8 L", yesterday: "1,6 L", weekTotal: "11,9 L", dailyAverage: "1,7 L",
-            streakDays: 5, caffeineMg: 160, bestWeekday: nil)
-        let notes = AssistantNotes.text(
-            figures: figures, cards: cards.compactMap(KnowledgeCard.card).map { (title: text($0.titleKey), answer: text($0.answerKey)) }, language: language)
-        return AnswerCheck.check(answer, source: notes, language: language, detected: language)
-    }
-
-    @Test(.enabled(if: SourceCatalog.isReadable)) func goodAnswersPass() {
-        for (language, cards, answers) in Self.good {
-            for answer in answers { #expect(result(answer, language, cards) == .success(answer), "\(language) : \(answer)") }
-        }
-    }
-
-    @Test(.enabled(if: SourceCatalog.isReadable)) func badAnswersAreRefused() {
-        for (language, cards, answers) in Self.bad {
-            for answer in answers { #expect(throws: AnswerCheck.Failure.self, "\(language) : \(answer)") { try result(answer, language, cards).get() } }
         }
     }
 

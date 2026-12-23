@@ -31,7 +31,6 @@ enum AssistantReply: Equatable {
 struct Assistant {
     struct Context {
         var language, region: String
-        var figures: AssistantFigures
         var parser: DrinkPhraseParser
         /// `isMedical` : avis médical choisi sur cet appareil. `suggestionsOff` :
         /// propositions d'objectif coupées, ici ou par un autre appareil.
@@ -81,31 +80,21 @@ struct Assistant {
     private func written(_ question: String, cards: [KnowledgeCard.ID], context: Context) async -> AssistantReply? {
         guard let model, !Task.isCancelled else { return nil }
         let language = context.language
-        let notes = AssistantNotes(figures: context.figures, cards: cards, language: language)
+        let notes = AssistantNotes(cards: cards)
         let answer = await AnswerDeadline.first(within: timeLimit) {
             guard await model.isAvailable, !Task.isCancelled else { return nil }
             return try await model.answer(question: question, notes: notes, language: language)
         }
         guard let answer, !Task.isCancelled,
-              case .success(let checked) = AnswerCheck.check(answer, notes: notes, question: question, language: language, detected: detectLanguage(answer))
+              case .success(let checked) = AnswerCheck.check(answer, notes: notes, language: language, detected: detectLanguage(answer))
         else { return nil }
-        return .written(checked, cards: Self.sources(of: checked, notes: notes, question: question))
+        return .written(checked, cards: Self.sources(of: checked, cards: cards, language: language))
     }
 
-    /// Deux fiches au plus : d'abord celle d'où vient un nombre de la réponse,
-    /// puis celles dont elle parle ; à défaut, la plus proche de la question.
-    private static func sources(of answer: String, notes: AssistantNotes, question: String) -> [KnowledgeCard.ID] {
-        let language = notes.language
-        let personal = AssistantNotes(figures: notes.figures, cards: [], language: language).text + "\n" + question
-        let known = AnswerNumber.all(in: personal, language: language)
-        let borrowed = AnswerNumber.all(in: answer, language: language).filter { number in !known.contains(where: number.comes) }
-        let cards = notes.cards.compactMap(KnowledgeCard.card)
-        let quoted = cards.filter { card in
-            !borrowed.isEmpty && AnswerNumber.all(in: card.answer, language: language).contains { source in borrowed.contains { $0.comes(from: source) } }
-        }
-        let mentioned = KnowledgeIndex.closest(to: AssistantText(answer, language: language), among: cards)
-        let sources = quoted.map(\.id) + mentioned.filter { id in !quoted.contains { $0.id == id } }
-        return Array((sources.isEmpty ? notes.cards : sources).prefix(sources.isEmpty ? 1 : 2))
+    /// Deux fiches au plus, celles dont parle la réponse ; à défaut, la plus proche de la question.
+    private static func sources(of answer: String, cards: [KnowledgeCard.ID], language: String) -> [KnowledgeCard.ID] {
+        let mentioned = KnowledgeIndex.closest(to: AssistantText(answer, language: language), among: cards.compactMap(KnowledgeCard.card), limit: 2)
+        return mentioned.isEmpty ? Array(cards.prefix(1)) : mentioned
     }
 }
 
