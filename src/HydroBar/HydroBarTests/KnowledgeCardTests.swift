@@ -160,16 +160,40 @@ import Foundation
             == "2 L ≈ 70 oz · 30 ml/kg ≈ 0.48 oz/lb · 500 ml ≈ 18 oz")
     }
 
-    /// Profil médical : l'objectif vient du médecin, le lien sur le calcul
-    /// disparaît des réglages. Une seule propriété en décide.
-    @Test @MainActor func theGoalLinkHidesForAMedicalProfile() {
-        let defaults = UserDefaults.standard
-        let saved = defaults.object(forKey: UsageReasonGate.key)
-        defer { defaults.set(saved, forKey: UsageReasonGate.key) }
+    /// Propositions coupées, ici ou depuis un autre appareil : la fiche sur le
+    /// calcul de l'objectif quitte la liste, les autres restent dans l'ordre.
+    @Test func theGoalCardLeavesTheListWhenSuggestionsAreOff() {
+        #expect(KnowledgeCard.visible(goalSuggestionsOff: false) == KnowledgeCard.all)
+        let ids = KnowledgeCard.visible(goalSuggestionsOff: true).map(\.id)
+        #expect(ids == KnowledgeCard.ID.allCases.filter { $0 != .goalMethod })
+    }
+
+    /// Ce que l'app lit pour en décider, dans des réglages propres au test.
+    @Test func suggestionsAreOffForAMedicalProfileOrAnotherDevice() throws {
+        let name = "HydroBarTests.knowledge.\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: name))
+        defer { defaults.removePersistentDomain(forName: name) }
+        #expect(!UsageReasonGate.suggestionsAreOff(defaults: defaults))
         defaults.set(UsageReason.medical.rawValue, forKey: UsageReasonGate.key)
-        #expect(HydrationManager.shared.goalSuggestionsAreOff)
+        #expect(UsageReasonGate.suggestionsAreOff(defaults: defaults))
         defaults.set(UsageReason.habit.rawValue, forKey: UsageReasonGate.key)
-        #expect(!HydrationManager.shared.goalSuggestionsAreOff)
+        #expect(!UsageReasonGate.suggestionsAreOff(defaults: defaults))
+        // Le drapeau reçu, sans la raison.
+        defaults.set(true, forKey: UsageReasonStore.suggestionsOffKey)
+        #expect(UsageReasonGate.suggestionsAreOff(defaults: defaults))
+    }
+
+    /// Une fiche informe : aucune ne dit de boire plus, ce qui serait faux
+    /// pour une personne qui doit limiter les liquides.
+    @Test(.enabled(if: SourceCatalog.isReadable), arguments: KnowledgeCard.ID.allCases)
+    func noCardOrdersToDrinkMore(_ id: KnowledgeCard.ID) throws {
+        let orders = ["en": ["drink more"], "de": ["trink mehr"], "es": ["bebe más"], "fr": ["buvez davantage", "buvez plus"],
+                      "it": ["bevi di più"], "ja": ["多めに飲み", "たくさん飲み"], "nl": ["drink meer"], "pt": ["beba mais"],
+                      "zh-Hans": ["要多喝", "请多喝"]]
+        for language in Self.languages {
+            let answer = try Self.answer(id, language)
+            #expect(try #require(orders[language]).filter(answer.contains) == [], "\(id) [\(language)]")
+        }
     }
 
     @Test(.enabled(if: SourceCatalog.isReadable), arguments: ["HydroBariOS/HydrationSettingsForm.swift", "HydroBar/HydrationSettingsPage.swift"])
@@ -177,6 +201,12 @@ import Foundation
         let source = SourceCatalog.source(path)
         #expect(source.components(separatedBy: "GoalOriginButton()").count == 2)
         #expect(source.contains(/if !manager\.goalSuggestionsAreOff \{\s+GoalOriginButton\(\)/))
+    }
+
+    /// Les deux listes reçoivent la même réponse ; la vue ne lit aucun réglage.
+    @Test(.enabled(if: SourceCatalog.isReadable), arguments: ["HydroBariOS/KnowledgeSettingsForm.swift", "HydroBar/HydrationSettingsPage.swift"])
+    func theListsAskTheManager(_ path: String) {
+        #expect(SourceCatalog.source(path).contains("goalSuggestionsOff: manager.goalSuggestionsAreOff"))
     }
 
     // MARK: - Outils

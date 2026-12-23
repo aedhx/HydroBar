@@ -13,10 +13,11 @@ import SwiftUI
 /// Les fiches, une ligne chacune, toutes repliées. À poser dans une
 /// `Section` (iPhone) ou une colonne (Mac).
 struct KnowledgeCardRows: View {
+    let goalSuggestionsOff: Bool
     @State private var expanded: Set<KnowledgeCard.ID> = KnowledgeDebug.expanded
 
     var body: some View {
-        ForEach(KnowledgeCard.all) { card in
+        ForEach(KnowledgeCard.visible(goalSuggestionsOff: goalSuggestionsOff)) { card in
             KnowledgeCardRow(card: card, isExpanded: Binding(
                 get: { expanded.contains(card.id) },
                 set: { isOpen in

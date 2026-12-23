@@ -106,8 +106,8 @@ extension KnowledgeCard {
         .tooMuch: Wording(
             title: "Can you drink too much?",
             answer: """
-                Yes, though it is rare: the kidneys clear at most 0.7 to 1 L an hour, and drinking faster than that can be \
-                dangerous. No daily maximum fits everyone.
+                Yes, though it is rare: the kidneys clear at most 0.7 to 1 L an hour, and drinking more than that per hour \
+                can be dangerous. No daily maximum fits everyone.
                 """),
         .noCatchUp: Wording(
             title: "What if I drank little today?",
@@ -124,8 +124,8 @@ extension KnowledgeCard {
         .thirst: Wording(
             title: "Is thirst enough?",
             answer: """
-                For most healthy people, yes: day to day, it is a good guide. Drink more when it's hot or you exercise, and \
-                make sure you drink enough as you age, because thirst can weaken.
+                For most healthy people, yes: day to day, it is a good guide. You may need more when it's hot or you \
+                exercise, and thirst can weaken with age.
                 """),
         .urine: Wording(
             title: "What does urine colour tell you?",

@@ -43,7 +43,7 @@ enum SantePage: String, CaseIterable, Hashable, Identifiable {
         case .adaptive: AdaptiveGoalSettingsForm(manager: manager)
         case .programs: ProgramsSettingsForm(manager: manager)
         case .challenges: ChallengesSettingsForm(manager: manager)
-        case .knowledge: KnowledgeSettingsForm()
+        case .knowledge: KnowledgeSettingsForm(manager: manager)
         }
     }
 }

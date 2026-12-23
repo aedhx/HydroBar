@@ -9,6 +9,7 @@
 import SwiftUI
 
 struct KnowledgeSettingsCard: View {
+    let goalSuggestionsOff: Bool
     @State private var isExpanded = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -20,7 +21,7 @@ struct KnowledgeSettingsCard: View {
         SettingsCard(footer: isExpanded ? Text(verbatim: KnowledgeCardText.disclaimer) : nil) {
             DisclosureGroup(isExpanded: expansion) {
                 VStack(alignment: .leading, spacing: 8) {
-                    KnowledgeCardRows()
+                    KnowledgeCardRows(goalSuggestionsOff: goalSuggestionsOff)
                 }
                 .padding(.top, 8)
                 .padding(.leading, 4)

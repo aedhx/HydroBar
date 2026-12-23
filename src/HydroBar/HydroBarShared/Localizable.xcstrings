@@ -37664,7 +37664,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "人によっては影響することがあり、特に寝る直前は注意が必要です。24件の研究をまとめた分析では、最後のコーヒーは寝る約9時間前までとされていますが、これは推定値で、決まりではありません。"
+            "value" : "人によっては影響することがあり、特に寝る直前に飲んだ場合に起こりやすくなります。24件の研究をまとめた分析では、最後のコーヒーは寝る約9時間前までとされていますが、これは推定値で、決まりではありません。"
           }
         },
         "nl" : {
@@ -37682,7 +37682,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "对一些成年人会有影响，尤其是临睡前喝。一项汇总 24 项研究的分析认为，最后一杯咖啡最好在睡前约 9 小时喝完；这只是估算，不是规定。"
+            "value" : "对一些成年人会有影响，尤其是临睡前喝。一项汇总 24 项研究的分析把最后一杯咖啡定在睡前约 9 小时；这只是估算，不是规定。"
           }
         }
       }
@@ -39523,20 +39523,20 @@
         }
       }
     },
-    "Yes, though it is rare: the kidneys clear at most 0.7 to 1 L an hour, and drinking faster than that can be dangerous. No daily maximum fits everyone." : {
+    "Yes, though it is rare: the kidneys clear at most 0.7 to 1 L an hour, and drinking more than that per hour can be dangerous. No daily maximum fits everyone." : {
       "comment" : "Knowledge card “tooMuch”, answer (260 characters at most; keep every figure)",
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ja, auch wenn es selten ist: Die Nieren scheiden höchstens 0,7 bis 1 L pro Stunde aus, und schneller zu trinken kann gefährlich sein. Eine Tageshöchstmenge, die für alle gilt, gibt es nicht."
+            "value" : "Ja, auch wenn es selten ist: Die Nieren scheiden höchstens 0,7 bis 1 L pro Stunde aus, und mehr als das pro Stunde zu trinken kann gefährlich sein. Eine Tageshöchstmenge, die für alle gilt, gibt es nicht."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sí, aunque es raro: los riñones eliminan como mucho de 0,7 a 1 L por hora, y beber más rápido que eso puede ser peligroso. No hay un máximo diario válido para todos."
+            "value" : "Sí, aunque es raro: los riñones eliminan como mucho de 0,7 a 1 L por hora, y beber más que eso por hora puede ser peligroso. No hay un máximo diario válido para todos."
           }
         },
         "fr" : {
@@ -39560,7 +39560,7 @@
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ja, al is het zeldzaam: de nieren verwerken hooguit 0,7 tot 1 L per uur, en sneller drinken dan dat kan gevaarlijk zijn. Er is geen dagelijks maximum dat voor iedereen geldt."
+            "value" : "Ja, al is het zeldzaam: de nieren verwerken hooguit 0,7 tot 1 L per uur, en meer dan dat per uur drinken kan gevaarlijk zijn. Er is geen dagelijks maximum dat voor iedereen geldt."
           }
         },
         "pt" : {
@@ -39572,61 +39572,61 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "会，虽然很少见：肾脏每小时最多排出 0.7 到 1 升，喝水速度超过这个量可能有危险。没有适用于所有人的每日上限。"
+            "value" : "会，虽然很少见：肾脏每小时最多排出 0.7 到 1 升，每小时喝得超过这个量可能有危险。没有适用于所有人的每日上限。"
           }
         }
       }
     },
-    "For most healthy people, yes: day to day, it is a good guide. Drink more when it's hot or you exercise, and make sure you drink enough as you age, because thirst can weaken." : {
+    "For most healthy people, yes: day to day, it is a good guide. You may need more when it's hot or you exercise, and thirst can weaken with age." : {
       "comment" : "Knowledge card “thirst”, answer (260 characters at most; keep every figure)",
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Für die meisten gesunden Menschen ja: Im Alltag ist er ein guter Wegweiser. Trink mehr bei Hitze oder Sport, und achte mit zunehmendem Alter darauf, genug zu trinken, denn der Durst kann nachlassen."
+            "value" : "Für die meisten gesunden Menschen ja: Im Alltag ist er ein guter Wegweiser. Bei Hitze oder Sport brauchst du womöglich mehr, und mit zunehmendem Alter kann der Durst nachlassen."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Para la mayoría de las personas sanas, sí: en el día a día es una buena guía. Bebe más cuando hace calor o haces deporte, y con la edad procura beber lo suficiente, porque la sed puede disminuir."
+            "value" : "Para la mayoría de las personas sanas, sí: en el día a día es una buena guía. Puedes necesitar más cuando hace calor o haces deporte, y la sed puede disminuir con la edad."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Pour la plupart des personnes en bonne santé, oui : au quotidien, c'est un bon guide. Buvez davantage s'il fait chaud ou si vous faites du sport, et veillez à boire assez avec l'âge, car la soif peut diminuer."
+            "value" : "Pour la plupart des personnes en bonne santé, oui : au quotidien, c'est un bon guide. Vos besoins peuvent augmenter s'il fait chaud ou si vous faites du sport, et la soif peut diminuer avec l'âge."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Per la maggior parte delle persone sane, sì: ogni giorno è una buona guida. Bevi di più quando fa caldo o fai sport, e con l'età fai attenzione a bere abbastanza, perché la sete può diminuire."
+            "value" : "Per la maggior parte delle persone sane, sì: ogni giorno è una buona guida. Il fabbisogno può aumentare quando fa caldo o fai sport, e la sete può diminuire con l'età."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "健康な人の多くにとって、ふだんはよい目安になります。暑い日や運動するときは多めに飲み、年齢を重ねると渇きを感じにくくなることがあるため、十分に飲むよう気をつけましょう。"
+            "value" : "健康な人の多くにとって、ふだんはよい目安になります。暑い日や運動するときは必要な量が増えることがあり、年齢を重ねると渇きを感じにくくなることもあります。"
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Voor de meeste gezonde mensen wel: van dag tot dag is het een goede gids. Drink meer als het warm is of als je sport, en let er met de jaren op dat je genoeg drinkt, want dorst kan afnemen."
+            "value" : "Voor de meeste gezonde mensen wel: van dag tot dag is het een goede gids. Als het warm is of als je sport, heb je misschien meer nodig, en met de jaren kan je dorst afnemen."
           }
         },
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Para a maioria das pessoas saudáveis, sim: no dia a dia, é um bom guia. Beba mais quando faz calor ou você faz exercício e, com a idade, cuide para beber o suficiente, porque a sede pode diminuir."
+            "value" : "Para a maioria das pessoas saudáveis, sim: no dia a dia, é um bom guia. Você pode precisar de mais quando faz calor ou pratica exercício, e a sede pode diminuir com a idade."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "对大多数健康的人来说够了：日常生活中，口渴是不错的信号。天热或运动时要多喝一些；随着年龄增长，口渴感可能减弱，要留意喝够水。"
+            "value" : "对大多数健康的人来说够了：日常生活中，口渴是不错的信号。天热或运动时，你可能需要更多水分；随着年龄增长，口渴感也可能减弱。"
           }
         }
       }

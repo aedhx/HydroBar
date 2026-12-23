@@ -43,6 +43,12 @@ struct KnowledgeCard: Identifiable, Equatable {
         all.first { $0.id == id }
     }
 
+    /// Les fiches à montrer. Propositions d'objectif coupées (avis médical, ou
+    /// un autre appareil) : pas de fiche sur leur calcul.
+    static func visible(goalSuggestionsOff: Bool) -> [KnowledgeCard] {
+        goalSuggestionsOff ? all.filter { $0.id != .goalMethod } : all
+    }
+
     private static let sources: [ID: [Source]] = [
         .needs: [.efsaWater],
         .pregnancy: [.efsaWater],
