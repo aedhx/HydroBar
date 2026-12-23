@@ -24,8 +24,9 @@ import Testing
     #expect(!OnboardingGate.isNeeded(completed: false, hasEvents: false, hasStoredGoal: false, hasStoredPresets: true))
 }
 
-/// L'accueil interrompu (spec Cartes en feutrine § 2.2) : l'objectif et les
-/// touches s'écrivent à leur étape, avant « Terminé ».
+/// L'accueil interrompu (spec Cartes en feutrine § 2.2) revient, même si un
+/// objectif ou des touches ont été enregistrés entre-temps (Siri, une version
+/// qui les écrivait à leur étape).
 @Suite struct InterruptedOnboardingTests {
     private func withDefaults(_ body: (UserDefaults) -> Void) throws {
         let name = "InterruptedOnboardingTests.\(UUID().uuidString)"
@@ -38,7 +39,6 @@ import Testing
         try withDefaults { defaults in
             #expect(OnboardingGate.isNeeded(in: defaults, hasEvents: false))
             OnboardingGate.noteStarted(in: defaults)
-            // Étapes 2 et 3, puis l'app est fermée.
             defaults.set(2500.0, forKey: "targetMl")
             defaults.set(QuickPresetStorage.encode(QuickPresetStorage.defaults), forKey: QuickPresetStorage.key)
             #expect(OnboardingGate.isNeeded(in: defaults, hasEvents: false))

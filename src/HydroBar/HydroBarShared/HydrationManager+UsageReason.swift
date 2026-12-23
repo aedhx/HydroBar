@@ -10,6 +10,9 @@
 
 import Foundation
 
+/// Le brouillon de l'accueil se lit et s'écrit ici (OnboardingDraft).
+extension HydrationManager: OnboardingSettings {}
+
 extension HydrationManager {
     var usageReason: UsageReason? {
         UsageReasonStore().reason

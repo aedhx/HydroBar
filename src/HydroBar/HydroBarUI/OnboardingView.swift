@@ -35,6 +35,8 @@ struct OnboardingView: View {
     /// La raison choisie à l'étape 1 ; `nil` tant que rien n'est choisi.
     /// Elle n'est enregistrée qu'à « Terminé » (`finishOnboarding`).
     @State private var reason: UsageReason?
+    /// L'unité, l'objectif et les touches choisis, écrits à « Terminé » eux aussi.
+    @State private var draft = OnboardingDraft()
     #if os(iOS)
     /// La disposition d'Aujourd'hui montrée à l'étape 4 : Essentiel à la
     /// première installation. Enregistrée elle aussi à « Terminé ».
@@ -104,7 +106,7 @@ struct OnboardingView: View {
             header(title: String(localized: "Your daily goal", comment: "Onboarding step title"),
                    subtitle: goalSubtitle)
 
-            Picker("", selection: Binding(get: { manager.selectedUnit }, set: { manager.selectedUnit = $0 })) {
+            Picker("", selection: Binding(get: { unit }, set: { draft.unit = $0 })) {
                 ForEach(AppUnit.allCases, id: \.self) { unit in
                     Text(verbatim: unit.pickerLabel).tag(unit)
                 }
@@ -114,14 +116,14 @@ struct OnboardingView: View {
 
             HStack(alignment: .firstTextBaseline, spacing: 8) {
                 ValidatedNumberField(
-                    value: manager.selectedUnit.fromMl(manager.defaultTargetMl),
+                    value: unit.fromMl(draft.goalMl(in: manager)),
                     range: displayRange(HydrationLimits.goal),
                     format: formatForInput,
-                    unit: manager.selectedUnit,
-                    onCommit: { manager.targetMl = manager.mlValue(from: $0) }
+                    unit: unit,
+                    onCommit: { draft.goalMl = unit.toMl($0) }
                 )
                 .frame(width: 120)
-                Text(verbatim: manager.selectedUnit.symbol)
+                Text(verbatim: unit.symbol)
                     .foregroundColor(.secondary)
             }
 
@@ -152,15 +154,15 @@ struct OnboardingView: View {
                     .foregroundColor(.secondary)
                 if let suggestion = suggestedGoal {
                     Button(String(format: String(localized: "Use %@", comment: "Onboarding: apply the suggested goal; %@ is an amount"),
-                                  manager.displayValue(for: suggestion))) {
-                        manager.targetMl = suggestion
+                                  draft.displayValue(for: suggestion, in: manager))) {
+                        draft.goalMl = suggestion
                     }
                 }
             }
             // Sport ou chaleur : la suggestion compte 500 ml de plus, et le dit.
             if reason == .active {
                 Text(verbatim: UsageReasonText.activeExtraNote(
-                    amount: manager.displayValue(for: UsageReason.active.goalSuggestionExtraMl)))
+                    amount: draft.displayValue(for: UsageReason.active.goalSuggestionExtraMl, in: manager)))
                     .font(Theme.Font.caption)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -201,14 +203,14 @@ struct OnboardingView: View {
                    subtitle: presetsSubtitle)
 
             HStack(spacing: 12) {
-                ForEach(Array(manager.presetVolumesMl.enumerated()), id: \.offset) { index, preset in
+                ForEach(Array(draft.presetVolumesMl(in: manager).enumerated()), id: \.offset) { index, preset in
                     VStack(spacing: 4) {
                         ValidatedNumberField(
-                            value: manager.selectedUnit.fromMl(preset),
+                            value: unit.fromMl(preset),
                             range: displayRange(HydrationLimits.single),
                             format: formatForInput,
                             alignment: .center,
-                            unit: manager.selectedUnit,
+                            unit: unit,
                             onCommit: { updatePreset(at: index, displayValue: $0) }
                         )
                         Text(String(format: String(localized: "Preset %lld", comment: "Preset label with index"), index + 1))
@@ -356,11 +358,12 @@ struct OnboardingView: View {
             : String(localized: "Next", comment: "Onboarding navigation")
     }
 
-    /// « Done » (ou « Voir les défis ») : la raison est enregistrée, `track`
-    /// masque la série, l'iPhone garde la disposition d'Aujourd'hui, puis
-    /// l'hôte ferme l'accueil (et écrit hasCompletedOnboarding). Les défis
-    /// s'ouvrent après, chez l'hôte.
+    /// « Done » (ou « Voir les défis ») : le brouillon et la raison sont
+    /// enregistrés, `track` masque la série, l'iPhone garde la disposition
+    /// d'Aujourd'hui, puis l'hôte ferme l'accueil (et écrit
+    /// hasCompletedOnboarding). Les défis s'ouvrent après, chez l'hôte.
     private func finishOnboarding(showingChallenges: Bool = false) {
+        draft.write(to: manager)
         manager.completeOnboarding(with: reason)
         #if os(iOS)
         UserDefaults.standard.set(layout.encoded(), forKey: TodayLayout.key)
@@ -382,17 +385,18 @@ struct OnboardingView: View {
     }
     #endif
 
+    private var unit: AppUnit { draft.unit(in: manager) }
+
     private func displayRange(_ mlRange: ClosedRange<Double>) -> ClosedRange<Double> {
-        let unit = manager.selectedUnit
-        return unit.fromMl(mlRange.lowerBound)...unit.fromMl(mlRange.upperBound)
+        unit.fromMl(mlRange.lowerBound)...unit.fromMl(mlRange.upperBound)
     }
 
     private func formatForInput(_ value: Double) -> String {
-        NumberInput.fieldText(value, fractionDigits: manager.selectedUnit.inputFractionDigits)
+        NumberInput.fieldText(value, fractionDigits: unit.inputFractionDigits)
     }
 
     private func updatePreset(at index: Int, displayValue: Double) {
-        manager.setPresetVolume(manager.mlValue(from: displayValue), at: index)
+        draft.presetVolumesMl[index] = unit.toMl(displayValue)
     }
 
     /// Debug : `-HBOnboardingStep 1…6` (5 sur Mac) ouvre l'accueil à une étape donnée
@@ -424,6 +428,7 @@ extension OnboardingView {
                             remindersDenied: $remindersDenied,
                             reason: $reason,
                             layout: $layout,
+                            draft: $draft,
                             stepCount: stepCount,
                             goalSubtitle: goalSubtitle,
                             presetsSubtitle: presetsSubtitle,

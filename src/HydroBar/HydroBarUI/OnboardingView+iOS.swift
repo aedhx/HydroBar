@@ -22,6 +22,8 @@ struct PhoneOnboardingView: View {
     @Binding var reason: UsageReason?
     /// La disposition d'Aujourd'hui, choisie à l'étape 4 et écrite à « Terminé ».
     @Binding var layout: TodayLayout
+    /// L'unité, l'objectif et les touches choisis, écrits à « Terminé ».
+    @Binding var draft: OnboardingDraft
     let stepCount: Int
     let goalSubtitle: String
     let presetsSubtitle: String
@@ -56,7 +58,7 @@ struct PhoneOnboardingView: View {
 
     /// Écrit à la main : avec des états `private`, l'implicite serait privé.
     init(manager: HydrationManager, step: Binding<Int>, weightText: Binding<String>, remindersDenied: Binding<Bool>,
-         reason: Binding<UsageReason?>, layout: Binding<TodayLayout>,
+         reason: Binding<UsageReason?>, layout: Binding<TodayLayout>, draft: Binding<OnboardingDraft>,
          stepCount: Int, goalSubtitle: String, presetsSubtitle: String,
          remindersSubtitle: String, remindersDeniedLabel: String, suggestedGoal: Double?,
          displayRange: @escaping (ClosedRange<Double>) -> ClosedRange<Double>,
@@ -69,6 +71,7 @@ struct PhoneOnboardingView: View {
         _remindersDenied = remindersDenied
         _reason = reason
         _layout = layout
+        _draft = draft
         _basePreset = State(initialValue: layout.wrappedValue.closestPreset)
         self.stepCount = stepCount
         self.goalSubtitle = goalSubtitle
@@ -139,6 +142,12 @@ struct PhoneOnboardingView: View {
 }
 
 extension PhoneOnboardingView {
+    // Ce que montrent les étapes : le brouillon, sinon les réglages.
+    var unit: AppUnit { draft.unit(in: manager) }
+    var goalMl: Double { draft.goalMl(in: manager) }
+    var presetVolumesMl: [Double] { draft.presetVolumesMl(in: manager) }
+    func displayValue(for ml: Double) -> String { draft.displayValue(for: ml, in: manager) }
+
     private var stepTransition: AnyTransition {
         reduceMotion ? .identity
             : .asymmetric(insertion: .opacity.combined(with: .offset(y: 14)), removal: .opacity)
@@ -279,14 +288,14 @@ extension PhoneOnboardingView {
                 .background(well.fill(Brand.fill))
                 .clipShape(well)
         }
-        .gatedSensoryFeedback(.selection, trigger: manager.selectedUnit)
+        .gatedSensoryFeedback(.selection, trigger: unit)
     }
 
     private func unitSegment(_ unit: AppUnit) -> some View {
-        let isSelected = manager.selectedUnit == unit
+        let isSelected = self.unit == unit
         return Button {
             withAnimation(reduceMotion ? nil : Brand.uiCurve(0.25)) {
-                manager.selectedUnit = unit
+                draft.unit = unit
             }
         } label: {
             Text(verbatim: unit.pickerLabel)
@@ -314,17 +323,17 @@ extension PhoneOnboardingView {
     private var goalField: some View {
         HStack(alignment: .firstTextBaseline, spacing: 10) {
             ValidatedNumberField(
-                value: manager.selectedUnit.fromMl(manager.defaultTargetMl),
+                value: unit.fromMl(goalMl),
                 range: displayRange(HydrationLimits.goal),
                 format: formatForInput,
-                unit: manager.selectedUnit,
+                unit: unit,
                 isBordered: false,
-                onCommit: { manager.targetMl = manager.mlValue(from: $0) }
+                onCommit: { draft.goalMl = unit.toMl($0) }
             )
             .font(BrandFonts.display(56, weight: .bold, relativeTo: .largeTitle))
             .monospacedDigit()
             .fixedSize()
-            Text(verbatim: manager.selectedUnit.symbol)
+            Text(verbatim: unit.symbol)
                 .font(BrandFonts.display(26, weight: .bold, relativeTo: .title))
                 .foregroundStyle(Brand.labelOnDark2)
         }
@@ -361,7 +370,7 @@ extension PhoneOnboardingView {
             // Sport ou chaleur : la suggestion compte 500 ml de plus, et le dit.
             if reason == .active {
                 Text(verbatim: UsageReasonText.activeExtraNote(
-                    amount: manager.displayValue(for: UsageReason.active.goalSuggestionExtraMl)))
+                    amount: displayValue(for: UsageReason.active.goalSuggestionExtraMl)))
                     .font(BrandFonts.text(14, weight: .medium, relativeTo: .footnote))
                     .foregroundStyle(Brand.waterLight)
                     .fixedSize(horizontal: false, vertical: true)
@@ -380,10 +389,10 @@ extension PhoneOnboardingView {
     private func useSuggestionKey(_ suggestion: Double) -> some View {
         let shape = RoundedRectangle(cornerRadius: 10, style: .continuous)
         return Button {
-            manager.targetMl = suggestion
+            draft.goalMl = suggestion
         } label: {
             Text(String(format: String(localized: "Use %@", comment: "Onboarding: apply the suggested goal; %@ is an amount"),
-                        manager.displayValue(for: suggestion)))
+                        displayValue(for: suggestion)))
                 .font(BrandFonts.text(15, weight: .bold, relativeTo: .subheadline))
                 .monospacedDigit()
                 .lineLimit(1)
@@ -445,7 +454,7 @@ extension PhoneOnboardingView {
     /// journée type d'après l'objectif et la plage active. Décoratif :
     /// VoiceOver lit déjà le sous-titre.
     private var reminderPreview: some View {
-        let goal = manager.defaultTargetMl
+        let goal = goalMl
         let rules = manager.todayRules
         let endHour = max(rules.endHour, rules.startHour + 2)
         let calendar = Calendar.current
@@ -456,11 +465,11 @@ extension PhoneOnboardingView {
             at: midday, now: midday,
             day: ReminderContent.Day(currentMl: goal * 0.6, targetMl: goal,
                                      startHour: rules.startHour, endHour: endHour),
-            calendar: calendar, format: manager.displayValue(for:))
+            calendar: calendar, format: displayValue(for:))
         let lastCallBody = ReminderContent.lastCallBody(
             day: ReminderContent.Day(currentMl: goal * 0.8, targetMl: goal,
                                      startHour: rules.startHour, endHour: endHour),
-            format: manager.displayValue(for:))
+            format: displayValue(for:))
         return VStack(spacing: 10) {
             NotificationPlate(title: "HydroBar",
                               time: midday.formatted(date: .omitted, time: .shortened),

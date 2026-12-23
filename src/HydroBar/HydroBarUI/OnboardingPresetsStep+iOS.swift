@@ -15,7 +15,7 @@ extension PhoneOnboardingView {
                    subtitle: presetsSubtitle) {
             // Le plateau des presets du site : une plaque qui porte les touches.
             HStack(alignment: .top, spacing: 10) {
-                ForEach(Array(manager.presetVolumesMl.enumerated()), id: \.offset) { index, preset in
+                ForEach(Array(presetVolumesMl.enumerated()), id: \.offset) { index, preset in
                     VStack(spacing: 10) {
                         presetKey(index: index, preset: preset)
                             // Toucher une touche (ou son champ) choisit le
@@ -50,11 +50,11 @@ extension PhoneOnboardingView {
         let shape = RoundedRectangle(cornerRadius: 14, style: .continuous)
         return VStack(spacing: 2) {
             ValidatedNumberField(
-                value: manager.selectedUnit.fromMl(preset),
+                value: unit.fromMl(preset),
                 range: displayRange(HydrationLimits.single),
                 format: formatForInput,
                 alignment: .center,
-                unit: manager.selectedUnit,
+                unit: unit,
                 isBordered: false,
                 rejection: Binding(
                     get: { rejectedPresets.contains(index) },
@@ -68,7 +68,7 @@ extension PhoneOnboardingView {
             )
             .font(BrandFonts.display(30, weight: .bold, relativeTo: .title))
             .monospacedDigit()
-            Text(verbatim: manager.selectedUnit.symbol)
+            Text(verbatim: unit.symbol)
                 .font(BrandFonts.text(14, weight: .semibold, relativeTo: .footnote))
                 .foregroundStyle(Brand.labelOnDark2)
         }
@@ -90,7 +90,7 @@ extension PhoneOnboardingView {
 
     /// L'index de l'aperçu, ramené dans les bornes si la liste raccourcit.
     private var shownPreviewPreset: Int {
-        min(max(previewPreset, 0), max(manager.presetVolumesMl.count - 1, 0))
+        min(max(previewPreset, 0), max(presetVolumesMl.count - 1, 0))
     }
 
     private func selectPreview(_ index: Int) {
@@ -100,8 +100,8 @@ extension PhoneOnboardingView {
     /// Ce qu'un verre représente dans la journée : l'anneau d'eau rempli de
     /// preset / objectif, et « 25 cl / 200 cl » dessous. Décoratif.
     private var presetPreview: some View {
-        let presets = manager.presetVolumesMl
-        let goal = manager.defaultTargetMl
+        let presets = presetVolumesMl
+        let goal = goalMl
         let amount = presets.indices.contains(shownPreviewPreset) ? presets[shownPreviewPreset] : 0
         let progress = goal > 0 ? min(amount / goal, 1) : 0
         return VStack(spacing: 12) {
@@ -117,7 +117,7 @@ extension PhoneOnboardingView {
                 .aspectRatio(1, contentMode: .fit)
                 .containerRelativeFrame(.horizontal) { width, _ in width * 0.52 }
                 .animation(reduceMotion ? nil : Brand.uiCurve(0.6), value: progress)
-            Text("\(manager.displayValue(for: amount)) / \(manager.displayValue(for: goal))")
+            Text("\(displayValue(for: amount)) / \(displayValue(for: goal))")
                 .font(BrandFonts.text(15, weight: .medium, relativeTo: .subheadline))
                 .foregroundStyle(Brand.labelOnDark2)
                 .monospacedDigit()

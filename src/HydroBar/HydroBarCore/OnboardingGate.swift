@@ -16,9 +16,9 @@ enum OnboardingGate {
 
     /// Au premier lancement seulement. Un utilisateur qui a déjà des prises,
     /// un objectif ou des presets enregistrés a réglé son app : on ne lui
-    /// impose pas l'accueil. `interrupted` : l'objectif et les presets peuvent
-    /// venir de l'accueil lui-même, qui les écrit à leur étape ; seules les
-    /// prises disent alors que l'app sert déjà.
+    /// impose pas l'accueil. `interrupted` : l'accueil s'est ouvert ici sans
+    /// finir ; un objectif enregistré depuis (Siri, une version qui l'écrivait
+    /// à son étape) ne le remplace pas, seules les prises disent que l'app sert.
     static func isNeeded(completed: Bool, interrupted: Bool = false, hasEvents: Bool,
                          hasStoredGoal: Bool, hasStoredPresets: Bool) -> Bool {
         !completed && !hasEvents && (interrupted || (!hasStoredGoal && !hasStoredPresets))
