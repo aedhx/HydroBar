@@ -68,7 +68,7 @@ extension WatchText {
 }
 
 /// Siri sur la montre ne prend que les raccourcis de l'app de la montre, et la
-/// phrase exacte : celle de l'iPhone d'abord, puis d'autres façons de la dire.
+/// phrase exacte : les deux de l'iPhone, puis d'autres façons de les dire.
 /// Chaque langue a les siennes, sans correspondance d'une langue à l'autre.
 /// Le bouton Action propose aussi ce raccourci.
 struct HydroBarWatchShortcuts: AppShortcutsProvider {
@@ -77,9 +77,10 @@ struct HydroBarWatchShortcuts: AppShortcutsProvider {
             intent: AddFirstKeyIntent(),
             phrases: [
                 "Add water in \(.applicationName)",
+                "Log a drink in \(.applicationName)",
                 "Log water in \(.applicationName)",
                 "Log a glass in \(.applicationName)",
-                "Log a drink in \(.applicationName)",
+                "Add a glass in \(.applicationName)",
             ],
             shortTitle: "Add a Drink",
             systemImageName: "drop.fill"

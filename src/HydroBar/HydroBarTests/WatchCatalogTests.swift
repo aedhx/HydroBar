@@ -111,21 +111,23 @@ import Foundation
 
     // MARK: - Siri
 
-    /// La montre n'accepte que la phrase exacte : la première est celle que
-    /// l'iPhone cite et connaît, les autres sont des variantes naturelles.
-    @Test func theFirstSiriPhraseIsTheOneOfTheIPhone() {
+    /// La montre n'accepte que la phrase exacte : elle connaît celles de
+    /// l'iPhone qui notent, mot pour mot. La première est celle qu'il cite,
+    /// les autres sont des variantes naturelles.
+    @Test func theSiriPhrasesOfTheIPhoneWorkOnTheWatch() {
         let watch = SourceCatalog.strings(Self.shortcuts), phone = SourceCatalog.strings(SourceCatalog.appShortcuts)
-        let first = "Add water in ${applicationName}"
-        #expect(declaredPhrases().first == first)
-        for language in SourceCatalog.languages {
-            let value = SourceCatalog.value(watch, key: first, language: language)
-            #expect(value != nil && value == SourceCatalog.value(phone, key: first, language: language), "\(language)")
+        #expect(declaredPhrases().first == "Add water in ${applicationName}")
+        for key in ["Add water in ${applicationName}", "Log a drink in ${applicationName}"] {
+            for language in SourceCatalog.languages {
+                let value = SourceCatalog.value(watch, key: key, language: language)
+                #expect(value != nil && value == SourceCatalog.value(phone, key: key, language: language), "\(language)")
+            }
         }
     }
 
     @Test func everySiriPhraseNamesTheAppAndIsSaidOnce() {
         let watch = SourceCatalog.strings(Self.shortcuts)
-        #expect(watch.count == 4)
+        #expect(watch.count == 5)
         for language in SourceCatalog.languages {
             let phrases = watch.keys.compactMap { SourceCatalog.value(watch, key: $0, language: language) }
             #expect(phrases.count == watch.count && Set(phrases).count == phrases.count, "\(language)")

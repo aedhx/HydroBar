@@ -59,7 +59,8 @@ struct WatchGlanceTests {
 
     @Test func theDayStartsOverAtMidnight() {
         let streak = StreakSnapshot(current: 12, todayRegular: true, paused: false, computedOn: at(15, 9))
-        let plan = WatchGlance.plan(for: .state(snapshot(target: 2400, goalsAhead: ["2026-09-16": 2000], streak: streak, on: at(15, 9))), now: at(15, 18), calendar: utc)
+        let today = snapshot(target: 2400, goalsAhead: ["2026-09-16": 2000], streak: streak, on: at(15, 9))
+        let plan = WatchGlance.plan(for: .state(today), now: at(15, 18), calendar: utc)
         #expect(plan.moments.map(\.date) == [at(15, 18), at(16)])
         #expect(plan.moments.map(\.snapshot?.currentMl) == [1450, 0])
         #expect(plan.moments.map(\.snapshot?.targetMl) == [2400, 2000])

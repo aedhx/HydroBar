@@ -1,6 +1,58 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "Add a glass in ${applicationName}" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ein Glas in ${applicationName} eintragen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Registrar un vaso en ${applicationName}"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Noter un verre dans ${applicationName}"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Registrare un bicchiere in ${applicationName}"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "${applicationName}に水を記録"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Een glas registreren in ${applicationName}"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Registre um copo no ${applicationName}"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在 ${applicationName} 中记一杯水"
+          }
+        }
+      }
+    },
     "Add water in ${applicationName}" : {
       "localizations" : {
         "de" : {
@@ -58,49 +110,49 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ein Glas in ${applicationName} eintragen"
+            "value" : "Trage ein Getränk in ${applicationName} ein"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Registrar un vaso en ${applicationName}"
+            "value" : "Registra una bebida en ${applicationName}"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Noter un verre dans ${applicationName}"
+            "value" : "Note une boisson dans ${applicationName}"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Registrare un bicchiere in ${applicationName}"
+            "value" : "Registra una bevanda in ${applicationName}"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "${applicationName}に水を記録"
+            "value" : "${applicationName}で飲み物を記録"
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Een glas registreren in ${applicationName}"
+            "value" : "Registreer een drankje in ${applicationName}"
           }
         },
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Registre um copo no ${applicationName}"
+            "value" : "Registrar uma bebida no ${applicationName}"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "在 ${applicationName} 中记一杯水"
+            "value" : "在 ${applicationName} 中记录饮品"
           }
         }
       }

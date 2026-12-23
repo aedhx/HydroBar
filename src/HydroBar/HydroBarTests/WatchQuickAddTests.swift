@@ -131,6 +131,27 @@ struct WatchQuickAddTests {
         #expect(answer.snapshot.currentMl == 1_800)
     }
 
+    /// Notée à 23:59:59, confirmée après minuit : l'état du lendemain ne liste
+    /// plus la veille, rien ne dit qu'elle est retirée.
+    @Test func aDrinkConfirmedAfterMidnightIsAdded() throws {
+        let night = utc.date(from: DateComponents(year: 2026, month: 9, day: 15, hour: 23, minute: 59, second: 59))!
+        func noted() throws -> (ledger: WatchLedger, drink: WatchDrink) {
+            try WatchQuickAdd.note(at: night, in: ledger(state(total: 1_000, at: night)), calendar: utc) { _ in }
+        }
+        func outcome(_ noted: (ledger: WatchLedger, drink: WatchDrink)) throws -> WatchQuickAdd.Answer.Outcome {
+            try #require(WatchQuickAdd.answer(for: noted.drink, in: noted.ledger, at: night, calendar: utc)).outcome
+        }
+        var confirmed = try noted()
+        confirmed.ledger.receive(state(acknowledged: [confirmed.drink.id], at: night.addingTimeInterval(2), sentAfter: 1))
+        #expect(!confirmed.ledger.holds(confirmed.drink.id))
+        #expect(try outcome(confirmed) == .added)
+        // Annulée au poignet, elle reste retirée, quel que soit le jour de l'état.
+        var cancelled = try noted()
+        cancelled.ledger.remove(drink: cancelled.drink.id)
+        cancelled.ledger.receive(state(acknowledged: [cancelled.drink.id], at: night.addingTimeInterval(2), sentAfter: 1))
+        #expect(try outcome(cancelled) == .removed)
+    }
+
     // MARK: - Deux demandes à la fois
 
     /// 1 750 + 250 + 250 sur 2 000 : les deux réponses arrivent après les deux

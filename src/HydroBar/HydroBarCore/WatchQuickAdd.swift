@@ -79,7 +79,12 @@ enum WatchQuickAdd {
     /// avoir déjà toutes les deux : l'objectif se juge sans les prises suivantes.
     private static func outcome(of drink: WatchDrink, in ledger: WatchLedger, snapshot: HydrationSnapshot,
                                 at date: Date, calendar: Calendar) -> Answer.Outcome {
-        guard ledger.holds(drink.id) else { return .removed }
+        guard ledger.holds(drink.id) else {
+            // Un verre de 23:59:59 confirmé après minuit : l'état du lendemain
+            // ne liste plus la veille, son absence ne dit rien.
+            let isListed = ledger.state.map { calendar.isDate($0.snapshot.lastUpdated, inSameDayAs: drink.date) } ?? false
+            return isListed || ledger.isRemoved(drink.id) ? .removed : .added
+        }
         // La plus récente d'abord.
         let later = ledger.drinks(at: date, calendar: calendar).prefix { $0.id != drink.id }
         let total = snapshot.currentMl - later.map(\.countedMl).reduce(0, +)

@@ -97,6 +97,9 @@ struct WatchLedger: Codable {
         !removed.contains(drink) && (isInState(drink) || queuedAdds.contains { $0.id == drink })
     }
 
+    /// Retirée au poignet, sans attendre l'iPhone.
+    func isRemoved(_ drink: UUID) -> Bool { removed.contains(drink) }
+
     // MARK: - File
 
     private var queuedAdds: [PendingDrink] {
