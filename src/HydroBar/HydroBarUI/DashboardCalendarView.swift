@@ -21,9 +21,7 @@ struct DashboardCalendarView: View, Equatable {
 
     /// Largeur mesurée de la carte : 280 pt dans le popover Mac.
     @State private var width: CGFloat = 0
-    /// Largeur moyenne d'un caractère des noms de mois (suit Dynamic Type) :
-    /// sert à éviter qu'ils se chevauchent.
-    @ScaledMetric(relativeTo: .footnote) private var monthCharWidth: CGFloat = 7
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     private let calendar = Calendar.current
 
@@ -96,7 +94,7 @@ struct DashboardCalendarView: View, Equatable {
         let anchors = DashboardCalendarLayout.monthLabels(for: weeks, calendar: calendar, minimumGap: 1)
         let labels = DashboardCalendarLayout.placeMonthLabels(
             anchors, pitch: side + spacing, totalWidth: width, spacing: 4
-        ) { CGFloat(monthName($0.month).count) * monthCharWidth }
+        ) { DashboardTextWidth.footnote(monthName($0.month), dynamicTypeSize) }
         return VStack(alignment: .leading, spacing: 4) {
             ZStack(alignment: .topLeading) {
                 ForEach(labels, id: \.month) { label in

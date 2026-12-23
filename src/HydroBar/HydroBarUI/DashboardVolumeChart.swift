@@ -66,9 +66,13 @@ struct DashboardVolumeChart: View, Equatable {
         // Toute la période, pas seulement les jours qui ont une barre.
         .chartXScale(domain: snapshot.volumeDomain(calendar: calendar))
         .chartXAxis {
-            AxisMarks(values: ticks) { value in
-                AxisValueLabel(collisionResolution: .disabled) {
-                    if let tick = value.as(Date.self) { Text(verbatim: axisText(tick)).font(Self.axisFont) }
+            // Charts centre un texte entre sa graduation et la suivante : tous les jours en ont une,
+            // et la fin du domaine, avec ou sans texte.
+            let domain = snapshot.volumeDomain(calendar: calendar)
+            let days = DashboardAxis.ticks(for: snapshot.query.period, in: domain, calendar: calendar)
+            AxisMarks(values: isCentred ? days + [domain.upperBound] : ticks) { value in
+                AxisValueLabel(centered: isCentred, collisionResolution: .disabled) {
+                    if let tick = value.as(Date.self), ticks.contains(tick) { Text(verbatim: axisText(tick)).font(Self.axisFont) }
                 }
             }
         }
@@ -190,11 +194,14 @@ struct DashboardVolumeChart: View, Equatable {
         let domain = snapshot.volumeDomain(calendar: calendar)
         // L'échelle des quantités, au plus large : Charts arrondit au-dessus du maximum.
         let top = snapshot.buckets.map(\.averageMl).max() ?? 0
-        let scale = Self.textWidth((unit.fromMl(max(top, snapshot.totals.averageGoalMl)) * 2)
+        let scale = DashboardTextWidth.axis((unit.fromMl(max(top, snapshot.totals.averageGoalMl)) * 2)
             .formatted(.number.precision(.fractionLength(0)).locale(locale)), dynamicTypeSize) + 8
         return DashboardAxis.fitting(DashboardAxis.ticks(for: snapshot.query.period, in: domain, calendar: calendar),
-                                     in: domain, width: width - scale) { Self.textWidth(axisText($0), dynamicTypeSize) }
+                                     in: domain, width: width - scale, centred: isCentred) { DashboardTextWidth.axis(axisText($0), dynamicTypeSize) }
     }
+
+    /// L'initiale d'un jour se lit sous sa barre ; une date marque le début d'un jour ou d'un mois.
+    private var isCentred: Bool { snapshot.query.period == .week }
 
     /// Le corps que Charts donne à ses axes, écrit ici pour pouvoir mesurer les textes.
     private static let axisFont: Font = {
@@ -204,17 +211,6 @@ struct DashboardVolumeChart: View, Equatable {
         .caption
         #endif
     }()
-
-    /// Largeur d'un texte des axes, à la taille choisie par l'utilisateur.
-    private static func textWidth(_ text: String, _ size: DynamicTypeSize) -> CGFloat {
-        #if os(iOS)
-        let traits = UITraitCollection(preferredContentSizeCategory: UIContentSizeCategory(size))
-        let font = UIFont.preferredFont(forTextStyle: .caption2, compatibleWith: traits)
-        #else
-        let font = NSFont.preferredFont(forTextStyle: .caption1)
-        #endif
-        return ceil((text as NSString).size(withAttributes: [.font: font]).width)
-    }
 
     private var axisFormat: Date.FormatStyle {
         switch snapshot.query.period {

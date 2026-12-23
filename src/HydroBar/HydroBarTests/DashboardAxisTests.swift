@@ -50,4 +50,14 @@ private func day(_ year: Int, _ month: Int, _ day: Int) -> Date {
         #expect(DashboardAxis.fitting(ticks, in: domain, width: 300) { _ in 60 } == ticks)
         #expect(DashboardAxis.fitting(ticks, in: domain, width: 300) { _ in 68 } == [ticks[0], ticks[2]])
     }
+
+    /// Sept jours : l'initiale au milieu de sa place, une sur deux quand elles se touchent.
+    @Test func weekdayInitialsUseTheirWholeDay() {
+        let domain = day(2026, 12, 17)...day(2026, 12, 24)
+        let ticks = DashboardAxis.ticks(for: .week, in: domain, calendar: utc)
+        #expect(ticks.count == 7)
+        #expect(DashboardAxis.fitting(ticks, in: domain, width: 280, centred: true) { _ in 36 } == ticks)
+        #expect(DashboardAxis.fitting(ticks, in: domain, width: 280, centred: true) { _ in 39 }
+                == [ticks[0], ticks[2], ticks[4], ticks[6]])
+    }
 }

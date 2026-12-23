@@ -60,7 +60,8 @@ struct ProgressRingView: View {
             // Repère d'allure : « où devrais-je en être à cette heure-ci ? »
             // Sans lui, 15 % à 9 h du matin se lit comme un échec alors que tout va bien.
             if let expected = manager.expectedProgress {
-                paceMarker(at: expected)
+                RingPaceMarker(expected: expected, diameter: diameter, lineWidth: lineWidth,
+                               pulses: reduceMotion ? nil : behindPulses)
             }
 
             if burstVisible { burst }
@@ -152,27 +153,6 @@ struct ProgressRingView: View {
 
     // MARK: - Repère d'allure
 
-    /// Graduation traversant la bande de l'anneau à la position attendue.
-    /// C'est une **forme** distincte, pas une nuance de couleur : le repère reste
-    /// lisible en cas de daltonisme, comme en niveaux de gris.
-    /// En passant en retard, il pulse trois fois puis s'immobilise : l'œil le
-    /// remarque une fois, sans animation permanente.
-    private func paceMarker(at expected: Double) -> some View {
-        Capsule()
-            .fill(Color.primary.opacity(0.55))
-            .frame(width: 3, height: lineWidth + 8)
-            .phaseAnimator(reduceMotion ? [false] : [false, true, false, true, false, true, false],
-                           trigger: behindPulses) { marker, phase in
-                marker
-                    .scaleEffect(x: phase ? 1.6 : 1, y: phase ? 1.25 : 1)
-                    .opacity(phase ? 1 : 0.85)
-            } animation: { _ in
-                .easeInOut(duration: 0.3)
-            }
-            .offset(y: -(diameter - lineWidth) / 2)
-            .rotationEffect(.degrees(expected * 360))
-    }
-
     private var paceCaption: some View {
         Group {
             if let deficit = manager.paceDeficitMl {
@@ -226,6 +206,38 @@ struct RingArcs: View {
                     .shadow(color: .black.opacity(0.25), radius: 2)
             }
         }
+    }
+}
+
+/// Graduation traversant la bande de l'anneau à la position attendue.
+/// C'est une **forme** distincte, pas une nuance de couleur : le repère reste
+/// lisible en cas de daltonisme, comme en niveaux de gris.
+/// En passant en retard, il pulse trois fois puis s'immobilise : l'œil le
+/// remarque une fois, sans animation permanente.
+struct RingPaceMarker: View {
+    /// Où l'on devrait en être, de 0 à 1.
+    let expected: Double
+    let diameter: CGFloat
+    let lineWidth: CGFloat
+    /// Passages en retard, chacun fait pulser le repère ; `nil` : immobile
+    /// (« Réduire les animations »).
+    let pulses: Int?
+
+    var body: some View {
+        Capsule()
+            .fill(Color.primary.opacity(0.55))
+            .frame(width: 3, height: lineWidth + 8)
+            .phaseAnimator(pulses == nil ? [false] : [false, true, false, true, false, true, false],
+                           trigger: pulses) { marker, phase in
+                marker
+                    .scaleEffect(x: phase ? 1.6 : 1, y: phase ? 1.25 : 1)
+                    .opacity(phase ? 1 : 0.85)
+            } animation: { _ in
+                .easeInOut(duration: 0.3)
+            }
+            // Le trait de l'anneau est centré sur le bord du cercle : le repère aussi.
+            .offset(y: -diameter / 2)
+            .rotationEffect(.degrees(expected * 360))
     }
 }
 

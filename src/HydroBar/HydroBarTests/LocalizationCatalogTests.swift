@@ -124,6 +124,20 @@ enum SourceCatalog {
         }
     }
 
+    /// Les trois libellés relevés à la relecture de la fiche : en espagnol, un seul
+    /// verbe pour ajouter ; en japonais, « À propos » a un sujet ; en néerlandais,
+    /// « raccourcis » ne redit pas « clavier ».
+    @Test(.enabled(if: SourceCatalog.isReadable))
+    func theWordsOfTheMenuAreTheUsualOnes() {
+        for path in [SourceCatalog.localizable, SourceCatalog.appShortcuts, "HydroBarWidget/Localizable.xcstrings"] {
+            #expect(!SourceCatalog.source(path).lowercased().contains("agreg"), "\(path)")
+        }
+        let strings = SourceCatalog.strings(SourceCatalog.localizable)
+        #expect(SourceCatalog.value(strings, key: "Hold to Add", language: "es") == "Mantener para añadir")
+        #expect(SourceCatalog.value(strings, key: "About", language: "ja") == "HydroBarについて")
+        #expect(SourceCatalog.value(strings, key: "Keyboard Shortcuts", language: "nl") == "Sneltoetsen")
+    }
+
     /// Le widget n'est pas dans la cible de test : on relit sa source. Un gris
     /// opaque y brille dans le noir, et le rendu teinté le remplit de couleur.
     @Test(.enabled(if: SourceCatalog.isReadable))
@@ -131,5 +145,8 @@ enum SourceCatalog {
         let source = SourceCatalog.source("HydroBarWidget/HydroBarWidget.swift")
         #expect(source.contains("WidgetShade.track"))
         #expect(!source.contains("Color(white:"))
+        // En teinté, la quantité sous le pourcentage prend sa couleur : iPhone, puis Mac.
+        #expect(source.contains("renderingMode == .accented ? Brand.labelOnDark : Brand.labelOnDark2"))
+        #expect(source.contains("renderingMode == .accented ? .primary : .secondary"))
     }
 }

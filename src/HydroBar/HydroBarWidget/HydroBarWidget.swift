@@ -152,6 +152,7 @@ struct SmallWidgetView: View {
 
 struct MediumWidgetView: View {
     let entry: HydrationEntry
+    @Environment(\.widgetRenderingMode) private var renderingMode
 
     private var unit: String { entry.snapshot.unit }
 
@@ -193,7 +194,7 @@ struct MediumWidgetView: View {
                         .foregroundStyle(.primary)
                     Text(formatMl(entry.snapshot.currentMl, unit: unit))
                         .font(.system(size: 9))
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(renderingMode == .accented ? .primary : .secondary)
                 }
             }
             .frame(width: 78, height: 78)
@@ -302,7 +303,8 @@ private struct WidgetRing: View {
                     Text(formatMl(snapshot.currentMl, unit: snapshot.unit))
                         .font(BrandFonts.text(11, weight: .medium, relativeTo: .caption))
                         .monospacedDigit()
-                        .foregroundStyle(Brand.labelOnDark2)
+                        // En teinté, la couleur du pourcentage : plus pâle, elle se perdrait dans l'eau.
+                        .foregroundStyle(renderingMode == .accented ? Brand.labelOnDark : Brand.labelOnDark2)
                         .lineLimit(1)
                         .minimumScaleFactor(0.6)
                         .frame(width: proxy.size.width * 0.5)

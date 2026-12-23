@@ -120,7 +120,7 @@ screen_args() {
     adapt)      echo "-HBDrinks shots -HBScreen today -HBBonus workout -showStreak NO";;
     # Défi « sans soda » au jour 4 (trois jours validés), feuille de détail en grand.
     challenges) echo "-HBDrinks shots -HBScreen today -HBChallenge noSoda:4 -HBChallengeDetail large";;
-    # La série calme : 14 jours réguliers, la règle (la moitié de l'objectif), la grâce, la pause.
+    # La série calme : 31 jours réguliers, la règle (la moitié de l'objectif), la grâce, la pause.
     streak)     echo "-HBDrinks shots -HBScreen streak";;
     # La carte de partage : l'app l'écrit dans ses Documents.
     card)       echo "-HBDrinks shots -HBCards export";;

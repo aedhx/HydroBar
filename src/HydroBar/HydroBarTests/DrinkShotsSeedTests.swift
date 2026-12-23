@@ -98,7 +98,10 @@ private func shots(_ unit: AppUnit) -> (days: [HistoryEntry], status: StreakStat
 @Test(arguments: [AppUnit.cl, .ml, .oz])
 func theStreakSheetTellsAYearOfData(unit: AppUnit) {
     let (days, status) = shots(unit)
-    #expect(status.current == 14)
+    #expect(status.current == 31)
+    // Le mois en cours est entier : la moyenne de sa carte et celle du tableau de bord se
+    // rejoignent, quel que soit le jour des captures.
+    #expect(days.suffix(31).allSatisfy { $0.amountMl > 0 })
     #expect(status.best == 47)
     #expect(status.graceBank == StreakEngine.maxGrace)
     // Chaque jour noté est régulier : le total de la feuille Série est celui de l'année.

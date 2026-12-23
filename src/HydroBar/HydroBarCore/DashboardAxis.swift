@@ -42,13 +42,16 @@ enum DashboardAxis {
 
     /// Les graduations dont le texte tient dans `width`. Trop serrées (très
     /// grand Dynamic Type), il en reste une sur deux, sur trois… en gardant la
-    /// dernière qui tient.
-    static func fitting(_ ticks: [Date], in domain: ClosedRange<Date>, width: CGFloat,
+    /// dernière qui tient. `centred` : une graduation par jour, le texte au
+    /// milieu du sien et non à droite de la graduation.
+    static func fitting(_ ticks: [Date], in domain: ClosedRange<Date>, width: CGFloat, centred: Bool = false,
                         labelWidth: (Date) -> CGFloat) -> [Date] {
         let length = domain.upperBound.timeIntervalSince(domain.lowerBound)
         guard length > 0, width > 0 else { return [] }
+        let slot = width / CGFloat(max(ticks.count, 1))
         func start(_ tick: Date) -> CGFloat {
-            CGFloat(tick.timeIntervalSince(domain.lowerBound) / length) * width + labelInset
+            CGFloat(tick.timeIntervalSince(domain.lowerBound) / length) * width
+                + (centred ? (slot - labelWidth(tick)) / 2 : labelInset)
         }
         let whole = ticks.filter { start($0) + labelWidth($0) <= width }
         guard whole.count > 1 else { return whole }

@@ -18,6 +18,11 @@ enum StatsFont {
     static let calloutMedium = BrandFonts.text(14, weight: .medium, relativeTo: .callout)
     static let calloutEmphasis = BrandFonts.text(14, weight: .semibold, relativeTo: .callout)
     static let footnote = BrandFonts.text(12, relativeTo: .footnote)
+    /// La même police, pour mesurer un texte (`DashboardTextWidth`).
+    static func footnoteUIFont(_ size: DynamicTypeSize) -> UIFont {
+        let traits = UITraitCollection(preferredContentSizeCategory: UIContentSizeCategory(size))
+        return UIFontMetrics(forTextStyle: .footnote).scaledFont(for: BrandFonts.textUIFont(12), compatibleWith: traits)
+    }
     static let footnoteEmphasis = BrandFonts.text(12, weight: .semibold, relativeTo: .footnote)
 }
 

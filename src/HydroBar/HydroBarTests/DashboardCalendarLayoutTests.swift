@@ -7,7 +7,7 @@
 //
 
 import Testing
-import Foundation
+import AppKit
 @testable import HydroBar
 
 private let utc: Calendar = {
@@ -102,4 +102,30 @@ private func days(from start: Date, count: Int) -> [DashboardDay] {
     #expect(DashboardCalendarLayout.cellSide(width: 280, columns: 7, spacing: 7, maximum: 44) == 34)
     #expect(DashboardCalendarLayout.cellSide(width: 280, columns: 13, spacing: 3, maximum: 14) == 14)
     #expect(DashboardCalendarLayout.cellSide(width: 0, columns: 53, spacing: 2, maximum: 14) == 0)
+}
+
+/// Un an sur iPhone, avec la police du site : en japonais et en très grand
+/// texte, un nom qui toucherait le suivant est sauté ; à la taille d'origine,
+/// les douze restent.
+@Test @MainActor func monthNamesNeverOverlapInAnyLanguage() throws {
+    let weeks = DashboardCalendarLayout.weeks(of: days(from: date(1, 1), count: 365), calendar: utc)
+    let anchors = DashboardCalendarLayout.monthLabels(for: weeks, calendar: utc, minimumGap: 1)
+    // `footnote` de 13 pt à l'origine, 19 en xxLarge, 44 à la plus grande taille.
+    for language in ["en", "de", "es", "fr", "it", "ja", "nl", "pt-BR", "zh-Hans"] {
+        for (width, scale) in [(311.0, 1.0), (368, 1), (311, 19.0 / 13), (368, 19.0 / 13), (311, 44.0 / 13), (368, 44.0 / 13)] {
+            let font = try #require(NSFont(name: MacCardFonts.text, size: 12 * scale))
+            let name = { (month: Date) in
+                month.formatted(Date.FormatStyle(timeZone: utc.timeZone).month(.abbreviated).locale(Locale(identifier: language)))
+            }
+            let side = DashboardCalendarLayout.cellSide(width: width, columns: weeks.count, spacing: 2, maximum: 16)
+            let placed = DashboardCalendarLayout.placeMonthLabels(anchors, pitch: side + 2, totalWidth: width, spacing: 4) {
+                DashboardTextWidth.width(name($0.month), font)
+            }
+            for (label, next) in zip(placed, placed.dropFirst()) {
+                let drawn = NSAttributedString(string: name(label.month), attributes: [.font: font]).size().width
+                #expect(label.x + drawn + 2 <= next.x, "\(language) \(width) ×\(scale) : \(name(label.month)) sur \(name(next.month))")
+            }
+            if language == "ja", width == 368, scale == 1 { #expect(placed.count == 12) }
+        }
+    }
 }

@@ -211,10 +211,11 @@ enum DrinkDemo {
     static let shotsWeek: [Double] = [1.05, 0.9, 1.1, 0.7, 1.02, 1.15]
 
     /// Les absences, en jours avant aujourd'hui : trois jours vides de suite au
-    /// moins, deux jours de grâce ne suffisent pas. La série en cours compte
-    /// donc 14 jours, le record 47.
+    /// moins, deux jours de grâce ne suffisent pas. Aucune depuis 31 jours : le
+    /// mois en cours est entier quel que soit le jour des captures. La série en
+    /// cours compte donc 31 jours, le record 47.
     private static let absences: [ClosedRange<Int>] = [
-        14...16, 64...66, 108...110, 150...153, 195...197, 240...246, 284...286, 330...333,
+        31...33, 81...83, 108...110, 150...153, 195...197, 240...246, 284...286, 330...333,
     ]
 
     /// La part de l'objectif bue ce jour-là : `nil` un jour d'absence, sinon
@@ -223,8 +224,9 @@ enum DrinkDemo {
         guard !absences.contains(where: { $0.contains(back) }) else { return nil }
         if (1...shotsWeek.count).contains(back) { return shotsWeek[shotsWeek.count - back] }
         let cycle = [1.05, 0.82, 1.12, 0.7, 1.02, 0.9, 1.2, 0.66, 1.04, 0.95, 1.1]
-        // Le mois en cours au-dessus du précédent : « + 8 % vs période précédente » sur 30 jours.
-        let month = [0.12, -0.1, -0.05, 0.03, -0.02]
+        // Les 30 derniers jours, entiers, face aux 30 précédents, qui portent une absence :
+        // « + 8 % vs période précédente ».
+        let month = [0.06, 0.07, -0.05, 0.03, -0.02]
         return cycle[(back * 7 + back / 30) % cycle.count] + month[back / 30 % month.count]
     }
 

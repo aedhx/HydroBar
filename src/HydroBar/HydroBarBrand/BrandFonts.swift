@@ -35,6 +35,13 @@ enum BrandFonts {
         Font.custom(textName(weight), size: size, relativeTo: style)
     }
 
+    #if canImport(UIKit)
+    /// La police du texte, sans Dynamic Type : pour mesurer.
+    static func textUIFont(_ size: CGFloat, weight: BrandWeight = .regular) -> UIFont {
+        UIFont(name: textName(weight), size: size) ?? .systemFont(ofSize: size)
+    }
+    #endif
+
     // Noms PostScript des instances nommées, lus avec
     // CTFontManagerCreateFontDescriptorsFromURL sur les TTF embarqués.
     // Bricolage : le site utilise 760 pour les titres, l'instance la plus

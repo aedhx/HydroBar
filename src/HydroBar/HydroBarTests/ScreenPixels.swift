@@ -51,6 +51,28 @@ struct ScreenPixels {
         return nil
     }
 
+    /// Les groupes de colonnes dessinées (en points) entre ces deux ordonnées ;
+    /// `gap` : l'écart qui sépare deux groupes ; `grey` : les seuls gris (textes), ou les
+    /// seules couleurs (barres).
+    func inkedColumns(rows: ClosedRange<CGFloat>, gap: CGFloat = 1, grey: Bool? = nil) -> [ClosedRange<CGFloat>] {
+        func isInked(_ x: Int, _ y: Int) -> Bool {
+            let pixel = bytes[((y * width + x) * 4)...].prefix(4).map(Int.init)
+            guard pixel[3] > 12 else { return false }
+            return grey.map { $0 == (pixel[0..<3].max()! - pixel[0..<3].min()! < 12) } ?? true
+        }
+        var groups: [ClosedRange<CGFloat>] = []
+        let lines = Int(rows.lowerBound * scale)...min(Int(rows.upperBound * scale), height - 1)
+        for x in 0..<width where lines.contains(where: { isInked(x, $0) }) {
+            let (left, right) = (CGFloat(x) / scale, CGFloat(x + 1) / scale)
+            if let last = groups.last, left - last.upperBound <= gap {
+                groups[groups.count - 1] = last.lowerBound...right
+            } else {
+                groups.append(left...right)
+            }
+        }
+        return groups
+    }
+
     static func gap(_ one: SIMD4<Int>, _ other: SIMD4<Int>) -> Int {
         (0..<4).map { abs(one[$0] - other[$0]) }.max() ?? 0
     }

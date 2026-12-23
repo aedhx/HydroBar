@@ -74,4 +74,16 @@ import Testing
         let image = try ring(0)
         #expect(ScreenPixels.gap(color(image, at: 0), color(image, at: 180)) < 3)
     }
+
+    /// Le repère d'allure traverse le trait en son milieu, comme sur iPhone.
+    @Test(arguments: [(180.0, 12.0), (96, 7)])
+    func thePaceMarkerSitsOnTheArc(diameter: Double, line: Double) throws {
+        let marker = RingPaceMarker(expected: 0.25, diameter: diameter, lineWidth: line, pulses: 0)
+            .frame(width: diameter, height: diameter)
+            .padding(Self.margin)
+        let image = try ScreenPixels(marker, dark: false, png: "pace-\(Int(diameter))")
+        let inked = try #require(image.inkedColumns(rows: 0...(diameter + 2 * Self.margin - 1)).first)
+        // À trois heures : le trait est centré sur le bord droit de l'anneau.
+        #expect(abs((inked.lowerBound + inked.upperBound) / 2 - (Self.margin + diameter)) <= 0.5, "\(inked)")
+    }
 }

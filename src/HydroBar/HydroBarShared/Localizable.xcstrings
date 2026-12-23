@@ -2139,7 +2139,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "について"
+            "value" : "HydroBarについて"
           }
         },
         "nl" : {
@@ -8062,7 +8062,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mantener para agregar"
+            "value" : "Mantener para añadir"
           }
         },
         "fr" : {
@@ -9486,7 +9486,7 @@
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Toetsenbord sneltoetsen"
+            "value" : "Sneltoetsen"
           }
         },
         "pt" : {
@@ -29816,7 +29816,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mantener para agregar · %@"
+            "value" : "Mantener para añadir · %@"
           }
         },
         "fr" : {
