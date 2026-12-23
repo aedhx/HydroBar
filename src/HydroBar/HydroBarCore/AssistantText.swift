@@ -85,6 +85,9 @@ struct AssistantText: Equatable {
         !places(of: Expression(expression, language: language)).isEmpty
     }
 
+    /// Une des expressions de « a|b|c ».
+    func containsAny(of list: String) -> Bool { list.split(separator: "|").contains { contains(String($0)) } }
+
     /// Où se trouve l'expression : en mots, ou en caractères en japonais et en chinois.
     func places(of expression: Expression) -> [Range<Int>] {
         if expression.isSubstring {

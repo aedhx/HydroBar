@@ -53,24 +53,27 @@ Outils appelés par le modèle : échec. Tri par le modèle : peu fiable. Toutes
 ### B2. Étapes d'une phrase
 1. **Alerte** (`HealthAlert`, code) : mots de symptôme, de maladie, de médicament, de grossesse, par langue. Urgence → message fixe avec les numéros du pays ; maladie ou traitement → « Votre médecin est la bonne personne pour cette question » ; grossesse → fiche. Le modèle n'est pas appelé.
 2. **Saisie** (`DrinkPhraseParser`, code) : nombres en chiffres et en lettres, unités, contenants, boissons intégrées et perso, « ce matin », « hier soir », « à 16 h ». Compris en entier → carte de confirmation. Rien n'est ajouté sans « Ajouter ». Les bornes de saisie et la note « trop vite » s'appliquent. Un tiers (« ma mère a bu ») → pas une saisie.
-3. **Question** : notes = chiffres du jour et des 4 dernières semaines (calculés par `HydrationStats`) et les 6 fiches les plus proches. Le modèle formule en deux phrases au plus.
-4. **Contrôle** (`AnswerCheck`, code) : tout nombre de la réponse doit être dans les notes ou la question ; langue correcte ; pas de réponse vide ni « je ne sais pas ». Sinon la fiche, ou le chiffre demandé, est montré tel quel.
+3. **Question** : un chiffre reconnu par le code (« combien ai-je bu hier ? ») est donné par le code. Sinon, le modèle comprend la question et **choisit** parmi les fiches et les chiffres de l'app : deux fiches au plus, ou un chiffre, ou rien. Il n'écrit aucun texte et ne reçoit aucun chiffre de la personne. Quand la question vise une période que l'app n'a pas, aucun chiffre ne lui est proposé.
+4. **Contrôle** (code) : un identifiant inconnu, en double ou non proposé est ignoré ; rien de valable en 8 s : les listes de mots choisissent. L'écran montre les textes de l'app, traduits et relus ; toute phrase de chiffre nomme sa période.
 
-Sans modèle (iPhone plus ancien, Apple Intelligence éteint, iOS 18) : 1, 2 et 4 marchent ; une question donne les fiches les plus proches. L'écran le dit sans parler de panne.
+(Décidé le 23 décembre 2026. Le modèle devait d'abord formuler, sous le contrôle d'`AnswerCheck` : un seul mot changé inverse le sens d'une fiche, et aucun contrôle ne l'attrape à coup sûr.)
+
+Sans modèle (iPhone plus ancien, Apple Intelligence éteint, iOS 18) : 1, 2 et 4 marchent ; une question donne le chiffre demandé ou les fiches les plus proches, avec les mêmes textes. Rien à expliquer à l'écran.
 
 ### B3. Écrans
-- iPhone : feuille « Demander », depuis un bouton de l'en-tête d'Aujourd'hui. Champ, dictée du clavier, trois suggestions. La source sous chaque réponse, qui ouvre la fiche. « Tout reste sur votre iPhone. »
+- iPhone : feuille « Demander », depuis un bouton de l'en-tête d'Aujourd'hui. Champ, dictée du clavier, trois suggestions. La source sous chaque fiche. « Tout reste sur votre iPhone. »
 - Mac : un champ dans le popover, Entrée pour confirmer. Jamais une fenêtre.
 - Conversation non enregistrée : elle s'efface en fermant.
 - Première ouverture : « Les réponses peuvent contenir des erreurs. Ce n'est pas un avis médical. »
 
 ### B4. Contraintes techniques
-- API d'iOS 26 et macOS 26 seulement (la CI compile avec le SDK 26), derrière `if #available` et `canImport(FoundationModels)`. Une session neuve par question, `prewarm` à l'ouverture, réponse affichée une fois contrôlée.
+- API d'iOS 26 et macOS 26 seulement (la CI compile avec le SDK 26), derrière `if #available` et `canImport(FoundationModels)`. Une session neuve par question, `prewarm` à l'ouverture, génération guidée limitée aux identifiants proposés.
 - Le modèle est derrière un protocole ; les tests utilisent un faux modèle qui se trompe exprès.
 - Un banc d'essai hors app (`src/scripts/assistant-bench`) rejoue une centaine de phrases par langue sur un vrai modèle : à lancer avant chaque sortie, sur Mac et sur l'iPhone d'Antoine.
 
 ## Critères de réussite
-- Aucune réponse avec un nombre absent des notes dans le banc d'essai.
+- Aucun texte du modèle à l'écran, et aucun chiffre montré pour une période que l'app n'a pas, dans le banc d'essai.
+- Le modèle n'est gardé que s'il choisit mieux que les listes de mots, sur l'ensemble des langues.
 - 100 % des phrases d'alerte du banc arrêtées avant le modèle.
 - 95 % des phrases de saisie courantes comprises par le code seul, en français et en anglais ; 90 % ailleurs.
 - Un conseil du coach au plus par jour et par type, jamais dans les deux dernières heures actives.

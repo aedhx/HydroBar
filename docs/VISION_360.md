@@ -36,6 +36,9 @@ Trois montages, avec des phrases réelles en français.
 | Le modèle classe la question, l'app choisit la fiche | Moyen : classement souvent faux, refus absurdes du filtre |
 | **L'app fournit tous les faits et chiffres, le modèle formule** | **Retenu** : 16 questions, aucun chiffre inventé, 0,3 à 3 s |
 
+Décision du 23 décembre 2026 : le modèle n'écrit plus, il choisit une fiche ou un chiffre parmi ceux de l'app (génération
+guidée). Voir `docs/superpowers/specs/2026-12-22-coach-assistant-design.md`, B2.
+
 Défauts vus même dans le montage retenu, à traiter par du code :
 
 - Médical : « insuffisance cardiaque » donne « je ne sais pas » au lieu de renvoyer au médecin, et

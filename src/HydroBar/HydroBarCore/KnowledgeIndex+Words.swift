@@ -29,16 +29,18 @@ extension KnowledgeIndex {
         .milk: Topic("milk*"),
         .sparkling: Topic("sparkling|fizzy|carbonated|seltzer|lacroix|la croix|soda water|tonic water|perrier|pellegrino|bubbles|mineral water"),
         .sport: Topic("""
-            exercis*|workout*|work out|working out|sport|sports|sporty|gym|run|running|runs|jog|jogging|training|marathon|cycling|bike|biking|hike|hiking\
-            |sweat*|swim*|football|tennis|yoga
-            """),
-        .heat: Topic("hot|heat|heatwave*|heat wave*|summer|warm weather|hotter|tropical|degrees"),
+            exercis*|workout*|work out|working out|sport|sports|sporty|gym|run|running|runs|jog|jogging\
+            |training|marathon|cycling|bike|biking|hike|hiking|sweat*|swim*|football|tennis|yoga
+            """, apart: "in the long run|over the long run|in the short run|run out|runs out|running out|run low|running low|run dry|run the|running the"),
+        .heat: Topic("hot|heat|heatwave*|heat wave*|summer|warm weather|hotter|tropical|degrees",
+                     apart: "hot water|hot drink*|hot tea|hot coffee|hot chocolate|warm water|warm drink*"),
         .tooMuch: Topic("too much|overhydrat*|over hydrat*|a lot + water|drink|drinking|hydration",
             "dangerous|danger|harmful|toxic|max|maximum + water|drink|drinking",
                         "water intoxication|overhydrat*", "liters|litres|gallon|gallons + bad|danger*|too"),
         .noCatchUp: Topic(
             "catch up|make up for",
-            "forgot|forget|barely|hardly|almost nothing|not enough|haven't|little|nothing|less|behind + drink|drinking|drank|drunk|water|goal"),
+            "forgot|forget|barely|hardly|almost nothing|not enough|haven't|little|nothing|less|behind + drink|drinking|drank|drunk|water|goal",
+            unless: "which day|what day|the least"),
         .beforeBed: Topic("bed|bedtime|sleep|sleeping|night|nighttime|evening + drink|drinking|water|pee|peeing|wake|bathroom|toilet"),
         .thirst: Topic("thirst*", "enough + drinking|drunk|drank|drink|hydrated"),
         .urine: Topic("enough + drinking|drunk|drank|drink|hydrated",
@@ -71,13 +73,15 @@ extension KnowledgeIndex {
         .milk: Topic("lait|laits|laitier*"),
         .sparkling: Topic("gazeuse*|pétillante*|gazeux|bulles|perrier|badoit|eau minérale|san pellegrino|eau qui pique"),
         .sport: Topic("""
-            sport|sports|sportif*|cours|courir|course|footing|jogging|running|entraînement*|entraîne*|marathon|vélo|randonnée|rando|transpir*|sueur|musculation\
-            |piscine|nage|natation|foot|tennis|yoga|salle de sport
+            sport|sports|sportif*|je cours|en courant|cours de sport|courir|course|footing|jogging|running|entraînement*|entraîne*|marathon|vélo\
+            |randonnée|rando|transpir*|sueur|musculation|piscine|nage|natation|foot|tennis|yoga|salle de sport
             """),
-        .heat: Topic("chaud|chaude|chaleur*|canicule*|en été|cet été|l'été|soleil|température*|degrés|brûlant"),
+        .heat: Topic("chaud|chaude|chaleur*|canicule*|en été|cet été|l'été|soleil|température*|degrés|brûlant",
+                     apart: "eau chaude|eau très chaude|boisson chaude|boissons chaudes|boire chaud|thé chaud|café chaud|chocolat chaud"),
         .tooMuch: Topic("trop boire|boire trop|bois trop|trop d'eau|trop bu", "dangereux|danger|mauvais|risque*|maximum|max|excès + eau|boire", "hyperhydrat*"),
         .noCatchUp: Topic(
-            "rattrap*|me remettre à jour", "peu|rien|pas assez|presque pas|oublié|oublie|moins|à peine + bu|boire|bois|eau"),
+            "rattrap*|me remettre à jour", "peu|rien|pas assez|presque pas|oublié|oublie|moins|à peine + bu|boire|bois|eau",
+            unless: "le moins|quel jour|quels jours"),
         .beforeBed: Topic("coucher|dormir|lit|nuit|nuits|soir|soirée|sommeil + boire|bois|bu|eau|uriner|pipi|lève|toilettes|réveille",
             "réveille|lève|lever + toilettes|pipi|uriner"),
         .thirst: Topic("soif|assoiffé*", "assez|suffisamment + bu|bois"),
@@ -115,9 +119,11 @@ extension KnowledgeIndex {
         .sport: Topic("""
             Sport|sportlich|Training|trainier*|joggen|laufen|Lauf|renne*|Fahrrad|Radfahren|Marathon|Fitness*|schwimm*|schwitz*|Schweiß|Wandern|Fußball
             """),
-        .heat: Topic("heiß|Hitze*|Sommer|warm|Wärme|Sonne|Grad"),
+        .heat: Topic("heiß|Hitze*|Sommer|warm|Wärme|Sonne|Grad",
+                     apart: "heißes Wasser|warmes Wasser|heiße Getränke|heißer Tee|heiße Schokolade|warme Getränke"),
         .tooMuch: Topic("zu viel + trinken|trinke|getrunken|Wasser", "gefährlich|Gefahr|schädlich|Maximum|Risiko + Wasser|trinken"),
-        .noCatchUp: Topic("aufholen|nachholen", "kaum|wenig|fast nichts|nichts|vergessen|zu wenig|nicht genug + getrunken|trinken|trinke|Wasser"),
+        .noCatchUp: Topic("aufholen|nachholen", "kaum|wenig|fast nichts|nichts|vergessen|zu wenig|nicht genug + getrunken|trinken|trinke|Wasser",
+                          unless: "am wenigsten|welchem Tag"),
         .beforeBed: Topic("Schlafen|Schlafengehen|Bett|abends|Abend|nachts|Nacht + trinken|trinke|Wasser|Toilette|Klo|pinkeln"),
         .thirst: Topic("Durst|durstig|Durstgefühl", "genug|ausreichend + getrunken|trinke"),
         .urine: Topic("genug|ausreichend + getrunken|trinke",
@@ -150,7 +156,7 @@ extension KnowledgeIndex {
         .heat: Topic("calor|verano|caluros*|ola de calor|sol|grados"),
         .tooMuch: Topic("demasiada agua|beber demasiado|bebo demasiado|beber de más|exceso de agua|beber demasiada",
             "peligros*|peligro|riesgo*|máximo + agua|beber"),
-        .noCatchUp: Topic("recuper*|ponerme al día", "poco|casi no|casi nada|nada|olvid*|no he bebido|no bebí|apenas + beb*|agua|tomado"),
+        .noCatchUp: Topic("recuper*|ponerme al día", "poco|casi no|casi nada|nada|olvid*|no he bebido|no bebí|apenas + beb*|agua|tomado", unless: "qué día"),
         .beforeBed: Topic("dormir|acostar*|cama|noche|noches + beber|bebo|agua|orinar|baño|levanto|pis"),
         .thirst: Topic("sed|sediento*", "suficiente|bastante + bebido|bebo|tomado|bebí"),
         .urine: Topic("suficiente|bastante + bebido|bebo|tomado|bebí",
@@ -180,9 +186,10 @@ extension KnowledgeIndex {
         .milk: Topic("latte"),
         .sparkling: Topic("frizzante|gassata|gasata|bollicine|effervescente|acqua minerale"),
         .sport: Topic("sport|sportiv*|correre|corro|corsa|allen*|palestra|esercizio|maratona|bici*|nuot*|sudore|sudo|sudare|calcio|tennis"),
-        .heat: Topic("cald*|calore|estate|afa|sole|gradi"),
+        .heat: Topic("cald*|calore|estate|afa|sole|gradi",
+                     apart: "acqua calda|bevande calde|tè caldo|cioccolata calda|bere caldo"),
         .tooMuch: Topic("troppa acqua|bere troppo|bevo troppo|troppo bere|bere troppa", "pericolos*|pericolo|rischi*|massimo + acqua|bere"),
-        .noCatchUp: Topic("recuper*", "poco|pochissimo|quasi niente|quasi nulla|niente|nulla|dimenticat* + bevuto|bere|acqua"),
+        .noCatchUp: Topic("recuper*", "poco|pochissimo|quasi niente|quasi nulla|niente|nulla|dimenticat* + bevuto|bere|acqua", unless: "che giorno"),
         .beforeBed: Topic("dormire|letto|notte|sera|coricar* + bere|bevo|acqua|urinare|pipì|bagno|alzo"),
         .thirst: Topic("sete|assetat*", "abbastanza|sufficienza + bevuto|bevo"),
         .urine: Topic("abbastanza|sufficienza + bevuto|bevo",
@@ -211,7 +218,7 @@ extension KnowledgeIndex {
         .sport: Topic("運動|スポーツ|ランニング|走る|走って|マラソン|ジム|筋トレ|汗|トレーニング|自転車|水泳|ヨガ"),
         .heat: Topic("暑い|暑く|暑さ|夏|猛暑|気温|炎天下"),
         .tooMuch: Topic("飲みすぎ|飲み過ぎ|水中毒|多すぎ", "危険|危ない|上限|最大 + 水|飲"),
-        .noCatchUp: Topic("取り戻|挽回|まとめて飲", "ほとんど|あまり|全然|少し|忘れ|少ない + 飲"),
+        .noCatchUp: Topic("取り戻|挽回|まとめて飲", "ほとんど|あまり|全然|少し|忘れ|少ない + 飲", unless: "曜日|一番少|何曜"),
         .beforeBed: Topic("寝る前|夜|就寝|夜中|寝る + 水|飲|トイレ"),
         .thirst: Topic("のどが渇|喉が渇|のどの渇|喉の渇|渇き|渇い|口が渇", "十分に飲|足りて|足りています"),
         .urine: Topic("十分に飲|足りて|足りています", "尿|おしっこ + 色|濃い|黄色|透明|薄い|わかる", weak: ["尿|おしっこ"]),
@@ -240,10 +247,12 @@ extension KnowledgeIndex {
         .milk: Topic("melk|havermelk|sojamelk"),
         .sparkling: Topic("bruiswater|bubbels|spuitwater|koolzuur*|mineraalwater|spa rood|bruisend"),
         .sport: Topic("sport|sporten|sportief|hardlopen|rennen|training|trainen|marathon|fiets*|fitness*|sportschool|zwem*|zweet*|zweten|wandelen|voetbal"),
-        .heat: Topic("warm|heet|hitte*|zomer*|zon|graden"),
+        .heat: Topic("warm|heet|hitte*|zomer*|zon|graden",
+                     apart: "warm water|heet water|warme dranken|warme thee|hete thee|warme chocolademelk"),
         .tooMuch: Topic("te veel water|teveel water|te veel drinken|teveel drinken|te veel gedronken|te veel + water|drinken",
             "gevaarlijk|gevaar|schadelijk|maximum|risico + water|drinken"),
-        .noCatchUp: Topic("inhalen", "weinig|bijna niets|bijna niks|niets|niks|vergeten|nauwelijks|te weinig + gedronken|drinken|water"),
+        .noCatchUp: Topic("inhalen", "weinig|bijna niets|bijna niks|niets|niks|vergeten|nauwelijks|te weinig + gedronken|drinken|water",
+                          unless: "welke dag|het minst"),
         .beforeBed: Topic("slapen|slapengaan|bed|avond|avonds|nacht|nachts + drinken|drink|water|plassen|wc|toilet"),
         .thirst: Topic("dorst|dorstig", "genoeg|voldoende + gedronken|drink"),
         .urine: Topic("genoeg|voldoende + gedronken|drink",
@@ -273,9 +282,10 @@ extension KnowledgeIndex {
         .sport: Topic("""
             esporte*|desporto*|correr|corro|corrida|treino|treinar|academia|exercício*|maratona|bicicleta|pedalar|nadar|natação|suor|suar|suo|futebol
             """),
-        .heat: Topic("calor|verão|quente|onda de calor|sol|graus"),
+        .heat: Topic("calor|verão|quente|onda de calor|sol|graus",
+                     apart: "água quente|bebida quente|bebidas quentes|chá quente|chocolate quente"),
         .tooMuch: Topic("água demais|beber demais|bebo demais|excesso de água|muita água", "perigos*|perigo|risco*|máximo + água|beber"),
-        .noCatchUp: Topic("recuper*", "pouco|quase não|quase nada|nada|esquec*|não bebi + beb*|água"),
+        .noCatchUp: Topic("recuper*", "pouco|quase não|quase nada|nada|esquec*|não bebi + beb*|água", unless: "que dia"),
         .beforeBed: Topic("dormir|deitar|cama|noite + beber|bebo|água|urinar|banheiro|xixi|acordo|levanto"),
         .thirst: Topic("sede|sedent*", "suficiente|bastante + bebi|bebo|bebido"),
         .urine: Topic("suficiente|bastante + bebi|bebo|bebido",
@@ -300,7 +310,7 @@ extension KnowledgeIndex {
         .milk: Topic("牛奶|豆浆|喝奶|酸奶"),
         .sparkling: Topic("气泡水|苏打水|矿泉水|气水|巴黎水"),
         .sport: Topic("运动|跑步|健身|锻炼|马拉松|出汗|流汗|骑车|游泳|打球|瑜伽"),
-        .heat: Topic("热|夏天|高温|炎热|暑"),
+        .heat: Topic("热|夏天|高温|炎热|暑", apart: "热水|热饮|热茶|热咖啡|热巧克力|热牛奶"),
         .tooMuch: Topic("太多|过多|过量|水中毒 + 水|喝", "危险|有害|最多|上限 + 水"),
         .noCatchUp: Topic("补回|追上", "几乎没|很少|没怎么|忘记|忘了|喝得少|没喝 + 喝"),
         .beforeBed: Topic("睡前|睡觉|晚上|夜里|半夜 + 喝|水|厕所|起夜"),

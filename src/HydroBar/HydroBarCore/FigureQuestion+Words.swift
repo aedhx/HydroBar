@@ -31,8 +31,6 @@ extension FigureQuestion {
                        "how many days in a row|how many days straight"]),
             (.caffeine, ["how much caffeine|how many mg of caffeine + \(drunk)|have i consumed|did i consume + \(now)", "how much caffeine + today",
                          "my caffeine|my caffeine intake + ?today|so far"]),
-            (.bestDay, ["which day|what day|on which day|which weekday|on what day + ?of the week + do i drink|i drink + the most|most",
-                "my best day + ?of the week"]),
         ], fillers: "what|whats|s|is|the|of|water|fluid|liquid|please|in total|hi|hello|hey|tell me|show me|can you tell me")
     }()
 
@@ -56,7 +54,6 @@ extension FigureQuestion {
                        "combien de jours + d'affilée|de suite|à la suite|consécutifs"]),
             (.caffeine, ["combien|combien de mg + caféine + \(drunk)|ai-je pris|j'ai pris|ai-je prise|ai-je absorbé|j'ai absorbé|ai-je eu|j'ai eu + \(now)",
                          "combien|combien de mg + caféine + aujourd'hui", "ma caféine + ?du jour|aujourd'hui|d'aujourd'hui"]),
-            (.bestDay, ["jour + ?où|de la semaine|de la semaine où + je bois|est-ce que je bois|bois-je + le plus", "mon meilleur jour + ?de la semaine"]),
         ], fillers: """
             est-ce que|est|quel|quelle|c'est quoi|c'est|c'|quoi|le|la|l'|de|d'|du|d'eau|eau|en tout|au total|déjà|dis-moi|donne-moi|montre-moi|peux-tu me dire\
             |s'il te plaît|s'il vous plaît|stp|svp|merci|bonjour|salut
@@ -82,11 +79,6 @@ extension FigureQuestion {
                        "wie viele Tage + in Folge|hintereinander|am Stück"]),
             (.caffeine, ["\(much) + Koffein + \(have) + ?getrunken|gehabt|zu mir genommen|konsumiert|intus + \(now)", "\(much) + Koffein + heute",
                          "mein Koffein + ?heute"]),
-            (.bestDay, ["""
-                an welchem Tag|welcher Tag|welchen Tag|an welchem Wochentag|welcher Wochentag + ?der Woche + trinke ich|ich trinke\
-                |trink ich + am meisten
-                """,
-                        "mein bester Tag|mein bester Wochentag"]),
         ], fillers: "was|ist|Wasser|das|denn|bitte|insgesamt|sag mir|zeig mir|hallo|danke|eigentlich")
     }()
 
@@ -106,7 +98,6 @@ extension FigureQuestion {
             (.goal, ["mi objetivo|mi meta|mi objetivo diario|mi meta diaria + ?de hoy|hoy|del día|por día|para hoy"]),
             (.streak, ["mi racha|mi racha actual + ?de cuántos días|cuántos días", "cuántos días seguidos|cuántos días consecutivos + ?llevo"]),
             (.caffeine, ["\(much) + cafeína + \(drunk)|he consumido|consumí + \(now)", "\(much) + cafeína + hoy", "mi cafeína + ?de hoy|hoy"]),
-            (.bestDay, ["qué día|en qué día + ?de la semana + bebo|tomo + más", "mi mejor día + ?de la semana"]),
         ], fillers: "cuál|es|el|la|de|agua|por favor|en total|dime|hola|gracias|ya")
     }()
 
@@ -126,7 +117,6 @@ extension FigureQuestion {
             (.streak, ["mia serie|mia serie attuale + ?di quanti giorni|quanti giorni", "quanti giorni di fila|quanti giorni consecutivi"]),
             (.caffeine, ["\(much) + caffeina + ho bevuto|ho preso|ho assunto|ho consumato + \(now)", "\(much) + caffeina + oggi",
                 "mia caffeina + ?di oggi|oggi"]),
-            (.bestDay, ["in che giorno|che giorno|quale giorno|in quale giorno + ?della settimana + bevo + di più", "mio giorno migliore|mio miglior giorno"]),
         ], fillers: "qual|quale|è|il|la|l'|d'acqua|acqua|di|per favore|in totale|in tutto|dimmi|ciao|grazie|già|cos'è")
     }()
 
@@ -142,7 +132,6 @@ extension FigureQuestion {
             (.goal, ["目標 + ?今日|1日|一日|毎日 + ?\(much)"]),
             (.streak, ["何日連続|連続何日|連続記録|連続日数|何日続いてる|何日続いている|何日続いています + ?目"]),
             (.caffeine, ["カフェイン + \(much) + \(drunk)|摂った|とった|摂取した|摂りました|とりました|摂取しました + ?今日", "カフェイン + 今日 + ?\(much)"]),
-            (.bestDay, ["曜日 + 一番|最も|いちばん + 飲む|飲んでいる|飲んでる + ?よく|多く|たくさん|どの|何"]),
         ], fillers: "は|を|が|の|に|って|か|水|水分|お水|私|わたし|僕|自分|今|教えて|教えてください|全部で|っけ|だっけ|です|なの|ですか")
     }()
 
@@ -166,8 +155,6 @@ extension FigureQuestion {
             (.streak, ["mijn reeks|mijn huidige reeks|mijn streak + ?hoe lang|hoeveel dagen + ?nu", "hoeveel dagen op rij|hoeveel dagen achter elkaar"]),
             (.caffeine, ["\(much) + cafeïne + \(have) + ?gehad|gedronken|binnen|genomen|binnengekregen + \(now)", "\(much) + cafeïne + vandaag",
                          "mijn cafeïne + ?van vandaag|vandaag"]),
-            (.bestDay, ["op welke dag|welke dag|op welke weekdag|welke weekdag + ?van de week + drink ik|ik drink + het meest|het meeste",
-                        "mijn beste dag + ?van de week"]),
         ], fillers: "wat|is|water|het|de|in totaal|alsjeblieft|alstublieft|aub|hoi|hallo|zeg me|laat zien|dank je|eigenlijk")
     }()
 
@@ -190,7 +177,6 @@ extension FigureQuestion {
             (.goal, ["minha meta|meu objetivo|minha meta diária|meu objetivo diário + ?de hoje|hoje|do dia|por dia|para hoje"]),
             (.streak, ["minha sequência|minha sequência atual|minha série + ?de quantos dias|quantos dias", "quantos dias seguidos|quantos dias consecutivos"]),
             (.caffeine, ["\(much) + cafeína + \(drunk)|ingeri + \(now)", "\(much) + cafeína + hoje", "minha cafeína + ?de hoje|hoje"]),
-            (.bestDay, ["em que dia|que dia|qual dia|em qual dia + ?da semana + bebo|eu bebo + mais", "meu melhor dia + ?da semana"]),
         ], fillers: "qual|é|a|o|de|água|por favor|no total|ao todo|me diga|diga-me|oi|olá|obrigado|obrigada")
     }()
 
@@ -206,7 +192,6 @@ extension FigureQuestion {
             (.goal, ["目标 + ?今天|今日|每天|每日 + ?\(much)|什么"]),
             (.streak, ["连续 + 多少天|几天 + ?打卡|达标|喝水|坚持", "连续天数|连续记录|打卡天数 + ?\(much)"]),
             (.caffeine, ["咖啡因 + \(much) + 摄入了|喝了|摄取了 + ?今天|今日", "咖啡因 + 今天|今日 + ?\(much)"]),
-            (.bestDay, ["星期几|周几|礼拜几 + 喝得|喝|喝水 + 最多"]),
         ], fillers: "我|的|是|了|呢|吗|水|请问|请|告诉我|一共|总共|已经|啊|现在")
     }()
 }
