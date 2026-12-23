@@ -44,7 +44,12 @@ struct TodayLayout: Equatable {
     let order: [TodayBlock]
     let hidden: Set<TodayBlock>
 
+    /// « Complet » : tout, dans l'ordre par défaut. S'écrit `""`.
     static let standard = TodayLayout(order: TodayBlock.movableDefaultOrder, hidden: [])
+    /// « Essentiel » (spec Cartes en feutrine § 2.1) : l'anneau, sa légende,
+    /// la série, la ligne du journal, les touches et le maintien.
+    static let essential = TodayLayout(order: TodayBlock.movableDefaultOrder,
+                                       hidden: [.drinks, .challenge, .bonus, .log])
 
     init(order: [TodayBlock], hidden: Set<TodayBlock>) {
         self.init(rawOrder: order.map(\.rawValue), hidden: hidden)

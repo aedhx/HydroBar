@@ -4,10 +4,10 @@
 //
 //  Le mode Modifier de l'écran Aujourd'hui (spec Personnalisation § 4.2) :
 //  à la place des blocs, la liste des blocs (montrer, masquer, monter,
-//  descendre), la boisson de « Maintenir pour ajouter » et « Rétablir la
-//  disposition par défaut ». Réglages locaux à l'iPhone, jamais
-//  synchronisés. On réordonne par flèches, accessibles à VoiceOver sans
-//  geste particulier.
+//  descendre), la boisson de « Maintenir pour ajouter », et les deux
+//  dispositions toutes faites, Essentiel et Complet (spec Cartes en feutrine
+//  § 2.4). Réglages locaux à l'iPhone, jamais synchronisés. On réordonne par
+//  flèches, accessibles à VoiceOver sans geste particulier.
 //
 
 import SwiftUI
@@ -56,22 +56,52 @@ struct TodayEditPanel: View {
             keysHint
                 .font(BrandFonts.text(13, relativeTo: .footnote))
                 .foregroundStyle(Brand.labelOnDark2)
-            Button { layoutRaw = "" } label: {
-                Text("Restore Default Layout",
-                     comment: "Edit mode of Today: put the blocks back in their default order, all shown")
-                    .font(BrandFonts.text(16, weight: .semibold, relativeTo: .subheadline))
-                    .foregroundStyle(Brand.labelOnDark)
-                    .frame(maxWidth: .infinity, minHeight: 44)
-                    .background(Capsule().fill(Brand.glassControl))
-                    .overlay(Capsule().strokeBorder(Brand.glassControlRim, lineWidth: 1))
-                    .contentShape(Capsule())
-            }
-            .buttonStyle(PressableStyle())
-            .disabled(layout.isStandard)
-            .opacity(layout.isStandard ? 0.45 : 1)
+            presetButtons(layout)
         }
         .padding(16)
         .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(Brand.inset))
+    }
+
+    // MARK: - Essentiel et Complet
+
+    /// Celle en vigueur est cochée ; une combinaison libre ne coche rien.
+    private func presetButtons(_ layout: TodayLayout) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            heading(Text("Layout", comment: "Edit mode of Today: title above the Essential and Complete buttons"))
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 10) {
+                    ForEach(TodayPreset.allCases, id: \.self) { presetButton($0, current: layout.preset, shrinks: false) }
+                }
+                VStack(spacing: 10) {
+                    ForEach(TodayPreset.allCases, id: \.self) { presetButton($0, current: layout.preset, shrinks: true) }
+                }
+            }
+        }
+    }
+
+    /// Côte à côte, le nom garde sa largeur : s'il ne tient pas, les boutons
+    /// s'empilent. Empilé, il rétrécit plutôt que de sortir de la capsule.
+    private func presetButton(_ preset: TodayPreset, current: TodayPreset?, shrinks: Bool) -> some View {
+        let isCurrent = preset == current
+        return Button { save(preset.layout) } label: {
+            HStack(spacing: 6) {
+                if isCurrent { Image(systemName: "checkmark").accessibilityHidden(true) }
+                Text(verbatim: TodayLayoutText.name(preset))
+                    .lineLimit(1)
+                    .minimumScaleFactor(shrinks ? 0.6 : 1)
+                    .fixedSize(horizontal: !shrinks, vertical: false)
+            }
+            .font(BrandFonts.text(16, weight: .semibold, relativeTo: .subheadline))
+            .foregroundStyle(Brand.labelOnDark)
+            .padding(.horizontal, 14)
+            .frame(maxWidth: .infinity, minHeight: 44)
+            .background(Capsule().fill(isCurrent ? Brand.waterTint : Brand.glassControl))
+            .overlay(Capsule().strokeBorder(isCurrent ? Brand.waterLight.opacity(0.85) : Brand.glassControlRim, lineWidth: 1))
+            .contentShape(Capsule())
+        }
+        .buttonStyle(PressableStyle())
+        .accessibilityValue(Text(verbatim: TodayLayoutText.summary(preset, showsStreak: manager.showStreak)))
+        .accessibilityAddTraits(isCurrent ? .isSelected : [])
     }
 
     // MARK: - Blocs
