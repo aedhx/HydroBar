@@ -51,6 +51,12 @@ enum SourceCatalog {
     static func source(_ path: String) -> String {
         (try? String(contentsOf: root.appendingPathComponent(path), encoding: .utf8)) ?? ""
     }
+
+    /// Toutes les sources Swift du projet sauf les tests, relatives à `root`.
+    static func appSources() throws -> [String] {
+        try FileManager.default.subpathsOfDirectory(atPath: root.path)
+            .filter { $0.hasSuffix(".swift") && !$0.hasPrefix("HydroBarTests/") && !$0.hasPrefix("HydroBarUITests/") }
+    }
 }
 
 @Suite struct LocalizationCatalogTests {

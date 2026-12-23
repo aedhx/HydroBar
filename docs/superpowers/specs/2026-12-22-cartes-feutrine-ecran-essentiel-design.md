@@ -67,7 +67,7 @@ Quatrième sur six, après les touches et avant les rappels. Titre : « Votre é
 L'accueil du Mac garde ses cinq étapes.
 
 ### 2.3 Un bloc qu'on active réapparaît
-Lancer un défi réaffiche la pastille du défi ; activer l'objectif adaptatif réaffiche les plaques de bonus. Seul le geste de l'utilisateur sur cet iPhone compte, pas une valeur reçue par iCloud. Masquer le bloc ensuite reste possible.
+Lancer un défi réaffiche la pastille du défi ; activer l'objectif adaptatif réaffiche les plaques de bonus ; allumer « Afficher la série et les jalons » dans les réglages réaffiche la série. Seul le geste de l'utilisateur sur cet iPhone compte, pas une valeur reçue par iCloud. Masquer le bloc ensuite reste possible.
 
 ### 2.4 Mode Modifier
 « Rétablir la disposition par défaut » laisse place à deux boutons, Essentiel et Complet. Celui qui est en vigueur est coché.

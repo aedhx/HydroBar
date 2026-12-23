@@ -14,7 +14,7 @@ struct StreakSettingsForm: View {
     var body: some View {
         Form {
             Section {
-                Toggle(isOn: Binding(get: { manager.showStreak }, set: { manager.setShowStreak($0) })) {
+                Toggle(isOn: Binding(get: { manager.showStreak }, set: setShowStreak)) {
                     Text("Show streak and milestones", comment: "Settings toggle for the streak")
                 }
             } footer: {
@@ -39,5 +39,12 @@ struct StreakSettingsForm: View {
             }
         }
         .navigationTitle(Text("Streak", comment: "Streak title: section, sheet or KPI label"))
+    }
+
+    /// Sans quoi l'interrupteur resterait sans effet sur Aujourd'hui, bloc
+    /// masqué. Une série rallumée par iCloud ne passe pas ici.
+    private func setShowStreak(_ isOn: Bool) {
+        manager.setShowStreak(isOn)
+        if isOn { TodayLayout.reveal(.streak, in: .standard) }
     }
 }

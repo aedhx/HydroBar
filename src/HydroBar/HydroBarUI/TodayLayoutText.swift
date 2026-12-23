@@ -39,7 +39,7 @@ enum TodayLayoutText {
         case .essential:
             String(localized: "Your ring and your keys.", comment: "What the Essential layout shows when the streak is hidden")
         case .complete:
-            String(localized: "With the challenge, the tips and the log.", comment: "What the Complete layout adds")
+            String(localized: "With today's drinks, the challenge, the goal bonuses and the log preview.", comment: "What the Complete layout adds, named like the blocks of edit mode")
         }
     }
 }

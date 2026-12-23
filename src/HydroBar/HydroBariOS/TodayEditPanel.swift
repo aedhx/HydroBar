@@ -17,6 +17,9 @@ struct TodayEditPanel: View {
     @AppStorage(TodayLayout.key) private var layoutRaw = ""
     @AppStorage(TodayLayout.holdDrinkKey) private var holdDrinkRaw = ""
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    /// Compte les gestes qui changent la disposition (flèches, Essentiel,
+    /// Complet) : un seul retour haptique chacun.
+    @State private var changeCount = 0
 
     /// Sans touche « + » (six touches), le conseil ne la mentionne pas.
     @ViewBuilder private var keysHint: some View {
@@ -40,7 +43,6 @@ struct TodayEditPanel: View {
                 }
                 row(.holdButton, layout: layout)
             }
-            .gatedSensoryFeedback(.selection, trigger: layout.order)
             VStack(alignment: .leading, spacing: 6) {
                 Text("The log row always stays, to open the full log.",
                      comment: "Edit mode of Today: what hiding the log preview keeps")
@@ -60,6 +62,7 @@ struct TodayEditPanel: View {
         }
         .padding(16)
         .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(Brand.inset))
+        .gatedSensoryFeedback(.selection, trigger: changeCount)
     }
 
     // MARK: - Essentiel et Complet
@@ -68,22 +71,31 @@ struct TodayEditPanel: View {
     private func presetButtons(_ layout: TodayLayout) -> some View {
         VStack(alignment: .leading, spacing: 8) {
             heading(Text("Layout", comment: "Edit mode of Today: title above the Essential and Complete buttons"))
-            ViewThatFits(in: .horizontal) {
-                HStack(spacing: 10) {
-                    ForEach(TodayPreset.allCases, id: \.self) { presetButton($0, current: layout.preset, shrinks: false) }
-                }
-                VStack(spacing: 10) {
-                    ForEach(TodayPreset.allCases, id: \.self) { presetButton($0, current: layout.preset, shrinks: true) }
+            // Aux tailles d'accessibilité, toujours empilés, comme les blocs.
+            if dynamicTypeSize.isAccessibilitySize {
+                stackedPresets(layout)
+            } else {
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 10) {
+                        ForEach(TodayPreset.allCases, id: \.self) { presetButton($0, layout: layout, shrinks: false) }
+                    }
+                    stackedPresets(layout)
                 }
             }
         }
     }
 
+    private func stackedPresets(_ layout: TodayLayout) -> some View {
+        VStack(spacing: 10) {
+            ForEach(TodayPreset.allCases, id: \.self) { presetButton($0, layout: layout, shrinks: true) }
+        }
+    }
+
     /// Côte à côte, le nom garde sa largeur : s'il ne tient pas, les boutons
     /// s'empilent. Empilé, il rétrécit plutôt que de sortir de la capsule.
-    private func presetButton(_ preset: TodayPreset, current: TodayPreset?, shrinks: Bool) -> some View {
-        let isCurrent = preset == current
-        return Button { save(preset.layout) } label: {
+    private func presetButton(_ preset: TodayPreset, layout: TodayLayout, shrinks: Bool) -> some View {
+        let isCurrent = preset == layout.preset
+        return Button { change(layout, to: preset.layout) } label: {
             HStack(spacing: 6) {
                 if isCurrent { Image(systemName: "checkmark").accessibilityHidden(true) }
                 Text(verbatim: TodayLayoutText.name(preset))
@@ -165,7 +177,7 @@ struct TodayEditPanel: View {
         let title = offset < 0
             ? String(localized: "Move Up: %@", comment: "Edit mode of Today: VoiceOver label; %@ is a block name")
             : String(localized: "Move Down: %@", comment: "Edit mode of Today: VoiceOver label; %@ is a block name")
-        return Button { save(layout.moving(block, by: offset)) } label: {
+        return Button { change(layout, to: layout.moving(block, by: offset)) } label: {
             Image(systemName: offset < 0 ? "chevron.up" : "chevron.down")
                 .font(.system(size: 14, weight: .semibold))
                 .frame(width: 36, height: 44)
@@ -175,6 +187,14 @@ struct TodayEditPanel: View {
         .disabled(!enabled)
         .opacity(enabled ? 1 : 0.3)
         .accessibilityLabel(String(format: title, Self.name(block)))
+    }
+
+    /// Un geste sans retour propre, contrairement aux interrupteurs. Rien si
+    /// la disposition est déjà celle-là.
+    private func change(_ layout: TodayLayout, to newLayout: TodayLayout) {
+        guard newLayout != layout else { return }
+        save(newLayout)
+        changeCount += 1
     }
 
     private func save(_ layout: TodayLayout) {

@@ -34,8 +34,8 @@ extension TodayLayout {
     }
 
     /// Remontre `block` après un geste qui l'active (défi commencé, objectif
-    /// adaptatif allumé). N'écrit rien s'il est déjà visible : la valeur vide
-    /// reste vide. À n'appeler que depuis un geste sur cet iPhone, jamais
+    /// adaptatif ou série allumés). N'écrit rien s'il est déjà visible : la
+    /// valeur vide reste vide. À n'appeler que depuis un geste sur cet iPhone, jamais
     /// depuis une valeur reçue par iCloud.
     static func reveal(_ block: TodayBlock, in defaults: UserDefaults) {
         let layout = decode(defaults.string(forKey: key))

@@ -14,7 +14,7 @@ import Testing
         "Your Today screen", "Start simple. You can add everything later.",
         "Change your mind anytime with “%@”, at the bottom of the screen.",
         "Essential", "Complete", "Your ring, your streak and your keys.", "Your ring and your keys.",
-        "With the challenge, the tips and the log.", "Layout",
+        "With today's drinks, the challenge, the goal bonuses and the log preview.", "Layout",
     ]
 
     @Test(.enabled(if: SourceCatalog.isReadable))
@@ -29,6 +29,9 @@ import Testing
             #expect(SourceCatalog.hasFrenchSpacing(SourceCatalog.value(strings, key: key, language: "fr") ?? ""), "\(key)")
         }
         #expect(strings["Restore Default Layout"] == nil)
+        #expect(strings["With the challenge, the tips and the log."] == nil)
+        // Accordé avec « Disposição ».
+        #expect(SourceCatalog.value(strings, key: "Complete", language: "pt") == "Completa")
     }
 
     @Test func aHiddenStreakIsNotMentioned() {

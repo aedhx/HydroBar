@@ -36265,7 +36265,7 @@
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Completo"
+            "value" : "Completa"
           }
         },
         "zh-Hans" : {
@@ -36380,60 +36380,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "圆环和快捷按钮。"
-          }
-        }
-      }
-    },
-    "With the challenge, the tips and the log." : {
-      "comment" : "What the Complete layout adds",
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mit der Challenge, den Tipps und dem Protokoll."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Con el reto, los consejos y el registro."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Avec le défi, les conseils et le journal."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Con la sfida, i consigli e il registro."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "チャレンジ、ヒント、記録も表示。"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Met de uitdaging, de tips en het logboek."
-          }
-        },
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Com o desafio, as dicas e o registro."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "还有挑战、提示和日志。"
           }
         }
       }
@@ -36650,6 +36596,60 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "随时可以用屏幕底部的“%@”更改。"
+          }
+        }
+      }
+    },
+    "With today's drinks, the challenge, the goal bonuses and the log preview." : {
+      "comment" : "What the Complete layout adds, named like the blocks of edit mode",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mit den Getränken von heute, der Challenge, den Bonus-Vorschlägen und der Protokollvorschau."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Con las bebidas de hoy, el reto, los avisos de bonificación y la vista previa del registro."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Avec les boissons du jour, le défi, les bonus et l'aperçu du journal."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Con le bevande di oggi, la sfida, gli avvisi bonus e l'anteprima del registro."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "今日の飲み物、チャレンジ、ボーナスの提案、記録のプレビューも表示。"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Met de drankjes van vandaag, de uitdaging, de bonusvoorstellen en het logboekvoorbeeld."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Com as bebidas de hoje, o desafio, os avisos de bônus e a prévia do registro."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "还有今日饮品、挑战、目标加量提示和日志预览。"
           }
         }
       }

@@ -96,12 +96,22 @@ struct TodayLayout: Equatable {
         var hidden: [String]?
     }
 
-    /// Valeur absente ou illisible : la disposition par défaut.
+    /// Valeur absente ou illisible : la disposition par défaut. Un bloc arrivé
+    /// depuis l'enregistrement suit Essentiel si c'était elle, sans réécriture.
     static func decode(_ raw: String?) -> TodayLayout {
         guard let data = raw?.data(using: .utf8), !data.isEmpty,
               let stored = try? JSONDecoder().decode(Stored.self, from: data) else { return .standard }
-        return TodayLayout(rawOrder: stored.order ?? [],
-                           hidden: Set((stored.hidden ?? []).compactMap(TodayBlock.init(rawValue:))))
+        let layout = TodayLayout(rawOrder: stored.order ?? [],
+                                 hidden: Set((stored.hidden ?? []).compactMap(TodayBlock.init(rawValue:))))
+        return layout.wasEssential(knowing: Set((stored.order ?? []).compactMap(TodayBlock.init(rawValue:)))) ? .essential : layout
+    }
+
+    /// Essentiel aux blocs nouveaux près, ceux absents de l'ordre enregistré
+    /// (`known`) ? Au moins un bloc connu est masqué : Complet s'écrit vide.
+    private func wasEssential(knowing known: Set<TodayBlock>) -> Bool {
+        let added = Set(TodayBlock.movableDefaultOrder).subtracting(known)
+        return !hidden.isDisjoint(with: known)
+            && TodayLayout(order: order, hidden: hidden.union(Self.essential.hidden.intersection(added))) == .essential
     }
 
     /// `""` pour la disposition par défaut : la clé garde sa valeur initiale.
