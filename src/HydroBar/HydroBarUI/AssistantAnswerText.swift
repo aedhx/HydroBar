@@ -13,8 +13,7 @@ enum AssistantAnswer: Equatable {
     enum Emergency {
         /// Un malaise : le numéro d'abord.
         case medical
-        /// Des idées noires : les mots d'abord. Rien ne la produit tant que
-        /// `HealthAlert` ne distingue pas ce cas.
+        /// Des idées noires : les mots d'abord.
         case distress
     }
 
@@ -32,6 +31,7 @@ enum AssistantAnswer: Equatable {
     init(_ reply: AssistantReply, unit: AppUnit, figures: () -> AssistantFigures) {
         switch reply {
         case .emergency(let number): self = .emergency(.medical, number: number)
+        case .distress(let number): self = .emergency(.distress, number: number)
         case .intake(let proposal):
             self = .intake(drinkID: proposal.drinkID, ml: proposal.ml, date: proposal.date, isEstimated: proposal.isEstimated)
         case .needsAmount(let drinkID, let date): self = .intake(drinkID: drinkID, ml: nil, date: date, isEstimated: false)
@@ -44,16 +44,12 @@ enum AssistantAnswer: Equatable {
         case .nothingFound: self = .topics
         }
     }
-
-    var isEmergency: Bool {
-        if case .emergency = self { return true }
-        return false
-    }
 }
 
 enum AssistantAnswerText {
     static var title: String {
-        String(localized: "assistant.title", defaultValue: "Ask", comment: "Title of the sheet, and button that opens it: ask a question or log a drink in words")
+        String(localized: "assistant.title", defaultValue: "Ask",
+               comment: "Title of the sheet, and button that opens it: ask a question or log a drink in words")
     }
 
     static var placeholder: String {
@@ -176,7 +172,8 @@ enum AssistantAnswerText {
 
     static func intakeNote(isEstimated: Bool) -> String {
         isEstimated
-            ? String(localized: "The amount is an estimate. Nothing is logged until you tap “Add”.", comment: "Ask sheet: under the title of the card; “Add” is the button")
+            ? String(localized: "The amount is an estimate. Nothing is logged until you tap “Add”.",
+                     comment: "Ask sheet: under the title of the card; “Add” is the button")
             : String(localized: "Nothing is logged until you tap “Add”.", comment: "Ask sheet: under the title of the card; “Add” is the button")
     }
 
@@ -185,9 +182,11 @@ enum AssistantAnswerText {
     /// La ligne toujours visible.
     static func emergencyLine(number: String?) -> String {
         guard let number else {
-            return String(localized: "Medical emergency? Call your country's emergency number.", comment: "Ask sheet: line always visible, when the number of the country is unknown")
+            return String(localized: "Medical emergency? Call your country's emergency number.",
+                          comment: "Ask sheet: line always visible, when the number of the country is unknown")
         }
-        return format(String(localized: "Medical emergency? Call %@", comment: "Ask sheet: line always visible, touch it to open the phone; %@ is the emergency number"), number)
+        return format(String(localized: "Medical emergency? Call %@",
+                             comment: "Ask sheet: line always visible, touch it to open the phone; %@ is the emergency number"), number)
     }
 
     static func emergencyCall(number: String?) -> String {
@@ -203,6 +202,7 @@ enum AssistantAnswerText {
             String(localized: "This may be an emergency. HydroBar can't judge it: call, someone will tell you what to do.",
                    comment: "Ask sheet: emergency answer, calm and short, under the number to call")
         case .distress:
+            // swiftlint:disable:next line_length
             String(localized: "What you feel matters. You can talk about it now, to someone close or to a doctor. If you are in danger, call: someone answers day and night.",
                    comment: "Ask sheet: answer to dark thoughts, gentle, above the emergency number")
         }

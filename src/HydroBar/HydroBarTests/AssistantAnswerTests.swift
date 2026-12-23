@@ -107,7 +107,7 @@ private typealias Situation = AssistantSuggestion.Situation
     /// Les chiffres relisent 14 jours du journal : seulement s'ils sont demandés.
     @Test func theJournalIsReadForAFigureOnly() {
         var reads = 0
-        for reply: AssistantReply in [.emergency(number: nil), .askYourDoctor, .nothingFound, .amountOutOfRange, .cards([.needs])] {
+        for reply: AssistantReply in [.emergency(number: nil), .distress(number: nil), .askYourDoctor, .nothingFound, .amountOutOfRange, .cards([.needs])] {
             _ = AssistantAnswer(reply, unit: .cl) { reads += 1; return Self.figures() }
         }
         #expect(reads == 0)
@@ -138,6 +138,11 @@ private typealias Situation = AssistantSuggestion.Situation
         #expect(AssistantAnswerText.emergencyLine(number: "112").contains("112"))
         #expect(!AssistantAnswerText.emergencyLine(number: nil).contains("%"))
         #expect(answer(.emergency(number: "112")) == .emergency(.medical, number: "112"))
+        #expect(answer(.distress(number: "112")) == .emergency(.distress, number: "112"))
+        #expect(AssistantAnswerText.emergencyMessage(.distress) != AssistantAnswerText.emergencyMessage(.medical))
+        // Aucun numéro d'écoute écrit dans le texte : seul celui de l'app, vérifié.
+        let digits = AssistantAnswerText.emergencyMessage(.distress).filter { $0.isNumber }
+        #expect(digits.isEmpty)
         // Malaise : le numéro d'abord. Détresse : les mots d'abord.
         #expect(AssistantAnswerText.announcement(.emergency(.medical, number: "112")).hasPrefix(AssistantAnswerText.emergencyCall(number: "112")))
         #expect(AssistantAnswerText.announcement(.emergency(.distress, number: "112")).hasPrefix(AssistantAnswerText.emergencyMessage(.distress)))

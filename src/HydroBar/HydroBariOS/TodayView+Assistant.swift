@@ -11,12 +11,17 @@
 import SwiftUI
 
 extension TodayView {
-    /// Côte à côte ; l'un sous l'autre quand les mots ne tiennent plus.
+    /// Côte à côte ; sur un petit écran, « Modifier » perd d'abord son icône ;
+    /// aux grandes tailles, l'un sous l'autre.
     var bottomButtons: some View {
         ViewThatFits(in: .horizontal) {
-            HStack(spacing: 10) {
+            HStack(spacing: 8) {
                 askButton.fixedSize()
                 editButton
+            }
+            HStack(spacing: 8) {
+                askButton.fixedSize()
+                editButton.labelStyle(.titleOnly)
             }
             VStack(spacing: 10) {
                 askButton
@@ -49,7 +54,8 @@ private struct PaneCapsule: ViewModifier {
         content
             .font(BrandFonts.text(16, weight: .semibold, relativeTo: .subheadline))
             .foregroundStyle(Brand.labelOnDark)
-            .padding(.horizontal, 16)
+            .padding(.horizontal, 12)
+            .padding(.vertical, 6)
             .frame(maxWidth: .infinity, minHeight: 44)
             .background(Capsule().fill(Brand.glassControl))
             .overlay(Capsule().strokeBorder(Brand.glassControlRim, lineWidth: 1))

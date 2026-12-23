@@ -124,11 +124,13 @@ struct EmergencyBar: View {
                     .padding(.horizontal, 20)
                     .padding(.vertical, 12)
                     .frame(maxWidth: .infinity, minHeight: 60)
-                    .background(shape.fill(alert == .medical ? Self.red : Brand.action))
+                    // Sans numéro, rien à toucher : pas l'air d'un bouton.
+                    .background(shape.fill(number == nil ? Brand.inset : alert == .medical ? Self.red : Brand.action))
                     .contentShape(shape)
             } else {
                 label(AssistantAnswerText.emergencyLine(number: number), size: 14)
                     .foregroundStyle(Brand.labelOnDark2)
+                    .padding(.vertical, 6)
                     .frame(maxWidth: .infinity, minHeight: 44)
                     .contentShape(Rectangle())
             }

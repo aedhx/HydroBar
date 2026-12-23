@@ -19,6 +19,8 @@ struct AssistantSheet: View {
     private static let topAnchor = "top"
 
     @State private var question = ""
+    /// La question à laquelle `answer` répond.
+    @State private var asked = ""
     @State private var answer: AssistantAnswer?
     /// Une réponse de plus : ses fiches repartent de leur état de départ.
     @State private var answerCount = 0
@@ -29,6 +31,7 @@ struct AssistantSheet: View {
     @FocusState private var isAsking: Bool
     @Environment(\.dismiss) private var dismiss
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     init(manager: HydrationManager, onAdded: @escaping (IntakeEvent) -> Void) {
         self.manager = manager
@@ -55,10 +58,14 @@ struct AssistantSheet: View {
                         }
                         .padding(16)
                     }
-                    .scrollDismissesKeyboard(.interactively)
-                    .scrollBounceBehavior(.basedOnSize)
+                    // Pas de barre « OK » au-dessus du pavé décimal : elle couvrirait la
+                    // ligne d'urgence. Défiler le referme.
+                    .scrollDismissesKeyboard(.immediately)
                     // La réponse se lit depuis son début.
-                    .onChange(of: answerCount) { reader.scrollTo(Self.topAnchor, anchor: .top) }
+                    .onChange(of: answerCount) {
+                        reader.scrollTo(Self.topAnchor, anchor: .top)
+                        if case .intake(_, nil, _, _) = answer { showAmount(reader) }
+                    }
                 }
                 emergencyBar
             }
@@ -89,16 +96,6 @@ struct AssistantSheet: View {
         ToolbarItem(placement: .confirmationAction) {
             Button(String(localized: "Done", comment: "Onboarding navigation")) { dismiss() }
         }
-        // Le pavé décimal de la quantité n'a pas de touche Entrée ; le clavier
-        // de la question, si.
-        ToolbarItemGroup(placement: .keyboard) {
-            if !isAsking {
-                Spacer()
-                Button(String(localized: "Done", comment: "Onboarding navigation")) {
-                    UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
-                }
-            }
-        }
     }
 
     // MARK: - La question
@@ -108,11 +105,13 @@ struct AssistantSheet: View {
             TextField(text: $question, axis: .vertical) {
                 Text(verbatim: AssistantAnswerText.placeholder).foregroundStyle(Brand.labelOnDark2)
             }
-            .lineLimit(1...3)
+            // Aux grandes tailles, l'invite tient sur deux lignes.
+            .lineLimit((dynamicTypeSize.isAccessibilitySize ? 2 : 1)...3)
             .font(BrandFonts.text(17, weight: .medium, relativeTo: .body))
             .foregroundStyle(Brand.labelOnDark)
             .tint(Brand.waterLight)
             .submitLabel(.go)
+            .onSubmit { if question != asked { ask() } }
             .focused($isAsking)
             .accessibilityLabel(Text(verbatim: AssistantAnswerText.placeholder))
             .onChange(of: question) { questionChanged() }
@@ -127,10 +126,11 @@ struct AssistantSheet: View {
 
     private var fieldShape: RoundedRectangle { RoundedRectangle(cornerRadius: 24, style: .continuous) }
 
-    /// La flèche pose la question ; une fois la réponse là, la croix en ouvre une autre.
+    /// La flèche pose la question ; une fois la réponse là, la croix vide le
+    /// champ. Modifiée, la question retrouve sa flèche.
     @ViewBuilder private var fieldButton: some View {
         if !question.isEmpty {
-            let asks = answer == nil
+            let asks = question != asked
             Button {
                 if asks { ask() } else { clear() }
             } label: {
@@ -203,9 +203,15 @@ struct AssistantSheet: View {
         noticeSeen = true
         #if DEBUG
         if let text = AssistantDebug.question, !text.isEmpty {
-            ask(text)
-            if text == "distress" { answer = .emergency(.distress, number: HealthAlert.emergencyNumber(region: Locale.current.region?.identifier)) }
-            isAsking = AssistantDebug.keepsKeyboard
+            Task {
+                try? await Task.sleep(for: .seconds(0.3))
+                // Le retour à la ligne : le chemin de la touche du clavier.
+                question = text + "\n"
+                try? await Task.sleep(for: .seconds(1))
+                if AssistantDebug.keepsKeyboard { isAsking = true }
+                guard AssistantDebug.adds, case .intake(let drinkID, let ml?, let date, _) = answer else { return }
+                add(ml: ml, drinkID: drinkID, date: date)
+            }
             return
         }
         #endif
@@ -219,7 +225,7 @@ struct AssistantSheet: View {
             ask()
         }
         if question.count > Self.maxLength { question = String(question.prefix(Self.maxLength)) }
-        if question.isEmpty { answer = nil }
+        if question.isEmpty { (answer, asked) = (nil, "") }
     }
 
     private func ask(_ text: String) {
@@ -236,14 +242,22 @@ struct AssistantSheet: View {
         // Journal illisible pour l'instant : un chiffre serait faux.
         if case .figure = reply, !manager.isJournalAvailable { next = .readOnly }
         withAnimation(reduceMotion ? nil : Brand.uiCurve(0.3)) { answer = next }
+        asked = question
         answerCount += 1
         isAsking = false
         announce(next)
     }
 
+    /// Petit écran : une fois le pavé ouvert, la quantité et « Ajouter » remontent au-dessus.
+    private func showAmount(_ reader: ScrollViewProxy) {
+        let count = answerCount
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.7) {
+            withAnimation(reduceMotion ? nil : Brand.uiCurve(0.3)) { reader.scrollTo(count, anchor: .bottom) }
+        }
+    }
+
     private func clear() {
         question = ""
-        answer = nil
         isAsking = true
     }
 
@@ -275,8 +289,8 @@ private extension AssistantSuggestion {
 }
 
 /// Debug `-HBAsk <phrase>` : ouvre « Demander » et pose la question ; vide,
-/// la feuille seule ; `distress` : la réponse prévue pour les idées noires.
-/// `-HBAskKeyboard on` garde le clavier ouvert. Rien en Release.
+/// la feuille seule. `-HBAskKeyboard on` rouvre le clavier ; `-HBAskAdd on`
+/// touche « Ajouter » une seconde après. Rien en Release.
 enum AssistantDebug {
     static var opensAtLaunch: Bool { question != nil }
 
@@ -288,11 +302,8 @@ enum AssistantDebug {
         #endif
     }
 
-    static var keepsKeyboard: Bool {
-        #if DEBUG
-        UserDefaults.standard.string(forKey: "HBAskKeyboard") == "on"
-        #else
-        false
-        #endif
-    }
+    #if DEBUG
+    static var keepsKeyboard: Bool { UserDefaults.standard.string(forKey: "HBAskKeyboard") == "on" }
+    static var adds: Bool { UserDefaults.standard.string(forKey: "HBAskAdd") == "on" }
+    #endif
 }
