@@ -59,6 +59,10 @@ extension HydrationManager {
         UserDefaults.standard.set(ActiveChallenge(id: id, start: start, calendar: .current).encoded(), forKey: ActiveChallenge.key)
         // Lu par l'astuce Défis de l'iPhone : un abandon n'efface pas ce souvenir.
         TipLedger.noteChallengeStarted()
+        #if os(iOS)
+        // Un défi reçu par iCloud ne passe pas ici : l'écran ne change qu'au geste.
+        TodayLayout.reveal(.challenge, in: .standard)
+        #endif
     }
 
     /// Abandon libre : rien n'est gardé de l'essai.
@@ -113,6 +117,10 @@ extension HydrationManager {
         set {
             objectWillChange.send()
             UserDefaults.standard.set(newValue, forKey: DeviceOnlyKeys.challengeSuggestion)
+            #if os(iOS)
+            // Sans quoi l'interrupteur resterait sans effet, pastille masquée.
+            if newValue { TodayLayout.reveal(.challenge, in: .standard) }
+            #endif
         }
     }
 

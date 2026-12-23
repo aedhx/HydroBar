@@ -102,6 +102,7 @@ struct AdaptiveGoalSettingsForm: View {
         }
         Task {
             sport = await HealthAccess.requestWorkoutAccess()
+            if sport { TodayLayout.reveal(.bonus, in: .standard) }
             WorkoutObserver.shared.updateObservation()
             await GoalBonusCenter.shared.refresh()
         }
@@ -111,6 +112,7 @@ struct AdaptiveGoalSettingsForm: View {
     /// réduite. Le cache du jour est vidé : la météo est relue tout de suite.
     private func setHeat(_ isOn: Bool) {
         heat = isOn
+        if isOn { TodayLayout.reveal(.bonus, in: .standard) }
         UserDefaults.standard.removeObject(forKey: DeviceOnlyKeys.heatCache)
         if isOn { heatService.requestAuthorization() }
         Task { await GoalBonusCenter.shared.refresh() }

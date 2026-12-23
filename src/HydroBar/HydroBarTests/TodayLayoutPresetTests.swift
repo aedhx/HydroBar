@@ -73,4 +73,30 @@ private func freshDefaults() -> UserDefaults {
         TodayLayout.reveal(.challenge, in: defaults)
         #expect(defaults.object(forKey: TodayLayout.key) == nil)
     }
+
+    /// Un défi commencé sur le Mac arrive ici sans changer l'écran.
+    @Test @MainActor func aValueReceivedFromICloudChangesNoBlock() {
+        let defaults = freshDefaults()
+        let raw = TodayLayout.essential.encoded()
+        defaults.set(raw, forKey: TodayLayout.key)
+        let settings = SettingsSyncStore(defaults: defaults, now: { Date(timeIntervalSince1970: 1_790_000_000) })
+        settings.startObserving()
+        defer { settings.stopObserving() }
+        #expect(settings.applyRemote(.init(key: ActiveChallenge.key, json: "\"noSoda|2026-12-22\"",
+                                           modifiedAt: Date(timeIntervalSince1970: 1_790_000_000))))
+        #expect(defaults.string(forKey: TodayLayout.key) == raw)
+        // Les interrupteurs de l'objectif adaptatif et la disposition ne se synchronisent pas.
+        #expect(SyncedSettings.keys.isDisjoint(with: [TodayLayout.key, DeviceOnlyKeys.adaptiveSport, DeviceOnlyKeys.adaptiveHeat]))
+    }
+
+    /// Les gestes de l'iPhone passent par `reveal`, la réception jamais.
+    @Test(.enabled(if: SourceCatalog.isReadable))
+    func onlyGesturesReveal() {
+        #expect(SourceCatalog.source("HydroBarShared/HydrationManager+Challenges.swift").contains("TodayLayout.reveal(.challenge"))
+        #expect(SourceCatalog.source("HydroBariOS/AdaptiveGoalSettingsForm.swift").contains("TodayLayout.reveal(.bonus"))
+        for file in ["HydroBarShared/SyncReception.swift", "HydroBarShared/SyncedSettingsStorage.swift",
+                     "HydroBarShared/HydrationManager+Sync.swift"] {
+            #expect(!SourceCatalog.source(file).contains("TodayLayout"), "\(file)")
+        }
+    }
 }
