@@ -74,6 +74,27 @@ extension TodayView {
         }
     }
 
+    /// Le centre de la pastille ✓ : sur la ligne médiane de l'arc, à 45° du
+    /// haut vers la droite (vers 1 h 30), d'après la géométrie de
+    /// WaterRingView pour un anneau de ce cadre.
+    static func badgeCenter(in size: CGSize) -> CGPoint {
+        let radius = WaterRingView.arcRadius(forDiameter: min(size.width, size.height))
+        let angle = Double.pi / 4
+        return CGPoint(x: size.width / 2 + radius * CGFloat(sin(angle)),
+                       y: size.height / 2 - radius * CGFloat(cos(angle)))
+    }
+
+    /// La pastille ✓ posée sur l'arc, en haut à droite, à l'objectif atteint.
+    var goalBadge: some View {
+        Image(systemName: "checkmark")
+            .font(.system(size: 15, weight: .bold))
+            .foregroundStyle(.white)
+            .frame(width: 30, height: 30)
+            .background(Circle().fill(Brand.goal))
+            .accessibilityHidden(true)
+            .transition(.scale.combined(with: .opacity))
+    }
+
     // MARK: - Une plaque à la fois (spec Boissons sous l'anneau § 4)
 
     /// Les plaques ponctuelles qui attendent leur tour. Un bloc « Plaques de
@@ -99,7 +120,7 @@ extension TodayView {
     func updateShownPlate(fresh: Bool = false, animated: Bool = true) {
         let next = TodayPlates.shown(current: fresh ? nil : shownPlate, candidates: plateCandidates,
                                      awaitingFresh: awaitingFreshPlate,
-                                     safetyNoteShown: manager.safetyNote != nil)
+                                     safetyNoteShown: safetyDisplay.shown != nil)
         guard next != shownPlate else { return }
         withAnimation(reduceMotion || !animated ? nil : Self.plateCurve) { shownPlate = next }
     }

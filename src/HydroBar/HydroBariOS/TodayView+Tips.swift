@@ -13,7 +13,7 @@ extension TodayView {
     /// `celebration` l'est à `tipsHost`.
     func tipSlot(isCalm: Bool) -> some View {
         TodayTipSlot(isCalm: isCalm,
-                     plateShown: TodayPlates.holdsTips(shown: shownPlate, safetyNoteShown: manager.safetyNote != nil)) {
+                     plateShown: TodayPlates.holdsTips(shown: shownPlate, safetyNoteShown: safetyDisplay.shown != nil)) {
             challengeSheet = .chooser
         }
     }

@@ -115,7 +115,9 @@ struct HoldToAddButton: View {
         .gatedSensoryFeedback(.increase, trigger: steps)
         .gatedSensoryFeedback(.selection, trigger: drinkPicks)
         .onChange(of: isHolding) { onHoldChange(isHolding) }
-        .onDisappear { stop() }
+        // Retirée de l'écran, la touche ne verrait plus son propre changement :
+        // l'appui fini est dit ici, sinon la note de sécurité attendrait toujours.
+        .onDisappear { stop(); onHoldChange(false) }
         // En arrière-plan, le geste peut ne jamais se terminer : on referme la prise.
         .onChange(of: scenePhase) { _, phase in
             if phase != .active { stop() }

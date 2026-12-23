@@ -50,7 +50,7 @@ struct TodayView: View {
     @Binding var presentedMilestone: Milestone?
     @State private var didOpenInitialSheet = false
     /// Vrai pendant « Maintenir pour ajouter » : des bulles montent dans l'eau.
-    @State private var isHolding = false
+    @State var isHolding = false
     @State private var drops: [DropEffect.Drop] = []
     /// Centre de l'anneau dans l'espace "today", là où tombent les gouttes.
     /// Gardé dans une boîte non observée : il change à chaque image de
@@ -81,6 +81,8 @@ struct TodayView: View {
     @State var awaitingFreshPlate = false
     @State var plateWindowTask: Task<Void, Never>?
     @State var plateWindow = TodayPlateWindow()
+    /// La note de sécurité à l'écran, et ce qui attend (`updateSafetyNote`).
+    @State var safetyDisplay: SafetyNoteDisplay
     /// Vrai après un passage en arrière-plan, jusqu'au retour au premier plan.
     @State var wasBackgrounded = false
     @Environment(\.scenePhase) private var scenePhase
@@ -97,6 +99,7 @@ struct TodayView: View {
         self.settingsDestination = settingsDestination
         self.isCovered = isCovered
         _presentedMilestone = presentedMilestone
+        _safetyDisplay = State(initialValue: SafetyNoteDisplay(note: manager.safetyNote))
         self.onShowDashboard = onShowDashboard
         _bonusCenter = ObservedObject(wrappedValue: GoalBonusCenter.shared)
         #if DEBUG
@@ -336,7 +339,7 @@ struct TodayView: View {
         // se ferme à la première interaction (une prise) ou en quittant l'écran.
         .onChange(of: plateCandidates, initial: true) { old, new in updateShownPlate(animated: old != new) }
         // Une note de sécurité à l'écran les fait attendre (spec Cartes en feutrine § 2.5).
-        .onChange(of: manager.safetyNote) { old, new in safetyNoteChanged(from: old, to: new) }
+        .onChange(of: safetyScene, initial: true) { updateSafetyNote() }
         .onChange(of: scenePhase) { scenePhaseChanged(scenePhase) }
         .onChange(of: addUndo.event?.id) { closePlateWindow() }
         .onChange(of: bonusCenter.isRefreshing) { bonusRefreshChanged(bonusCenter.isRefreshing) }
@@ -555,27 +558,6 @@ private final class PointBox {
 }
 
 private extension TodayView {
-    /// Le centre de la pastille ✓ : sur la ligne médiane de l'arc, à 45° du
-    /// haut vers la droite (vers 1 h 30), d'après la géométrie de
-    /// WaterRingView pour un anneau de ce cadre.
-    private static func badgeCenter(in size: CGSize) -> CGPoint {
-        let radius = WaterRingView.arcRadius(forDiameter: min(size.width, size.height))
-        let angle = Double.pi / 4
-        return CGPoint(x: size.width / 2 + radius * CGFloat(sin(angle)),
-                       y: size.height / 2 - radius * CGFloat(cos(angle)))
-    }
-
-    /// La pastille ✓ posée sur l'arc, en haut à droite, à l'objectif atteint.
-    private var goalBadge: some View {
-        Image(systemName: "checkmark")
-            .font(.system(size: 15, weight: .bold))
-            .foregroundStyle(.white)
-            .frame(width: 30, height: 30)
-            .background(Circle().fill(Brand.goal))
-            .accessibilityHidden(true)
-            .transition(.scale.combined(with: .opacity))
-    }
-
     /// La plaque de suggestion n'est dessinée que hors du mode Modifier ; la touche visée la suit.
     var showsPresetSuggestionPlate: Bool { shownPlate == .presetSuggestion && !isEditing }
 

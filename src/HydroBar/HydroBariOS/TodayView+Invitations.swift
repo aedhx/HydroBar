@@ -76,39 +76,6 @@ extension TodayView {
         }
     }
 
-    /// Note de sécurité (série calme) : au-dessus des touches. Elle fait
-    /// attendre plaques ponctuelles et astuces ; la plaque « Annuler » garde
-    /// sa place, au plus près du pouce. Aux tailles d'accessibilité, elle
-    /// passe en haut de la partie qui défile (`showsNoteInScroll`).
-    @ViewBuilder
-    var safetyNotePlate: some View {
-        if let note = manager.safetyNote {
-            SafetyPlate(note: note) { manager.dismissSafetyNote() }
-                .transition(.opacity)
-        }
-    }
-
-    /// Aux tailles d'accessibilité, la note prendrait presque tout l'écran
-    /// au-dessus des touches : elle défile avec le reste, avant l'anneau.
-    var showsNoteInScroll: Bool {
-        dynamicTypeSize.isAccessibilitySize && manager.safetyNote != nil
-    }
-
-    /// La note arrive, change ou s'en va : les plaques attendent ou reviennent.
-    /// Une note nouvelle se montre (la vitre remonte si elle est dans le
-    /// défilement) et VoiceOver la lit, après « Ajouté ».
-    func safetyNoteChanged(from old: SafetyNote?, to new: SafetyNote?) {
-        updateShownPlate()
-        guard let new, new != old else { return }
-        if showsNoteInScroll {
-            withAnimation(reduceMotion ? nil : Self.plateCurve) { paneScroll.scrollTo(edge: .top) }
-        }
-        guard !isHidden else { return }
-        var announcement = AttributedString("\(new.title). \(new.message)")
-        announcement.accessibilitySpeechAnnouncementPriority = .low
-        AccessibilityNotification.Announcement(announcement).post()
-    }
-
     /// Identifiants de l'aperçu du journal et de la carte de la raison dans
     /// le défilement de la vitre.
     static let logAnchor = "todayLog"

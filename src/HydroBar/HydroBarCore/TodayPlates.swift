@@ -14,8 +14,9 @@
 //  entre `goalBonus` et `presetSuggestion`, la mention Soutien
 //  (`SupportNudgeCard`) en dernier. Une demande d'autorisation des
 //  notifications, si elle apparaît, irait juste après `goalBonus`.
-//  `keepBottomVisible` ne réagit qu'à `addUndo.event`. Chaque cas ajouté met
-//  à jour le test d'ordre.
+//  `keepBottomVisible` réagit à `addUndo.event`, et s'abstient tant que la
+//  note de sécurité est en haut du défilement (`showsNoteInScroll`). Chaque
+//  cas ajouté met à jour le test d'ordre.
 //
 
 import Foundation
