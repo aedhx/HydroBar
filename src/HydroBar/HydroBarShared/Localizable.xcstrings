@@ -25640,7 +25640,7 @@
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Cada bebida vira um registro de Água no Saúde, com a parte que conta para sua meta. Bebidas registradas antes de ativar não são adicionadas."
+            "value" : "Cada bebida vira um registro de Água no Saúde, com a parte que conta para seu objetivo. Bebidas registradas antes de ativar não são adicionadas."
           }
         },
         "zh-Hans" : {
@@ -26126,7 +26126,7 @@
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Meta adaptável"
+            "value" : "Objetivo adaptável"
           }
         },
         "zh-Hans" : {
@@ -26450,7 +26450,7 @@
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Siga a meta do seu médico."
+            "value" : "Siga o objetivo do seu médico."
           }
         },
         "zh-Hans" : {
@@ -26504,7 +26504,7 @@
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Com um motivo médico, o HydroBar nunca muda sua meta sozinho."
+            "value" : "Com um motivo médico, o HydroBar nunca muda seu objetivo sozinho."
           }
         },
         "zh-Hans" : {
@@ -26990,7 +26990,7 @@
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Um último copo antes do fim do seu dia, a menos que sua meta já tenha sido atingida."
+            "value" : "Um último copo antes do fim do seu dia, a menos que seu objetivo já tenha sido atingido."
           }
         },
         "zh-Hans" : {
@@ -27314,7 +27314,7 @@
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Adicionar %@ à meta de hoje"
+            "value" : "Adicionar %@ ao objetivo de hoje"
           }
         },
         "zh-Hans" : {
@@ -27908,7 +27908,7 @@
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Pelo menos metade da meta do dia."
+            "value" : "Pelo menos metade do objetivo do dia."
           }
         },
         "zh-Hans" : {
@@ -30920,7 +30920,7 @@
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "As vibrações acompanham a adição de uma bebida, a meta atingida e o desfazer. Com Sentir a água, você sente a água se mover na sua mão em Hoje."
+            "value" : "As vibrações acompanham a adição de uma bebida, o objetivo atingido e o desfazer. Com Sentir a água, você sente a água se mover na sua mão em Hoje."
           }
         },
         "zh-Hans" : {
@@ -31736,7 +31736,7 @@
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "O que conta para sua meta. Abre o registro de hoje."
+            "value" : "O que conta para seu objetivo. Abre o registro de hoje."
           }
         },
         "zh-Hans" : {
@@ -33620,7 +33620,7 @@
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Adicionar %@ à meta de hoje?"
+            "value" : "Adicionar %@ ao objetivo de hoje?"
           }
         },
         "zh-Hans" : {
@@ -35510,7 +35510,7 @@
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Meta diária definida como %@."
+            "value" : "Objetivo diário definido como %@."
           }
         },
         "zh-Hans" : {
@@ -35780,7 +35780,7 @@
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Meta diária definida como %1$@. A de hoje é %2$@."
+            "value" : "Objetivo diário definido como %1$@. O de hoje é %2$@."
           }
         },
         "zh-Hans" : {
@@ -35888,7 +35888,7 @@
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "A meta de hoje não mudou: o HydroBar não consegue ler seu registro agora. Abra o HydroBar para tentar novamente."
+            "value" : "O objetivo de hoje não mudou: o HydroBar não consegue ler seu registro agora. Abra o HydroBar para tentar novamente."
           }
         },
         "zh-Hans" : {

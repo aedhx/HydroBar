@@ -206,8 +206,8 @@ enum DrinkDemo {
     }
 
     /// Les six jours avant aujourd'hui, en part de l'objectif, du plus ancien au
-    /// plus récent. Lu aussi par src/marketing/data.cjs, qui dessine la même
-    /// semaine dans les widgets de la fiche : garder la liste sur une ligne.
+    /// plus récent. Les images dessinées de la fiche montrent les mêmes chiffres :
+    /// src/marketing/demo.json, que `DrinkShotsSeedTests` compare à ce journal.
     static let shotsWeek: [Double] = [1.05, 0.9, 1.1, 0.7, 1.02, 1.15]
 
     /// Les absences, en jours avant aujourd'hui : trois jours vides de suite au
@@ -223,7 +223,8 @@ enum DrinkDemo {
         guard !absences.contains(where: { $0.contains(back) }) else { return nil }
         if (1...shotsWeek.count).contains(back) { return shotsWeek[shotsWeek.count - back] }
         let cycle = [1.05, 0.82, 1.12, 0.7, 1.02, 0.9, 1.2, 0.66, 1.04, 0.95, 1.1]
-        let month = [0, 0.03, -0.05, 0.12, -0.02]
+        // Le mois en cours au-dessus du précédent : « + 8 % vs période précédente » sur 30 jours.
+        let month = [0.12, -0.1, -0.05, 0.03, -0.02]
         return cycle[(back * 7 + back / 30) % cycle.count] + month[back / 30 % month.count]
     }
 
@@ -254,8 +255,11 @@ enum DrinkDemo {
             drink(extra.id, extra.ml, at: 15 + back % 3)
             let glasses = max(2, Int((rest / 400).rounded(.up)))
             let glass = rest / Double(glasses)
-            // Toutes les deux heures : même six verres finissent avant minuit, jamais le lendemain.
-            for slot in 0..<glasses { drink(DrinkCatalog.waterID, glass, at: 10 + slot * 2 + (back + slot) % 2) }
+            // De 10 h à 21 h, à écarts réguliers : ni verre passé minuit, ni « plus long creux »
+            // au tableau de bord.
+            for slot in 0..<glasses {
+                drink(DrinkCatalog.waterID, glass, at: 10 + slot * 10 / (glasses - 1) + (back + slot) % 2)
+            }
         }
         return log
     }

@@ -2,6 +2,8 @@
 // quantités formatées comme dans l'app, dates et heures de la locale.
 const { LOCALES, translator, plural, amount } = require('./strings.cjs');
 const captions = require('./captions.json');
+// Les chiffres du journal des captures : `DrinkShotsSeedTests` les compare à DrinkDemo.
+const demo = require('./demo.json');
 const fs = require('fs');
 const path = require('path');
 
@@ -32,15 +34,6 @@ function shotDate(locale) {
   return new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
 }
 
-// Les six jours avant aujourd'hui dans le journal des captures (DrinkDemo.shotsWeek).
-function shotsWeek() {
-  const swift = fs.readFileSync(path.join(__dirname, '../HydroBar/HydroBarCore/DrinkBreakdown.swift'), 'utf8');
-  const m = swift.match(/static let shotsWeek: \[Double\] = \[([\d., ]+)\]/);
-  const week = m ? m[1].split(',').map(Number) : [];
-  if (week.length !== 6 || week.some(Number.isNaN)) throw new Error('DrinkDemo.shotsWeek introuvable dans DrinkBreakdown.swift');
-  return week;
-}
-
 const SCREENS = ['today', 'notification', 'days', 'stats', 'challenges', 'everywhere'];
 // Images du README : « bottle » y reste (mode gourde), « challenges » n'y est pas.
 const README_SCREENS = ['today', 'notification', 'days', 'stats', 'bottle', 'everywhere'];
@@ -57,14 +50,14 @@ const NINETY_MINUTES = {
   it: '1 h e 30 min', ja: '1時間30分', 'nl-NL': '1 uur, 30 min.', 'pt-BR': '1 h e 30 min', 'zh-Hans': '1小时30分钟',
 };
 
-// Quantités de démonstration : 75 % de l'objectif, comme les captures iPhone (150 cl, 1 500 ml
-// ou 48 oz sur 64 oz). En onces, des valeurs rondes : 8, 16 et 24 oz.
+// Quantités de démonstration : celles des captures iPhone (demo.json), en ml. En onces, des
+// valeurs rondes dans l'unité.
 function sample(locale) {
   const oz = LOCALES[locale].unit === 'oz';
-  const o = 29.5735295625;
-  return oz
-    ? { presets: [8 * o, 16 * o, 24 * o], target: 64 * o, current: 48 * o, offGoal: 48 * o, bottle: 24 * o }
-    : { presets: [200, 500, 750], target: 2000, current: 1500, offGoal: 1500, bottle: 750 };
+  const { goal, presets, logged } = oz ? demo.oz : demo.metric;
+  const ml = (x) => (oz ? x * 29.5735295625 : x);
+  const target = ml(goal);
+  return { presets: presets.map(ml), target, current: target * demo.percent / 100, bottle: ml(presets[2]), logged };
 }
 
 function build(locale, screen, { paceAt = [15, 20] } = {}) {
@@ -91,8 +84,7 @@ function build(locale, screen, { paceAt = [15, 20] } = {}) {
       chip: `${t('Work Day')} · ${time(at(8))}–${time(at(22))}`,
       presets: s.presets.map(fmt),
       hold: t('Hold to Add'),
-      // Le journal des captures iPhone : 6 prises, 5 en onces.
-      log: t("Today's log (%lld)", LOCALES[locale].unit === 'oz' ? 5 : 6),
+      log: t("Today's log (%lld)", s.logged),
       // ChallengeCardMac : « 5 jours réguliers », jour 4 sur 7, trois jours validés, 2 jours de marge.
       challenge: {
         name: t('5 Steady Days'),
@@ -240,7 +232,7 @@ function board(locale) {
   const s = sample(locale);
   const today = shotDate(locale);
   // Les 7 derniers jours, en part de l'objectif : ceux du journal des captures.
-  const ratios = [...shotsWeek(), s.current / s.target];
+  const ratios = demo.month.shares.slice(-7);
   const week = ratios.map((ratio, i) => {
     const date = new Date(today.getFullYear(), today.getMonth(), today.getDate() - (6 - i));
     return { initial: new Intl.DateTimeFormat(intl, { weekday: 'narrow' }).format(date).toUpperCase(), ratio };
@@ -249,7 +241,7 @@ function board(locale) {
     percent: `${Math.round((s.current / s.target) * 100)}%`,
     progress: s.current / s.target,
     current: fmt(s.current), target: fmt(s.target),
-    streak: 14, week,
+    streak: demo.streak, week,
     keys: s.presets.map((p) => '+' + fmt(p)),
     control: '+' + fmt(s.presets[0]),
     ask: siriPhrase(locale, 'Add water in ${applicationName}'),

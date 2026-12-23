@@ -87,9 +87,10 @@ Titres et sous-titres des 9 langues : `captions.json` (clés `<écran>` pour le 
 
 Les huit images racontent une seule histoire. Toutes les captures partent du même journal
 (`-HBDrinks shots`) : un an de données, objectif constant, aujourd'hui à 75 %, série de
-14 jours, record 47, 335 jours réguliers. Les widgets dessinés de l'écran 8 lisent la même
-semaine (`DrinkDemo.shotsWeek`) et le même jour (`build/shots/ios/<langue>/date.txt`, écrit
-avec la feuille Série).
+14 jours, record 47, 335 jours réguliers. L'interface redessinée (popover, widgets) lit les
+mêmes chiffres dans `demo.json`, que `DrinkShotsSeedTests` recalcule depuis `DrinkDemo` : le
+test échoue dès qu'ils s'écartent, et donne le contenu attendu. Le jour est celui des captures
+(`build/shots/ios/<langue>/date.txt`, écrit avec la feuille Série).
 
 ## Comment c'est fait
 
@@ -103,6 +104,7 @@ renommée dans l'app l'est donc aussi dans les captures, et une chaîne absente 
 | Fichier | Rôle |
 |---|---|
 | `captions.json` | titre et sous-titre de chaque écran, par langue |
+| `demo.json` | chiffres du journal de démonstration, vérifiés par `DrinkShotsSeedTests` |
 | `data.cjs` | contenu de chaque écran : valeurs de démonstration, dates et unités de la locale |
 | `strings.cjs` | lecture du catalogue, formatage des quantités comme `AppUnit.format` |
 | `template.html` | mise en page et dessin de l'interface Mac |

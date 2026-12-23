@@ -127,10 +127,77 @@ func theLastWeekIsTheOneTheWidgetsDraw(unit: AppUnit) {
     #expect(year.events.allSatisfy { $0.amountMl > 0 && $0.date <= at(14, 5) })
 }
 
-/// src/marketing/data.cjs lit la semaine dans ce fichier, sur une ligne.
-@Test func theMarketingScriptCanReadTheWeek() throws {
+@Test func theDashboardShowsNoDrySpell() {
+    let log = DrinkDemo.shotsLog(now: at(14, 5), anchor: at(11, 20), calendar: utc, unit: .cl)
+    for period in DashboardPeriod.allCases {
+        let averages = Dashboard.snapshot(log: log, query: DashboardQuery(period: period), now: at(14, 5),
+                                          calendar: utc, defaultGoalMl: 2000).hourly.averages
+        // La plage active par défaut : « Votre plus long creux » n'a rien à dire.
+        #expect(HydrationStats.quietestStretch(averages: averages, activeStartHour: 8, activeEndHour: 22) == nil,
+                "\(period)")
+    }
+}
+
+// MARK: - src/marketing/demo.json
+
+/// Les chiffres que les images dessinées de la fiche (popover, widgets, tableau de bord du
+/// Mac) lisent dans src/marketing/demo.json. Le journal de démonstration fait foi.
+private struct MarketingDemo: Codable, Equatable {
+    struct Units: Codable, Equatable {
+        /// Dans l'unité affichée : ml, ou onces.
+        let goal: Double
+        let presets: [Double]
+        /// « Journal du jour (6) ».
+        let logged: Int
+    }
+
+    struct Month: Codable, Equatable {
+        /// Trente jours jusqu'à aujourd'hui, en part de l'objectif.
+        let shares: [Double]
+        let average: Double
+        let total: Double
+        let goalDays: Int
+        let eligibleDays: Int
+        let deltaPercent: Int
+    }
+
+    let percent: Int
+    let streak: Int
+    let metric: Units
+    let oz: Units
+    let month: Month
+
+    /// Le journal de cette unité : `units` en dépend, le reste est le même en ml et en onces.
+    static func units(_ unit: AppUnit) throws -> (units: Units, percent: Int, streak: Int, month: Month) {
+        let now = at(14, 5)
+        let log = DrinkDemo.shotsLog(now: now, anchor: at(11, 20), calendar: utc, unit: unit)
+        let goal = DrinkDemo.shotsGoalMl(unit: unit)
+        func rounded(_ value: Double) -> Double { (value * 10_000).rounded() / 10_000 }
+        func shown(_ volume: Double) -> Double { rounded(unit == .oz ? volume / unit.millilitersPerUnit : volume) }
+        let board = Dashboard.snapshot(log: log, query: DashboardQuery(period: .month), now: now,
+                                       calendar: utc, defaultGoalMl: goal)
+        let month = Month(shares: board.allDays.map { rounded($0.hydratedMl / $0.goalMl) },
+                          average: rounded(board.totals.averageDailyMl / goal),
+                          total: rounded(board.totals.totalMl / goal),
+                          goalDays: board.totals.goalDays, eligibleDays: board.totals.eligibleDays,
+                          deltaPercent: try #require(board.comparison.averageDailyDeltaPercent))
+        let units = Units(goal: shown(goal), presets: DrinkDemo.shotsPresets(unit: unit).map { shown($0.ml) },
+                          logged: log.events.filter { utc.isDate($0.date, inSameDayAs: now) }.count)
+        return (units, Int((log.total(on: now, calendar: utc) / goal * 100).rounded()), shots(unit).status.current, month)
+    }
+}
+
+@Test func theMarketingImagesReadTheDemoLog() throws {
+    let (metric, percent, streak, month) = try MarketingDemo.units(.cl)
+    let ounces = try MarketingDemo.units(.oz)
+    #expect(ounces.percent == percent && ounces.streak == streak && ounces.month == month)
+    let expected = MarketingDemo(percent: percent, streak: streak, metric: metric, oz: ounces.units, month: month)
+
     let file = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
-        .appendingPathComponent("HydroBarCore/DrinkBreakdown.swift")
-    let line = "static let shotsWeek: [Double] = [\(DrinkDemo.shotsWeek.map { "\($0)" }.joined(separator: ", "))]"
-    #expect(try String(contentsOf: file, encoding: .utf8).contains(line))
+        .deletingLastPathComponent().appendingPathComponent("marketing/demo.json")
+    let written = try? JSONDecoder().decode(MarketingDemo.self, from: Data(contentsOf: file))
+    let encoder = JSONEncoder()
+    encoder.outputFormatting = .sortedKeys
+    let text = String(data: try encoder.encode(expected), encoding: .utf8) ?? ""
+    #expect(written == expected, "src/marketing/demo.json ne suit plus DrinkDemo. Attendu : \(text)")
 }
