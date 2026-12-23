@@ -6,7 +6,7 @@
 //  45 min · buvez 40 cl », avec l'action « Ajouter 40 cl à l'objectif du
 //  jour » si le bonus Sport est actif. Ni dans les deux dernières heures
 //  actives, ni hors des heures actives. Profil médical : le rappel de boire
-//  part, sans bonus. Le texte ne dit jamais « tout de suite » : iOS ne
+//  part, sans quantité ni bonus. Le texte ne dit jamais « tout de suite » : iOS ne
 //  garantit pas l'heure de la livraison en arrière-plan.
 //
 //  L'action de la notification passe par les mêmes gardes qu'une proposition
@@ -54,9 +54,17 @@ enum WorkoutReminder {
         own.temperatureMaxC = nil
         own.settings.heat = false
         let bonus = GoalBonus.currentProposal(own, calendar: calendar)
+        let duration = GoalBonus.durationText(minutes: workout.minutes)
+        // La quantité d'un suivi médical vient du médecin, jamais d'ici. Même
+        // texte quand un autre appareil a coupé les propositions.
+        guard !inputs.settings.suggestionsOff else {
+            return Content(body: String(format: String(localized: "Nice %@ workout · remember to drink.",
+                                                       comment: "After-workout reminder without an amount; %@ is a duration (45 min)"),
+                                        duration), bonus: nil)
+        }
         let body = String(format: String(localized: "Nice %@ workout · drink %@.",
                                          comment: "After-workout reminder; first %@ is a duration (45 min), second an amount"),
-                          GoalBonus.durationText(minutes: workout.minutes), format(amount))
+                          duration, format(amount))
         return Content(body: body, bonus: bonus)
     }
 

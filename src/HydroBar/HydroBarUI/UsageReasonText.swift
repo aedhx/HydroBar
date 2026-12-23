@@ -93,6 +93,13 @@ enum UsageReasonText {
         String(localized: "Not specified", comment: "Settings picker: no usage reason")
     }
 
+    /// Sous le sélecteur, quand un autre appareil a coupé les propositions.
+    /// Sans dire pourquoi.
+    static var suggestionsOffNote: String {
+        String(localized: "Suggestions for a higher goal are off. Choosing another answer turns them back on.",
+               comment: "Settings, under the “Why HydroBar” picker, when goal suggestions were turned off from another device; never say why")
+    }
+
     /// Clé existante (« Plus tard »), même sens.
     static var later: String {
         String(localized: "Later", comment: "Apply the new language at next launch")

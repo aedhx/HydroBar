@@ -85,7 +85,7 @@ struct HydrationSettingsPage: View {
     }
 
     private var reasonCard: some View {
-        SettingsCard {
+        SettingsCard(footer: manager.showsSuggestionsOffNote ? Text(verbatim: UsageReasonText.suggestionsOffNote) : nil) {
             UsageReasonPicker(manager: manager)
         }
     }

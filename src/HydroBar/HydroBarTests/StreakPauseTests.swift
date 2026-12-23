@@ -23,20 +23,20 @@ struct StreakPauseTests {
 
     func declare(_ start: StreakPauses.Start, days: Int, existing: [StreakPause] = [], id: UUID = UUID())
         -> Result<[StreakPause], StreakPauses.Failure> {
-        StreakPauses.declare(reason: .sick, start: start, days: days, existing: existing,
+        StreakPauses.declare(start: start, days: days, existing: existing,
                              today: now, calendar: utc, id: id)
     }
 
     @Test func declareFromToday() {
         let id = UUID()
         #expect(declare(.today, days: 3, id: id)
-                == .success([StreakPause(id: id, startDay: key(0), endDay: key(-2), reason: .sick)]))
+                == .success([StreakPause(id: id, startDay: key(0), endDay: key(-2), reason: .rest)]))
     }
 
     @Test func declareFromYesterday() {
         let id = UUID()
         #expect(declare(.yesterday, days: 1, id: id)
-                == .success([StreakPause(id: id, startDay: key(1), endDay: key(1), reason: .sick)]))
+                == .success([StreakPause(id: id, startDay: key(1), endDay: key(1), reason: .rest)]))
     }
 
     @Test(arguments: [0, 91]) func lengthOutOfBounds(days: Int) {

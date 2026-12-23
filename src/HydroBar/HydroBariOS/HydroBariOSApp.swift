@@ -29,6 +29,8 @@ struct HydroBariOSApp: App {
         guard defaults.bool(forKey: "HBResetUsageReason") else { return }
         defaults.removeObject(forKey: "usageReason")
         defaults.removeObject(forKey: "usageReasonAsked")
+        defaults.removeObject(forKey: UsageReasonStore.suggestionsOffKey)
+        defaults.removeObject(forKey: DeviceOnlyKeys.usageReasonMedical)
         #endif
     }
 

@@ -24,9 +24,9 @@ struct SupportSettingsPage: View {
             SettingsCard {
                 Text("""
                     HydroBar is free, with no ads or subscription. The support pack helps pay for the Apple membership \
-                    and the tools, and unlocks colours, wallpapers and icons.
+                    and the tools, and unlocks colours and menu bar icons.
                     """,
-                     comment: "Support page: why the pack exists")
+                     comment: "Support page on the Mac: why the pack exists")
                     .fixedSize(horizontal: false, vertical: true)
             }
             #if APP_STORE

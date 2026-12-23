@@ -27,8 +27,8 @@ EN TU IPHONE Y EN TU MAC
 HydroBar también está en el Mac, en la barra de menús. Un vaso anotado en uno aparece en el otro. Puedes desactivar los recordatorios en uno solo de los dos.
 
 TUS DATOS
-HydroBar no tiene servidor ni cuentas, y no te rastrea. Con la sincronización, tus datos pasan por tu propia cuenta de iCloud. Puedes desactivarla en Configuración: entonces todo se queda en cada dispositivo. Exporta a CSV o haz una copia en JSON cuando quieras.
-Si lo activas, HydroBar escribe el agua que bebes en la app Salud. Solo lee tus entrenamientos si se lo pides. Nada de Salud va a iCloud.
+HydroBar no tiene servidor ni cuentas, y no te rastrea. Con la sincronización, tus datos pasan por tu propia cuenta de iCloud. Si la desactivas en Configuración, los datos nuevos se quedan en cada dispositivo, y lo que ya está en iCloud sigue allí. Exporta a CSV o haz una copia en JSON cuando quieras.
+Si lo activas, HydroBar escribe el agua que bebes en la app Salud. Solo lee tus entrenamientos si se lo pides. Ningún dato leído de Salud va a iCloud; solo se sincroniza el objetivo que aceptas.
 Si activas «Calor», tu ubicación aproximada se envía a Tiempo de Apple, como mucho una vez al día. HydroBar no la guarda.
 
 GRATIS

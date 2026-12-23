@@ -19,7 +19,11 @@ HERE = pathlib.Path(__file__).parent
 MAC, IOS = "metadata", "metadata_ios"
 FOLDERS = [MAC, IOS]
 
-# Limites d'App Store Connect, en caractères.
+# Limites d'App Store Connect, en caractères. La page de référence d'Apple compte les
+# mots-clés en octets et en refuse les termes de deux lettres : les langues à
+# alphabet latin suivent les deux règles. En japonais et en chinois, où un terme
+# utile tient en deux signes, la liste va jusqu'à 100 caractères, les plus utiles
+# d'abord (repli de 100 octets : docs/PUBLICATION_MAC_APP_STORE.md § 3).
 LIMITS = {
     "name": 30,
     "subtitle": 30,
@@ -29,12 +33,18 @@ LIMITS = {
     "release_notes": 4000,
 }
 REQUIRED = [*LIMITS, "support_url", "privacy_url"]
+KEYWORD_BYTES = 100
+KEYWORD_MIN = 3
+CJK = ["ja", "zh-Hans"]
 LOCALES = ["en-US", "fr-FR", "de-DE", "es-ES", "it", "ja", "nl-NL", "pt-BR", "zh-Hans"]
 
 # Une seule fiche pour les deux plateformes : App Store Connect partage ces
 # champs, et le second envoi écraserait le premier.
 SHARED = ["name", "subtitle", "privacy_url"]
-# Règle 2.3.7 : pas de prix dans le nom, le sous-titre ni les mots-clés.
+# Notes pour l'équipe de review, une par plateforme : 4000 octets au plus.
+NOTES = "review_information"
+NOTES_BYTES = 4000
+# Règle 2.3.7 : pas de prix dans le nom, le sous-titre, les mots-clés ni le texte promotionnel.
 PRICE = re.compile(r"\bfree\b|\bgratuit|\bgratis|\bgrátis|kostenlos|無料|免费|[€$£¥]|\d+[.,]\d\d", re.IGNORECASE)
 PROSE = ["description", "promotional_text", "release_notes"]
 # Le français met une espace fine insécable (U+202F) devant ces signes, sauf dans une heure ou une URL.
@@ -60,6 +70,12 @@ def check_locale(folder: str, locale: str) -> list[str]:
     words = [word.strip().lower() for word in fields["keywords"].split(",")]
     if any(not word for word in words):
         errors.append(f"{where}/keywords : mot-clé vide (virgule en trop)")
+    if locale not in CJK:
+        if (size := len(fields["keywords"].encode())) > KEYWORD_BYTES:
+            errors.append(f"{where}/keywords : {size} octets, limite {KEYWORD_BYTES}")
+        for word in words:
+            if 0 < len(word) < KEYWORD_MIN:
+                errors.append(f"{where}/keywords : « {word} » a moins de {KEYWORD_MIN} lettres")
     if len(set(words)) != len(words):
         errors.append(f"{where}/keywords : mot-clé en double")
     # Le nom et le sous-titre sont déjà indexés : y répéter un mot dans les
@@ -70,10 +86,10 @@ def check_locale(folder: str, locale: str) -> list[str]:
     for word in words:
         if " " in word:
             errors.append(f"{where}/keywords : « {word} » en plusieurs mots, à séparer par des virgules")
-        elif word in indexed_words or (locale in ("ja", "zh-Hans") and len(word) > 1 and word in indexed):
+        elif word in indexed_words or (locale in CJK and len(word) > 1 and word in indexed):
             errors.append(f"{where}/keywords : « {word} » est déjà dans le nom ou le sous-titre")
 
-    for field in ("name", "subtitle", "keywords"):
+    for field in ("name", "subtitle", "keywords", "promotional_text"):
         if match := PRICE.search(fields[field]):
             errors.append(f"{where}/{field} : « {match[0]} » parle de prix (règle 2.3.7)")
 
@@ -91,8 +107,26 @@ def check_locale(folder: str, locale: str) -> list[str]:
     return errors
 
 
+def check_notes(folder: str) -> list[str]:
+    where = f"{folder}/{NOTES}"
+    notes = read(folder, NOTES, "notes")
+    if not notes:
+        return [f"{where}/notes : manquant"]
+    errors = []
+    if (size := len(notes.encode())) > NOTES_BYTES:
+        errors.append(f"{where}/notes : {size} octets, limite {NOTES_BYTES}")
+    # Nom, e-mail et téléphone se saisissent dans App Store Connect, jamais ici.
+    if "@" in notes:
+        errors.append(f"{where}/notes : adresse e-mail")
+    for path in sorted((HERE / folder / NOTES).iterdir()):
+        if path.name != "notes.txt":
+            errors.append(f"{where}/{path.name} : seules les notes vont dans le dépôt")
+    return errors
+
+
 def check() -> list[str]:
     errors = [error for folder in FOLDERS for locale in LOCALES for error in check_locale(folder, locale)]
+    errors += [error for folder in FOLDERS for error in check_notes(folder)]
     for locale in LOCALES:
         for field in SHARED:
             if read(MAC, locale, field) != read(IOS, locale, field):

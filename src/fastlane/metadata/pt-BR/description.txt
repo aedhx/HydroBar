@@ -6,7 +6,7 @@ UM LEMBRETE, UM CLIQUE, ANOTADO
 O lembrete diz como você está, por exemplo: “1.500 ml de 2.000 ml · faltam 500 ml até 22:00”. Adicione um copo ou digite uma quantidade na própria notificação. Durante uma chamada ou videoconferência, os lembretes esperam. Quando você atinge o objetivo, eles param.
 
 DIAS DE TRABALHO, DIAS DE FOLGA
-Os dias de folga têm horas ativas, lembretes e objetivo próprios. Marque suas férias com duas datas, ou deixe um modo de Foco escolher o tipo de dia.
+Os dias de folga podem ter horas ativas, lembretes e objetivo próprios. Marque suas férias com duas datas, ou deixe um modo de Foco escolher o tipo de dia.
 
 TUDO O QUE VOCÊ BEBE CONTA
 Café, chá, sopa: cada bebida conta pela sua parte de água. Um café de 250 ml soma 200 ml ao seu dia. Crie suas próprias bebidas e ajuste a parte de cada uma. Bebe de uma garrafa? Diga quanto já foi, e o HydroBar registra a diferença.
@@ -24,10 +24,10 @@ NO SEU MAC E NO SEU IPHONE
 Um copo anotado no iPhone aparece no Mac, e vice-versa. Você pode desativar os lembretes em só um dos dois. Se você aceitar no iPhone um objetivo um pouco maior, depois do treino ou em um dia de calor, o do Mac acompanha.
 
 SEUS DADOS
-O HydroBar não tem servidor nem contas, e não rastreia você. Com a sincronização, seus dados passam pela sua própria conta do iCloud. Você pode desativá-la em Configurações: aí tudo fica em cada dispositivo. Exporte em CSV ou faça backup em JSON quando quiser.
+O HydroBar não tem servidor nem contas, e não rastreia você. Com a sincronização, seus dados passam pela sua própria conta do iCloud. Se você a desativar em Configurações, os novos dados ficam em cada dispositivo, e o que já está no iCloud continua lá. Exporte em CSV ou faça backup em JSON quando quiser.
 
 GRÁTIS
-Todos os recursos são gratuitos, sem anúncios. Se você gostar do app, um pacote Apoio opcional desbloqueia cores, papéis de parede e ícones. A compra é única.
+Todos os recursos são gratuitos, sem anúncios. Se você gostar do app, um pacote Apoio opcional desbloqueia cores e ícones para a barra de menus. A compra é única e também vale no iPhone, onde inclui papéis de parede.
 
 O HydroBar está em português, inglês, francês, alemão, espanhol, italiano, japonês, holandês e chinês simplificado.
 

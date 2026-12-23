@@ -890,11 +890,27 @@ seulement en partie.
 
 ## 19. Cartes en feutrine et écran « Essentiel » (spec 2026-12-22)
 
+**Installez cette version sur l'iPhone et sur le Mac avant de commencer les essais** (après les
+sauvegardes ci-dessous). Une version de test plus ancienne ne connaît pas le réglage « plus de
+suggestions d'objectif » : elle l'ignore, et ne le reçoit pas de nouveau après sa mise à jour.
+L'essai 0 le renvoie.
+
 **Avant d'installer : exportez une sauvegarde JSON sur chaque appareil** (« Sauvegarder (JSON)… » :
 iPhone, Réglages › Données ; Mac, Réglages › Général).
 
-**Faites d'abord les 12 essais marqués ★.** Les autres peuvent attendre. L'ordre : l'iPhone en main,
+**Faites d'abord les 13 essais marqués ★.** Les autres peuvent attendre. L'ordre : l'iPhone en main,
 le simulateur, le Mac, puis VoiceOver et les grands textes.
+
+### L'iPhone et le Mac à jour, synchronisation allumée
+
+0. ★ Sur l'iPhone, Réglages › Hydratation › « Pourquoi HydroBar », choisissez de nouveau « Je suis les
+   conseils de mon médecin » (s'il est déjà choisi, passez d'abord par une autre réponse et attendez
+   qu'elle s'affiche sur le Mac). Après la synchro, regardez le même réglage sur le Mac → « Non
+   précisé », et dessous « Les suggestions d'un objectif plus haut sont coupées… », sans un mot sur le
+   médecin. Puis l'inverse : sur l'iPhone, choisissez une autre réponse, attendez la synchro, et
+   choisissez l'avis médical sur le Mac → sur l'iPhone, « Non précisé » et la même note ; Réglages ›
+   Objectif adaptatif dit que les suggestions sont coupées, sans raison ; Aujourd'hui ne propose aucun
+   objectif plus haut. Remettez votre réponse.
 
 ### Sur votre iPhone, sans rien d'autre
 

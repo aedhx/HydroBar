@@ -114,6 +114,8 @@ struct HydrationSettingsForm: View {
 
             Section {
                 UsageReasonPicker(manager: manager)
+            } footer: {
+                if manager.showsSuggestionsOffNote { Text(verbatim: UsageReasonText.suggestionsOffNote) }
             }
         }
         .modifier(KeyboardDoneToolbar())

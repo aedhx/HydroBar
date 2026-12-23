@@ -6,7 +6,7 @@ ONE REMINDER, ONE CLICK, LOGGED
 The reminder tells you where you are, like "48 oz of 64 oz · 16 oz to go by 10:00 PM". Add a glass or type an amount right in the notification. During a call or a video meeting, reminders wait. Once you reach your goal, they stop.
 
 WORK DAYS, DAYS OFF
-Days off get their own active hours, reminders and goal. Add your time off with two dates, or let a Focus choose the day type.
+Days off can have their own active hours, reminders and goal. Add your time off with two dates, or let a Focus choose the day type.
 
 EVERYTHING YOU DRINK COUNTS
 Coffee, tea, soup: each drink counts for its share of water. A 10 oz coffee adds 8 oz to your day. Create your own drinks and set their share. Drinking from a bottle? Say how much is gone, and HydroBar logs the difference.
@@ -24,10 +24,10 @@ ON YOUR MAC, AND YOUR IPHONE
 A glass logged on your iPhone shows up on your Mac, and the other way around. You can turn off reminders on just one of them. When you accept a slightly higher goal on your iPhone, after a workout or on a hot day, your Mac follows.
 
 YOUR DATA
-HydroBar has no server and no account, and it doesn't track you. With sync, your data goes through your own iCloud account. You can turn sync off in Settings, and everything then stays on each device. Export to CSV or back up to JSON whenever you want.
+HydroBar has no server and no account, and it doesn't track you. With sync, your data goes through your own iCloud account. If you turn sync off in Settings, new data stays on each device, and what is already in iCloud stays there. Export to CSV or back up to JSON whenever you want.
 
 FREE
-Every feature is free, with no ads. If you like the app, an optional support pack unlocks colors, wallpapers and icons. You buy it once.
+Every feature is free, with no ads. If you like the app, an optional support pack unlocks colors and menu bar icons. You buy it once, and it also works on your iPhone, where it adds wallpapers.
 
 HydroBar speaks English, French, German, Spanish, Italian, Japanese, Dutch, Portuguese and Simplified Chinese.
 

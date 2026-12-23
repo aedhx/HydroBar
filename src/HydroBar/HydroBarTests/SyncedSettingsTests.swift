@@ -22,9 +22,9 @@ private func freshDefaults() -> UserDefaults {
 
 @Test func theRegistryHoldsTheSharedSettingsOnly() {
     // 24, plus `showStreak` et `usageReason` depuis la fusion de la série calme,
-    // puis les pauses et les jalons fêtés, puis le coach, son journal et le déclic.
+    // puis les pauses, les jalons fêtés, `goalSuggestionsOff`, le coach, son journal et le déclic.
     // Le seul test qui compte : un réglage de plus ne change que ce nombre.
-    #expect(SyncedSettings.keys.count == 31)
+    #expect(SyncedSettings.keys.count == 32)
     #expect(SyncedSettings.keys.isSuperset(of: ["targetMl", "quickPresets", "dayPlan", "hiddenDrinks", "remindersSnoozedUntil"]))
     // Propres à l'appareil (spec § 6.3) : jamais synchronisés.
     #expect(SyncedSettings.keys.isDisjoint(with: ["menuBarIconStyle", "appLanguage", "doNotDisturb", "lastWaterAddedDate",

@@ -46,7 +46,7 @@ private func pausesJSON(_ pauses: [StreakPause]) -> String {
 
     @Test func storedValuesRoundTripThroughJSON() throws {
         let source = freshDefaults()
-        let pause = StreakPause(id: UUID(), startDay: "2026-12-01", endDay: "2026-12-03", reason: .sick)
+        let pause = StreakPause(id: UUID(), startDay: "2026-12-01", endDay: "2026-12-03", reason: .travel)
         StreakPauseStore(defaults: source).save([pause])
         source.set(["days7", "firstRing"], forKey: celebrated)
         let target = freshDefaults()

@@ -2,7 +2,7 @@
 //  PauseForm.swift
 //  HydroBariOS
 //
-//  Mettre la série en pause : malade, en voyage, repos. De 1 à 90 jours, à
+//  Mettre la série en pause, sans dire pourquoi. De 1 à 90 jours, à
 //  partir d'aujourd'hui ou d'hier (pour rattraper un jour manqué). Gratuit,
 //  illimité.
 //
@@ -12,7 +12,6 @@ import SwiftUI
 struct PauseForm: View {
     @ObservedObject var manager: HydrationManager
     @Environment(\.dismiss) private var dismiss
-    @State private var reason: StreakPause.Reason = .rest
     @State private var start: StreakPauses.Start = .today
     @State private var days = 3
     @State private var failed = false
@@ -21,13 +20,6 @@ struct PauseForm: View {
         NavigationStack {
             Form {
                 Section {
-                    Picker(selection: $reason) {
-                        ForEach(StreakPause.Reason.allCases, id: \.self) { reason in
-                            Text(verbatim: reason.title).tag(reason)
-                        }
-                    } label: {
-                        Text("Reason", comment: "Streak pause form: reason picker")
-                    }
                     Picker(selection: $start) {
                         Text("Today", comment: "Streak pause starts today").tag(StreakPauses.Start.today)
                         Text("Yesterday", comment: "Streak pause starts yesterday").tag(StreakPauses.Start.yesterday)
@@ -54,7 +46,7 @@ struct PauseForm: View {
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button(String(localized: "Pause", comment: "Confirms the streak pause")) {
-                        if manager.declarePause(reason: reason, start: start, days: days) {
+                        if manager.declarePause(start: start, days: days) {
                             dismiss()
                         } else {
                             failed = true

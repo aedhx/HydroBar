@@ -76,6 +76,13 @@ extension HydrationManager: JournalHost {
         StoredSettingReload.reload(\.dayPlanRaw, of: self, fromKey: "dayPlan", in: .standard)
     }
 
+    func resendSettings(_ keys: [String]) {
+        let directory = logFile.directory
+        SyncCoordinator.onMain {
+            SyncStateStore(directory: directory).addPendingRecordNames(keys.map { SyncRecordRef.setting($0).recordName })
+        }
+    }
+
     /// Plus de journal : iCloud le rend si cet appareil a déjà synchronisé,
     /// sinon l'ancien historique v1, s'il existe, vaut mieux que rien.
     private func rebuildLog() {

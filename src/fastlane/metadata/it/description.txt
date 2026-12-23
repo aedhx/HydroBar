@@ -6,7 +6,7 @@ UN PROMEMORIA, UN CLIC, REGISTRATO
 Il promemoria ti dice a che punto sei, per esempio: «150 cl di 200 cl · ancora 50 cl entro le 22:00». Aggiungi un bicchiere o scrivi una quantità direttamente nella notifica. Durante una chiamata o una videoconferenza, i promemoria aspettano. Quando raggiungi l'obiettivo, si fermano.
 
 GIORNI LAVORATIVI, GIORNI LIBERI
-I giorni liberi hanno ore attive, promemoria e obiettivo propri. Segna le ferie con due date, oppure lascia che una full immersion scelga il tipo di giornata.
+I giorni liberi possono avere ore attive, promemoria e obiettivo propri. Segna le ferie con due date, oppure lascia che una full immersion scelga il tipo di giornata.
 
 TUTTO CIÒ CHE BEVI CONTA
 Caffè, tè, zuppa: ogni bevanda conta per la sua quota d'acqua. Un caffè da 25 cl aggiunge 20 cl alla tua giornata. Crea le tue bevande e scegli la loro quota. Bevi dalla borraccia? Indica quanto ne hai bevuto e HydroBar registra la differenza.
@@ -24,10 +24,10 @@ SUL TUO MAC, E SUL TUO IPHONE
 Un bicchiere registrato su iPhone appare sul Mac, e viceversa. Puoi disattivare i promemoria su uno solo dei due. Se su iPhone accetti un obiettivo un po' più alto, dopo l'allenamento o in una giornata calda, quello del Mac lo segue.
 
 I TUOI DATI
-HydroBar non ha server né account, e non ti traccia. Con la sincronizzazione, i tuoi dati passano dal tuo account iCloud. Puoi disattivarla nelle Impostazioni: in quel caso tutto resta su ciascun dispositivo. Esporta in CSV o fai un backup in JSON quando vuoi.
+HydroBar non ha server né account, e non ti traccia. Con la sincronizzazione, i tuoi dati passano dal tuo account iCloud. Se la disattivi nelle Impostazioni, i nuovi dati restano su ciascun dispositivo, e ciò che è già su iCloud rimane lì. Esporta in CSV o fai un backup in JSON quando vuoi.
 
 GRATIS
-Tutte le funzioni sono gratuite, senza pubblicità. Se l'app ti piace, un pacchetto Sostegno facoltativo sblocca colori, sfondi e icone. Si acquista una volta sola.
+Tutte le funzioni sono gratuite, senza pubblicità. Se l'app ti piace, un pacchetto Sostegno facoltativo sblocca colori e icone per la barra dei menu. Si acquista una volta sola e vale anche su iPhone, dove aggiunge gli sfondi.
 
 HydroBar è in italiano, inglese, francese, tedesco, spagnolo, giapponese, olandese, portoghese e cinese semplificato.
 

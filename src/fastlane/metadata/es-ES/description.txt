@@ -6,7 +6,7 @@ UN RECORDATORIO, UN CLIC, ANOTADO
 El recordatorio te dice cómo vas, por ejemplo: «150 cl de 200 cl · faltan 50 cl antes de las 22:00». Añade un vaso o escribe una cantidad en la propia notificación. Durante una llamada o una videoconferencia, los recordatorios esperan. Cuando alcanzas tu objetivo, se detienen.
 
 DÍAS LABORABLES, DÍAS LIBRES
-Los días libres tienen sus propias horas activas, recordatorios y objetivo. Anota tus vacaciones con dos fechas, o deja que un modo de concentración elija el tipo de día.
+Los días libres pueden tener sus propias horas activas, recordatorios y objetivo. Anota tus vacaciones con dos fechas, o deja que un modo de concentración elija el tipo de día.
 
 TODO LO QUE BEBES CUENTA
 Café, té, sopa: cada bebida cuenta por su parte de agua. Un café de 25 cl suma 20 cl a tu día. Crea tus propias bebidas y ajusta su parte. ¿Bebes de una botella? Indica cuánto llevas y HydroBar anota la diferencia.
@@ -24,10 +24,10 @@ EN TU MAC Y EN TU IPHONE
 Un vaso anotado en el iPhone aparece en el Mac, y al revés. Puedes desactivar los recordatorios en uno solo de los dos. Si en el iPhone aceptas un objetivo un poco más alto, después de entrenar o en un día de calor, el del Mac también cambia.
 
 TUS DATOS
-HydroBar no tiene servidor ni cuentas, y no te rastrea. Con la sincronización, tus datos pasan por tu propia cuenta de iCloud. Puedes desactivarla en Configuración: entonces todo se queda en cada dispositivo. Exporta a CSV o haz una copia en JSON cuando quieras.
+HydroBar no tiene servidor ni cuentas, y no te rastrea. Con la sincronización, tus datos pasan por tu propia cuenta de iCloud. Si la desactivas en Configuración, los datos nuevos se quedan en cada dispositivo, y lo que ya está en iCloud sigue allí. Exporta a CSV o haz una copia en JSON cuando quieras.
 
 GRATIS
-Todas las funciones son gratis, sin anuncios. Si te gusta la app, un pack Soporte opcional desbloquea colores, fondos e iconos. Se compra una sola vez.
+Todas las funciones son gratis, sin anuncios. Si te gusta la app, un pack Soporte opcional desbloquea colores e iconos para la barra de menús. Se compra una sola vez y también vale en el iPhone, donde añade fondos.
 
 HydroBar está en español, inglés, francés, alemán, italiano, japonés, neerlandés, portugués y chino simplificado.
 

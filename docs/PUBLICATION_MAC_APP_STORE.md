@@ -151,7 +151,7 @@ définitive reste la recette TestFlight Mac (`docs/TESTFLIGHT_IOS.md` § 7).
 | **Catégories** | Principale : Santé et forme. Secondaire : Productivité |
 | **Droits sur le contenu** | Pas de contenu tiers |
 | **Prix et disponibilité** | 1,99 € (pays de référence : France ; Apple convertit pour les autres), réglé le 13 octobre 2026. **Ce prix change au lancement de l'iPhone :** la fiche passe alors à 0 € (voir « Passage au gratuit + pack Soutien » plus bas). Une app payante demande que l'accord « Apps payantes » soit actif (Activité › Accords, avec coordonnées bancaires et fiscales). Tous les pays. Le DMG de GitHub reste gratuit ; la fiche du Store n'en parle pas. |
-| **Coordonnées pour la review** | Ton nom, e-mail, téléphone. Pas de compte de démo : l'app n'a pas de connexion |
+| **Coordonnées pour la review** | Ton nom, e-mail et téléphone, à saisir à la main dans App Store Connect, version **macOS** puis version **iOS** (« Informations utiles à la vérification de l'app »). Jamais dans le dépôt : `check_metadata.py` refuse tout autre fichier que `notes.txt` dans `review_information/`. Pas de compte de démo : l'app n'a pas de connexion |
 
 ### Envoyer la fiche texte
 
@@ -193,6 +193,20 @@ cd src && fastlane deliver --platform ios --app_version 1.0 \
   temporaire qu'écrit `upload-listing.sh`. À garder hors du dépôt.
 - Notes de version : l'App Store n'en affiche pas pour la première version d'une
   plateforme, et deliver saute alors `metadata_ios/*/release_notes.txt`.
+- Notes pour l'équipe de review : deliver envoie aussi `review_information/notes.txt` du
+  dossier choisi. Coordonnées de contact : à la main, voir le tableau plus haut.
+
+**Mots-clés trop longs en japonais ou en chinois.** La page de référence d'Apple parle de
+100 octets et de termes de plus de deux caractères. Les sept langues à alphabet latin
+respectent les deux, et `check_metadata.py` le vérifie. En japonais et en chinois, un
+caractère pèse trois octets : les listes vont jusqu'à 100 caractères, les mots les plus
+utiles d'abord. Si l'envoi est refusé pour la longueur, remplace `keywords.txt` par le
+début de la liste, qui tient en 100 octets :
+
+| Langue | Mac | iPhone |
+|---|---|---|
+| ja | `水,ウォーター,トラッカー,習慣,水筒,ボトル,摂取量,飲水,目標,通知,毎日` | la même |
+| zh-Hans | `补水,打卡,习惯,水分,水杯,饮水量,小组件,目标,追踪,摄入,菜单栏,咖啡,茶` | `补水,打卡,习惯,水分,水杯,饮水量,小组件,目标,追踪,摄入,挑战,咖啡,茶,水瓶` |
 
 ---
 
@@ -297,9 +311,14 @@ clique 5 fois sur le numéro de version dans Réglages › Général, puis
   le jour J, avec le prix à 0 €, pas avant.
 - Relecture par des locuteurs natifs des 8 langues non françaises : légendes, et textes
   des deux dossiers (`metadata/`, `metadata_ios/`).
-- **Notes pour l'équipe de review** : celles du Mac disent encore « no network access » et
-  « Everything is stored in its sandbox container », faux avec la synchro iCloud. Celles de
-  l'iPhone (Santé, météo, synchro) sont à écrire dans `metadata_ios/review_information/notes.txt`.
+- **Notes pour l'équipe de review** : écrites pour les deux apps (`review_information/notes.txt`
+  de chaque dossier, en anglais, 4000 octets au plus). À relire si une permission, un
+  réglage ou la liste de ce qui se synchronise change.
+- **Réglé (règle 5.1.3 ii, pas d'information de santé personnelle dans iCloud)** : la
+  réponse « Je suis les conseils de mon médecin » reste sur l'appareil ; l'autre ne reçoit
+  qu'une raison vide et « plus de suggestions d'objectif ». HydroBar ne demande plus la raison
+  d'une pause. Les notes de l'iPhone et `PRIVACY.md` le disent. Reste la page de
+  confidentialité du site, à mettre d'accord avant l'envoi.
 
 **Aperçu social GitHub** : `Resources/v2/social-preview.jpg` (1280 × 640), à
 déposer dans Settings › General › Social preview du dépôt.
@@ -370,8 +389,8 @@ distribution. À vérifier sur un Mac propre, ou une session utilisateur neuve :
 Dans App Store Connect, version 2.0 :
 
 1. sélectionne la build ;
-2. colle les notes de review (`src/fastlane/metadata/review_information/notes.txt`)
-   si fastlane ne l'a pas fait ;
+2. colle les notes de review (`src/fastlane/metadata/review_information/notes.txt` ;
+   `metadata_ios/` pour l'iPhone) si fastlane ne l'a pas fait, et saisis tes coordonnées ;
 3. **Ajouter pour vérification**, puis **Soumettre**.
 
 La review prend en général 1 à 3 jours.
@@ -382,9 +401,9 @@ La review prend en général 1 à 3 jours.
 |---|---|---|
 | 2.4.5 | Une app qui se met à jour seule | Vérificateur GitHub absent de la build App Store |
 | 2.1 | Une fonction cassée en review | Synchro Concentration (capability manquante) masquée ; le filtre la remplace |
-| 5.1.1 | Données personnelles | Rien n'est collecté ; le poids n'est jamais enregistré ; politique publiée |
+| 5.1.1 | Données personnelles | Rien n'est collecté par nous ; la synchro passe par la base iCloud privée de la personne ; le poids n'est jamais enregistré ; politique publiée |
 | 1.4.1 | Conseils de santé | Objectif suggéré présenté comme un point de départ, « pas un avis médical » ; même mention dans la description |
-| 2.3 | Fiche fidèle à l'app | Captures réelles ; le bouton du Centre de contrôle est réservé à macOS 26 |
+| 2.3 | Fiche fidèle à l'app | iPhone : captures du simulateur, sauf la planche « Sans même ouvrir l'app », dessinée. Mac : recréations fidèles de l'interface (§ 4), à refaire dès qu'elle change. Le bouton du Centre de contrôle est réservé à macOS 26 |
 | Micro / caméra | Question du reviewer | Expliqué dans les notes : lecture de l'état « utilisé » uniquement, aucune autorisation demandée |
 
 ---

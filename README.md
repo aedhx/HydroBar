@@ -145,10 +145,10 @@ The [Raycast extension](src/raycast-hydrobar/README.md) logs a preset or any amo
 ## Privacy
 
 - **No data collected.** No account, no analytics, no advertising, no tracking.
-- **Everything stays on your devices**, in HydroBar's sandbox. **iCloud sync** (iPhone and Mac) goes through your own private iCloud database: HydroBar has no server and cannot read it. Turn it off in Settings › Data. The Mac App Store version makes no other connection; the direct download only contacts GitHub when you check for updates.
+- **Everything stays on your devices**, in HydroBar's sandbox. **iCloud sync** (iPhone and Mac) goes through your own private iCloud database: HydroBar has no server and cannot read it. Turn it off in Settings › Data on iPhone, or Settings › General on Mac. The App Store versions also contact the App Store for the optional support pack, and Apple Weather on iPhone if you turn on Heat; the direct download contacts GitHub when you check for updates.
 - **Your weight**, if you use it for a goal suggestion, is never saved.
 - **Hold during calls** only checks whether an app is using the microphone or camera. HydroBar never turns them on and receives nothing.
-- **Apple Health (iPhone)**, if you turn it on: HydroBar writes your water to Health and can read your workouts. Health data stays on your iPhone and is never synced. **Heat** asks for your approximate location once a day for Apple Weather; HydroBar keeps only the temperature.
+- **Apple Health (iPhone)**, if you turn it on: HydroBar writes your water to Health and can read your workouts. Health data stays on your iPhone and is never synced. **Heat** asks for your approximate location at most once a day (again if you turn it off and on) for Apple Weather; HydroBar keeps only the temperature.
 - **Your data is yours**: export to CSV, back up to JSON, restore at any time.
 
 Read the [privacy policy](PRIVACY.md).

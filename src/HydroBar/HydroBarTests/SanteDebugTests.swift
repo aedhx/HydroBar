@@ -64,7 +64,7 @@ private let debugNow = debugParis.date(from: DateComponents(year: 2026, month: 1
     #expect(SanteDebug.heatCelsius(arguments: ["app", "-HBHeat", "hot"]) == nil)
     #expect(SanteDebug.heatCelsius(arguments: ["app"]) == nil)
     // 31 °C propose +25 cl, 33 °C +50 cl.
-    let settings = GoalBonus.Settings(sport: false, heat: true, isMedical: false)
+    let settings = GoalBonus.Settings(sport: false, heat: true, suggestionsOff: false)
     #expect(GoalBonus.compute(workouts: [], temperatureMaxC: SanteDebug.heatCelsius(arguments: ["app", "-HBHeat", "31"]),
                               settings: settings).map(\.amountMl) == [250])
     #expect(GoalBonus.compute(workouts: [], temperatureMaxC: SanteDebug.heatCelsius(arguments: ["app", "-HBHeat", "33"]),

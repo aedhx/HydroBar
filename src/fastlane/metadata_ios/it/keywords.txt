@@ -1,1 +1,1 @@
-bere,idratazione,abitudine,borraccia,obiettivo,bicchiere,h2o,giornaliero,registro,widget,sfida,caffè
+bere,idratazione,abitudine,borraccia,obiettivo,bicchiere,giornaliero,registro,widget,sfida,caffè

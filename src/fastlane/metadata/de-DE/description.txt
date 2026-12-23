@@ -6,7 +6,7 @@ EINE ERINNERUNG, EIN KLICK, NOTIERT
 Die Erinnerung sagt dir, wo du stehst, zum Beispiel: „150 cl von 200 cl · noch 50 cl bis 22:00“. Trag ein Glas oder eine beliebige Menge direkt in der Mitteilung ein. Während du telefonierst oder in einer Videokonferenz bist, warten die Erinnerungen. Ist dein Ziel erreicht, hören sie auf.
 
 ARBEITSTAGE, FREIE TAGE
-Freie Tage haben eigene aktive Zeiten, eigene Erinnerungen und ein eigenes Ziel. Trag deinen Urlaub mit zwei Daten ein, oder lass einen Fokus die Art des Tages bestimmen.
+Freie Tage können eigene aktive Zeiten, eigene Erinnerungen und ein eigenes Ziel haben. Trag deinen Urlaub mit zwei Daten ein, oder lass einen Fokus die Art des Tages bestimmen.
 
 ALLES, WAS DU TRINKST, ZÄHLT
 Kaffee, Tee, Suppe: Jedes Getränk zählt mit seinem Wasseranteil. Ein Kaffee mit 25 cl bringt 20 cl für deinen Tag. Leg eigene Getränke an und bestimme ihren Anteil. Du trinkst aus einer Flasche? Sag, wie viel schon weg ist, und HydroBar trägt den Unterschied ein.
@@ -24,10 +24,10 @@ AUF DEINEM MAC UND DEINEM IPHONE
 Ein Glas, das du auf dem iPhone einträgst, erscheint auf dem Mac, und umgekehrt. Du kannst die Erinnerungen auf nur einem der beiden ausschalten. Wenn du auf dem iPhone nach dem Sport oder an einem heißen Tag ein etwas höheres Ziel annimmst, zieht der Mac mit.
 
 DEINE DATEN
-HydroBar hat keinen Server und kein Konto, und es gibt kein Tracking. Mit der Synchronisierung laufen deine Daten über deinen eigenen iCloud-Account. Du kannst sie in den Einstellungen ausschalten: Dann bleibt alles auf dem jeweiligen Gerät. Export als CSV und Sicherung als JSON, wann immer du willst.
+HydroBar hat keinen Server und kein Konto, und es gibt kein Tracking. Mit der Synchronisierung laufen deine Daten über deinen eigenen iCloud-Account. Wenn du sie in den Einstellungen ausschaltest, bleiben neue Daten auf dem jeweiligen Gerät, und was schon in iCloud ist, bleibt dort. Export als CSV und Sicherung als JSON, wann immer du willst.
 
 KOSTENLOS
-Alle Funktionen sind kostenlos, ohne Werbung. Wenn dir die App gefällt, schaltet ein freiwilliges Supportpaket Farben, Hintergründe und Symbole frei. Du kaufst es nur einmal.
+Alle Funktionen sind kostenlos, ohne Werbung. Wenn dir die App gefällt, schaltet ein freiwilliges Supportpaket Farben und Menüleistensymbole frei. Du kaufst es nur einmal. Es gilt auch auf dem iPhone, wo Hintergründe dazukommen.
 
 HydroBar gibt es auf Deutsch, Englisch, Französisch, Spanisch, Italienisch, Japanisch, Niederländisch, Portugiesisch und vereinfachtem Chinesisch.
 

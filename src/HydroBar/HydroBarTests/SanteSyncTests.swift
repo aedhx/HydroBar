@@ -27,8 +27,8 @@ private func freshDefaults() -> UserDefaults {
     for (key, type) in added {
         #expect(SyncedSettings.registry[key] == type, "\(key)")
     }
-    // `usageReason` (raison d'usage), les pauses, les jalons fêtés et le coach sont lus directement eux aussi.
-    #expect(SyncedSettings.directKeys == Set(added.keys).union(["usageReason", StreakPauseStore.key,
+    // `usageReason` (raison d'usage), son drapeau neutre, les pauses, les jalons fêtés et le coach sont lus directement eux aussi.
+    #expect(SyncedSettings.directKeys == Set(added.keys).union(["usageReason", "goalSuggestionsOff", StreakPauseStore.key,
                                                                 MilestoneTracker.celebratedKey,
                                                                 Coach.enabledKey, CoachLog.key, HabitCue.key]))
 }
@@ -39,6 +39,7 @@ private func freshDefaults() -> UserDefaults {
     // et « amorcé » restent locaux.
     #expect(SyncedSettings.registry["showStreak"] == .bool)
     #expect(SyncedSettings.registry[UsageReasonStore.reasonKey] == .string)
+    #expect(SyncedSettings.registry[UsageReasonStore.suggestionsOffKey] == .bool)
     #expect(SyncedSettings.registry[UsageReasonStore.askedKey] == nil)
     #expect(SyncedSettings.registry[MilestoneTracker.seededKey] == nil)
     #expect(UsageReasonGate.key == UsageReasonStore.reasonKey)

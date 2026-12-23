@@ -25,6 +25,10 @@ enum SyncMerge {
         /// notification affichée (spec § 5.4).
         var addedEvents: [IntakeEvent] = []
         var settings: [SettingUpdate] = []
+        /// Même valeur ici et là-bas, mais datée plus tard là-bas : seul le
+        /// tampon est à reprendre (`SettingsSyncStore.adoptStamp`), pour que la
+        /// prochaine écriture locale passe après. Rien à renvoyer ni à relire.
+        var restamped: [SettingUpdate] = []
         /// Fiches dont la version locale gagne : à renvoyer.
         var staleRemote: [SyncRecordRef] = []
         /// Au moins une fiche vient d'une version plus récente de HydroBar.
@@ -77,7 +81,8 @@ enum SyncMerge {
                 // congés et le défi d'un appareil resté sur l'ancienne version.
                 let json = SyncedSettings.repairingDayKeys(received, forKey: key, calendar: calendar, now: now)
                 // Une valeur déjà retenue dans ce lot tient lieu de valeur locale.
-                let pending = outcome.settings.last { $0.key == key }.map { (json: $0.json, modifiedAt: $0.modifiedAt) }
+                let pending = (outcome.settings + outcome.restamped).last { $0.key == key }
+                    .map { (json: $0.json, modifiedAt: $0.modifiedAt) }
                 mergeSetting(SettingUpdate(key: key, json: json, modifiedAt: modifiedAt),
                              local: pending ?? localSetting(key), into: &outcome)
             case .newerSchema:
@@ -136,8 +141,15 @@ enum SyncMerge {
             markStale(ref, false, in: &outcome)
             return
         }
+        // Même valeur : rien à écrire, mais la date la plus récente se
+        // reprend. Oubliée, une réponse donnée ensuite sur une horloge en
+        // retard se daterait avant elle, et perdrait. La nôtre, plus
+        // récente, repart pour la même raison ; l'autre la reprend sans
+        // répondre. L'union, elle, ne regarde pas les dates.
         guard local.json != remote.json else {
-            markStale(ref, false, in: &outcome)
+            if remote.modifiedAt > local.modifiedAt { restamp(remote, in: &outcome) }
+            let ownIsNewer = local.modifiedAt > remote.modifiedAt && !SyncedSettings.unionKeys.contains(remote.key)
+            markStale(ref, ownIsNewer, in: &outcome)
             return
         }
         if isValid, let merged = SyncedSettings.union(local.json, remote.json, forKey: remote.key) {
@@ -158,7 +170,15 @@ enum SyncMerge {
     /// Une seule mise à jour par clé : la dernière retenue remplace la précédente.
     private static func take(_ update: SettingUpdate, into outcome: inout Outcome) {
         outcome.settings.removeAll { $0.key == update.key }
+        outcome.restamped.removeAll { $0.key == update.key }
         outcome.settings.append(update)
+    }
+
+    /// La valeur est déjà ici, ou retenue dans ce lot : seule sa date change.
+    private static func restamp(_ update: SettingUpdate, in outcome: inout Outcome) {
+        if outcome.settings.contains(where: { $0.key == update.key }) { return take(update, into: &outcome) }
+        outcome.restamped.removeAll { $0.key == update.key }
+        outcome.restamped.append(update)
     }
 }
 

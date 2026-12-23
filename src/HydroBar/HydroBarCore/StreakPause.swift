@@ -2,7 +2,7 @@
 //  StreakPause.swift
 //  HydroBar
 //
-//  Pause déclarée de la série (malade, en voyage, repos). Pendant une pause,
+//  Pause déclarée de la série, sans demander pourquoi. Pendant une pause,
 //  un jour non régulier est neutre : la série ne bouge pas et aucun jour de
 //  grâce n'est consommé. Un jour régulier y compte quand même.
 //
@@ -13,7 +13,9 @@
 import Foundation
 
 struct StreakPause: Codable, Equatable, Identifiable {
-    enum Reason: String, Codable, CaseIterable {
+    /// Demandée par les premières versions, jamais affichée depuis : une pause
+    /// neuve est `rest`. Les autres valeurs se lisent encore.
+    enum Reason: String, Codable {
         case sick, travel, rest
     }
 
@@ -42,8 +44,7 @@ enum StreakPauses {
 
     /// Ajoute une pause de `days` jours à partir d'aujourd'hui ou d'hier.
     /// Déclarer hier rattrape un jour manqué.
-    static func declare(reason: StreakPause.Reason,
-                        start: Start,
+    static func declare(start: Start,
                         days: Int,
                         existing: [StreakPause],
                         today: Date,
@@ -59,7 +60,7 @@ enum StreakPauses {
         if existing.contains(where: { $0.startDay <= endKey && startKey <= $0.endDay }) {
             return .failure(.overlaps)
         }
-        return .success(existing + [StreakPause(id: id, startDay: startKey, endDay: endKey, reason: reason)])
+        return .success(existing + [StreakPause(id: id, startDay: startKey, endDay: endKey, reason: .rest)])
     }
 
     /// La pause qui couvre aujourd'hui, s'il y en a une.

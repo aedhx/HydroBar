@@ -111,6 +111,21 @@ enum SourceCatalog {
         }
     }
 
+    /// Le pack ne débloque pas la même chose partout : sur le Mac, des couleurs et
+    /// des icônes de barre des menus ; les fonds n'existent que sur l'iPhone.
+    @Test(.enabled(if: SourceCatalog.isReadable))
+    func theSupportPageNamesWhatThePackUnlocksThere() {
+        #expect(!SourceCatalog.source("HydroBar/SupportSettingsPage.swift").contains("wallpapers"))
+        #expect(SourceCatalog.source("HydroBariOS/SupportSettingsForm.swift").contains("unlocks colours, wallpapers and icons."))
+        let intro = "HydroBar is free, with no ads or subscription. The support pack helps pay for the Apple membership and the tools, "
+        let strings = SourceCatalog.strings(SourceCatalog.localizable)
+        for language in SourceCatalog.languages {
+            let mac = SourceCatalog.value(strings, key: intro + "and unlocks colours and menu bar icons.", language: language)
+            #expect(mac?.isEmpty == false, "\(language)")
+            #expect(mac != SourceCatalog.value(strings, key: intro + "and unlocks colours, wallpapers and icons.", language: language), "\(language)")
+        }
+    }
+
     /// Un verbe sur le bouton d'une boisson perso : « Modifier », pas le nom du
     /// menu Édition, que la clé « Edit » traduit.
     @Test(.enabled(if: SourceCatalog.isReadable))

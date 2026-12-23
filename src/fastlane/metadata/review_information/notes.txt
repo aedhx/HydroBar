@@ -1,20 +1,31 @@
-HydroBar is a menu bar app: it has no Dock icon and no main window.
+HydroBar is a menu bar app: it has no Dock icon and no main window. It has no sign-in, so there is no demo account.
 
 GETTING STARTED
-- On first launch, a short welcome window sets the unit, daily goal, presets and reminders.
-- Then click the drop icon in the menu bar to open HydroBar. Click a preset to log a drink.
-- Right-click (or Control-click) the icon for the context menu: presets, Undo, Pause Reminders, Today Is a Day Off, Settings… (Command-comma) and Quit.
+- On first launch, a short welcome window asks what brings the person here (optional), then sets the goal and unit, the presets and the reminders. The fifth and last screen lists other features. If HydroBar data already in iCloud arrives in the first seconds, the welcome is skipped.
+- Then click the ring icon in the menu bar to open HydroBar. Click a preset to log a drink.
+- Right-click (or Control-click) the icon for the menu: presets, Undo, Keyboard Shortcuts, Settings…, About, View Repository (opens GitHub in the browser) and Quit. "Pause Reminders" appears only while reminders are on. "Today Is a Day Off" appears only once "Different settings on days off" is on (Settings > Reminders).
 
 REMINDERS
-- Turn reminders on in Settings > Reminders. HydroBar asks for notification permission at that moment, not at launch.
+- Turn reminders on in the welcome window or in Settings > Reminders. HydroBar asks for notification permission at that moment. It can also ask if reminders were turned on from the person's iPhone and this Mac was never asked.
 - The shortest custom interval is 5 minutes, to see a reminder quickly.
 - Reminder buttons log a preset, take a typed amount (Other Amount…) or snooze for one hour.
 
 PERMISSIONS AND PRIVACY
-- HydroBar has no account, no network access and collects no data. Everything is stored in its sandbox container.
-- "Hold during calls" (Settings > Reminders) only reads whether any app is currently using the microphone or the camera, through the Core Audio and Core Media IO "is running" properties. HydroBar never opens the microphone or the camera, never receives audio or video, and shows no permission prompt.
-- The optional goal suggestion during setup uses the weight the user types (about 30 ml per kg). It is computed on the Mac and never stored. The screen says it is not medical advice.
+- "Hold during calls" appears in Settings > Reminders once reminders are on, and is on by default. It only reads whether any app is using the microphone or the camera, through the Core Audio and Core Media IO "is running" properties. After two continuous minutes of use, it counts as a call and reminders wait. HydroBar never opens the microphone or the camera, never receives audio or video, and shows no permission prompt.
+- The optional goal suggestion in the welcome window uses the weight the person types (about 30 ml per kg). It is computed on the Mac and never stored. The screen says it is not medical advice.
 - Launch at login is off by default and uses SMAppService.
+
+ICLOUD SYNC AND NETWORK
+- HydroBar has no server, no account of its own, no analytics and no ads.
+- If the Mac is signed in to iCloud, sync is on by default. Drinks, goals, custom drinks and shared settings go to the person's private CloudKit database, and silent push notifications signal changes from the person's other devices. The developer cannot read this data.
+- To turn it off: Settings > General > iCloud > "Sync with iCloud". The app works fully without iCloud. New data then stays on the Mac; what is already in iCloud stays there.
+- The app's other network use is StoreKit, for the in-app purchase.
+- Data is stored in the app's sandbox container. An App Group shares a small snapshot with the widget: today's total, goal, presets, last days and streak. It also carries drinks added from the widget, until the app records them.
+
+IN-APP PURCHASE
+- Settings > Support. The support pack is optional and cosmetic: ring colours and two menu bar icon styles (Drop, Gauge). Every other feature is free.
+- There are three non-consumable products at three prices. All three unlock the same things, and one purchase is enough. The same purchase covers the iPhone app.
+- "Restore purchases" is on the same page.
 
 INTEGRATIONS
 - Focus filter: System Settings > Focus > choose a Focus > Focus Filters > HydroBar.

@@ -1,8 +1,8 @@
 # HydroBar Privacy Policy
 
-*Last updated: December 14, 2026*
+*Last updated: December 23, 2026*
 
-HydroBar is a hydration tracker for the Mac menu bar, made by Antoine Deshoux.
+HydroBar is a hydration tracker for iPhone and for the Mac menu bar, made by Antoine Deshoux.
 
 ## The short version
 
@@ -10,21 +10,25 @@ HydroBar collects no data. (If you turn on Heat on iPhone, your approximate loca
 
 ## What HydroBar stores, and where
 
-HydroBar keeps the following on your Mac only, in its own storage:
+HydroBar keeps the following on your devices, in its own storage, and, with iCloud sync, in your private iCloud database:
 
 - the drinks you log: amount, date and time;
-- your settings: goal, presets, unit, reminders, active hours, days off;
+- the custom drinks you create;
+- your settings: goal, presets, unit, reminders, active hours, days off, challenges;
+- your streak pauses and, if you answered it, why you use HydroBar (one answer is never synced, see below);
 - your daily goals, so past days are judged against the goal they had.
 
-The desktop widget reads a copy of today's total and your presets through a storage space shared only between HydroBar and its widget.
+The widgets read a copy of today's total, your goal, your presets, your recent days and your streak through a storage space shared only between HydroBar and its widgets. Drinks you add from a widget wait there until HydroBar records them.
 
-Nothing is sent to us. Apart from iCloud sync, and the approximate location the iPhone app sends to Apple Weather if you turn on Heat (see below), the Mac App Store version of HydroBar does not connect to the internet. The direct download contacts GitHub only when you check for updates, to read the latest version number; it sends nothing about you.
+Nothing is sent to us. The App Store versions of HydroBar connect to the internet only for iCloud sync, for the App Store (the optional support pack) and, on iPhone, for Apple Weather if you turn on Heat (see below). The direct download contacts GitHub only when you check for updates, to read the latest version number; it sends nothing about you.
 
 ## iCloud sync
 
 If you are signed in to iCloud, HydroBar syncs your drinks, daily goals, custom drinks and shared settings between your iPhone and your Mac. The data goes to your private iCloud database, managed by Apple under your Apple Account. We have no access to it and no server of our own. Before the first sync on a device, HydroBar writes a backup of your data on that device.
 
-You can turn sync off in Settings › Data. Your data then stays on each device, and what is already in iCloud stays there until you delete it from your iCloud settings.
+The shared settings include your streak pauses (their dates; HydroBar does not ask why) and, if you answered it, why you use HydroBar. One answer is never synced: **I follow medical advice** stays on the device where you chose it, and in that device's own backups. Your other devices only receive an empty answer and a setting that turns goal suggestions off, without the reason.
+
+You can turn sync off in Settings › Data on iPhone, or Settings › General on Mac. Your data then stays on each device, and what is already in iCloud stays there until you delete it from your iCloud settings.
 
 ## Apple Health (iPhone)
 
@@ -36,11 +40,11 @@ Health data never leaves your iPhone through HydroBar: it is not synced to iClou
 
 ## Weather and location (iPhone)
 
-If you turn on **Heat** in Settings › Adaptive Goal, HydroBar asks for your approximate location, at most once a day, to get today's highest temperature from Apple Weather. Your location is sent to Apple's weather service for that request only. HydroBar keeps only today's temperature, on your iPhone, and never your location. Weather data is provided by Apple Weather.
+If you turn on **Heat** in Settings › Adaptive Goal, HydroBar asks for your approximate location, at most once a day (again if you turn Heat off and on), to get today's highest temperature from Apple Weather. Your location is sent to Apple's weather service for that request only. HydroBar keeps only today's temperature, on your iPhone, and never your location. Weather data is provided by Apple Weather.
 
 ## Weight
 
-During setup, HydroBar can suggest a daily goal from your weight. The weight is used for this calculation on your Mac and is never saved.
+During setup, HydroBar can suggest a daily goal from your weight. The weight is used for this calculation on your device and is never saved.
 
 ## Microphone and camera
 
@@ -48,7 +52,7 @@ With **Hold during calls** turned on, HydroBar checks whether any app is current
 
 ## Focus
 
-If you add HydroBar's filter to a Focus, macOS tells HydroBar when that Focus starts and ends. HydroBar uses this only to change how reminders appear and which day type applies.
+If you add HydroBar's filter to a Focus, macOS tells HydroBar when that Focus starts and ends. HydroBar uses this only to change how reminders appear and which day type applies. In the direct download, **Sync with Focus Mode** asks for your permission to read whether a Focus is on, not which one, to change how reminders appear; HydroBar never stores or sends this.
 
 ## Exports and backups
 
@@ -56,7 +60,12 @@ When you export to CSV or back up to JSON, HydroBar writes the file where you ch
 
 ## Deleting your data
 
-Uninstalling HydroBar deletes its data. You can also use **Reset my day**, or delete individual drinks from today's log.
+You can use **Reset my day**, or delete individual drinks from today's log.
+
+- **On iPhone**, deleting HydroBar deletes the data it keeps on the iPhone.
+- **On Mac**, moving HydroBar to the Trash leaves its data in your Library folder. To delete it too, with the Mac App Store version, remove the folders whose names contain `com.adxcool.HydroBar` in `~/Library/Containers` and `~/Library/Group Containers`; the Finder may show them simply as “HydroBar”. With the direct download, remove the `HydroBar` folder in `~/Library/Application Support` and the files whose names contain `com.adxcool.HydroBar` in `~/Library/Preferences`.
+- **In iCloud**, your data stays until you delete it from your iCloud settings.
+- **In Apple Health**, the water HydroBar wrote stays until you delete it: use **Remove HydroBar Data from Health** in Settings › Health before deleting the app, or the Health app afterwards.
 
 ## Children
 

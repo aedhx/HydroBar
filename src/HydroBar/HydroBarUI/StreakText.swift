@@ -101,13 +101,3 @@ extension SafetyNote {
         }
     }
 }
-
-extension StreakPause.Reason {
-    var title: String {
-        switch self {
-        case .sick: return String(localized: "Sick", comment: "Streak pause reason")
-        case .travel: return String(localized: "Travelling", comment: "Streak pause reason")
-        case .rest: return String(localized: "Rest", comment: "Streak pause reason")
-        }
-    }
-}

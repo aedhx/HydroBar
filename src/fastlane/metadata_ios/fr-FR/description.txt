@@ -9,7 +9,7 @@ UN OBJECTIF QUI SUIT VOTRE JOURNÉE
 Choisissez un objectif pour toute la semaine, ou un par jour. Si vous le voulez, HydroBar propose un peu plus après le sport ou un jour de chaleur. C'est vous qui décidez : rien ne change sans un geste.
 
 DES RAPPELS QUI SAVENT ATTENDRE
-Ils viennent pendant votre plage active, un peu plus tôt si vous êtes en retard, et s'arrêtent une fois l'objectif atteint. Ajoutez un verre depuis la notification. Les jours off ont leurs propres horaires.
+Ils viennent pendant votre plage active, un peu plus tôt si vous êtes en retard, et s'arrêtent une fois l'objectif atteint. Ajoutez un verre depuis la notification. Les jours off peuvent avoir leurs propres horaires.
 
 UNE HABITUDE DE PLUS, EN UNE SEMAINE
 Choisissez un défi, comme « Un verre au réveil » ou « Sans soda ». Cinq jours sur sept suffisent.
@@ -27,8 +27,8 @@ SUR VOTRE IPHONE, ET VOTRE MAC
 HydroBar existe aussi sur Mac, dans la barre des menus. Un verre noté sur l'un apparaît sur l'autre. Vous pouvez couper les rappels sur un seul des deux.
 
 VOS DONNÉES
-HydroBar n'a ni serveur ni compte, et ne vous suit pas. Avec la synchronisation, vos données passent par votre propre compte iCloud. Vous pouvez la couper dans les Réglages : tout reste alors sur chaque appareil. Export en CSV et sauvegarde en JSON quand vous voulez.
-Si vous l'activez, HydroBar écrit l'eau que vous buvez dans l'app Santé. Il lit vos séances de sport seulement si vous le demandez. Rien de Santé ne part dans iCloud.
+HydroBar n'a ni serveur ni compte, et ne vous suit pas. Avec la synchronisation, vos données passent par votre propre compte iCloud. Si vous la coupez dans les Réglages, vos nouvelles données restent sur chaque appareil, et ce qui est déjà dans iCloud y reste. Export en CSV et sauvegarde en JSON quand vous voulez.
+Si vous l'activez, HydroBar écrit l'eau que vous buvez dans l'app Santé. Il lit vos séances de sport seulement si vous le demandez. Aucune donnée lue dans Santé ne part dans iCloud ; seul l'objectif que vous acceptez se synchronise.
 Si vous activez « Chaleur », votre position approximative est envoyée à Météo Apple, au plus une fois par jour. HydroBar ne l'enregistre pas.
 
 GRATUIT

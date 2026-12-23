@@ -33,6 +33,9 @@ protocol JournalHost: AnyObject {
     /// Le journal vient de redevenir lisible : synchro, prises en attente,
     /// rappels, widget.
     func journalDidReturn()
+    /// Réglages modifiés avant que la synchro n'écoute : à envoyer quand elle
+    /// démarrera, même si iCloud en connaît déjà une version.
+    func resendSettings(_ keys: [String])
     /// Passe à la nouvelle journée si la date a changé.
     @discardableResult func rollOverIfNewDay() -> Bool
     /// Note les prises du widget qui attendent.
@@ -65,6 +68,10 @@ extension JournalHost {
     /// d'anciens réglages passeraient ensuite pour des changements récents.
     func observeSettingsIfReadable() {
         guard !journal.isUnavailable else { return }
+        // D'abord : ce n'est pas un geste de la personne, et la synchro
+        // n'écoute pas encore.
+        let moved = HealthAnswers.moveOffSync(settingsSync)
+        if !moved.isEmpty { resendSettings(moved) }
         settingsSync.startObserving()
     }
 

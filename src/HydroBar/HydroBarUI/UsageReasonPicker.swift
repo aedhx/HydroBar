@@ -3,7 +3,8 @@
 //  HydroBar
 //
 //  « Pourquoi HydroBar » dans les Réglages, sur iPhone et sur Mac : les 5
-//  raisons et « Non précisé ». Ne change que la phrase de rappel.
+//  raisons et « Non précisé ». Décide de la phrase de rappel et, pour un avis
+//  médical, de ne plus proposer d'objectif plus haut.
 //
 
 import SwiftUI

@@ -387,6 +387,7 @@ final class SyncCoordinator: ObservableObject {
             sawNewerSchema = true
             setState(.newerVersionElsewhere)
         }
+        outcome.restamped.forEach(settings.adoptStamp)
         if outcome.logChanged || !outcome.settings.isEmpty {
             host.applyRemoteSync(outcome)
             if !outcome.settings.isEmpty { host.remoteSettingsDidChange() }

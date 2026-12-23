@@ -19,11 +19,12 @@ enum SyncedSettings {
         case data
     }
 
-    /// Les 31 réglages partagés par l'iPhone et le Mac (spec § 6.2, spec
+    /// Les 32 réglages partagés par l'iPhone et le Mac (spec § 6.2, spec
     /// Santé pour six d'entre eux, la série calme et la raison d'usage depuis
     /// la fusion, puis les pauses et les jalons fêtés, spec Accueil « Et
     /// aussi » § 7 b, puis le coach et le déclic, spec Coach § A2 et A3). Rien
-    /// de ce qui vient de Santé ou de la météo n'y entre (`DeviceOnlyKeys`).
+    /// de ce qui vient de Santé ou de la météo n'y entre (`DeviceOnlyKeys`),
+    /// ni une réponse de santé (`HealthAnswers`).
     static let registry: [String: ValueType] = [
         // Objectifs
         "targetMl": .double,
@@ -60,9 +61,11 @@ enum SyncedSettings {
         "challengeHistory": .string,
         // Série calme : l'afficher ou non (spec synchro § 6.2, après la fusion)
         "showStreak": .bool,
-        // « Qu'est-ce qui vous amène ? » : la raison, lue aussi par le verrou
-        // médical de Santé (`UsageReasonGate`). « Déjà demandé » reste local.
+        // « Qu'est-ce qui vous amène ? » : la raison, et « ne plus proposer
+        // d'objectif plus haut » (`UsageReasonGate`). « Avis médical » et
+        // « déjà demandé » restent locaux.
         "usageReason": .string,
+        "goalSuggestionsOff": .bool,
         // Série calme, suite (spec Accueil « Et aussi » § 7 b) : les pauses
         // (le plus récent gagne : « Reprendre » efface ou raccourcit) et les
         // jalons fêtés (union, `unionKeys`). « Amorcé » reste local.
@@ -81,7 +84,7 @@ enum SyncedSettings {
     /// pas modifié). Une réception n'a rien à recharger.
     static let directKeys: Set<String> = [
         "goalBonus", "programWake", "programBedtime", "programBedtimeLeadMinutes", "challengeActive", "challengeHistory",
-        "usageReason", "streakPauses", "celebratedMilestones",
+        "usageReason", "goalSuggestionsOff", "streakPauses", "celebratedMilestones",
         "coachEnabled", "coachLog", "habitCue",
     ]
 
@@ -93,9 +96,11 @@ enum SyncedSettings {
     static var keys: Set<String> { Set(registry.keys) }
 
     /// La valeur stockée sous `key`, en JSON ; `nil` si la clé n'est pas
-    /// synchronisée ou n'a jamais été écrite.
+    /// synchronisée ou n'a jamais été écrite. Seule sortie vers iCloud : une
+    /// réponse de santé y prend sa valeur neutre (`HealthAnswers`).
     static func json(forKey key: String, in defaults: UserDefaults) -> String? {
-        guard let type = registry[key], let object = defaults.object(forKey: key) else { return nil }
+        guard let type = registry[key], let stored = defaults.object(forKey: key) else { return nil }
+        guard let object = HealthAnswers.neutral(stored, forKey: key) else { return nil }
         let encoder = JSONEncoder()
         let data: Data?
         switch type {
@@ -189,10 +194,11 @@ enum SyncedSettings {
 final class SettingsSyncStore: NSObject {
     static let stampsKey = "settingsStamps"
 
-    private let defaults: UserDefaults
+    let defaults: UserDefaults
     private let now: () -> Date
-    private var isObserving = false
-    private var isApplyingRemote = false
+    private(set) var isObserving = false
+    /// L'écriture en cours porte sa propre date : reçue, ou groupée.
+    private var isDatedByCaller = false
     /// Dernier JSON vu par clé : réécrire la même valeur ne tamponne pas.
     private var lastJSON: [String: String] = [:]
 
@@ -237,7 +243,7 @@ final class SettingsSyncStore: NSObject {
         let json = SyncedSettings.json(forKey: key, in: defaults)
         guard json != lastJSON[key] else { return }
         lastJSON[key] = json
-        guard !isApplyingRemote else { return }
+        guard !isDatedByCaller else { return }
         noteLocalWrite(key)
     }
 
@@ -247,6 +253,21 @@ final class SettingsSyncStore: NSObject {
         guard SyncedSettings.registry[key] != nil else { return }
         setStamp(now().after(stamp(forKey: key)), forKey: key)
         onLocalChange?(key)
+    }
+
+    /// Plusieurs réglages écrits comme une seule réponse : la même date pour
+    /// tous, même inchangés, après toutes celles qu'elle remplace. La réponse
+    /// la plus récente gagne alors en entier.
+    /// - Parameter date: maintenant, sauf pour une ancienne valeur réécrite.
+    func write(together keys: [String], at date: Date? = nil, _ change: () -> Void) {
+        let stamp = (date ?? now()).after(keys.compactMap { self.stamp(forKey: $0) }.max())
+        isDatedByCaller = true
+        change()
+        isDatedByCaller = false
+        for key in keys where SyncedSettings.registry[key] != nil {
+            setStamp(stamp, forKey: key)
+            onLocalChange?(key)
+        }
     }
 
     func stamp(forKey key: String) -> Date? {
@@ -259,17 +280,24 @@ final class SettingsSyncStore: NSObject {
     func applyRemote(_ update: SyncMerge.SettingUpdate) -> Bool {
         dispatchPrecondition(condition: .onQueue(.main))
         guard SyncedSettings.registry[update.key] != nil else { return false }
-        isApplyingRemote = true
-        defer { isApplyingRemote = false }
+        isDatedByCaller = true
+        defer { isDatedByCaller = false }
         guard SyncedSettings.write(json: update.json, forKey: update.key, to: defaults) else { return false }
+        HealthAnswers.didApplyRemote(update.key, in: defaults)
         lastJSON[update.key] = SyncedSettings.json(forKey: update.key, in: defaults)
         setStamp(update.modifiedAt, forKey: update.key)
         return true
     }
 
-    /// Clés synchronisées qui ont une valeur sur cet appareil.
+    /// La valeur d'ici est déjà celle de la fiche : seule sa date est reprise.
+    func adoptStamp(_ update: SyncMerge.SettingUpdate) {
+        guard SyncedSettings.registry[update.key] != nil else { return }
+        setStamp(update.modifiedAt, forKey: update.key)
+    }
+
+    /// Clés synchronisées qui ont une valeur à envoyer sur cet appareil.
     var storedKeys: [String] {
-        SyncedSettings.registry.keys.filter { defaults.object(forKey: $0) != nil }.sorted()
+        SyncedSettings.registry.keys.filter { SyncedSettings.json(forKey: $0, in: defaults) != nil }.sorted()
     }
 
     /// La valeur à envoyer : son JSON et son tampon (l'epoch si elle a été
