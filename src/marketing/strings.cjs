@@ -6,17 +6,19 @@ const path = require('path');
 const catalog = JSON.parse(fs.readFileSync(
   path.join(__dirname, '../HydroBar/HydroBarShared/Localizable.xcstrings'), 'utf8')).strings;
 
-// Langue de la fiche App Store → langue de l'app, locale Intl, unité.
+// Langue de la fiche App Store → langue de l'app, locale Intl, unité, premier jour de la
+// semaine (0 : dimanche). Écrit ici, pas lu dans Node, dont les données diffèrent de celles
+// d'Apple (lundi en Chine) : `DrinkShotsSeedTests` le compare au calendrier de l'app.
 const LOCALES = {
-  'en-US':   { app: 'en',      intl: 'en-US', unit: 'oz' },
-  'fr-FR':   { app: 'fr',      intl: 'fr-FR', unit: 'cl' },
-  'de-DE':   { app: 'de',      intl: 'de-DE', unit: 'cl' },
-  'es-ES':   { app: 'es',      intl: 'es-ES', unit: 'cl' },
-  'it':      { app: 'it',      intl: 'it-IT', unit: 'cl' },
-  'ja':      { app: 'ja',      intl: 'ja-JP', unit: 'ml' },
-  'nl-NL':   { app: 'nl',      intl: 'nl-NL', unit: 'cl' },
-  'pt-BR':   { app: 'pt',      intl: 'pt-BR', unit: 'ml' },
-  'zh-Hans': { app: 'zh-Hans', intl: 'zh-CN', unit: 'ml' },
+  'en-US':   { app: 'en',      intl: 'en-US', unit: 'oz', firstDay: 0 },
+  'fr-FR':   { app: 'fr',      intl: 'fr-FR', unit: 'cl', firstDay: 1 },
+  'de-DE':   { app: 'de',      intl: 'de-DE', unit: 'cl', firstDay: 1 },
+  'es-ES':   { app: 'es',      intl: 'es-ES', unit: 'cl', firstDay: 1 },
+  'it':      { app: 'it',      intl: 'it-IT', unit: 'cl', firstDay: 1 },
+  'ja':      { app: 'ja',      intl: 'ja-JP', unit: 'ml', firstDay: 0 },
+  'nl-NL':   { app: 'nl',      intl: 'nl-NL', unit: 'cl', firstDay: 1 },
+  'pt-BR':   { app: 'pt',      intl: 'pt-BR', unit: 'ml', firstDay: 0 },
+  'zh-Hans': { app: 'zh-Hans', intl: 'zh-CN', unit: 'ml', firstDay: 0 },
 };
 
 /** Remplace %@, %lld, %1$@… comme String(format:). */

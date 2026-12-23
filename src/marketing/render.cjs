@@ -38,12 +38,15 @@ const MAC = {
   // L'iPhone de l'image 7 et la carte du mois de l'image 5 ; `streak` date les images.
   captures: { today: 'today', month: 'card' },
   options: { width: 1440, height: 900, template: TEMPLATE, felt: true }, sheet: [256, 940],
+  // Les noms des anciennes listes, à retirer du dossier.
+  old: ['2_notification.jpg', '3_days.jpg', '4_stats.jpg', '5_bottle.jpg', '5_challenges.jpg', '6_everywhere.jpg'],
 };
 const IPHONE = {
   name: 'iphone', label: 'iPhone', size: '1320 × 2868', folder: 'fastlane/screenshots_ios', draft: '',
   files: IOS_SCREENS.map(([name], index) => `iphone_${index + 1}_${name}.jpg`), data: buildIos,
   captures: Object.fromEntries([...IOS_SCREENS.map(([, capture]) => capture).filter(Boolean), 'card'].map((name) => [name, name])),
   options: { width: 660, height: 1434, template: TEMPLATE_IOS, felt: true }, sheet: [200, 480],
+  old: ['iphone_2_drinks.jpg', 'iphone_3_adapt.jpg', 'iphone_4_challenges.jpg', 'iphone_5_dashboard.jpg', 'iphone_6_free.jpg'],
 };
 const SHEETS = path.join(REPO, 'build/verif/fiche');
 // Les brins de la feutrine (felt.html, part=fibres), refaits à chaque rendu, hors git.
@@ -109,6 +112,9 @@ async function shoot(browser, data, file, options = {}) {
         // déclare à garder visible (KEEP).
         card: window.CARD ? [
           ...(window.CARD.outline.some(([x, y]) => x < 0 || y < 0 || x > innerWidth || y > innerHeight) ? ['bord de l\'image'] : []),
+          // Sur le Mac, elle est posée sur le bureau : rien n'en dépasse.
+          ...(window.CARD.within && window.CARD.outline.some(([x, y]) => x < window.CARD.within.left || x > window.CARD.within.right
+            || y < window.CARD.within.top || y > window.CARD.within.bottom) ? ['bord du bureau'] : []),
           ...window.CARD.keep.filter(({ rect }) => FeltStore.overlaps(window.CARD.outline, rect)).map(({ what }) => what),
         ] : [],
         // Sur le Mac, l'iPhone et la goutte ne mordent pas sur le bureau ; l'interface ne sort du bureau que
@@ -124,7 +130,8 @@ async function shoot(browser, data, file, options = {}) {
               const rect = el.getBoundingClientRect();
               return rect.left < edge.left + 4 || rect.right > edge.right - 4 || rect.top < edge.top;
             }).map((el) => `${el.className} hors du bureau`),
-            ...[...desk.querySelectorAll('.menu, .notif, .widget')].filter((el) => el.getBoundingClientRect().bottom > edge.bottom - 4)
+            // Les Rappels continuent sous le bureau ; la fenêtre des Boissons y tient entière.
+            ...[...desk.querySelectorAll(`.menu, .notif, .widget${D.screen === 'free' ? ', .window' : ''}`)].filter((el) => el.getBoundingClientRect().bottom > edge.bottom - 4)
               .map((el) => `${el.className} coupé`),
           ];
         }),
@@ -230,20 +237,23 @@ async function renderListing(browser, listing) {
     const forced = [...new Set(Object.values(listing.captures))].filter((name) => fs.existsSync(path.join(shots, `${name}.forced`)));
     if (forced.length && !draft) throw new Error(`Captures prises avec --force : ${locale}/${forced.join(', ')}. Refais-les entre 11 h 25 et 23 h 30, ou rends avec --draft.`);
   }
+  const folderOf = (locale) => (draft ? path.join(SHEETS, listing.draft, locale) : path.join(ROOT, listing.folder, locale));
+  // Tout ce qui est dans le dossier part avec les images (`deliver`). On n'efface que les noms
+  // des anciennes listes ; un autre fichier est peut-être à quelqu'un : on s'arrête avant de rendre.
+  const strangers = locales.flatMap((locale) => (fs.existsSync(folderOf(locale)) ? fs.readdirSync(folderOf(locale)) : [])
+    .filter((name) => name !== '.DS_Store' && !listing.files.includes(name) && !listing.old.includes(name)).map((name) => `${locale}/${name}`));
+  if (strangers.length) throw new Error(`Fichiers inattendus, à ranger ailleurs (rien n'est effacé) : ${strangers.join(', ')}`);
   for (const locale of locales) {
-    const folder = draft ? path.join(SHEETS, listing.draft, locale) : path.join(ROOT, listing.folder, locale);
+    const folder = folderOf(locale);
     const files = listing.files.map((name) => path.join(folder, name));
     for (const [index, file] of files.entries()) {
       await shoot(browser, listing.data(locale, index + 1, fibres), file, listing.options);
       const size = jpegSize(file).join(' × ');
       if (size !== listing.size) warn(`${path.relative(REPO, file)} : ${size} au lieu de ${listing.size}`);
     }
-    // Une image d'une ancienne liste partirait avec les autres : `deliver` envoie tout le dossier.
-    for (const name of fs.readdirSync(folder)) {
-      if (/^(iphone_)?\d+_\w+\.jpg$/.test(name) && !listing.files.includes(name)) {
-        fs.rmSync(path.join(folder, name));
-        console.log(`  ancienne image retirée : ${locale}/${name}`);
-      }
+    for (const name of listing.old.filter((name) => fs.existsSync(path.join(folder, name)))) {
+      fs.rmSync(path.join(folder, name));
+      console.log(`  ancienne image retirée : ${locale}/${name}`);
     }
     await contactSheet(browser, files, path.join(SHEETS, `${listing.name}-${locale}.png`), listing.sheet);
     console.log(`✓ ${locale} : ${files.length} images ${listing.label}, planche build/verif/fiche/${listing.name}-${locale}.png`);

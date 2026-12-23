@@ -90,7 +90,7 @@ les deux rendus.
 
 Les quinze images racontent une seule histoire. Toutes les captures partent du même journal
 (`-HBDrinks shots`) : un an de données, objectif constant, aujourd'hui à 75 %, série de
-14 jours, record 47, 335 jours réguliers. L'interface redessinée (Mac entier, widgets) lit les
+31 jours, record 47, 335 jours réguliers. L'interface redessinée (Mac entier, widgets) lit les
 mêmes chiffres dans `demo.json`, que `DrinkShotsSeedTests` recalcule depuis `DrinkDemo` : le
 test échoue dès qu'ils s'écartent, et donne le contenu attendu. Le jour est celui des captures
 (`build/shots/ios/<langue>/date.txt`, écrit avec la feuille Série).

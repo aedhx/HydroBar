@@ -180,8 +180,7 @@ function build(locale, screen, { day = new Date(2026, 11, 23), clock = [11, 20] 
       const first = back(shares.length - 1);
       // Axe de Volume, comme sur la capture iPhone : 0, 200 et 400 cl (0, 50 et 100 oz).
       const top = LOCALES[locale].unit === 'oz' ? 100 / demo.oz.goal : 2;
-      const week = new Intl.Locale(intl);
-      const firstDay = ((week.getWeekInfo ? week.getWeekInfo() : week.weekInfo) || { firstDay: 1 }).firstDay % 7; // 0 = dimanche
+      const { firstDay } = LOCALES[locale];
       const narrow = new Intl.DateTimeFormat(intl, { weekday: 'narrow' });
       const dayMonth = new Intl.DateTimeFormat(intl, { day: 'numeric', month: 'short' });
       return { ...common, stats: {
@@ -246,7 +245,7 @@ function siriPhrase(locale, key) {
 
 // Planche « Partout » (écran 8) : widgets d'écran d'accueil (HydroBarWidget.swift, iosBody),
 // commande du Centre de contrôle (AddWaterControl.swift) et la phrase Siri de
-// LogPresetIntent. Tout montre le même moment, celui des captures : 75 % de l'objectif, touches 20/50/75 cl (8/16/24 oz, 200/500/750 ml), série de 14 jours.
+// LogPresetIntent. Tout montre le même moment, celui des captures : 75 % de l'objectif, touches 20/50/75 cl (8/16/24 oz, 200/500/750 ml), série de 31 jours.
 function board(locale) {
   const intl = LOCALES[locale].intl;
   const fmt = (ml) => amount(locale, ml);

@@ -204,3 +204,18 @@ private struct MarketingDemo: Codable, Equatable {
     let text = String(data: try encoder.encode(expected), encoding: .utf8) ?? ""
     #expect(written == expected, "src/marketing/demo.json ne suit plus DrinkDemo. Attendu : \(text)")
 }
+
+/// Le calendrier dessiné du Mac commence la semaine comme l'app : src/marketing/strings.cjs
+/// l'écrit pour chaque langue, le calendrier d'Apple fait foi.
+@Test func theMarketingWeekStartsLikeTheApp() throws {
+    let file = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+        .deletingLastPathComponent().appendingPathComponent("marketing/strings.cjs")
+    let source = try String(contentsOf: file, encoding: .utf8)
+    let locales = source.matches(of: /intl: '([A-Za-z-]+)', unit: '[a-z]+', firstDay: ([0-9])/)
+    #expect(locales.count == 9)
+    for locale in locales {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.locale = Locale(identifier: String(locale.1))
+        #expect(Int(locale.2) == calendar.firstWeekday - 1, "\(locale.1)")
+    }
+}

@@ -20,7 +20,7 @@ function ring(progress, pace) {
       <defs><linearGradient id="ring-water" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0091ff"/><stop offset="1" stop-color="#3cd3fe"/></linearGradient></defs>
       <circle cx="${c}" cy="${c}" r="${r}" stroke="rgba(152,152,157,.3)"/>
       <circle cx="${c}" cy="${c}" r="${r}" stroke="url(#ring-water)" stroke-linecap="round" stroke-dasharray="${turn * progress} ${turn}" transform="rotate(-90 ${c} ${c})"/>
-      <rect x="${c - 1.5}" y="${lw / 2 - 10}" width="3" height="${lw + 8}" rx="1.5" fill="rgba(255,255,255,.5)" transform="rotate(${pace * 360} ${c} ${c})"/>
+      <rect x="${c - 1.5}" y="${-(lw + 8) / 2}" width="3" height="${lw + 8}" rx="1.5" fill="rgba(255,255,255,.5)" transform="rotate(${pace * 360} ${c} ${c})"/>
     </svg>
     <div class="center">
       <div class="value">${esc(D.popover.percent)}</div>

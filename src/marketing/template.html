@@ -22,6 +22,8 @@
   /* ---------- Fiche App Store ---------- */
   .copy { left: 64px; top: 84px; width: 492px; }
   .copy p { max-width: 450px; }
+  /* « per bevanda o giorno della settimana. » sur une ligne. */
+  .copy.stats p { max-width: 492px; }
   body.bare .copy { display: none; }
   /* L'iPhone de l'image 7 : une vraie capture, comme sur la fiche iPhone. */
   .phone { position: absolute; z-index: 3; padding: 7px; border-radius: 44px; background: #05060a;
@@ -70,6 +72,10 @@
   .menubar .hb { position: relative; width: 26px; height: 22px; display: grid; place-items: center; border-radius: 5px; }
   .menubar .hb.active { background: rgba(255, 255, 255, .22); }
 
+
+  /* L'ombre d'un objet flottant (voir shade) : autour de lui, jamais dessous. */
+  .shade { position: absolute; inset: 0; pointer-events: none; }
+  .shade i { position: absolute; background: #000; }
 
   /* ---------- Notification ---------- */
   .notif {
@@ -165,6 +171,7 @@ document.documentElement.lang = D.lang;
 const copy = document.getElementById('copy');
 copy.querySelector('h1').textContent = D.caption[0];
 copy.querySelector('p').textContent = D.caption[1];
+copy.classList.add(D.screen);
 if (D.bare) document.body.classList.add('bare');
 if (D.hero) {
   document.body.classList.add('hero');
@@ -183,10 +190,9 @@ function menuRing(progress) {
     <circle cx="9" cy="9" r="${r}" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-dasharray="${c * progress} ${c}" transform="rotate(-90 9 9)"/></svg>`;
 }
 
-// `compact` : sans la recherche ni le Wi-Fi, pour que le popover s'ouvre contre le bord droit.
-function menubar(active, compact = false) {
+function menubar(active) {
   document.getElementById('menubar').innerHTML =
-    `<div class="hb ${active ? 'active' : ''}">${menuRing(D.popover.progress)}</div>${compact ? '' : sf('magnifyingglass@medium', 13) + sf('wifi@medium', 13)}${sf('battery.75percent@medium', 15)}<span>${esc(D.clock)}</span>`;
+    `<div class="hb ${active ? 'active' : ''}">${menuRing(D.popover.progress)}</div>${sf('magnifyingglass@medium', 13)}${sf('wifi@medium', 13)}${sf('battery.75percent@medium', 15)}<span>${esc(D.clock)}</span>`;
 }
 
 function popover(opts) {
@@ -216,12 +222,12 @@ const toggle = (on = true) => `<span class="switch ${on ? '' : 'is-off'}"></span
 const screens = {
   today() {
     menubar(true);
-    popover({ body: mainBody(D.bare ? { challenge: 'closed', chip: true } : {}) });
+    popover({ body: mainBody({ chip: true, ...(D.bare ? { challenge: 'closed' } : {}) }) });
   },
 
   challenges() {
     menubar(true);
-    popover({ body: mainBody({ challenge: 'open' }) });
+    popover({ body: mainBody({ challenge: 'open', chip: true }) });
   },
 
   bottle() {
@@ -276,7 +282,7 @@ const screens = {
   },
 
   stats() {
-    menubar(true, !D.bare);
+    menubar(true);
     const S = D.stats, K = S.kpis;
     const kpi = (icon, k) => `<div class="kpi glass"><div class="k">${sf(icon, 11)}${esc(k.title)}</div><div class="v">${esc(k.value)}${k.unit ? `<small>${esc(k.unit)}</small>` : ''}</div>${k.detail ? `<div class="d">${esc(k.detail)}</div>` : ''}</div>`;
     // DashboardVolumeChart : une barre par jour, verte à l'objectif, celle d'aujourd'hui estompée.
@@ -306,7 +312,7 @@ const screens = {
     menubar(true);
     const M = D.menu, W = D.widget, r = 48, c = 2 * Math.PI * r;
     desk.appendChild(h(`<div class="widget" style="left:24px; bottom:24px">
-      <div class="wr"><svg width="105" height="105" viewBox="0 0 105 105" fill="none" stroke-width="9"><circle cx="52.5" cy="52.5" r="${r}" stroke="rgba(152,152,157,.3)"/>
+      <div class="wr"><svg style="overflow:visible" width="105" height="105" viewBox="0 0 105 105" fill="none" stroke-width="9"><circle cx="52.5" cy="52.5" r="${r}" stroke="rgba(152,152,157,.3)"/>
         <circle cx="52.5" cy="52.5" r="${r}" stroke="var(--water)" stroke-linecap="round" stroke-dasharray="${c * D.popover.progress} ${c}" transform="rotate(-90 52.5 52.5)"/></svg><b>${esc(D.popover.percent)}</b></div>
       <div class="wkeys">${W.presets.map((p) => `<span>${esc(p)}</span>`).join('')}</div></div>`));
     const item = (label, key = '', cls = '') => `<div class="item ${cls}"><span>${esc(label)}</span><span class="key">${key}</span></div>`;
@@ -333,6 +339,22 @@ function fitDesk(zoom) {
   desk.style.cssText = `zoom:${zoom}; width:${box.width / zoom}px; height:${box.height / zoom}px; border-radius:${box.radius / zoom}px; top:${box.top / zoom}px;`
     + (box.right === undefined ? `left:${box.left / zoom}px` : `right:${box.right / zoom}px`);
 }
+// Chromium peint une grande ombre en neuf morceaux, dont les bords se voient sur un fond uni :
+// lignes droites autour de la notification et du menu. On la refait avec un vrai flou, découpé
+// autour de l'objet (qui est translucide) comme l'est une box-shadow.
+function shade(el) {
+  const [, alpha, dy, blur] = getComputedStyle(el).boxShadow.match(/rgba\(0, 0, 0, ([\d.]+)\) 0px ([\d.]+)px ([\d.]+)px/).map(Number);
+  // La fenêtre des réglages est centrée par une transformation : sa vraie place, dans le bureau.
+  const place = el.getBoundingClientRect(), edge = desk.getBoundingClientRect(), k = place.width / el.offsetWidth;
+  const [x, y, w, height] = [(place.left - edge.left) / k, (place.top - edge.top) / k, el.offsetWidth, el.offsetHeight];
+  const r = parseFloat(getComputedStyle(el).borderRadius), arc = (dx, dy) => `a${r} ${r} 0 0 1 ${dx} ${dy}`;
+  const hole = `M${x + r} ${y}h${w - 2 * r}${arc(r, r)}v${height - 2 * r}${arc(-r, r)}h${2 * r - w}${arc(-r, -r)}v${2 * r - height}${arc(r, -r)}z`;
+  const around = h(`<div class="shade"><i style="left:${x}px; top:${y + dy}px; width:${w}px; height:${height}px; border-radius:${r}px; opacity:${alpha}; filter:blur(${blur / 2}px)"></i></div>`);
+  around.style.zIndex = getComputedStyle(el).zIndex;
+  around.style.clipPath = `path(evenodd, "M-999 -999H9999V9999H-999z${hole}")`;
+  el.style.boxShadow = 'none';
+  el.before(around);
+}
 function draw(zoom) {
   desk.replaceChildren(h('<div class="menubar" id="menubar"></div>'));
   fitDesk(zoom);
@@ -353,6 +375,7 @@ if (last && !D.hero) {
   // Trop étroite pour remplir la hauteur : la fenêtre descend, et le bord tombe entre deux cartes.
   if (D.screen === 'days' && wide < box.height / need) desk.querySelector('.window').style.marginTop = `${box.height / wide - need}px`;
 }
+desk.querySelectorAll('.popover, .window, .menu, .notif, .widget').forEach(shade);
 </script>
 <script>
 // ---------- La feutrine (images de la fiche) ----------
@@ -380,14 +403,20 @@ async function felt({ name, rank, shot, fibres }) {
     phone.querySelector('img').src = shot;
   }
   if (name === 'stats') {
-    const [x, y, width, tilt] = [634, 366, 330, -5], height = width * 1350 / 1080;
+    // Entre le bord du bureau et le popover, aussi grande que la place le permet : la largeur de
+    // l'horloge, donc la place du popover, dépend de la langue.
+    const edge = desk.getBoundingClientRect(), pop = desk.querySelector('.popover').getBoundingClientRect();
+    const tilt = -5, ratio = 1350 / 1080, lean = Math.abs(tilt) * Math.PI / 180, room = pop.left - edge.left - 28;
+    const width = Math.min(330, room / (Math.cos(lean) + ratio * Math.sin(lean)) - 10), height = width * ratio;
+    const x = (edge.left + pop.left - width) / 2, y = 778 - height;
     const card = document.body.appendChild(h('<img class="card" alt="">'));
     card.src = shot;
     card.style.cssText = `width:${width}px; left:${x}px; top:${y}px; transform:rotate(${tilt}deg)`;
     // Contrôlée par render.cjs, liseré crème compris : entière, à côté du popover.
     window.CARD = {
       outline: FeltStore.tilted([[0, 0], [1, 0], [1, 1], [0, 1]], { x: x - 5, y: y - 5, width: width + 10, height: height + 10, tilt }),
-      keep: [{ what: 'titre', rect: copy.getBoundingClientRect() }, { what: 'popover', rect: desk.querySelector('.popover').getBoundingClientRect() }],
+      within: edge,
+      keep: [{ what: 'titre', rect: copy.getBoundingClientRect() }, { what: 'popover', rect: pop }],
     };
   }
 
@@ -415,7 +444,7 @@ async function felt({ name, rank, shot, fibres }) {
   await Promise.all([...document.images].map((image) => image.decode()));
   const drop = document.querySelector('.felt-drop');
   copy.style.height = `${bottom - 84 - 16}px`;
-  FeltStore.fit(copy, { title: 70, min: 46, floor: 52, sub: 27, subMin: 23, avoid: drop && drop.outline });
+  FeltStore.fit(copy, { title: 70, min: 46, floor: 56, sub: 27, subMin: 23, avoid: drop && drop.outline });
 }
 (D.mac ? felt(D.mac) : Promise.all([...document.images].map((image) => image.decode())))
   .then(() => { document.body.dataset.ready = 'yes'; })

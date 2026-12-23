@@ -6,7 +6,7 @@
     ],
     "today": [
       "Drink enough.\nWithout thinking\nabout it.",
-      "One click in the menu bar, and it's logged."
+      "A glass in one click,\nfrom the menu bar."
     ],
     "notification": [
       "One reminder,\none click,\nlogged.",
@@ -18,7 +18,7 @@
     ],
     "stats": [
       "Your habits,\nat a glance.",
-      "From 7 days to a year, by drink or by day."
+      "From 7 days to a year,\nby drink or day of the week."
     ],
     "challenges": [
       "Challenges\nthat stay\ncalm.",
@@ -68,7 +68,7 @@
     ],
     "today": [
       "Buvez assez.\nSans y penser.",
-      "Un clic dans la barre des menus, et c'est noté."
+      "Un verre en un clic,\ndepuis la barre des menus."
     ],
     "notification": [
       "Un rappel,\nun clic,\nc'est noté.",
@@ -80,7 +80,7 @@
     ],
     "stats": [
       "Vos habitudes,\nd'un coup d'œil.",
-      "De 7 jours à un an, par boisson ou par jour."
+      "De 7 jours à un an,\npar boisson ou jour de la semaine."
     ],
     "challenges": [
       "Des défis\nqui restent\ncalmes.",
@@ -130,7 +130,7 @@
     ],
     "today": [
       "Genug trinken.\nGanz nebenbei.",
-      "Ein Klick in der Menüleiste, schon notiert."
+      "Ein Glas mit einem Klick,\naus der Menüleiste."
     ],
     "notification": [
       "Eine Erinnerung,\nein Klick,\nnotiert.",
@@ -138,11 +138,11 @@
     ],
     "days": [
       "Arbeitstage.\nFreie Tage.",
-      "Jeweils mit eigenen Zeiten, Erinnerungen und Ziel."
+      "Jeweils mit eigenen Zeiten, Erinnerungen und eigenem Ziel."
     ],
     "stats": [
       "Deine\nGewohnheiten\nauf einen Blick.",
-      "Von 7 Tagen bis zu einem Jahr, nach Getränk oder Wochentag."
+      "Von 7 Tagen bis zu einem Jahr,\nnach Getränk oder Wochentag."
     ],
     "challenges": [
       "Challenges,\ndie entspannt\nbleiben.",
@@ -192,7 +192,7 @@
     ],
     "today": [
       "Bebe lo\nsuficiente.\nSin pensarlo.",
-      "Un clic en la barra de menús, y queda anotado."
+      "Un vaso en un clic,\ndesde la barra de menús."
     ],
     "notification": [
       "Un recordatorio,\nun clic,\nanotado.",
@@ -204,7 +204,7 @@
     ],
     "stats": [
       "Tus hábitos,\nde un vistazo.",
-      "De 7 días a un año, por bebida o por día."
+      "De 7 días a un año,\npor bebida o día de la semana."
     ],
     "challenges": [
       "Retos que\nsiguen\nen calma.",
@@ -249,12 +249,12 @@
   },
   "it": {
     "free": [
-      "Gratis.\nSenza abbonamento.\nSenza account.",
+      "Gratis.\nSenza account\nné abbonamento.",
       "Su iPhone e su Mac, sincronizzati con iCloud."
     ],
     "today": [
       "Bevi il giusto.\nSenza pensarci.",
-      "Un clic nella barra dei menu, ed è registrato."
+      "Un bicchiere in un clic,\ndalla barra dei menu."
     ],
     "notification": [
       "Un promemoria,\nun clic,\nregistrato.",
@@ -266,7 +266,7 @@
     ],
     "stats": [
       "Le tue abitudini,\na colpo d'occhio.",
-      "Da 7 giorni a un anno, per bevanda o per giorno."
+      "Da 7 giorni a un anno,\nper bevanda o giorno della settimana."
     ],
     "challenges": [
       "Sfide che\nrestano\nserene.",
@@ -316,7 +316,7 @@
     ],
     "today": [
       "十分な\n水分補給を、\n意識せずに。",
-      "メニューバーからワンクリックで記録。"
+      "メニューバーから、\nワンクリックで一杯。"
     ],
     "notification": [
       "通知から\nワンクリックで\n記録。",
@@ -378,7 +378,7 @@
     ],
     "today": [
       "Genoeg drinken.\nZonder erbij\nna te denken.",
-      "Eén klik in de menubalk, en het is genoteerd."
+      "Een glas in één klik,\nvanuit de menubalk."
     ],
     "notification": [
       "Eén herinnering,\néén klik,\ngenoteerd.",
@@ -390,7 +390,7 @@
     ],
     "stats": [
       "Je gewoonten\nin één\noogopslag.",
-      "Van 7 dagen tot een jaar, per drankje of per dag."
+      "Van 7 dagen tot een jaar,\nper drankje of dag van de week."
     ],
     "challenges": [
       "Uitdagingen\ndie rustig\nblijven.",
@@ -440,7 +440,7 @@
     ],
     "today": [
       "Beba o\nsuficiente.\nSem pensar.",
-      "Um clique na barra de menus, e está anotado."
+      "Um copo com um clique,\ndireto da barra de menus."
     ],
     "notification": [
       "Um lembrete,\num clique,\nanotado.",
@@ -452,7 +452,7 @@
     ],
     "stats": [
       "Seus hábitos,\nbem à vista.",
-      "De 7 dias a um ano, por bebida ou por dia."
+      "De 7 dias a um ano,\npor bebida ou dia da semana."
     ],
     "challenges": [
       "Desafios que\ncontinuam\ntranquilos.",
@@ -502,7 +502,7 @@
     ],
     "today": [
       "喝够水，\n无需费心。",
-      "在菜单栏点一下，就记好了。"
+      "在菜单栏，\n一次点击记录一杯。"
     ],
     "notification": [
       "一条提醒，\n一次点击，\n记好了。",
