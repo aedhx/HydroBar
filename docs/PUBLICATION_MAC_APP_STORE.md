@@ -314,10 +314,11 @@ clique 5 fois sur le numéro de version dans Réglages › Général, puis
 - **Notes pour l'équipe de review** : écrites pour les deux apps (`review_information/notes.txt`
   de chaque dossier, en anglais, 4000 octets au plus). À relire si une permission, un
   réglage ou la liste de ce qui se synchronise change.
-- **À décider avant l'envoi (règle 5.1.3 ii, pas d'information de santé personnelle dans
-  iCloud)** : la raison « Je suis les conseils de mon médecin » et la raison de pause « Malade » se
-  synchronisent dans la base iCloud privée. Les notes de l'iPhone le disent. Si elles
-  restent sur l'appareil, corriger aussi ces notes et `PRIVACY.md`.
+- **Réglé (règle 5.1.3 ii, pas d'information de santé personnelle dans iCloud)** : la
+  réponse « Je suis les conseils de mon médecin » reste sur l'appareil ; l'autre ne reçoit
+  qu'une raison vide et « plus de suggestions d'objectif ». HydroBar ne demande plus la raison
+  d'une pause. Les notes de l'iPhone et `PRIVACY.md` le disent. Reste la page de
+  confidentialité du site, à mettre d'accord avant l'envoi.
 
 **Aperçu social GitHub** : `Resources/v2/social-preview.jpg` (1280 × 640), à
 déposer dans Settings › General › Social preview du dépôt.
