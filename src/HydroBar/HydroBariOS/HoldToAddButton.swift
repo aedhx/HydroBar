@@ -49,21 +49,22 @@ struct HoldToAddButton: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     /// Le segment « Choisir la boisson » et sa pastille suivent Dynamic Type.
-    @ScaledMetric(relativeTo: .headline) private var segmentWidth: CGFloat = 58
+    @ScaledMetric(relativeTo: .headline) private var segmentWidth: CGFloat = HoldLabelFit.segmentWidth
     @ScaledMetric(relativeTo: .headline) private var badgeSize: CGFloat = 22
 
     private var drink: DrinkKind { manager.holdDrink(raw: holdDrinkRaw) }
 
+    /// Le libellé sans le nom de la boisson.
+    private var shortLabel: String {
+        isHolding ? "+" + manager.displayValue(for: manager.holdTotalMl)
+            : String(localized: "Hold to Add", comment: "Button to add water continuously while pressed")
+    }
+
     private var label: String {
-        let isWater = drink.id == DrinkCatalog.waterID
+        guard drink.id != DrinkCatalog.waterID else { return shortLabel }
         if isHolding {
-            let amount = "+" + manager.displayValue(for: manager.holdTotalMl)
-            guard !isWater else { return amount }
             return String(format: String(localized: "%1$@ · %2$@", comment: "A key: the amount, then the drink name"),
-                          amount, manager.drinkName(drink))
-        }
-        guard !isWater else {
-            return String(localized: "Hold to Add", comment: "Button to add water continuously while pressed")
+                          shortLabel, manager.drinkName(drink))
         }
         return String(format: String(localized: "Hold to Add · %@",
                                      comment: "Hold to Add button when it logs another drink than water; %@ is the drink name"),
@@ -78,7 +79,7 @@ struct HoldToAddButton: View {
             // Filet entre le maintien et le choix de la boisson.
             Rectangle()
                 .fill(Color.white.opacity(0.25))
-                .frame(width: 1)
+                .frame(width: HoldLabelFit.dividerWidth)
                 .padding(.vertical, 12)
                 .accessibilityHidden(true)
             drinkMenu
@@ -127,17 +128,12 @@ struct HoldToAddButton: View {
     /// La zone du maintien : le libellé, le geste et l'action VoiceOver.
     private var holdArea: some View {
         // Le libellé porte la taille : le bouton grandit avec Dynamic Type.
-        Text(verbatim: label)
-            .font(BrandFonts.text(18, weight: .bold, relativeTo: .headline))
+        fittedLabel
             .foregroundStyle(.white)
             .monospacedDigit()
             .multilineTextAlignment(.center)
-            // Aux tailles d'accessibilité (l'écran plafonne la touche à la
-            // première) : deux lignes au plus, un mot n'est jamais coupé.
-            .lineLimit(dynamicTypeSize.isAccessibilitySize ? 2 : nil)
-            .minimumScaleFactor(dynamicTypeSize.isAccessibilitySize ? 0.6 : 1)
             .padding(.vertical, 14)
-            .padding(.horizontal, 12)
+            .padding(.horizontal, HoldLabelFit.labelPadding)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .contentShape(Rectangle())
             .gesture(
@@ -162,6 +158,28 @@ struct HoldToAddButton: View {
                     if session == sessionID { stop() }
                 }
             }
+    }
+
+    /// Le libellé entier sur une ligne, un peu réduit s'il le faut. Sinon, aux
+    /// tailles ordinaires, il perd le nom de la boisson plutôt que de prendre
+    /// une seconde ligne à l'écran (la pastille la montre, VoiceOver la dit) ;
+    /// à partir de xxLarge, deux lignes au plus, un mot n'est jamais coupé.
+    private var fittedLabel: some View {
+        ViewThatFits(in: .horizontal) {
+            ForEach(HoldLabelFit.fullLabelScales, id: \.self) { scale in
+                labelText(label, scale: scale).lineLimit(1)
+            }
+            if dynamicTypeSize >= .xxLarge {
+                labelText(label).lineLimit(2).minimumScaleFactor(HoldLabelFit.minimumTwoLineScale)
+            } else {
+                labelText(shortLabel).lineLimit(1).minimumScaleFactor(HoldLabelFit.minimumScale)
+            }
+        }
+    }
+
+    private func labelText(_ text: String, scale: CGFloat = 1) -> some View {
+        Text(verbatim: text)
+            .font(BrandFonts.text(HoldLabelFit.fontSize * scale, weight: .bold, relativeTo: .headline))
     }
 
     /// Le segment « Choisir la boisson » : pastille de la boisson du maintien
@@ -190,7 +208,7 @@ struct HoldToAddButton: View {
                     .foregroundStyle(Color.white.opacity(0.85))
             }
             // Aux tailles d'accessibilité, la place va au libellé.
-            .frame(width: dynamicTypeSize.isAccessibilitySize ? min(segmentWidth, 78) : segmentWidth)
+            .frame(width: dynamicTypeSize.isAccessibilitySize ? min(segmentWidth, HoldLabelFit.maximumSegmentWidth) : segmentWidth)
             .frame(maxHeight: .infinity)
             .contentShape(Rectangle())
         }

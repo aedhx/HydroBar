@@ -105,13 +105,19 @@ struct RootView: View {
                       presentedMilestone: $presentedMilestone) {
                 withAnimation(reduceMotion ? nil : Brand.uiCurve(0.45)) { page = .dashboard }
             }
+            .padding(.bottom, PageDots.height)
             .tag(Page.today)
             DashboardPage(manager: manager)
+                .padding(.bottom, PageDots.height)
                 .tag(Page.dashboard)
         }
             .tabViewStyle(.page(indexDisplayMode: .never))
             .gatedSensoryFeedback(.selection, trigger: page)
-            .safeAreaInset(edge: .bottom, spacing: 0) {
+            // Le pager coupe ce qui dépasse de lui : il va jusqu'au bord de
+            // l'écran, sous les points, pour que l'ombre de la vitre s'y
+            // fonde. Chaque page laisse elle-même leur place aux points.
+            .ignoresSafeArea(.container, edges: .bottom)
+            .overlay(alignment: .bottom) {
                 PageDots(count: Page.allCases.count,
                          selection: Binding(get: { page.rawValue },
                                             set: { page = Page(rawValue: $0) ?? .today }))

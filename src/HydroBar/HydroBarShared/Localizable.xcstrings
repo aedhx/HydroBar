@@ -8086,7 +8086,7 @@
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ingedrukt houden om toe te voegen"
+            "value" : "Houd vast om toe te voegen"
           }
         },
         "pt" : {
@@ -29840,7 +29840,7 @@
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ingedrukt houden om toe te voegen · %@"
+            "value" : "Houd vast om toe te voegen · %@"
           }
         },
         "pt" : {

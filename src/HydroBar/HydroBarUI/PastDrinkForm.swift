@@ -69,26 +69,14 @@ struct PastDrinkForm: View {
         VStack(alignment: .leading, spacing: 14) {
             DrinkChipRow(manager: manager, selectedID: $drinkID)
 
-            if stacksFields {
-                VStack(alignment: .leading, spacing: 6) {
-                    fieldLabel(whenTitle)
-                    datePicker
-                    fieldLabel(amountTitle)
-                        .padding(.top, 6)
-                    amountField
-                }
-            } else {
-                // La date et la quantité commencent sur le même bord.
-                Grid(alignment: .leading, horizontalSpacing: 12, verticalSpacing: 12) {
-                    GridRow {
-                        fieldLabel(whenTitle)
-                        datePicker
-                    }
-                    GridRow {
-                        fieldLabel(amountTitle)
-                        amountField
-                    }
-                }
+            // La date et la quantité commencent sur le même bord. Une date
+            // longue (« 23 de dez. de 2026 ») fait aussi passer les libellés
+            // au-dessus, plutôt que d'en couper un.
+            LabeledFieldsLayout(stacksAlways: stacksFields) {
+                fieldLabel(whenTitle)
+                datePicker
+                fieldLabel(amountTitle)
+                amountField
             }
 
             if isInvalid {
@@ -100,24 +88,30 @@ struct PastDrinkForm: View {
                     .foregroundStyle(Color.orange)
             }
 
-            HStack(spacing: 10) {
-                Spacer(minLength: 0)
-                Button { onDone() } label: {
-                    pill(String(localized: "Cancel", comment: "Cancel button"), fill: Brand.pillFill)
-                }
-                .buttonStyle(PressableStyle())
-                Button(action: add) {
-                    pill(String(localized: "Add", comment: "Past drink form: confirm"), fill: Brand.action)
-                }
-                .buttonStyle(PressableStyle())
-                .keyboardShortcut(.defaultAction)
+            // L'un sous l'autre quand ils ne tiennent plus côte à côte.
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 10) { formButtons }
+                VStack(alignment: .trailing, spacing: 10) { formButtons }
             }
+            .frame(maxWidth: .infinity, alignment: .trailing)
         }
         .onAppear {
             let preset = manager.quickPresets.first?.ml ?? 250
             amountText = NumberInput.fieldText(manager.selectedUnit.fromMl(preset),
                                                fractionDigits: manager.selectedUnit.inputFractionDigits)
         }
+    }
+
+    @ViewBuilder private var formButtons: some View {
+        Button { onDone() } label: {
+            pill(String(localized: "Cancel", comment: "Cancel button"), fill: Brand.pillFill)
+        }
+        .buttonStyle(PressableStyle())
+        Button(action: add) {
+            pill(String(localized: "Add", comment: "Past drink form: confirm"), fill: Brand.action)
+        }
+        .buttonStyle(PressableStyle())
+        .keyboardShortcut(.defaultAction)
     }
 
     private var whenTitle: Text { Text("When", comment: "Past drink form: date and time") }
@@ -128,6 +122,8 @@ struct PastDrinkForm: View {
         title
             .font(BrandFonts.text(16, weight: .medium, relativeTo: .subheadline))
             .foregroundStyle(Brand.labelOnDark2)
+            .lineLimit(1)
+            .minimumScaleFactor(LabeledFieldsLayout.minimumLabelScale - 0.05)
             .accessibilityHidden(true)
     }
 
@@ -138,6 +134,9 @@ struct PastDrinkForm: View {
         }
         .datePickerStyle(.compact)
         .labelsHidden()
+        // Plafonnée comme l'en-tête d'Aujourd'hui : au-delà, une date longue
+        // est plus large que le formulaire et en pousse les bords hors champ.
+        .dynamicTypeSize(...DynamicTypeSize.accessibility2)
         .fixedSize()
     }
 
@@ -169,6 +168,8 @@ struct PastDrinkForm: View {
         Text(verbatim: title)
             .font(BrandFonts.text(16, weight: .bold, relativeTo: .subheadline))
             .foregroundStyle(Color.white)
+            .lineLimit(1)
+            .minimumScaleFactor(0.6)
             .padding(.horizontal, 20)
             .frame(minHeight: 44)
             .background(Capsule().fill(fill))

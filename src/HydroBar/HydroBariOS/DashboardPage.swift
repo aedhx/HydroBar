@@ -65,6 +65,8 @@ struct DashboardPage: View {
 /// Indicateur de page discret, en bas, au-dessus du bord de la vitre.
 /// VoiceOver : « Page 1 sur 2 », réglable par balayage vertical.
 struct PageDots: View {
+    /// La place que chaque page lui laisse en bas.
+    static let height: CGFloat = 19
     let count: Int
     @Binding var selection: Int
 
@@ -77,7 +79,7 @@ struct PageDots: View {
             }
         }
         .padding(.horizontal, 10)
-        .padding(.vertical, 6)
+        .frame(height: Self.height)
         .accessibilityElement()
         .accessibilityLabel(Text(verbatim: String(format: String(localized: "Page %lld of %lld",
                                                                  comment: "VoiceOver: page indicator of the iPhone pager"),
