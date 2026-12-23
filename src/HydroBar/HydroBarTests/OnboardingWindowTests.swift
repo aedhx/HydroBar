@@ -117,6 +117,74 @@ import Testing
         }
     }
 
+    // MARK: - Validation en retard
+
+    /// Un champ qui rend sa valeur un instant après avoir perdu le focus, mise
+    /// en page ou non : ce que SwiftUI peut faire avant macOS 27.
+    private final class LateField: NSTextField {
+        var onCommit: ((Double) -> Void)?
+
+        override func textDidEndEditing(_ notification: Notification) {
+            super.textDidEndEditing(notification)
+            // Un minuteur, comme la boucle de SwiftUI : il passe aussi pendant l'attente de la sortie.
+            let value = doubleValue
+            RunLoop.main.add(Timer(timeInterval: 0.03, repeats: false) { [weak self] _ in self?.onCommit?(value) }, forMode: .common)
+        }
+    }
+
+    private func withLateField(_ body: (Scene, OnboardingDraftHolder) async throws -> Void) async throws {
+        let name = "OnboardingWindowTests.\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: name))
+        defer { defaults.removePersistentDomain(forName: name) }
+        let settings = DraftSettings(defaults)
+        let drafting = OnboardingDraftHolder()
+        let window = NSWindow(contentRect: NSRect(x: -5000, y: -5000, width: 200, height: 60), styleMask: [.titled, .closable],
+                              backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        let field = LateField(frame: NSRect(x: 10, y: 10, width: 120, height: 24))
+        window.contentView?.addSubview(field)
+        let keeper = OnboardingDraftKeeper(window: window, drafting: drafting, settings: settings)
+        window.orderFront(nil)
+        defer { window.close() }
+        try await type("2500", in: window)
+        #expect(window.firstResponder is NSText)
+        // Après la frappe : prendre le focus valide déjà le champ, encore vide.
+        field.onCommit = { drafting.draft.goalMl = $0 }
+        try await body(Scene(window: window, keeper: keeper, settings: settings), drafting)
+    }
+
+    /// Enregistrée au second passage ; le brouillon est vide ensuite, et un
+    /// réglage changé ailleurs reste.
+    @Test(arguments: [false, true])
+    func aLateCommitIsSavedThenForgotten(closing: Bool) async throws {
+        try await withLateField { scene, drafting in
+            if closing { scene.window.close() } else { loseKey(scene.window) }
+            #expect(scene.settings.writes == 0)
+            try await Task.sleep(for: .milliseconds(400))
+            #expect(scene.settings.defaultTargetMl == 2500)
+            #expect(scene.settings.writes == 1)
+            #expect(drafting.draft == OnboardingDraft())
+
+            scene.settings.defaultTargetMl = 3000
+            scene.settings.writes = 0
+            scene.window.close()
+            scene.keeper.saveBeforeQuitting()
+            try await Task.sleep(for: .milliseconds(400))
+            #expect(scene.settings.defaultTargetMl == 3000)
+            #expect(scene.settings.writes == 0)
+        }
+    }
+
+    /// `losesKeyFirst` : la fenêtre perd la main juste avant la sortie.
+    @Test(arguments: [false, true])
+    func quittingWaitsForALateCommit(losesKeyFirst: Bool) async throws {
+        try await withLateField { scene, _ in
+            if losesKeyFirst { loseKey(scene.window) }
+            scene.keeper.saveBeforeQuitting()
+            #expect(scene.settings.defaultTargetMl == 2500)
+        }
+    }
+
     /// Rien touché, un objectif reçu d'iCloud entre-temps : il reste, et l'accueil n'écrit rien.
     @Test func closingUntouchedWritesNothing() async throws {
         try await withWindow(typed: nil) { scene in
