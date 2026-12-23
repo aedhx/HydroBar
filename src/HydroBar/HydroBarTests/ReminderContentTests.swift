@@ -51,6 +51,32 @@ private func day(current: Double, target: Double = 2000) -> ReminderContent.Day 
     #expect(!message.body.contains("ml"))
 }
 
+// MARK: - Sans quantité (iPhone)
+
+@Test func plainBodiesTakeTurns() {
+    let bodies = (0..<6).map(ReminderContent.plainBody(index:))
+    #expect(Set(bodies).count == 3)
+    #expect(Array(bodies.prefix(3)) == Array(bodies.suffix(3)))
+    #expect(zip(bodies, bodies.dropFirst()).allSatisfy { $0 != $1 })
+}
+
+/// Écrits des heures à l'avance : ni quantité ni heure, dans aucune langue. Le
+/// réveil, le coucher et le dernier appel suivent la même règle.
+@Test(.enabled(if: SourceCatalog.isReadable), arguments: [
+    "A glass of water?", "Time to hydrate!", "A few sips, whenever suits you.",
+    "A glass of water to start the day.", "One last glass before bed.", "A glass before the day ends? Let thirst guide you.",
+])
+func bodiesWrittenAheadCarryNoFigure(_ key: String) {
+    let strings = SourceCatalog.strings(SourceCatalog.localizable)
+    #expect(key.rangeOfCharacter(from: .decimalDigits) == nil && !key.contains("%"))
+    for language in SourceCatalog.languages {
+        let text = SourceCatalog.value(strings, key: key, language: language) ?? ""
+        #expect(!text.isEmpty, "\(key) [\(language)]")
+        #expect(text.rangeOfCharacter(from: .decimalDigits) == nil && !text.contains("%"), "\(key) [\(language)]")
+    }
+    #expect(SourceCatalog.hasFrenchSpacing(SourceCatalog.value(strings, key: key, language: "fr") ?? ""))
+}
+
 // MARK: - Dernier appel
 
 @Test func theLastCallComesAnHourBeforeTheEnd() {

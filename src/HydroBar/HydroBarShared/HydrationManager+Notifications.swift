@@ -154,8 +154,10 @@ extension HydrationManager {
     /// Rappels ordinaires programmés d'un coup (voir ReminderSchedule.Input).
     #if os(macOS)
     static let plannedReminderCount = ReminderSchedule.maxPlanned
+    static let remindersShowAmounts = true
     #else
     static let plannedReminderCount = 24
+    static let remindersShowAmounts = false
     #endif
 
     /// Programme les prochains rappels et le dernier appel du soir.
@@ -190,6 +192,7 @@ extension HydrationManager {
                                    lastCallEnabled: lastCallEnabled,
                                    remindersEnabledToday: rules.remindersEnabled,
                                    snoozedUntil: remindersSnoozedUntil,
+                                   showsAmounts: Self.remindersShowAmounts,
                                    maxPlanned: Self.plannedReminderCount,
                                    programs: reminderPrograms,
                                    firstIntakeToday: firstIntakeToday(now: now)),

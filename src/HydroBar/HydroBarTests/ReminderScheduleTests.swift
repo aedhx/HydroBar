@@ -132,6 +132,44 @@ func theSpacingNeverMovesTheOneADayReminders(_ spacesOut: Bool, _ behind: Bool) 
     }
 }
 
+// MARK: - Sans quantité (iPhone)
+
+private func isRegular(_ reminder: PlannedReminder) -> Bool {
+    if case .regular = reminder.kind { return true }
+    return false
+}
+
+@Test func remindersWrittenAheadNeverQuoteAnAmount() {
+    // En retard toute la journée, et sur plusieurs jours.
+    var phone = input(now: at(9), lastDrink: at(9), currentMl: 0)
+    phone.maxPlanned = 24
+    phone.programs = ReminderPrograms(wake: true)
+    let withAmounts = ReminderSchedule.plan(phone, format: ml)
+    phone.showsAmounts = false
+    let plain = ReminderSchedule.plan(phone, format: ml)
+
+    #expect(withAmounts.contains { $0.body.contains("ml") })
+    #expect(plain.allSatisfy { !$0.body.isEmpty && $0.body.rangeOfCharacter(from: .decimalDigits) == nil })
+    // Le lendemain compris, deux rappels qui se suivent ne disent pas la même chose.
+    let bodies = plain.filter(isRegular).map(\.body)
+    #expect(zip(bodies, bodies.dropFirst()).allSatisfy { $0 != $1 })
+    #expect(plain.contains { isRegular($0) && utc.isDate($0.date, inSameDayAs: at(day: 16, 12)) })
+    // Mêmes heures, mêmes sons : le retard garde le sien.
+    #expect(plain.map(\.date) == withAmounts.map(\.date))
+    #expect(plain.map(\.playsSound) == withAmounts.map(\.playsSound))
+    #expect(plain.contains { isRegular($0) && $0.playsSound })
+    #expect(plain.contains { isRegular($0) && !$0.playsSound })
+}
+
+@Test func theMacKeepsItsAmounts() throws {
+    let mac = input(now: at(15), lastDrink: at(15), currentMl: 1800)
+    #expect(mac.showsAmounts)
+    #expect(HydrationManager.remindersShowAmounts)
+    let first = try #require(ReminderSchedule.plan(mac, format: ml).first)
+    #expect(first.body == ReminderContent.message(at: first.date, now: at(15), day: mac.day, calendar: utc, format: ml).body)
+    #expect(first.body.contains("200 ml"))
+}
+
 // MARK: - Après un appel
 
 private func afterCallInput(now: Date, lastDrink: Date = at(9), interval: Int = 30) -> ReminderSchedule.Input {

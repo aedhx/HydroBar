@@ -450,8 +450,8 @@ extension PhoneOnboardingView {
 
     /// Les rappels tels qu'ils arriveront, sur la plaque de notification du
     /// site : un rappel ordinaire et le dernier appel du soir, avec les
-    /// textes que l'app envoie vraiment (ReminderContent), calculés pour une
-    /// journée type d'après l'objectif et la plage active. Décoratif :
+    /// textes que l'app envoie vraiment (ReminderContent), aux heures d'une
+    /// journée type d'après la plage active. Décoratif :
     /// VoiceOver lit déjà le sous-titre.
     private var reminderPreview: some View {
         let goal = goalMl
@@ -461,11 +461,6 @@ extension PhoneOnboardingView {
         let today = calendar.startOfDay(for: .now)
         let midday = today.addingTimeInterval(Double(rules.startHour + endHour) / 2 * 3_600)
         let lastCall = today.addingTimeInterval(Double(endHour) * 3_600 - ReminderContent.lastCallLead)
-        let reminder = ReminderContent.message(
-            at: midday, now: midday,
-            day: ReminderContent.Day(currentMl: goal * 0.6, targetMl: goal,
-                                     startHour: rules.startHour, endHour: endHour),
-            calendar: calendar, format: displayValue(for:))
         let lastCallBody = ReminderContent.lastCallBody(
             day: ReminderContent.Day(currentMl: goal * 0.8, targetMl: goal,
                                      startHour: rules.startHour, endHour: endHour),
@@ -473,7 +468,7 @@ extension PhoneOnboardingView {
         return VStack(spacing: 10) {
             NotificationPlate(title: "HydroBar",
                               time: midday.formatted(date: .omitted, time: .shortened),
-                              message: reminder.body,
+                              message: ReminderContent.plainBody(index: 0),
                               size: .preview)
             NotificationPlate(title: String(localized: "Last Call", comment: "Last call notification title"),
                               time: lastCall.formatted(date: .omitted, time: .shortened),

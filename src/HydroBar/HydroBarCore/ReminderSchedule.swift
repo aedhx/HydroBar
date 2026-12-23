@@ -59,6 +59,10 @@ enum ReminderSchedule {
         /// Les rappels sont-ils actifs aujourd'hui (jour off sans rappels) ?
         var remindersEnabledToday: Bool
         var snoozedUntil: Date?
+        /// Les rappels ordinaires disent-ils où l'on en est ? Pas sur iPhone :
+        /// écrits des heures à l'avance, ils seraient faux après un verre noté
+        /// depuis le widget, qui ne réveille pas l'app.
+        var showsAmounts = true
         /// Nombre maximal de rappels ordinaires programmés d'un coup. Six sur
         /// Mac, où le minuteur reprogramme au fil de la journée ; davantage
         /// sur iPhone, où l'app suspendue ne reprogramme rien.
@@ -132,7 +136,8 @@ enum ReminderSchedule {
             let message = ReminderContent.message(at: date, now: now, day: input.day,
                                                   calendar: calendar, format: format)
             return PlannedReminder(kind: .regular(index: index), date: date,
-                                   body: message.body, playsSound: message.isBehind)
+                                   body: input.showsAmounts ? message.body : ReminderContent.plainBody(index: index),
+                                   playsSound: message.isBehind)
         }
         if let wake {
             planned.append(PlannedReminder(kind: .wake, date: wake, body: ReminderContent.wakeBody, playsSound: true))

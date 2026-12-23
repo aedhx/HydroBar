@@ -7,7 +7,8 @@
 //  l'allure quand on est en retard.
 //
 //  Le texte est calculé au moment de programmer le rappel, pour l'heure où il
-//  partira. Chaque prise reprogramme les rappels : il reste donc juste.
+//  partira. Sur Mac, chaque prise reprogramme les rappels : il reste donc
+//  juste. Sur iPhone, une prise du widget ne réveille pas l'app : `plainBody`.
 //
 //  Pur : ni Date(), ni réglages.
 //
@@ -65,6 +66,19 @@ enum ReminderContent {
                           format(day.currentMl), format(day.targetMl), remaining,
                           end.formatted(date: .omitted, time: .shortened))
         return Message(body: body, isBehind: false)
+    }
+
+    // MARK: Sans quantité
+
+    /// Sur iPhone, un rappel est écrit des heures à l'avance : ni quantité ni
+    /// heure, rien qui puisse devenir faux. Trois textes à tour de rôle.
+    static func plainBody(index: Int) -> String {
+        switch index % 3 {
+        case 0: return String(localized: "A glass of water?", comment: "Reminder written ahead of time, without an amount")
+        case 1: return String(localized: "Time to hydrate!", comment: "Notification body message")
+        default: return String(localized: "A few sips, whenever suits you.",
+                               comment: "Reminder written ahead of time, without an amount")
+        }
     }
 
     // MARK: Dernier appel
