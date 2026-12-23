@@ -161,6 +161,29 @@ private func isRegular(_ reminder: PlannedReminder) -> Bool {
     #expect(plain.contains { isRegular($0) && !$0.playsSound })
 }
 
+/// Boire après chaque rappel, ou rouvrir l'app sans rien noter, ne ramène pas
+/// le texte qu'on vient de lire.
+@Test func theSameTextNeverComesTwiceInARow() {
+    func bodies(drinks: Int, now: Date = at(9)) -> [String] {
+        var phone = input(now: now, lastDrink: at(9), lastCall: false)
+        phone.showsAmounts = false
+        phone.intakesToday = drinks
+        return ReminderSchedule.plan(phone, format: ml).filter(isRegular).map(\.body)
+    }
+    let first = (0..<6).map { bodies(drinks: $0)[0] }
+    #expect(Set(first).count == 3)
+    #expect(zip(first, first.dropFirst()).allSatisfy { $0 != $1 })
+    for drinks in 0..<6 {
+        let now = bodies(drinks: drinks)
+        #expect(zip(now, now.dropFirst()).allSatisfy { $0 != $1 })
+        // Un verre après n'importe quel rappel : le suivant dit autre chose.
+        #expect(!now.contains(bodies(drinks: drinks + 1)[0]))
+        // Recalculé à 10 h 05 et à 11 h 35 (rappels de 10 h et 11 h 30 passés).
+        #expect(bodies(drinks: drinks, now: at(10, 5)).prefix(3) == now[1...3])
+        #expect(bodies(drinks: drinks, now: at(11, 35)).prefix(3) == now[2...4])
+    }
+}
+
 @Test func theMacKeepsItsAmounts() throws {
     let mac = input(now: at(15), lastDrink: at(15), currentMl: 1800)
     #expect(mac.showsAmounts)
@@ -202,6 +225,38 @@ private func afterCallInput(now: Date, lastDrink: Date = at(9), interval: Int = 
     var snoozed = afterCallInput(now: at(10).addingTimeInterval(30))
     snoozed.context.notBefore = at(11)
     #expect(!ReminderSchedule.plan(snoozed, format: ml).contains { $0.kind == .afterCall })
+}
+
+/// Appel qui finit à `end` après avoir retenu le rappel d'une prise à `lastDrink`.
+private func eveningCall(from start: Date, to end: Date, lastDrink: Date, now: Date? = nil, bedtime: Bool = false,
+                         lastCall: Bool = true) -> [PlannedReminder] {
+    var evening = input(now: end, lastDrink: lastDrink, interval: 30, lastCall: lastCall)
+    #expect(ReminderPlanner.missedDuringCall(startedAt: start, evening.context))
+    evening.context.afterCall = end.addingTimeInterval(ReminderPlanner.afterCallDelay)
+    evening.context.now = now ?? end
+    evening.programs = ReminderPrograms(bedtime: bedtime)
+    return ReminderSchedule.plan(evening, format: ml)
+}
+
+@Test func theLastCallReplacesTheReminderAfterACall() {
+    let planned = eveningCall(from: at(20, 20), to: at(20, 57), lastDrink: at(20))
+    #expect(planned.contains { $0.kind == .lastCall && $0.date == at(21) })
+    #expect(!planned.contains { $0.kind == .afterCall })
+    // Sans dernier appel, ou à plus de 20 minutes de lui, il part.
+    #expect(eveningCall(from: at(20, 20), to: at(20, 57), lastDrink: at(20), lastCall: false).contains { $0.kind == .afterCall })
+    #expect(eveningCall(from: at(20, 20), to: at(20, 35), lastDrink: at(20)).contains { $0.kind == .afterCall })
+    // Dernier appel parti pendant la minute de battement : un recalcul ne le double pas.
+    let after = eveningCall(from: at(20, 20), to: at(20, 59).addingTimeInterval(30), lastDrink: at(20),
+                            now: at(21).addingTimeInterval(5))
+    #expect(!after.contains { $0.kind == .afterCall })
+}
+
+@Test func theBedtimeReminderReplacesTheOneAfterACall() {
+    let planned = eveningCall(from: at(20, 30), to: at(21), lastDrink: at(20, 10), bedtime: true)
+    #expect(planned.contains { $0.kind == .bedtime && $0.date == at(21, 15) })
+    #expect(!planned.contains { $0.kind == .afterCall })
+    // À plus d'une heure, il part.
+    #expect(eveningCall(from: at(19, 30), to: at(20), lastDrink: at(19, 10), bedtime: true).contains { $0.kind == .afterCall })
 }
 
 // MARK: - Journal indisponible

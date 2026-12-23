@@ -63,6 +63,8 @@ enum ReminderSchedule {
         /// écrits des heures à l'avance, ils seraient faux après un verre noté
         /// depuis le widget, qui ne réveille pas l'app.
         var showsAmounts = true
+        /// Prises du jour : la rotation des textes sans quantité part d'elles.
+        var intakesToday = 0
         /// Nombre maximal de rappels ordinaires programmés d'un coup. Six sur
         /// Mac, où le minuteur reprogramme au fil de la journée ; davantage
         /// sur iPhone, où l'app suspendue ne reprogramme rien.
@@ -106,22 +108,14 @@ enum ReminderSchedule {
         let calendar = input.context.calendar
         var dates = ReminderPlanner.upcoming(input.context, limit: input.maxPlanned)
 
-        var bedtime: Date?
-        if input.programs.bedtime, input.remindersEnabledToday,
-           let date = ReminderPlanner.bedtimeDate(input.context, lead: input.programs.lead) {
-            bedtime = date
+        let (bedtime, lastCall) = evening(input, from: now)
+        if let date = bedtime {
             // Il remplace le dernier rappel ordinaire s'il tombe dans l'heure
             // avant lui, et tout ce qui suivrait ce soir.
             dates.removeAll { calendar.isDate($0, inSameDayAs: date) && $0 >= date.addingTimeInterval(-bedtimeWindow) }
         }
 
-        // Le coucher tient lieu de dernier appel : un seul message du soir,
-        // qui ne demande jamais de quantité.
-        var lastCall: Date?
-        if bedtime == nil, input.lastCallEnabled, input.remindersEnabledToday,
-           let date = ReminderContent.lastCallDate(now: now, day: input.day, calendar: calendar),
-           input.snoozedUntil.map({ date > $0 }) ?? true {
-            lastCall = date
+        if let date = lastCall {
             dates.removeAll { abs($0.timeIntervalSince(date)) < lastCallSpacing }
         }
 
@@ -132,11 +126,12 @@ enum ReminderSchedule {
             dates.removeAll { abs($0.timeIntervalSince(date)) < lastCallSpacing }
         }
 
+        let passed = input.showsAmounts ? 0 : ReminderPlanner.passedCount(input.context)
         var planned = dates.enumerated().map { index, date in
             let message = ReminderContent.message(at: date, now: now, day: input.day,
                                                   calendar: calendar, format: format)
             return PlannedReminder(kind: .regular(index: index), date: date,
-                                   body: input.showsAmounts ? message.body : ReminderContent.plainBody(index: index),
+                                   body: input.showsAmounts ? message.body : plainBody(position: passed + index, input),
                                    playsSound: message.isBehind)
         }
         if let wake {
@@ -150,11 +145,45 @@ enum ReminderSchedule {
         if let bedtime {
             planned.append(PlannedReminder(kind: .bedtime, date: bedtime, body: ReminderContent.bedtimeBody, playsSound: true))
         }
-        // Une pause, l'objectif ou la fin de la plage l'annulent.
-        if let afterCall = ReminderPlanner.unansweredAfterCall(input.context), afterCall > now,
-           ReminderPlanner.place(afterCall, input.context) == afterCall {
+        if let afterCall = afterCallDate(input) {
             planned.append(PlannedReminder(kind: .afterCall, date: afterCall, body: ReminderContent.afterCallBody, playsSound: true))
         }
         return planned
+    }
+
+    /// Le message du soir à venir après `now`. Le coucher tient lieu de dernier
+    /// appel : un seul message, qui ne demande jamais de quantité.
+    private static func evening(_ input: Input, from now: Date) -> (bedtime: Date?, lastCall: Date?) {
+        guard input.remindersEnabledToday else { return (nil, nil) }
+        var context = input.context
+        context.now = now
+        if input.programs.bedtime, let date = ReminderPlanner.bedtimeDate(context, lead: input.programs.lead) {
+            return (date, nil)
+        }
+        guard input.lastCallEnabled,
+              let date = ReminderContent.lastCallDate(now: now, day: input.day, calendar: context.calendar),
+              input.snoozedUntil.map({ date > $0 }) ?? true
+        else { return (nil, nil) }
+        return (nil, date)
+    }
+
+    /// Le rappel d'après appel, s'il est encore à venir. Une pause, l'objectif
+    /// ou la fin de la plage l'annulent, un message du soir tout proche aussi :
+    /// cherché depuis la fin de l'appel, il compte même s'il vient de partir.
+    private static func afterCallDate(_ input: Input) -> Date? {
+        guard let date = ReminderPlanner.unansweredAfterCall(input.context), date > input.context.now,
+              ReminderPlanner.place(date, input.context) == date
+        else { return nil }
+        let (bedtime, lastCall) = evening(input, from: date.addingTimeInterval(-ReminderPlanner.afterCallDelay))
+        if let bedtime, bedtime.timeIntervalSince(date) < bedtimeWindow { return nil }
+        if let lastCall, abs(lastCall.timeIntervalSince(date)) < lastCallSpacing { return nil }
+        return date
+    }
+
+    /// Une suite alterne deux textes, et une prise la fait commencer par le
+    /// troisième : jamais deux fois le même de suite, quel que soit le rappel
+    /// auquel on a répondu. `position` se compte depuis la dernière prise.
+    private static func plainBody(position: Int, _ input: Input) -> String {
+        ReminderContent.plainBody(index: input.intakesToday + 2 * (position % 2))
     }
 }

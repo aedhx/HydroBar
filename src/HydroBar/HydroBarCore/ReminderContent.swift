@@ -71,7 +71,7 @@ enum ReminderContent {
     // MARK: Sans quantité
 
     /// Sur iPhone, un rappel est écrit des heures à l'avance : ni quantité ni
-    /// heure, rien qui puisse devenir faux. Trois textes à tour de rôle.
+    /// heure, rien qui puisse devenir faux. Trois textes (ordre : ReminderSchedule).
     static func plainBody(index: Int) -> String {
         switch index % 3 {
         case 0: return String(localized: "A glass of water?", comment: "Reminder written ahead of time, without an amount")

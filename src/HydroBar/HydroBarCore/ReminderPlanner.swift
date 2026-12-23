@@ -82,12 +82,33 @@ enum ReminderPlanner {
     /// Prochains rappels, dans l'ordre, tous postérieurs à `now`.
     static func upcoming(_ context: Context, limit: Int = 6) -> [Date] {
         var result: [Date] = []
+        walk(context) { candidate in
+            guard result.count < limit else { return false }
+            if candidate > context.now, !isNextToAfterCall(candidate, context) { result.append(candidate) }
+            return true
+        }
+        return result
+    }
+
+    /// Rappels de la suite déjà passés depuis la dernière prise.
+    static func passedCount(_ context: Context) -> Int {
+        var count = 0
+        walk(context) { candidate in
+            guard candidate <= context.now else { return false }
+            count += 1
+            return true
+        }
+        return count
+    }
+
+    /// Parcourt la suite des rappels depuis la dernière prise, passés compris,
+    /// tant que `visit` rend `true`.
+    private static func walk(_ context: Context, visit: (Date) -> Bool) {
         var candidate = first(context)
         var unanswered = 0
         // Borne de sécurité : deux journées de pas minimaux, plus la marge.
         for _ in 0..<1_000 {
-            if result.count >= limit || candidate == never { break }
-            if candidate > context.now, !isNextToAfterCall(candidate, context) { result.append(candidate) }
+            guard candidate != never, visit(candidate) else { return }
             // Le rappel de `candidate` est à son tour resté sans réponse.
             let wait = gap(afterUnanswered: unanswered + 1, at: candidate, context)
             let following = place(candidate.addingTimeInterval(wait), context)
@@ -95,7 +116,6 @@ enum ReminderPlanner {
             unanswered = context.calendar.isDate(following, inSameDayAs: candidate) ? unanswered + 1 : 0
             candidate = following
         }
-        return result
     }
 
     /// Un rappel est-il dû maintenant ? Sert à la pastille du mode Ne pas

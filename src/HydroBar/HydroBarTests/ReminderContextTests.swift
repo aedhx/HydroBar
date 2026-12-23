@@ -45,6 +45,22 @@ private func withKeys(_ keys: [String], _ body: (UserDefaults) -> Void) {
         }
     }
 
+    /// Écran verrouillé dans la minute qui suit un appel : le rappel retiré avant
+    /// d'avoir sonné n'écarte plus ses voisins. Parti, il les écarte encore.
+    @Test func aReminderAfterACallRemovedBeforeRingingIsForgotten() {
+        let manager = HydrationManager.shared
+        let saved = (manager.afterCallReminder, manager.isUserAway)
+        defer { (manager.afterCallReminder, manager.isUserAway) = saved }
+        manager.isUserAway = true
+        manager.afterCallReminder = Date().addingTimeInterval(30)
+        manager.scheduleNotifications()
+        #expect(manager.afterCallReminder == nil)
+        let rung = Date().addingTimeInterval(-30)
+        manager.afterCallReminder = rung
+        manager.scheduleNotifications()
+        #expect(manager.afterCallReminder == rung)
+    }
+
     /// « Reprendre » finit la pause maintenant : le compte repart d'ici. Une
     /// version sans ce signe lit une valeur négative comme « pas de pause ».
     @Test func resumingEndsTheSnoozeNow() {

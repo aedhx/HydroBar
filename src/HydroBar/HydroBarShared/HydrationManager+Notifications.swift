@@ -172,6 +172,8 @@ extension HydrationManager {
         switch ReminderSchedule.step(allowed: allowed, journalAvailable: isJournalAvailable, snoozedUntil: remindersSnoozedUntil) {
         case .clear:
             removePendingReminders()
+            // Retiré avant d'avoir sonné : il n'écarte plus ses voisins.
+            if let afterCall = afterCallReminder, afterCall > Date() { afterCallReminder = nil }
             nextPlannedReminder = nil
             checkReminderStatus()
             return
@@ -193,6 +195,7 @@ extension HydrationManager {
                                    remindersEnabledToday: rules.remindersEnabled,
                                    snoozedUntil: remindersSnoozedUntil,
                                    showsAmounts: Self.remindersShowAmounts,
+                                   intakesToday: log.events(on: now, calendar: .current).count,
                                    maxPlanned: Self.plannedReminderCount,
                                    programs: reminderPrograms,
                                    firstIntakeToday: firstIntakeToday(now: now)),
