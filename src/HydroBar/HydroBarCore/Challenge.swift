@@ -207,6 +207,15 @@ enum Challenge {
         }
     }
 
+    /// Vrai si `drink`, noté à `now`, ferait perdre un jour encore possible.
+    /// Un jour déjà perdu ou pas commencé n'a rien à perdre.
+    /// - Parameter events: les prises réelles du jour jusqu'à `now`.
+    static func isLost(_ id: ChallengeID, adding drink: IntakeEvent, to events: [IntakeEvent],
+                       context: DayContext, now: Date) -> Bool {
+        canStillSucceed(id, events: events, context: context, now: now)
+            && !canStillSucceed(id, events: events + [drink], context: context, now: now)
+    }
+
     // MARK: - Cycle de vie
 
     static func phase(start: Date, now: Date, calendar: Calendar) -> ChallengePhase {

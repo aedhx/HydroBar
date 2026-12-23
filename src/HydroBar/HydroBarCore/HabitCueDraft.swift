@@ -67,6 +67,12 @@ struct HabitCueDraft: Identifiable, Equatable {
         minuteOfDay = (clock.hour ?? 0) * 60 + (clock.minute ?? 0)
     }
 
+    /// « Autre moment » reçu d'un autre appareil : son texte est resté là-bas,
+    /// et rien ne s'enregistre sans texte.
+    var lacksReceivedWords: Bool {
+        moment == .custom && original?.moment == .custom && original?.text == nil && HabitCue.cleanedText(text) == nil
+    }
+
     /// Le texte libre s'arrête à la limite pendant la saisie.
     mutating func limitText() {
         if text.count > HabitCue.maxTextLength { text = String(text.prefix(HabitCue.maxTextLength)) }

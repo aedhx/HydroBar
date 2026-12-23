@@ -3,8 +3,9 @@
 //  HydroBariOS
 //
 //  Réglages › Coach (spec Coach § A2) : l'interrupteur, ce qu'il fait, et les
-//  conseils arrêtés après trois refus. Profil médical : une phrase à la place
-//  de l'interrupteur ; coupé depuis un autre appareil : une note neutre.
+//  conseils arrêtés après trois refus. En pause ou en congé : une phrase de
+//  plus. Profil médical : une phrase à la place de l'interrupteur ; coupé
+//  depuis un autre appareil : une note neutre.
 //
 
 import SwiftUI
@@ -37,6 +38,11 @@ struct CoachSettingsForm: View {
         Section {
             Toggle(isOn: Binding(get: { manager.coachEnabled }, set: { manager.setCoachEnabled($0) })) {
                 Text(verbatim: CoachSettingsText.title)
+            }
+            if manager.coachEnabled, manager.isCoachPaused() {
+                Text(verbatim: CoachSettingsText.pausedNote)
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
             }
         } footer: {
             Text(verbatim: CoachSettingsText.explanation(unit: manager.selectedUnit))

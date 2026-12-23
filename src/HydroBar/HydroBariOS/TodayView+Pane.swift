@@ -120,14 +120,13 @@ extension TodayView {
     var plateCandidates: Set<TodayPlate> {
         var candidates: Set<TodayPlate> = []
         if currentLayout.isVisible(.bonus), bonusCenter.proposal != nil { candidates.insert(.goalBonus) }
-        if coach.content != nil { candidates.insert(.coach) }
         if showsReasonPrompt { candidates.insert(.usageReason) }
         if let suggestion = manager.presetSuggestion,
            manager.quickPresets.indices.contains(suggestion.replacingIndex) {
             candidates.insert(.presetSuggestion)
         }
         if showsSupportNudge { candidates.insert(.supportNudge) }
-        return candidates
+        return coach.candidates(among: candidates)
     }
 
     /// Choisit la plaque montrée. Sans `fresh`, celle à l'écran garde sa place
@@ -150,6 +149,7 @@ extension TodayView {
     /// HealthKit et de la météo (spec Boissons sous l'anneau § 4).
     func returnedToToday() {
         openPlateWindow()
+        coach.opened()
         refreshCoach()
         updateShownPlate(fresh: true)
     }

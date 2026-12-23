@@ -71,7 +71,7 @@ struct HabitCueEditorMac: View {
             .focused($isWriting)
             .onSubmit(save)
             .onChange(of: draft.text) { draft.limitText() }
-            note(HabitCueEditorText.wordsNote)
+            note(HabitCueEditorText.wordsNote(draft))
         }
     }
 

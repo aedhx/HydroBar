@@ -129,7 +129,7 @@ struct HabitCueEditor: View {
             .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(Brand.keyRim, lineWidth: 1))
             .accessibilityLabel(Text(verbatim: HabitCueEditorText.when))
             .onChange(of: draft.text) { draft.limitText() }
-            footnote(HabitCueEditorText.wordsNote)
+            footnote(HabitCueEditorText.wordsNote(draft))
         }
         .panel()
     }

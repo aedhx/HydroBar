@@ -35,7 +35,8 @@ private func withCoach(_ log: IntakeLog = dipLog(), _ body: (HydrationManager, U
     precondition(TestIsolation.home != nil, "Écrirait dans les vrais réglages")
     let manager = HydrationManager.shared, defaults = UserDefaults.standard
     let keys = [Coach.enabledKey, CoachLog.key, HabitCue.key, HabitCue.textKey, ActiveChallenge.key, GoalBonusState.key, HydrationManager.safetyDismissedKey,
-                UsageReasonStore.reasonKey, UsageReasonStore.suggestionsOffKey, DeviceOnlyKeys.usageReasonMedical]
+                UsageReasonStore.reasonKey, UsageReasonStore.suggestionsOffKey, DeviceOnlyKeys.usageReasonMedical, UsageReasonStore.askedKey,
+                StreakPauseStore.key]
     let saved = keys.map { ($0, defaults.object(forKey: $0)) }
     let savedLog = manager.journal.log
     let hours = (manager.activeHoursStart, manager.activeHoursEnd), plan = manager.dayPlanRaw, goal = manager.storedTargetMl
@@ -275,6 +276,75 @@ private let now = at(0, 14, 30)
             #expect(manager.coachInputs(now: now)?.limitsCoffee == false)
         }
     }
+
+    /// Le défi du soir arrive au moteur le jour où il court, pas la veille ; et
+    /// l'accepter revérifie : l'heure a pu passer depuis l'affichage.
+    @Test func theRunningChallengeReachesTheEngine() {
+        var log = IntakeLog()
+        log.add(IntakeEvent(date: at(0, 12), amountMl: 300))
+        withCoach(log) { manager, defaults in
+            func start(_ day: Date) {
+                defaults.set(ActiveChallenge(id: .noEveningCatchUp, start: day, calendar: calendar).encoded(), forKey: ActiveChallenge.key)
+            }
+            #expect(manager.coachInputs(now: now)?.challenge == nil)
+            start(at(-1, 0))
+            #expect(manager.coachInputs(now: now)?.challenge == nil)
+            start(at(1, 0))
+            #expect(manager.coachInputs(now: now)?.challenge?.id == .noEveningCatchUp)
+            let glass = CoachAdvice(detail: .dip(startHour: 18, endHour: 20), amountMl: 200)
+            #expect(manager.acceptCoachAdvice(glass, now: at(0, 18, 30)) == nil)
+            #expect(manager.log.events.count == 1)
+        }
+    }
+
+    /// Pause de la série ou congé : le coach se tait, puis reprend.
+    @Test func aPauseOrALeaveSilencesTheCoach() throws {
+        try withCoach { manager, defaults in
+            let advice = try #require(manager.coachAdvice(now: now))
+            func pause(_ from: Int, _ to: Int) {
+                let key = { (back: Int) in IntakeLog.dayKey(for: at(back, 12), calendar: calendar) }
+                StreakPauseStore(defaults: defaults).save([StreakPause(id: UUID(), startDay: key(from), endDay: key(to), reason: .rest)])
+            }
+            pause(1, 0)
+            #expect(manager.isCoachPaused(now: now))
+            #expect(manager.coachInputs(now: now) == nil)
+            #expect(manager.coachAdvice(now: now) == nil)
+            #expect(manager.acceptCoachAdvice(advice, now: now) == nil)
+            // Allumé quand même : le réglage ne bouge pas.
+            #expect(manager.coachEnabled)
+            pause(3, 1)
+            #expect(!manager.isCoachPaused(now: now))
+            #expect(manager.coachAdvice(now: now) == advice)
+
+            defaults.removeObject(forKey: StreakPauseStore.key)
+            var plan = DayPlan()
+            plan.enabled = true
+            plan.offWeekdays = []
+            (plan.offStartHour, plan.offEndHour) = (8, 22)
+            plan.setLeave(from: at(0, 12), to: at(-2, 12), calendar: calendar)
+            manager.dayPlan = plan
+            #expect(manager.isCoachPaused(now: now))
+            #expect(manager.coachAdvice(now: now) == nil)
+            #expect(!manager.isCoachPaused(now: at(1, 14, 30)))
+            // Le plan des jours éteint, ses congés ne comptent plus.
+            plan.enabled = false
+            manager.dayPlan = plan
+            #expect(!manager.isCoachPaused(now: now))
+        }
+    }
+
+    #if DEBUG
+    /// Un conseil imposé pour un essai se tait comme un vrai.
+    @Test func aForcedAdviceObeysTheMedicalAnswer() {
+        withCoach { manager, defaults in
+            defaults.set("dip", forKey: "HBCoach")
+            defer { defaults.removeObject(forKey: "HBCoach") }
+            #expect(manager.coachAdvice(now: now)?.kind == .dip)
+            manager.setUsageReason(.medical)
+            #expect(manager.coachAdvice(now: now) == nil)
+        }
+    }
+    #endif
 
     @Test func aStoppedAdviceCanBeTurnedBackOn() {
         withCoach { manager, _ in

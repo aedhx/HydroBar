@@ -26,8 +26,12 @@ enum HabitCueEditorText {
         String(localized: "I feed the cat", comment: "Habit cue editor: example in the text field; completes “When …, I drink a glass of water.”")
     }
 
-    static var wordsNote: String {
-        String(localized: "Your words stay on this device. Only the time syncs.", comment: "Habit cue editor: under the free text field")
+    /// Sous le champ ; reçu sans son texte, pourquoi « Enregistrer » attend.
+    static func wordsNote(_ draft: HabitCueDraft) -> String {
+        draft.lacksReceivedWords
+            ? String(localized: "Write your moment: the text stays on the device where you wrote it.",
+                     comment: "Habit cue editor: under the empty text field of a moment received from another device; Save is disabled until it is filled")
+            : String(localized: "Your words stay on this device. Only the time syncs.", comment: "Habit cue editor: under the free text field")
     }
 
     static var timeLabel: String {

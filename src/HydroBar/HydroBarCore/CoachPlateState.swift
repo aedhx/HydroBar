@@ -27,13 +27,25 @@ struct CoachPlateState: Equatable {
     /// Le second toucher d'un double toucher sur « Boire » tombe sur « Choisir un moment ».
     static let doubleTapDelay: TimeInterval = 0.6
     private var offer: Offer?
+    /// Un geste a répondu : la place reste vide jusqu'au prochain retour sur
+    /// l'écran, un second toucher ne tombe jamais sur une autre plaque.
+    private var isAnswered = false
 
     init() {}
 
     /// La proposition passe d'abord : elle suit un geste que la personne vient de faire.
     var content: Content? {
-        offer != nil ? .cueOffer : advice.map(Content.advice)
+        offer != nil ? .cueOffer : isAnswered ? nil : advice.map(Content.advice)
     }
+
+    /// Les plaques qui peuvent venir, `others` étant celles des autres sources.
+    func candidates(among others: Set<TodayPlate>) -> Set<TodayPlate> {
+        let own: Set<TodayPlate> = content == nil ? [] : [.coach]
+        return isAnswered ? own : others.union(own)
+    }
+
+    /// Un retour sur l'écran : rien n'est plus sous le doigt.
+    mutating func opened() { isAnswered = false }
 
     /// Au retour sur l'écran, à chaque changement du journal, à chaque minute.
     mutating func update(advice: CoachAdvice?, todayEvents: [IntakeEvent], canOfferCue: Bool) {
@@ -44,6 +56,7 @@ struct CoachPlateState: Equatable {
     /// `event` : la prise notée. `nil` pour le café, ou si le journal l'a refusée.
     mutating func accepted(_ advice: CoachAdvice, event: IntakeEvent?, canOfferCue: Bool, at now: Date) {
         self.advice = nil
+        isAnswered = true
         if advice.kind == .dip, canOfferCue, let event {
             offer = Offer(drinkID: event.id, drinkDate: event.date, shownAt: now)
         }
@@ -59,5 +72,11 @@ struct CoachPlateState: Equatable {
     }
 
     /// Refusée ou ouverte : la proposition ne revient pas.
-    mutating func closeCueOffer() { offer = nil }
+    mutating func closeCueOffer() {
+        offer = nil
+        isAnswered = true
+    }
+
+    /// ✕ sur un conseil.
+    mutating func dismissed() { isAnswered = true }
 }

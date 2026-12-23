@@ -41,9 +41,37 @@ private func glass() -> IntakeEvent { IntakeEvent(date: Date(timeIntervalSince19
         state.update(advice: coffee, todayEvents: [event], canOfferCue: true)
         #expect(state.content == .cueOffer)
         state.closeCueOffer()
-        #expect(state.content == .advice(coffee))
+        #expect(state.content == nil)
         state.update(advice: nil, todayEvents: [event], canOfferCue: true)
         #expect(state.content == nil)
+    }
+
+    /// « Compris », ✕, « Non merci » : un second toucher ne tombe sur aucune
+    /// autre plaque. L'emplacement reste vide jusqu'au prochain retour.
+    @Test func nothingTakesThePlaceOfAnAnsweredAdvice() {
+        let others: Set<TodayPlate> = [.goalBonus, .usageReason, .presetSuggestion]
+        #expect(showing(dip).candidates(among: others) == others.union([.coach]))
+        #expect(CoachPlateState().candidates(among: others) == others)
+
+        let event = glass()
+        var understood = showing(coffee), dismissed = showing(dip), declined = showing(dip), offered = showing(dip)
+        understood.accepted(coffee, event: nil, canOfferCue: true, at: now)
+        dismissed.dismissed()
+        declined.accepted(dip, event: event, canOfferCue: true, at: now)
+        declined.closeCueOffer()
+        for var state in [understood, dismissed, declined] {
+            state.update(advice: weakDay, todayEvents: [event], canOfferCue: true)
+            #expect(state.content == nil)
+            #expect(state.candidates(among: others).isEmpty)
+            state.opened()
+            #expect(state.content == .advice(weakDay))
+            #expect(state.candidates(among: others) == others.union([.coach]))
+        }
+        // La question sur l'habitude suit le geste : elle seule peut venir.
+        offered.accepted(dip, event: event, canOfferCue: true, at: now)
+        #expect(offered.candidates(among: others) == [.coach])
+        offered.opened()
+        #expect(offered.content == .cueOffer)
     }
 
     @Test func otherAdviceOffersNoCue() {
@@ -114,6 +142,27 @@ private func glass() -> IntakeEvent { IntakeEvent(date: Date(timeIntervalSince19
             #expect(minute <= max(start * 60, (end - 2) * 60), "\(moment)")
             #expect((0..<1440).contains(minute))
         }
+    }
+
+    /// « Autre moment » reçu d'un autre appareil : son texte est resté là-bas.
+    @Test func aCueReceivedWithoutItsWordsAsksForThem() {
+        func custom(_ text: String?) -> HabitCue { HabitCue(moment: .custom, text: text, minuteOfDay: 900, startDay: "2026-12-20") }
+        var received = draft(custom(nil))
+        #expect(received.lacksReceivedWords)
+        #expect(received.cue(now: at(10), calendar: paris) == nil)
+        received.text = "  . "
+        #expect(received.lacksReceivedWords)
+        received.text = "je nourris le chat"
+        #expect(!received.lacksReceivedWords)
+        #expect(received.cue(now: at(10), calendar: paris) != nil)
+        received.text = ""
+        received.choose(.dinner)
+        #expect(!received.lacksReceivedWords)
+        // Écrit ici, ou jamais écrit : la note ordinaire suffit.
+        #expect(!draft(custom("je lis")).lacksReceivedWords)
+        var fresh = draft()
+        fresh.choose(.custom)
+        #expect(!fresh.lacksReceivedWords)
     }
 
     @Test func choosingAMomentSuggestsItsHour() {

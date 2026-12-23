@@ -39536,7 +39536,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sí, aunque es raro: los riñones eliminan como mucho de 0,7 a 1 L por hora, y beber más que eso por hora puede ser peligroso. No hay un máximo diario válido para todos."
+            "value" : "Sí, aunque es raro: los riñones eliminan como mucho de 0,7 a 1 L por hora, y beber más de eso por hora puede ser peligroso. No hay un máximo diario válido para todos."
           }
         },
         "fr" : {
@@ -43185,6 +43185,114 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "打开关于咖啡因的卡片。"
+          }
+        }
+      }
+    },
+    "Write your moment: the text stays on the device where you wrote it." : {
+      "comment" : "Habit cue editor: under the empty text field of a moment received from another device; Save is disabled until it is filled",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schreib deinen Moment auf: Der Text bleibt auf dem Gerät, auf dem du ihn geschrieben hast."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Escribe tu momento: el texto se queda en el dispositivo donde lo escribiste."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Écrivez votre moment : le texte reste sur l'appareil où vous l'avez écrit."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scrivi il tuo momento: il testo resta sul dispositivo su cui l'hai scritto."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "内容を入力してください。文は、入力したデバイスにだけ残ります。"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schrijf je moment op: de tekst blijft op het apparaat waarop je die hebt geschreven."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Escreva seu momento: o texto fica no dispositivo em que você o escreveu."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请写下你的时刻：文字只保留在你输入它的设备上。"
+          }
+        }
+      }
+    },
+    "The coach stays quiet during your pause or time off, then resumes." : {
+      "comment" : "Coach settings, under the toggle, while a streak pause or time off is running",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Coach bleibt während deiner Pause oder deiner freien Zeit still und meldet sich danach wieder."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El coach guarda silencio durante tu pausa o tus días libres y después vuelve."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le coach se tait pendant votre pause ou vos congés, puis reprend."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il coach resta in silenzio durante la pausa o le ferie, poi riprende."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "一時停止中や休暇中は、コーチは何も言いません。終わると再開します。"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De coach houdt zich stil tijdens je pauze of vrije tijd en gaat daarna verder."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O coach fica em silêncio durante sua pausa ou folga e depois volta."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "暂停或休假期间，教练不会发言，结束后恢复。"
           }
         }
       }

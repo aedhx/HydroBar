@@ -12,7 +12,8 @@ données inventées.
 1. ★ **Sauvegarde d'abord**, sur l'iPhone et sur le Mac : Réglages › Données › « Sauvegarder
    (JSON)… ». Garde les deux fichiers. Les essais se font avec tes vraies données.
 2. ★ **L'installation**, c'est Claude qui s'en charge : dis-lui « installe la version du coach sur
-   mon iPhone », puis « et sur mon Mac ».
+   mon iPhone », puis « et sur mon Mac ». Entre les deux, fais l'essai 25 : il ne se joue qu'une
+   fois, tant que le Mac a encore l'ancienne version.
 
 ## Voir un conseil sans attendre
 
@@ -29,6 +30,9 @@ suite, dis à Claude, en précisant « sur l'iPhone » ou « sur le Mac » :
 
 « Boire … » note un vrai verre : annule-le après l'essai. Si ton objectif du jour est déjà atteint,
 ce bouton n'ajoute rien, et c'est normal.
+
+Pendant une pause de la série ou des congés, le coach se tait, même si tu demandes un conseil :
+Réglages › Coach le dit. Termine la pause avant les essais.
 
 ## iPhone
 
@@ -53,15 +57,18 @@ ce bouton n'ajoute rien, et c'est normal.
     pour ajouter ».
 11. ★ « Montre-moi le creux » → la plaque est sous ce bouton. Double-clique sur « Boire … » → un seul
     verre s'ajoute.
-12. ★ Clique « Choisir un moment » → l'éditeur remplace le contenu, sans autre fenêtre. Choisis
+12. ★ Retire d'abord le moment créé à l'essai 4 : sans cela, la question ne vient pas. Refais
+    l'essai 11, puis clique « Choisir un moment » → l'éditeur remplace le contenu, sans autre fenêtre. Choisis
     « Autre moment » et tape quelques mots, clique ailleurs pour fermer, rouvre → tes mots sont là,
     pendant une demi-heure. Au-delà, HydroBar s'ouvre sur l'anneau.
 13. Dans l'éditeur, appuie sur Échap → il se ferme. Dis-nous si toute la fenêtre d'HydroBar se ferme
     avec lui. Entrée, elle, enregistre.
 14. Refais l'essai 12 depuis Statistiques › « Vos habitudes » → la même chose. Après
     « Enregistrer », tu reviens à « Vos habitudes ».
-15. Déplie le journal, avec une plaque au-dessus, et retire des prises → le journal ne bouge pas,
-    même si la plaque s'en va. Sa place reste vide jusqu'à ce que tu replies le journal.
+15. Retire ton moment, puis « montre-moi le creux » et déplie le journal. Clique « Boire … » ;
+    pendant que « En faire une habitude ? » est affiché, retire ce verre du journal → la plaque s'en
+    va et le journal ne bouge pas. Sa place reste vide jusqu'à ce que tu replies le journal, et
+    aucune autre plaque n'arrive avant que tu rouvres HydroBar.
 16. Avec un défi en cours, une plaque et le journal déplié → tu peux toujours atteindre
     « Réinitialiser ma journée », au besoin en faisant défiler.
 17. Note un café, déplie le journal et clique la ligne de caféine → la fiche s'ouvre, et HydroBar
@@ -70,13 +77,28 @@ ce bouton n'ajoute rien, et c'est normal.
     rallume le coach.
 19. Si tu utilises VoiceOver ou « Réduire les animations » : la plaque se lit titre puis phrase, le
     ✕ dit « Non merci », et rien ne glisse.
+20. Réglages › Hydratation, sous ton objectif : clique « D'où vient ce chiffre ? » → une bulle
+    explique le calcul, avec sa source, sans nouvelle fenêtre. Si tu as choisi le suivi médical, ce
+    lien n'est pas là.
+21. Dans la même page, déplie « Comprendre » → la liste des fiches. Ouvre-en trois, et la source de
+    l'une d'elles : elle s'ouvre dans ton navigateur.
 
 ## Les deux ensemble
 
-20. ★ Éteins le coach sur l'iPhone → il s'éteint sur le Mac.
-21. Refuse un conseil sur l'un → il ne revient pas sur l'autre le même jour.
-22. Écris un moment à toi (« Autre moment ») → l'autre appareil n'en reçoit que l'heure, jamais tes
-    mots.
+22. ★ Éteins le coach sur l'iPhone → il s'éteint sur le Mac.
+23. Demande le creux sur les deux appareils d'abord. Ensuite seulement, refuse-le sur l'un → en
+    rouvrant HydroBar sur l'autre, il n'y est plus, et il ne revient pas de la journée. (Le
+    demander après le refus l'effacerait.)
+24. Écris un moment à toi (« Autre moment ») → l'autre appareil n'en reçoit que l'heure, jamais tes
+    mots. Sur cet autre appareil, ouvre l'éditeur : « Enregistrer » est grisé, et une phrase dit
+    pourquoi.
+25. ★ **Une mise à jour ne perd rien.** À faire quand l'iPhone a la version du coach et que le Mac a
+    encore l'ancienne, avec la synchronisation allumée. Sur l'iPhone, éteins le coach et choisis un
+    moment. Ouvre HydroBar sur le Mac et attends « À jour ». Sur le Mac, coupe le Wi-Fi, note un
+    verre, puis quitte HydroBar. Demande alors à Claude d'installer la nouvelle version sur le Mac,
+    et rallume le Wi-Fi → le coach y est éteint, ton moment est là (son heure seulement, si tu l'as
+    écrit toi-même), et le verre arrive sur l'iPhone. Aucun verre supprimé ne revient. Rallume
+    ensuite le coach.
 
 ## Pour Claude : les commandes
 
@@ -93,6 +115,9 @@ d'abord que les deux sauvegardes JSON existent.
 
   `open -n <dossier>/Build/Products/Debug/HydroBar.app --args -HBCoach dip`
 
+- **Essai 25** : les deux apps doivent parler au même environnement CloudKit, donc deux versions
+  Debug signées, ou deux versions TestFlight. L'ancienne version du Mac doit déjà avoir la
+  synchronisation (`aedhx/ios-integration`), et les versions publiques (2.0.x) ne l'ont pas.
 - Les valeurs : `dip` (creux), `coffee` (café), `weak` (jour faible), `stopped` (conseil arrêté).
   Elles n'existent qu'en Debug.
 - Chaque lancement avec `-HBCoach` efface ce que le coach a retenu (acceptations et refus), et

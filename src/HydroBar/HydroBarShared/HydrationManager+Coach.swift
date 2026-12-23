@@ -23,15 +23,25 @@ extension HydrationManager {
     }
 
     /// Allumé, et rien ne le fait taire : ni avis médical, ni drapeau reçu
-    /// d'un autre appareil.
-    private var coachMaySpeak: Bool { coachEnabled && !goalSuggestionsAreOff }
+    /// d'un autre appareil, ni pause.
+    private func coachMaySpeak(now: Date = Date()) -> Bool {
+        coachEnabled && !goalSuggestionsAreOff && !isCoachPaused(now: now)
+    }
+
+    /// Une pause de la série ou des congés couvrent ce jour, comme dans la
+    /// série : le coach se tait, et reprend après.
+    func isCoachPaused(now: Date = Date()) -> Bool {
+        let calendar = Calendar.current
+        return StreakPauses.active(in: streakPauses, today: now, calendar: calendar) != nil
+            || declaredLeave?.contains(DayKey.string(for: now, calendar: calendar)) == true
+    }
 
     // MARK: - Le conseil
 
     /// Ce que le moteur lit ; `nil` si le coach se tait : le journal n'est même
     /// pas parcouru. Ne pas appeler depuis un `body`.
     func coachInputs(now: Date = Date()) -> Coach.Inputs? {
-        guard coachMaySpeak, !isLogReadOnly else { return nil }
+        guard coachMaySpeak(now: now), !isLogReadOnly else { return nil }
         let calendar = Calendar.current
         let rules = dayRules(on: now)
         let oldest = DayMath.day(-Coach.historyDays, after: now, calendar: calendar) ?? now
@@ -39,13 +49,14 @@ extension HydrationManager {
                             events: log.events.filter { $0.date >= oldest }, customDrinks: customDrinks, presets: quickPresets,
                             unit: selectedUnit, currentMl: log.total(on: now, calendar: calendar), goalMl: clampedGoal(plannedGoal(on: now)),
                             isEnabled: coachEnabled, isMedical: goalSuggestionsAreOff, isReadOnly: isLogReadOnly,
-                            limitsCoffee: isCoffeeChallengeRunning(now: now), log: coachLog, calendar: calendar)
+                            limitsCoffee: isCoffeeChallengeRunning(now: now), log: coachLog, calendar: calendar,
+                            challenge: runningChallenge(now: now))
     }
 
     func coachAdvice(now: Date = Date()) -> CoachAdvice? {
         #if DEBUG
         if let forced = CoachDebug.advice(presets: quickPresets, events: log.events, unit: selectedUnit) {
-            return coachLog.allows(forced.kind, on: now, calendar: .current) ? forced : nil
+            return coachMaySpeak(now: now) && coachLog.allows(forced.kind, on: now, calendar: .current) ? forced : nil
         }
         #endif
         return coachInputs(now: now).flatMap(Coach.advice)
@@ -68,8 +79,10 @@ extension HydrationManager {
     }
 
     private func stillAllows(_ advice: CoachAdvice, now: Date) -> Bool {
-        guard coachMaySpeak, !isLogReadOnly, safetyNote == nil,
+        guard coachMaySpeak(now: now), !isLogReadOnly, safetyNote == nil,
               coachLog.allows(advice.kind, on: now, calendar: .current) else { return false }
+        if let challenge = runningChallenge(now: now),
+           Coach.losesDay(of: challenge, advice, todayEvents: log.events(on: now, calendar: .current), now: now) { return false }
         return advice.amountMl == nil
             || !GoalReach.isReached(amountMl: log.total(on: now, calendar: .current), goalMl: clampedGoal(plannedGoal(on: now)))
     }
@@ -104,6 +117,17 @@ extension HydrationManager {
         return isChallengeRunning(now: now)
     }
 
+    /// Le défi dont ce jour compte ; `nil` s'il commence demain ou s'il est fini.
+    private func runningChallenge(now: Date) -> Coach.RunningChallenge? {
+        let calendar = Calendar.current
+        guard let active = activeChallenge, let start = active.startDate(calendar: calendar),
+              case .running = Challenge.phase(start: start, now: now, calendar: calendar) else { return nil }
+        let day = challengeDay(on: now)
+        let window = ActiveWindow.resolved(on: now, startHour: day.startHour, endHour: day.endHour, calendar: calendar)
+        return Coach.RunningChallenge(id: active.id, today: Challenge.DayContext(
+            day: calendar.startOfDay(for: now), window: window, goalMl: day.goalMl, calendar: calendar, customDrinks: customDrinks))
+    }
+
     /// La plaque du popover Mac, relue. Une note de sécurité ou un jalon à
     /// l'écran la fait attendre. Ne pas appeler depuis un `body`.
     /// - Parameter readsSuggestion: relire aussi la touche suggérée (30 jours de
@@ -133,7 +157,7 @@ extension HydrationManager {
     var hasUnreadableHabitCue: Bool { !habitCueRaw.isEmpty && habitCue == nil }
 
     /// « En faire une habitude ? » n'a de sens que sans déclic, coach allumé.
-    var canOfferHabitCue: Bool { coachMaySpeak && habitCueRaw.isEmpty }
+    var canOfferHabitCue: Bool { coachMaySpeak() && habitCueRaw.isEmpty }
 
     /// « Vos habitudes » : pas d'invitation à boire pour un suivi médical, mais
     /// un déclic déjà choisi reste visible et modifiable.

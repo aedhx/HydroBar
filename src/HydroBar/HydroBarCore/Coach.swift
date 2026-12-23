@@ -66,6 +66,12 @@ enum Coach {
     static let weakDayShare = 0.7
     static let noonHour = 12
 
+    /// Le défi dont aujourd'hui est un des sept jours.
+    struct RunningChallenge {
+        let id: ChallengeID
+        let today: Challenge.DayContext
+    }
+
     struct Inputs {
         let now: Date
         let window: ActiveWindow
@@ -86,6 +92,8 @@ enum Coach {
         let limitsCoffee: Bool
         let log: CoachLog
         let calendar: Calendar
+        /// Rien de proposé qui ferait perdre ce jour.
+        var challenge: RunningChallenge?
 
         /// `hour` heures à l'horloge d'aujourd'hui.
         fileprivate func today(at hour: Int) -> Date? {
@@ -120,11 +128,22 @@ enum Coach {
             case .weakDay: weakDay(inputs, history)
             }
             guard let detail else { continue }
-            return CoachAdvice(detail: detail,
-                               amountMl: kind == .coffee ? nil : usualAmountMl(events: history.events, presets: inputs.presets,
-                                                                               unit: inputs.unit))
+            let advice = CoachAdvice(detail: detail,
+                                     amountMl: kind == .coffee ? nil : usualAmountMl(events: history.events, presets: inputs.presets,
+                                                                                     unit: inputs.unit))
+            if let challenge = inputs.challenge,
+               losesDay(of: challenge, advice, todayEvents: history.events(onDay: 0), now: inputs.now) { continue }
+            return advice
         }
         return nil
+    }
+
+    /// Le verre ou le café proposé, bu maintenant, ferait perdre le jour du
+    /// défi : trop le soir, ou un café avant « l'eau d'abord ».
+    static func losesDay(of challenge: RunningChallenge, _ advice: CoachAdvice, todayEvents: [IntakeEvent], now: Date) -> Bool {
+        let drink = IntakeEvent(date: now, amountMl: advice.amountMl ?? minAmountMl, drinkID: advice.kind == .coffee ? "coffee" : nil)
+        return Challenge.isLost(challenge.id, adding: drink, to: todayEvents.filter { !$0.isAggregate && $0.date <= now },
+                                context: challenge.today, now: now)
     }
 
     /// Dans les heures actives, avant les deux dernières.

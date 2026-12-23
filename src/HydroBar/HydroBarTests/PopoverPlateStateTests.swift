@@ -180,11 +180,33 @@ private let glass = IntakeEvent(date: now, amountMl: 200)
         var state = opened(nil, isLogOpen: true)
         refresh(&state, dip, isLogOpen: true)
         #expect(state.content == nil && state.vacated == nil)
-        var folded = state
-        refresh(&folded, dip)
-        #expect(folded.content == .coach(.advice(dip)))
+        // Replier le journal ne la fait pas arriver non plus.
+        for _ in 0..<2 {
+            refresh(&state, dip)
+            #expect(state.content == nil && state.vacated == nil)
+        }
         state.opened()
         refresh(&state, dip, isLogOpen: true)
+        #expect(state.content == .coach(.advice(dip)))
+    }
+
+    /// Une plaque partie sous le journal ouvert, une autre qui attendait : même règle.
+    @Test func foldingTheLogDoesNotBringTheNextPlateIn() {
+        var state = opened(dip, preset: true, isLogOpen: true)
+        refresh(&state, nil, isLogOpen: true)
+        refresh(&state, nil)
+        #expect(state.content == nil && state.vacated == nil)
+        state.opened()
+        refresh(&state, nil)
+        #expect(state.content == .presetSuggestion(offer))
+    }
+
+    /// Rien n'attendait : un conseil qui naît journal replié se montre.
+    @Test func afterFoldingANewAdviceMayArrive() {
+        var state = opened(nil, isLogOpen: true)
+        refresh(&state, nil, preset: false, isLogOpen: true)
+        refresh(&state, nil, preset: false)
+        refresh(&state, dip, preset: false)
         #expect(state.content == .coach(.advice(dip)))
     }
 

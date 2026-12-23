@@ -47,6 +47,9 @@ struct PopoverPlateState: Equatable {
     /// Une plaque servie d'un geste, l'emplacement reste vide jusqu'à la
     /// prochaine ouverture : un second clic ne tombe jamais sur une autre.
     private var isAnswered = false
+    /// Une plaque attendait sous le journal ouvert : replié, il ne la fait pas
+    /// venir non plus.
+    private var isWaiting = false
     /// Pas encore lue depuis l'ouverture : rien n'est sous le pointeur.
     private var isFresh = true
 
@@ -66,6 +69,8 @@ struct PopoverPlateState: Equatable {
         isOpen = true
         isFresh = true
         isAnswered = false
+        isWaiting = false
+        coach.opened()
         shown = nil
         vacated = nil
     }
@@ -89,18 +94,20 @@ struct PopoverPlateState: Equatable {
 
         defer { isFresh = false }
         guard around.isLogOpen, !isFresh else {
-            shown = next
+            shown = isWaiting ? nil : next
             vacated = nil
             return
         }
         guard let before else {
             shown = nil
+            isWaiting = next != nil
             return
         }
         // Un conseil qui en remplace un autre est aussi une plaque qui part.
         if !stays || content.map({ !Self.isSamePlate($0, before) }) ?? true {
             shown = nil
             vacated = before
+            isWaiting = next != nil
         }
     }
 

@@ -65,6 +65,7 @@ extension TodayView {
     private func dismissCoach(_ advice: CoachAdvice) {
         closePlateWindow()
         manager.dismissCoachAdvice(advice, now: manager.displayedNow)
+        changeCoach { $0.dismissed() }
         refreshCoach()
     }
 
@@ -93,8 +94,9 @@ extension TodayView {
 }
 
 /// Quand relire le conseil : à l'ouverture, à chaque changement du journal
-/// (synchro et réglages reçus compris) et à la minute, que le manager publie
-/// déjà. Pas de minuterie de plus. Porte aussi la feuille du déclic.
+/// (synchro et réglages reçus compris), dès qu'un avis médical est choisi ou
+/// levé, et à la minute, que le manager publie déjà. Pas de minuterie de
+/// plus. Porte aussi la feuille du déclic.
 struct CoachClock: ViewModifier {
     @ObservedObject var manager: HydrationManager
     @Binding var cueDraft: HabitCueDraft?
@@ -106,6 +108,7 @@ struct CoachClock: ViewModifier {
         content
             .sheet(item: $cueDraft) { HabitCueEditor(manager: manager, draft: $0) }
             .onChange(of: minute, initial: true) { old, new in refresh(old != new) }
+            .onChange(of: manager.goalSuggestionsAreOff) { refresh(true) }
             // `$log` publie avant l'affectation : on lit le journal au tour suivant.
             .onReceive(manager.$log.dropFirst().receive(on: RunLoop.main)) { _ in refresh(true) }
     }

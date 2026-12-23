@@ -4,6 +4,7 @@
 //
 //  « Coach » dans la page Hydratation des réglages (spec Coach § A2) :
 //  l'interrupteur, ce qu'il fait, et les conseils arrêtés après trois refus.
+//  En pause ou en congé : une phrase de plus.
 //  Suivi médical : une phrase à la place de l'interrupteur ; coupé depuis un
 //  autre appareil : une note neutre.
 //
@@ -22,6 +23,12 @@ struct CoachSettingsCard: View {
             SettingsCard(footer: Text(verbatim: CoachSettingsText.explanation(unit: manager.selectedUnit))) {
                 Toggle(isOn: Binding(get: { manager.coachEnabled }, set: { manager.setCoachEnabled($0) })) {
                     Text(verbatim: CoachSettingsText.title)
+                }
+                if manager.coachEnabled, manager.isCoachPaused() {
+                    Text(verbatim: CoachSettingsText.pausedNote)
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
             }
             let stopped = manager.coachEnabled ? manager.stoppedCoachKinds : []

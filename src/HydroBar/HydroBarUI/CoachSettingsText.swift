@@ -23,6 +23,12 @@ enum CoachSettingsText {
                unit.format(ml: Coach.maxAmountMl(in: unit)))
     }
 
+    /// Sous l'interrupteur, pendant une pause de la série ou des congés.
+    static var pausedNote: String {
+        String(localized: "The coach stays quiet during your pause or time off, then resumes.",
+               comment: "Coach settings, under the toggle, while a streak pause or time off is running")
+    }
+
     static var medicalNote: String {
         String(localized: "The coach stays quiet, because you follow a doctor's advice.",
                comment: "Coach settings with a medical reason chosen on this device; replaces the toggle")

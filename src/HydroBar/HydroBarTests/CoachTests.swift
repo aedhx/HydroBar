@@ -16,90 +16,7 @@ private func paris(_ identifier: Calendar.Identifier = .gregorian) -> Calendar {
     return calendar
 }
 
-/// Une situation et les réglages du coach ; chaque test n'en change qu'un point.
-private struct Scenario {
-    /// Le jour « aujourd'hui » : un mercredi, sans changement d'heure depuis 28 jours.
-    var today = DateComponents(year: 2026, month: 12, day: 16)
-    var hour = 14, minute = 0, second = 0
-    var calendar = paris()
-    var startHour = 8, endHour = 22
-    var events: [IntakeEvent] = []
-    var customDrinks: [DrinkKind] = []
-    var presets: [QuickPreset] = [.water(200), .water(500)]
-    var unit = AppUnit.ml
-    var currentMl = 800.0, goalMl = 2000.0
-    var isEnabled = true, isMedical = false, isReadOnly = false, limitsCoffee = false
-    var log = CoachLog()
-
-    /// `back` jours avant aujourd'hui, à l'heure de l'horloge.
-    func at(_ back: Int, _ hour: Int, _ minute: Int = 0, _ second: Int = 0) -> Date {
-        var parts = today
-        parts.day = today.day! - back
-        parts.hour = hour
-        parts.minute = minute
-        parts.second = second
-        return paris().date(from: parts)!
-    }
-
-    func key(_ back: Int) -> String { IntakeLog.dayKey(for: at(back, 12), calendar: paris()) }
-
-    var now: Date { at(0, hour, minute, second) }
-
-    func at(clock hour: Int, _ minute: Int = 0, _ second: Int = 0) -> Scenario {
-        var copy = self
-        (copy.hour, copy.minute, copy.second) = (hour, minute, second)
-        return copy
-    }
-
-    func with(_ change: (inout Scenario) -> Void) -> Scenario {
-        var copy = self
-        change(&copy)
-        return copy
-    }
-
-    /// Un verre d'eau par heure active, sauf pendant `quiet`.
-    mutating func drinkHourly(_ days: ClosedRange<Int>, quiet: Range<Int> = 0..<0, ml: (Int) -> Double = { _ in 200 }) {
-        for back in days {
-            for hour in startHour..<endHour where !quiet.contains(hour) {
-                events.append(IntakeEvent(date: at(back, hour, 10), amountMl: ml(back)))
-            }
-        }
-    }
-
-    var advice: CoachAdvice? {
-        Coach.advice(Coach.Inputs(
-            now: now, window: ActiveWindow.resolved(on: now, startHour: startHour, endHour: endHour, calendar: calendar),
-            startHour: startHour, endHour: endHour, events: events, customDrinks: customDrinks, presets: presets,
-            unit: unit, currentMl: currentMl, goalMl: goalMl, isEnabled: isEnabled, isMedical: isMedical, isReadOnly: isReadOnly,
-            limitsCoffee: limitsCoffee, log: log, calendar: calendar))
-    }
-
-    // MARK: Les trois cas qui donnent un conseil
-
-    /// Rien entre 14 h et 17 h depuis `days` jours.
-    static func dip(_ days: ClosedRange<Int> = 1...28) -> Scenario {
-        var scenario = Scenario()
-        scenario.drinkHourly(days, quiet: 14..<17)
-        return scenario
-    }
-
-    /// Plage 8 h – 22 h : limite à 14 h ; un café à 16 h 30 ces trois derniers jours.
-    static func coffee(_ days: [Int] = [1, 2, 3], drinkID: String = "coffee", hour: Int = 16, minute: Int = 30) -> Scenario {
-        var scenario = Scenario(hour: 13, minute: 30)
-        scenario.drinkHourly(1...28)
-        for back in days {
-            scenario.events.append(IntakeEvent(date: scenario.at(back, hour, minute), amountMl: 100, drinkID: drinkID, factor: 0.8))
-        }
-        return scenario
-    }
-
-    /// Le mercredi, `ml` par heure au lieu de 200.
-    static func weakDay(_ ml: Double = 100) -> Scenario {
-        var scenario = Scenario(hour: 10)
-        scenario.drinkHourly(1...28) { $0.isMultiple(of: 7) ? ml : 200 }
-        return scenario
-    }
-}
+private typealias Scenario = CoachScenario
 
 private let dip = CoachAdvice(detail: .dip(startHour: 14, endHour: 17), amountMl: 200)
 private let coffee = CoachAdvice(detail: .coffee, amountMl: nil)
@@ -108,6 +25,46 @@ private let weakDay = CoachAdvice(detail: .weakDay(weekday: 4), amountMl: 200)
 private func custom(_ id: String, _ traits: DrinkTraits) -> DrinkKind {
     DrinkKind(id: id, name: "Maison", symbol: "bolt.fill", tint: 0, factor: 1, archived: false,
               modifiedAt: Date(timeIntervalSince1970: 0), traits: traits)
+}
+
+// MARK: - Défi en cours
+
+@Suite struct CoachChallengeTests {
+    /// Un creux du soir, de 18 h à 20 h 59, plage 8 h – 24 h. `day` et
+    /// `evening` : bu aujourd'hui avant 18 h, puis à 18 h.
+    private func evening(_ id: ChallengeID?, day: Double, evening: Double = 0, hour: Int = 19, minute: Int = 30) -> Scenario {
+        var scenario = Scenario(hour: hour, minute: minute)
+        scenario.endHour = 24
+        scenario.drinkHourly(1...28, quiet: 18..<21)
+        scenario.challenge = id
+        if day > 0 { scenario.events.append(IntakeEvent(date: scenario.at(0, 12), amountMl: day)) }
+        if evening > 0 { scenario.events.append(IntakeEvent(date: scenario.at(0, 18), amountMl: evening)) }
+        return scenario
+    }
+
+    /// Le soir compte pour moins de 40 % : 200 ml de plus après 300 ml perdraient le jour.
+    @Test func noGlassIsOfferedThatWouldLoseTheEveningChallenge() {
+        let offered = CoachAdvice(detail: .dip(startHour: 18, endHour: 21), amountMl: 200)
+        #expect(evening(nil, day: 300).advice == offered)
+        #expect(evening(.noEveningCatchUp, day: 300).advice == nil)
+        // 200 sur 500 : 40 % pile, perdu. 200 sur 510 : encore bon.
+        #expect(evening(.noEveningCatchUp, day: 310).advice == offered)
+        // Ce qui est déjà bu ce soir compte aussi.
+        #expect(evening(.noEveningCatchUp, day: 500, evening: 100).advice == offered)
+        #expect(evening(.noEveningCatchUp, day: 500, evening: 150).advice == nil)
+        // Avant 18 h, le verre aide le défi.
+        #expect(evening(.noEveningCatchUp, day: 300, hour: 17, minute: 50).advice == offered)
+        // Rien bu avant 18 h : le jour est déjà perdu, un verre n'y change rien.
+        #expect(evening(.noEveningCatchUp, day: 0).advice == offered)
+    }
+
+    /// Un verre d'eau ne fait perdre le jour d'aucun autre défi.
+    @Test(arguments: ChallengeID.allCases.filter { $0 != .noEveningCatchUp })
+    func waterNeverLosesAnotherChallenge(_ id: ChallengeID) {
+        #expect(evening(id, day: 300).advice?.kind == .dip)
+        #expect(Scenario.dip().with { $0.challenge = id }.advice == dip)
+        #expect(Scenario.weakDay().with { $0.challenge = id }.advice == weakDay)
+    }
 }
 
 // MARK: - Creux
@@ -293,6 +250,16 @@ private func custom(_ id: String, _ traits: DrinkTraits) -> DrinkKind {
         #expect(Scenario.coffee().with { $0.limitsCoffee = true }.advice == nil)
         #expect(Scenario.dip().with { $0.limitsCoffee = true }.advice == dip)
         #expect(Scenario.weakDay().with { $0.limitsCoffee = true }.advice == weakDay)
+    }
+
+    /// Une journée sans prise, « L'eau d'abord » : un café en premier la perdrait.
+    @Test func aCoffeeIsNotTheFirstDrinkOfAWaterFirstDay() {
+        #expect(Scenario.coffee().with { $0.challenge = .waterFirst }.advice == nil)
+        #expect(Scenario.coffee().with {
+            $0.challenge = .waterFirst
+            $0.events.append(IntakeEvent(date: $0.at(0, 9), amountMl: 200))
+        }.advice == coffee)
+        #expect(Scenario.coffee().with { $0.challenge = .spread }.advice == coffee)
     }
 
     /// « Compris » vaut une semaine ; un creux accepté revient le lendemain.
