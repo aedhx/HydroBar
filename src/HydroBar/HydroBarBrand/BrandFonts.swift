@@ -35,6 +35,15 @@ enum BrandFonts {
         Font.custom(textName(weight), size: size, relativeTo: style)
     }
 
+    /// Taille déjà réglée par l'appelant, qui a lu le texte dynamique (montre).
+    static func display(fixed size: CGFloat, weight: BrandWeight = .heavy) -> Font {
+        Font.custom(displayName(weight), fixedSize: size)
+    }
+
+    static func text(fixed size: CGFloat, weight: BrandWeight = .regular) -> Font {
+        Font.custom(textName(weight), fixedSize: size)
+    }
+
     // Noms PostScript des instances nommées, lus avec
     // CTFontManagerCreateFontDescriptorsFromURL sur les TTF embarqués.
     // Bricolage : le site utilise 760 pour les titres, l'instance la plus

@@ -264,6 +264,18 @@ struct WatchLedgerTests {
         #expect(WatchInbox.plan(ledger.outbox, known: [glass], deleted: [], acknowledged: [glass]).removes == [glass])
     }
 
+    /// « Annuler » reste proposé après la réponse de l'iPhone : le verre est
+    /// alors dans l'état, plus dans la file.
+    @Test func aDrinkConfirmedMeanwhileCanStillBeUndone() throws {
+        var ledger = ledger(state(at(10), total: 500))
+        let cup = try note(200, "coffee", at: at(10, 1), in: &ledger)
+        ledger.receive(state(at(10, 2), total: 600, drinks: [drink(at(10, 1), id: cup, ml: 200, countedMl: 100)], acknowledged: [cup]))
+        #expect(ledger.outbox.commands.isEmpty && total(ledger, at(10, 2)) == 600)
+        ledger.remove(drink: cup)
+        #expect(total(ledger, at(10, 2)) == 500 && ids(ledger, at(10, 2)).isEmpty)
+        #expect(WatchInbox.plan(ledger.outbox, known: [cup], deleted: [], acknowledged: [cup]).removes == [cup])
+    }
+
     @Test func removingAnUnknownDrinkLeavesTheDisplay() {
         let glass = drink(at(9))
         var ledger = ledger(state(at(10), total: 250, drinks: [glass]))

@@ -12,7 +12,8 @@ import Foundation
 
 struct WatchComplicationMark {
     let defaults: UserDefaults
-    var calendar: Calendar = .current
+    /// Le pont vit autant que l'app : le calendrier suit un changement de fuseau.
+    var calendar: Calendar = .autoupdatingCurrent
 
     /// Rien de tel n'a été envoyé : la complication montrerait autre chose.
     func isNews(_ state: WatchState) -> Bool {
