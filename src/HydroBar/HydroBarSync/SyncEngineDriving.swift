@@ -46,6 +46,23 @@ enum SyncEngineEvent: @unchecked Sendable {
     case zoneSaveFailed(CKError.Code)
 }
 
+/// La base privée peut porter d'autres zones, créées par une version plus
+/// récente, et le moteur les récupère toutes : une de leurs fiches passerait
+/// ici pour une prise ou un réglage. `nil` : rien de tout cela n'est à nous.
+extension SyncEngineEvent {
+    static func fetched(modified: [CKRecord], deletedIDs: [CKRecord.ID]) -> SyncEngineEvent? {
+        let modified = modified.filter { RecordCodec.isInOurZone($0.recordID) }
+        let deletedIDs = deletedIDs.filter(RecordCodec.isInOurZone)
+        return modified.isEmpty && deletedIDs.isEmpty ? nil : .fetchedRecords(modified: modified, deletedIDs: deletedIDs)
+    }
+
+    static func sent(saved: [CKRecord], failed: [FailedRecordSave]) -> SyncEngineEvent? {
+        let saved = saved.filter { RecordCodec.isInOurZone($0.recordID) }
+        let failed = failed.filter { RecordCodec.isInOurZone($0.recordID) }
+        return saved.isEmpty && failed.isEmpty ? nil : .sentRecords(saved: saved, failed: failed)
+    }
+}
+
 @MainActor
 protocol SyncEngineDriving: AnyObject {
     var onEvent: (@MainActor (SyncEngineEvent) -> Void)? { get set }
@@ -227,13 +244,12 @@ private final class EngineBridge: CKSyncEngineDelegate, @unchecked Sendable {
             @unknown default: return .zoneDeleted(.purged)
             }
         case .fetchedRecordZoneChanges(let changes):
-            return .fetchedRecords(modified: changes.modifications.map(\.record),
-                                   deletedIDs: changes.deletions.map(\.recordID))
+            return .fetched(modified: changes.modifications.map(\.record), deletedIDs: changes.deletions.map(\.recordID))
         case .sentRecordZoneChanges(let sent):
             let failed = sent.failedRecordSaves.map {
                 FailedRecordSave(recordID: $0.record.recordID, code: $0.error.code, serverRecord: $0.error.serverRecord)
             }
-            return .sentRecords(saved: sent.savedRecords, failed: failed)
+            return .sent(saved: sent.savedRecords, failed: failed)
         case .willFetchChanges: return .willFetch
         case .didFetchChanges: return .didFetch
         case .willSendChanges: return .willSend

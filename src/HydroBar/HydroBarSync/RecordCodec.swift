@@ -11,6 +11,14 @@ enum RecordCodec {
     /// La zone personnalisée de la base privée.
     static let zoneID = CKRecordZone.ID(zoneName: "HydroBar", ownerName: CKCurrentUserDefaultName)
 
+    /// Par le nom seul : dans une base privée, il est unique et toute zone
+    /// appartient à l'utilisateur. Le propriétaire peut s'écrire
+    /// `CKCurrentUserDefaultName` ou par son identifiant : comparer les deux
+    /// risquerait d'écarter nos propres fiches.
+    static func isInOurZone(_ id: CKRecord.ID) -> Bool {
+        id.zoneID.zoneName == zoneID.zoneName
+    }
+
     static func recordID(for ref: SyncRecordRef) -> CKRecord.ID {
         CKRecord.ID(recordName: ref.recordName, zoneID: zoneID)
     }
