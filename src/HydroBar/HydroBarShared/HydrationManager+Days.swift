@@ -102,6 +102,14 @@ extension HydrationManager {
         return weekdayGoals.goal(on: date, calendar: .current, default: defaultTargetMl)
     }
 
+    /// Les objectifs des 7 jours suivants, pour les widgets : ils passent
+    /// minuit sans l'app, parfois plusieurs fois.
+    func goalsAhead(from now: Date) -> [String: Double] {
+        let calendar = Calendar.current
+        let days = (1...7).compactMap { calendar.date(byAdding: .day, value: $0, to: now) }
+        return Dictionary(days.map { (DayKey.string(for: $0, calendar: calendar), clampedGoal(plannedGoal(on: $0))) }) { first, _ in first }
+    }
+
     /// Règles de chaque journée pour le planificateur de rappels, figées au
     /// moment de la planification : il les lit pour chaque date candidate.
     func dayRulesProvider(now: Date) -> ((Date) -> DayRules)? {

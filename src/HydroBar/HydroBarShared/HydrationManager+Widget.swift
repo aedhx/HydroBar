@@ -46,6 +46,7 @@ extension HydrationManager {
             presets: presets.map(snapshotPreset),
             drinks: snapshotDrinks,
             streak: streakSnapshot,
+            goalsAhead: goalsAhead(from: Date()),
             ringTheme: SupportPack.snapshotRingTheme(known: supportStateKnown,
                                                      effective: effectiveRingTheme,
                                                      previous: AppGroupStore.read().ringTheme)
