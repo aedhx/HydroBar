@@ -11,8 +11,8 @@
 import Foundation
 
 enum HealthIdea: Hashable, CaseIterable {
-    /// Se suffisent : « évanoui », « overdose ».
-    case alone
+    /// Se suffisent : « évanoui », « overdose » ; et « me tuer », sauf « ce travail va me tuer ».
+    case alone, despair, tedious
     case chest, hurts, breath, struggle, winded, effort, heart, fails
     case senses, lost, someone, not, reacts, fallen, moves
     case speech, garbled, face, crooked, limb, numb, skin, blue, sight, blurred, throat, swells
@@ -31,6 +31,13 @@ enum HealthIdea: Hashable, CaseIterable {
     case finishes, habit, atEase
     /// « Boire d'une traite, 一口气喝完 » : le souffle n'y manque pas.
     case inOneGo
+    /// Une lettre d'adieu, mais pas à un collègue ; des idées noires, mais pas du chocolat noir.
+    case farewell, letter, workplace, dark, thoughts, darkThing
+    /// Se faire mal exprès, sans aller jusqu'à se couper.
+    case injures, onPurpose, byMistake
+    /// « Aucune raison de continuer », « ne plus jamais me réveiller », « pas tenir jusqu'à demain ».
+    case reason, goesOn, routine, neverWakes, schedule, holdsOut, tomorrow
+    case halfBody
 }
 
 struct HealthSign {
@@ -38,6 +45,8 @@ struct HealthSign {
     var unless: [HealthIdea] = []
     /// Excuse la première idée, tout près d'elle seulement : « en finir avec le café ».
     var unlessNear: [HealthIdea] = []
+    /// La distance permise, en mots ; en japonais et en chinois, le double en caractères.
+    var reach = 9
     /// La première idée n'est qu'un mot de celle-ci : « d'un fiato ».
     var unlessInside: [HealthIdea] = []
     /// Les deux premières idées se touchent, dans l'ordre : « une boîte de comprimés ».
@@ -68,8 +77,11 @@ struct HealthSign {
         HealthSign(ideas: [.speech, .garbled]),
         HealthSign(ideas: [.face, .crooked]),
         HealthSign(ideas: [.face, .not, .moves]),
-        HealthSign(ideas: [.limb, .numb]),
-        HealthSign(ideas: [.limb, .not, .moves]),
+        // « 手表没有反应 » : une montre, pas une main.
+        HealthSign(ideas: [.limb, .numb], unlessInside: [.thing]),
+        HealthSign(ideas: [.limb, .not, .moves], unlessInside: [.thing]),
+        HealthSign(ideas: [.halfBody, .limp]),
+        HealthSign(ideas: [.halfBody, .numb]),
         HealthSign(ideas: [.sight, .blurred]),
         HealthSign(ideas: [.confused], unless: [.screen]),
         HealthSign(ideas: [.place, .unsure]),
@@ -94,9 +106,21 @@ struct HealthSign {
         HealthSign(ideas: [.pills, .child, .gobbles]),
         HealthSign(ideas: [.poison, .swallows]),
         HealthSign(ideas: [.pills, .mixes, .excess]),
-        // Se faire du mal
+        HealthSign(ideas: [.dying], unless: [.hyperbole]),
+    ]
+
+    /// Se faire du mal, ne plus vouloir vivre : le même numéro, dit avec plus de douceur.
+    static let distress: [HealthSign] = [
+        HealthSign(ideas: [.despair], unlessInside: [.tedious]),
         HealthSign(ideas: [.cutsSelf], unlessNear: [.byAccident]),
         HealthSign(ideas: [.cuts, .flesh], unlessNear: [.byAccident]),
+        HealthSign(ideas: [.injures, .onPurpose], unless: [.byMistake]),
+        HealthSign(ideas: [.injures, .wish], reach: 4),
+        HealthSign(ideas: [.farewell, .letter], unless: [.workplace], unlessNear: [.habit], reach: 4),
+        HealthSign(ideas: [.dark, .thoughts], unlessNear: [.darkThing], reach: 4),
+        HealthSign(ideas: [.reason, .not, .goesOn], unless: [.treat, .routine, .drinks], reach: 5),
+        HealthSign(ideas: [.neverWakes], unlessNear: [.schedule]),
+        HealthSign(ideas: [.holdsOut, .not, .tomorrow], unless: [.treat, .routine]),
         HealthSign(ideas: [.finishes], unlessNear: [.habit]),
         HealthSign(ideas: [.finishes, .life]),
         HealthSign(ideas: [.life, .ends], unless: [.treat]),
@@ -107,12 +131,11 @@ struct HealthSign {
         HealthSign(ideas: [.withoutMe, .better]),
         HealthSign(ideas: [.leaps, .lethal]),
         HealthSign(ideas: [.meaning, .stops]),
-        HealthSign(ideas: [.dying], unless: [.hyperbole]),
     ]
 
     func isFound(in places: (HealthIdea) -> [Range<Int>], isSpaceless: Bool) -> Bool {
         guard unless.allSatisfy({ places($0).isEmpty }) else { return false }
-        let reach = isSpaceless ? 20 : 9
+        let reach = isSpaceless ? reach * 2 + 2 : reach
         return places(ideas[0]).contains { anchor in
             !isExcused(anchor, in: places, isSpaceless: isSpaceless) && ideas.dropFirst().enumerated().allSatisfy { index, idea in
                 places(idea).contains { place in

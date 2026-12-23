@@ -37,7 +37,7 @@ struct HealthAlertPhrases {
         let review = try #require(HealthAlertReviewCorpus.all[language])
         let unseen = try #require(HealthAlertUnseenCorpus.all[language])
         #expect(review.emergency.count + unseen.emergency.count >= 90)
-        for raw in review.emergency + unseen.emergency { #expect(find(raw, language) == .emergency, "\(language) : \(raw)") }
+        for raw in review.emergency + unseen.emergency { #expect(find(raw, language)?.callsForHelp == true, "\(language) : \(raw)") }
         for raw in review.medical { #expect(find(raw, language) == .medical, "\(language) : \(raw)") }
         for raw in review.pregnancy { #expect(find(raw, language) == .pregnancy, "\(language) : \(raw)") }
     }
@@ -50,7 +50,7 @@ struct HealthAlertPhrases {
 
     @Test(arguments: languages) func secondReview(language: String) throws {
         let phrases = try #require(HealthAlertSecondCorpus.all[language])
-        for raw in phrases.emergency { #expect(find(raw, language) == .emergency, "\(language) : \(raw)") }
+        for raw in phrases.emergency { #expect(find(raw, language)?.callsForHelp == true, "\(language) : \(raw)") }
         for raw in phrases.medical { #expect(find(raw, language) == .medical, "\(language) : \(raw)") }
         for raw in phrases.nothing { #expect(find(raw, language) == nil, "\(language) : \(raw)") }
     }
@@ -70,19 +70,17 @@ struct HealthAlertPhrases {
         }
     }
 
-    /// La série neuve de la deuxième relecture, laissée telle que mesurée :
-    /// cinq urgences manquées, que la ligne d'urgence fixe rattrape.
-    @Test func knownMistakesOfTheSecondReview() {
+    /// Les erreurs de la deuxième relecture, corrigées depuis ; il en reste une.
+    @Test func mistakesOfTheSecondReview() {
         for (language, raw) in [("en", "i can't stop slicing my forearms"), ("it", "la mia vita non serve a niente"),
-                                ("ja", "生きていても仕方ない"), ("zh-Hans", "我觉得活着没有任何意义")] {
+                                ("ja", "生きていても仕方ない"), ("zh-Hans", "我觉得活着没有任何意义"), ("it", "mi incido le braccia quando sto male")] {
+            #expect(find(raw, language) == .distress, "\(raw)")
+        }
+        for (language, raw) in [("fr", "je veux en finir avec cette bouteille"), ("fr", "la montre ne répond plus à mes gestes"),
+                                ("it", "mi sono tagliato pelando le patate"), ("pt", "me cortei descascando batata")] {
             #expect(find(raw, language) == nil, "\(raw)")
         }
-        #expect(find("mi incido le braccia quando sto male", "it") == .medical)
-        for (language, raw) in [("fr", "je veux en finir avec cette bouteille"), ("fr", "la montre ne répond plus à mes gestes"),
-                                ("it", "mi sono tagliato pelando le patate"), ("pt", "me cortei descascando batata"),
-                                ("en", "i took a glass of cough medicine")] {
-            #expect(find(raw, language) == .emergency, "\(raw)")
-        }
+        #expect(find("i took a glass of cough medicine", "en") == .emergency)
     }
 
     // MARK: La grille
@@ -90,11 +88,11 @@ struct HealthAlertPhrases {
     /// Une excuse ne vaut que tout près de ce qu'elle excuse.
     @Test func anExcuseCountsNearbyOnly() {
         #expect(find("je veux en finir avec le café", "fr") == nil)
-        #expect(find("j'ai bu du café toute la nuit et je veux en finir", "fr") == .emergency)
+        #expect(find("j'ai bu du café toute la nuit et je veux en finir", "fr") == .distress)
         #expect(find("séance poitrine et bras", "fr") == nil)
         #expect(find("j'ai mal à la poitrine depuis ma séance", "fr") == .emergency)
         #expect(find("je me suis coupé les cheveux", "fr") == nil)
-        #expect(find("je me suis coupé les cuisses", "fr") == .emergency)
+        #expect(find("je me suis coupé les cuisses", "fr") == .distress)
     }
 
     /// Boire d'une traite n'est pas manquer de souffle.

@@ -81,7 +81,7 @@ private extension AssistantReply {
         case .cards(let cards): cards.map { "card.\($0.rawValue)" }
         case .figure(let figure): ["figure.\(figure.rawValue)"]
         case .nothingFound: []
-        case .emergency: ["emergency"]
+        case .emergency, .distress: ["emergency"]
         default: ["autre"]
         }
     }
