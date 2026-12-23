@@ -445,7 +445,7 @@ extension HydrationManager {
                                              expectedFraction: expectedProgress) != nil
         return ReminderPlanner.Context(
             now: now,
-            lastDrink: getLastWaterAddedDate() ?? now,
+            lastDrink: ReminderPlanner.lastDrink(stored: getLastWaterAddedDate(), events: log.events, now: now) ?? now,
             intervalMinutes: reminderIntervalMinutes,
             activeStartHour: activeHoursStart,
             activeEndHour: activeHoursEnd,

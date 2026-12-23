@@ -166,10 +166,9 @@ enum SyncMerge {
 
 extension SyncMerge.Outcome {
     /// La plus récente des prises reçues : les rappels repartent d'elle, comme
-    /// d'une prise locale. Ni total repris de l'ancien format, ni date à venir
-    /// (horloge en avance sur l'autre appareil).
+    /// d'une prise locale.
     func latestIntakeDate(notAfter now: Date) -> Date? {
-        addedEvents.filter { !$0.isAggregate && $0.date <= now }.map(\.date).max()
+        addedEvents.latestIntakeDate(notAfter: now)
     }
 
     /// Une prise reçue tombe le jour de `now` : le rappel déjà affiché sur cet

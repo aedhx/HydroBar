@@ -62,6 +62,17 @@ struct IntakeMergeResult: Equatable {
     var remoteIsStale = false
 }
 
+// MARK: - Dernière prise
+
+extension Sequence where Element == IntakeEvent {
+    /// La vraie prise la plus récente, dans n'importe quel ordre : ni total
+    /// repris de l'ancien format, ni date à venir (horloge reculée, ou en
+    /// avance sur l'autre appareil).
+    func latestIntakeDate(notAfter now: Date) -> Date? {
+        lazy.filter { !$0.isAggregate && $0.date <= now }.map(\.date).max()
+    }
+}
+
 // MARK: - Lecture prise par prise
 
 extension CodingUserInfoKey {

@@ -88,3 +88,38 @@ private func context(now: Date, lastDrink: Date, interval: Int = 60,
     #expect(ReminderPlanner.isDue(context(now: at(11, 5), lastDrink: at(10))))
     #expect(!ReminderPlanner.isDue(context(now: at(23), lastDrink: at(20))))
 }
+
+// MARK: - Dernière prise
+
+private func intake(_ date: Date, isAggregate: Bool = false) -> IntakeEvent {
+    IntakeEvent(date: date, amountMl: 250, isAggregate: isAggregate)
+}
+
+/// L'app s'est arrêtée après avoir écrit la prise de 10 h, avant d'en noter
+/// la date : le rappel part quand même d'elle.
+@Test func aDrinkOfTheJournalCountsEvenWhenItsDateWasNotStored() {
+    let last = ReminderPlanner.lastDrink(stored: at(8), events: [intake(at(8)), intake(at(10))], now: at(10, 5))
+    #expect(last == at(10))
+    let after = context(now: at(10, 5), lastDrink: last ?? at(8))
+    #expect(!ReminderPlanner.isDue(after))
+    #expect(ReminderPlanner.upcoming(after, limit: 1) == [at(11)])
+}
+
+@Test func theLatestOfTheStoredDateAndTheJournalWins() {
+    // Prise supprimée depuis : la date enregistrée reste, comme avant.
+    #expect(ReminderPlanner.lastDrink(stored: at(9), events: [intake(at(8))], now: at(10)) == at(9))
+    #expect(ReminderPlanner.lastDrink(stored: at(9), events: [], now: at(10)) == at(9))
+    #expect(ReminderPlanner.lastDrink(stored: nil, events: [intake(at(8))], now: at(10)) == at(8))
+    #expect(ReminderPlanner.lastDrink(stored: nil, events: [], now: at(10)) == nil)
+    // L'ordre des prises n'y change rien.
+    #expect(ReminderPlanner.lastDrink(stored: at(7), events: [intake(at(9)), intake(at(8))], now: at(10)) == at(9))
+}
+
+/// Horloge reculée, ou en avance sur l'autre appareil ; total repris de la v1.
+@Test func neitherAFutureDateNorAnOldTotalIsTheLastDrink() {
+    let events = [intake(at(8)), intake(at(9), isAggregate: true), intake(at(12))]
+    #expect(ReminderPlanner.lastDrink(stored: at(7), events: events, now: at(10)) == at(8))
+    #expect(ReminderPlanner.lastDrink(stored: at(11), events: events, now: at(10)) == at(8))
+    #expect(ReminderPlanner.lastDrink(stored: at(11), events: [], now: at(10)) == nil)
+    #expect(ReminderPlanner.lastDrink(stored: nil, events: [intake(at(10))], now: at(10)) == at(10))
+}

@@ -74,6 +74,13 @@ enum ReminderPlanner {
         first(context) <= context.now && place(context.now, context) == context.now
     }
 
+    /// La prise dont partent les rappels : la plus récente entre la date
+    /// enregistrée et le journal. L'app a pu s'arrêter après avoir écrit une
+    /// prise, avant d'en noter la date. `nil` : aucune.
+    static func lastDrink(stored: Date?, events: [IntakeEvent], now: Date) -> Date? {
+        [stored.flatMap { $0 <= now ? $0 : nil }, events.latestIntakeDate(notAfter: now)].compactMap { $0 }.max()
+    }
+
     // MARK: - Calcul
 
     /// Premier rappel après la dernière prise. Une prise très ancienne (Mac
