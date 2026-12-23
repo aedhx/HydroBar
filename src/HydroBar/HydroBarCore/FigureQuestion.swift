@@ -12,8 +12,18 @@ import Foundation
 
 /// Pour les réponses fixes : chiffres déjà arrondis et mis en forme dans l'unité de la personne.
 struct AssistantFigures: Equatable, Sendable {
-    /// `weekTotal` : les 7 derniers jours, aujourd'hui compris (`HydrationStats.total(lastDays: 7)`).
-    var today, goal, remaining, yesterday, weekTotal, dailyAverage: String
+    var today, goal, remaining, yesterday: String
+    /// Les 7 derniers jours, aujourd'hui compris (`HydrationStats.total(lastDays: 7)`),
+    /// et non la semaine du calendrier : la phrase affichée le dit.
+    var weekTotal: String
+    /// Celle du tableau de bord sur 7 jours, au même chiffre près :
+    /// `DashboardTotals.averageDailyMl` avec `DashboardQuery(period: .week)`,
+    /// et non `HydrationStats.weekSummary`, qui divise toujours par 7.
+    var dailyAverage: String
+    /// « Sur N jours » : `DashboardTotals.eligibleDays`, à dire avec la moyenne.
+    /// Les jours passés sans prise comptent, dès la première prise du journal ;
+    /// aujourd'hui, seulement s'il a une prise.
+    var averageDays: Int
     var streakDays: Int
     /// Aujourd'hui, estimée ; nil : aucune boisson caféinée notée.
     var caffeineMg: Int?
@@ -21,7 +31,7 @@ struct AssistantFigures: Equatable, Sendable {
     var bestWeekday: String?
 }
 
-enum FigureQuestion: CaseIterable, Sendable {
+enum FigureQuestion: String, CaseIterable, Sendable {
     /// `week` : les 7 derniers jours ; `bestDay` : le jour de la semaine où l'on boit le plus.
     case today, remaining, yesterday, week, average, goal, streak, caffeine, bestDay
 

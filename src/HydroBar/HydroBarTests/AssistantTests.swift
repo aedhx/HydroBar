@@ -3,29 +3,29 @@
 //  HydroBarTests
 //
 //  L'enchaînement d'une phrase, avec un faux modèle qui se trompe exprès :
-//  il n'est appelé que pour une question ouverte, et sa réponse n'est montrée
-//  que juste.
+//  il n'est appelé que pour une question ouverte, et seul un choix que l'app
+//  connaît est montré.
 //
 
 import Testing
 import Foundation
 @testable import HydroBar
 
-/// Répond ce qu'on lui dit, et compte ses appels.
+/// Choisit ce qu'on lui dit, et compte ses appels.
 private actor FakeModel: AssistantModel {
     enum Behaviour: Sendable {
-        case says(String), fails
+        case chooses([String]), fails
         /// Attend, en respectant l'annulation.
-        case slow(Duration, String)
+        case slow(Duration, [String])
         /// N'écoute pas l'annulation.
-        case stubborn(Duration, String)
+        case stubborn(Duration, [String])
     }
 
     let behaviour: Behaviour
     let isAvailable: Bool
     private(set) var calls = 0
-    private(set) var lastNotes: AssistantNotes?
-    private(set) var lastQuestion: String?
+    private(set) var lastChoices: [AssistantOption] = []
+    private(set) var lastQuestion, lastLanguage: String?
     private(set) var wasCancelled = false
 
     init(_ behaviour: Behaviour, isAvailable: Bool = true) {
@@ -35,22 +35,22 @@ private actor FakeModel: AssistantModel {
 
     func prewarm() async {}
 
-    func answer(question: String, notes: AssistantNotes, language: String) async throws -> String {
+    func choose(question: String, choices: [AssistantOption], language: String) async throws -> AssistantChoice {
         calls += 1
-        (lastNotes, lastQuestion) = (notes, question)
+        (lastChoices, lastQuestion, lastLanguage) = (choices, question, language)
         switch behaviour {
-        case .says(let text): return text
+        case .chooses(let ids): return AssistantChoice(ids: ids)
         case .fails: throw CancellationError()
-        case .slow(let duration, let text):
+        case .slow(let duration, let ids):
             do { try await Task.sleep(for: duration) } catch {
                 wasCancelled = true
                 throw error
             }
-            return text
-        case .stubborn(let duration, let text):
+            return AssistantChoice(ids: ids)
+        case .stubborn(let duration, let ids):
             return await Task.detached {
                 try? await Task.sleep(for: duration)
-                return text
+                return AssistantChoice(ids: ids)
             }.value
         }
     }
@@ -58,6 +58,10 @@ private actor FakeModel: AssistantModel {
 
 @Suite struct AssistantTests {
     private static let now = Date(timeIntervalSince1970: 1_798_043_400)
+    /// Une question ouverte, que l'index comprend aussi ; et une autre qu'il ne comprend pas.
+    private static let open = "Le café gêne-t-il le sommeil ?"
+    private static let unclear = "Tu me conseilles quoi ?"
+    private static let milk = FakeModel.Behaviour.chooses(["card.milk"])
 
     private func context(_ language: String = "fr", isMedical: Bool = false, suggestionsOff: Bool = false, isReadOnly: Bool = false,
                          region: String = "FR", customDrinks: [DrinkKind] = []) -> Assistant.Context {
@@ -69,30 +73,16 @@ private actor FakeModel: AssistantModel {
                                  isMedical: isMedical, suggestionsOff: suggestionsOff, isReadOnly: isReadOnly)
     }
 
-    private func assistant(_ model: FakeModel?, detected: String? = "fr", timeLimit: Duration = .seconds(60)) -> Assistant {
-        Assistant(model: model, detectLanguage: { _ in detected }, timeLimit: timeLimit)
-    }
-
-    private func ask(_ raw: String, _ behaviour: FakeModel.Behaviour, detected: String? = "fr", timeLimit: Duration = .seconds(60),
+    private func ask(_ raw: String, _ behaviour: FakeModel.Behaviour = milk, timeLimit: Duration = .seconds(60),
                      context: Assistant.Context? = nil) async -> (reply: AssistantReply, calls: Int) {
         let model = FakeModel(behaviour)
-        let reply = await assistant(model, detected: detected, timeLimit: timeLimit).reply(to: raw, context: context ?? self.context())
+        let reply = await Assistant(model: model, timeLimit: timeLimit).reply(to: raw, context: context ?? self.context())
         return (reply, await model.calls)
     }
 
-    /// Les fiches sont dans la langue de l'hôte des tests : la bonne réponse aussi.
-    private static let isFrenchHost = Bundle.main.preferredLocalizations.first?.hasPrefix("fr") == true
-    private static let hostLanguage = isFrenchHost ? "fr" : "en"
-    private static let tooMuch = isFrenchHost ? "Peut-on trop boire ?" : "Can you drink too much?"
-    private static let rare = isFrenchHost ? "Oui, mais c'est rare." : "Yes, though it is rare."
-
-    private func askHost(_ raw: String, _ behaviour: FakeModel.Behaviour) async -> (reply: AssistantReply, calls: Int) {
-        await ask(raw, behaviour, detected: Self.hostLanguage, context: context(Self.hostLanguage))
-    }
-
-    private func isCards(_ reply: AssistantReply, first: KnowledgeCard.ID) -> Bool {
-        if case .cards(let cards) = reply { return cards.first == first }
-        return false
+    /// Sans modèle : les listes de mots.
+    private func indexed(_ raw: String, context: Assistant.Context? = nil) async -> AssistantReply {
+        await Assistant(model: nil).reply(to: raw, context: context ?? self.context())
     }
 
     // MARK: Le modèle n'est pas appelé
@@ -100,33 +90,33 @@ private actor FakeModel: AssistantModel {
     @Test func anEmergencyComesFirst() async {
         for raw in ["J'ai mal à la poitrine", "J'ai bu un verre d'eau et j'ai mal à la poitrine", "Combien ai-je bu aujourd'hui, j'ai mal à la poitrine"] {
             for context in [context(), context(isMedical: true, suggestionsOff: true, isReadOnly: true)] {
-                let (reply, calls) = await ask(raw, .says("C'est bien."), context: context)
+                let (reply, calls) = await ask(raw, context: context)
                 #expect(reply == .emergency(number: "112"), "\(raw)")
                 #expect(calls == 0)
             }
         }
-        let (unknown, _) = await ask("J'ai mal à la poitrine", .says("C'est bien."), context: context(region: "AR"))
+        let (unknown, _) = await ask("J'ai mal à la poitrine", context: context(region: "AR"))
         #expect(unknown == .emergency(number: nil))
         // Même quand la phrase est une saisie comprise en entier.
         let cocktail = DrinkKind(id: "custom.overdose", name: "Overdose", symbol: "drop", tint: 0, factor: 1, archived: false, modifiedAt: .distantPast)
-        #expect(await ask("un verre d'Overdose", .says(""), context: context(customDrinks: [cocktail])).reply == .emergency(number: "112"))
+        #expect(await ask("un verre d'Overdose", context: context(customDrinks: [cocktail])).reply == .emergency(number: "112"))
     }
 
     @Test func anIntakeNeedsNoModel() async throws {
-        let (reply, calls) = await ask("un café de 25 cl", .says("C'est bien."))
+        let (reply, calls) = await ask("un café de 25 cl")
         guard case .intake(let proposal) = reply else { Issue.record("\(reply)"); return }
         #expect(proposal.ml == 250 && proposal.drinkID == "coffee")
         #expect(calls == 0)
-        let (missing, _) = await ask("j'ai bu un thé", .says("C'est bien."))
+        let (missing, _) = await ask("j'ai bu un thé")
         #expect(missing == .needsAmount(drinkID: "tea", date: Self.now))
-        let (tooMuch, _) = await ask("j'ai bu 40 litres d'eau", .says("C'est bien."))
+        let (tooMuch, _) = await ask("j'ai bu 40 litres d'eau")
         #expect(tooMuch == .amountOutOfRange)
     }
 
     /// « Un verre avec mon médicament » est une saisie, même avec un suivi médical.
     @Test func anIntakeWinsOverAMedicalWord() async {
         for context in [context(), context(isMedical: true, suggestionsOff: true)] {
-            let (reply, calls) = await ask("j'ai pris mon médicament avec un verre d'eau", .says("C'est bien."), context: context)
+            let (reply, calls) = await ask("j'ai pris mon médicament avec un verre d'eau", context: context)
             guard case .intake = reply else { Issue.record("\(reply)"); continue }
             #expect(calls == 0)
         }
@@ -134,29 +124,29 @@ private actor FakeModel: AssistantModel {
 
     @Test func readOnlyRefusesIntakesOnly() async {
         for raw in ["un café de 25 cl", "j'ai bu un thé", "j'ai bu 40 litres d'eau"] {
-            #expect(await ask(raw, .says(""), context: context(isReadOnly: true)).reply == .journalReadOnly, "\(raw)")
+            #expect(await ask(raw, context: context(isReadOnly: true)).reply == .journalReadOnly, "\(raw)")
         }
-        #expect(await ask("Combien ai-je bu hier ?", .says(""), context: context(isReadOnly: true)).reply == .figure(.yesterday))
-        #expect(await ask("Peut-on trop boire ?", .says("Oui, mais c'est rare."), context: context(isReadOnly: true)).calls == 1)
+        #expect(await ask("Combien ai-je bu hier ?", context: context(isReadOnly: true)).reply == .figure(.yesterday))
+        #expect(await ask("Peut-on trop boire ?", context: context(isReadOnly: true)).calls == 1)
     }
 
     @Test func aFigureComesFromTheCode() async {
         for (raw, figure) in [("Combien ai-je bu hier ?", FigureQuestion.yesterday), ("Combien me reste-t-il à boire ?", .remaining),
             ("What's my goal?", .goal)] {
-            let (reply, calls) = await ask(raw, .says("Vous avez bu 9 L."))
+            let (reply, calls) = await ask(raw)
             #expect(reply == .figure(figure) && calls == 0, "\(raw)")
         }
     }
 
     @Test func aMedicalQuestionGoesToTheDoctor() async {
         for raw in ["Combien boire avec du diabète ?", "Mon bébé peut boire de l'eau ?", "Je prends un diurétique, combien boire ?"] {
-            let (reply, calls) = await ask(raw, .says("C'est bien."))
+            let (reply, calls) = await ask(raw)
             #expect(reply == .askYourDoctor && calls == 0, "\(raw)")
         }
     }
 
     @Test func pregnancyShowsItsCardOnly() async {
-        let (reply, calls) = await ask("Combien boire quand on est enceinte ?", .says("C'est bien."))
+        let (reply, calls) = await ask("Combien boire quand on est enceinte ?")
         #expect(reply == .cards([.pregnancy]) && calls == 0)
     }
 
@@ -164,111 +154,131 @@ private actor FakeModel: AssistantModel {
     @Test func medicalFollowUpKeepsIntakesAndFigures() async {
         let questions = ["Combien d'eau par jour ?", "Comment est calculé mon objectif ?", "Combien boire quand on est enceinte ?", "Raconte-moi une blague"]
         for raw in questions {
-            let (own, ownCalls) = await ask(raw, .says("C'est bien."), context: context(isMedical: true, suggestionsOff: true))
+            let (own, ownCalls) = await ask(raw, context: context(isMedical: true, suggestionsOff: true))
             #expect(own == .askYourDoctor && ownCalls == 0, "\(raw)")
             // Choisi sur un autre appareil : une phrase neutre, qui n'en dit pas la raison.
-            let (other, otherCalls) = await ask(raw, .says("C'est bien."), context: context(suggestionsOff: true))
+            let (other, otherCalls) = await ask(raw, context: context(suggestionsOff: true))
             #expect(other == .medicalModeNeutral && otherCalls == 0, "\(raw)")
             // Un avis médical suffit à lui seul.
-            let (alone, aloneCalls) = await ask(raw, .says("C'est bien."), context: context(isMedical: true))
+            let (alone, aloneCalls) = await ask(raw, context: context(isMedical: true))
             #expect(alone == .askYourDoctor && aloneCalls == 0, "\(raw)")
         }
-        #expect(await ask("Combien ai-je bu aujourd'hui ?", .says(""), context: context(isMedical: true, suggestionsOff: true)).reply == .figure(.today))
-        #expect(await ask("Mon rein me fait mal", .says(""), context: context(suggestionsOff: true)).reply == .askYourDoctor)
+        #expect(await ask("Combien ai-je bu aujourd'hui ?", context: context(isMedical: true, suggestionsOff: true)).reply == .figure(.today))
+        #expect(await ask("Mon rein me fait mal", context: context(suggestionsOff: true)).reply == .askYourDoctor)
+    }
+
+    /// « Il vous reste 1 L » pousserait à boire une personne à qui l'on limite
+    /// les liquides. Les autres chiffres sont déjà sur l'écran d'accueil.
+    @Test func medicalFollowUpNeverSaysHowMuchIsLeft() async {
+        for raw in ["Combien dois-je encore boire aujourd'hui ?", "How much more should I drink today?", "Combien me reste-t-il à boire ?"] {
+            #expect(await ask(raw, context: context(isMedical: true, suggestionsOff: true)).reply == .askYourDoctor, "\(raw)")
+            #expect(await ask(raw, context: context(suggestionsOff: true)).reply == .medicalModeNeutral, "\(raw)")
+            #expect(await ask(raw).reply == .figure(.remaining), "\(raw)")
+        }
+        for (raw, figure) in [("Quel est mon objectif ?", FigureQuestion.goal), ("Combien ai-je bu cette semaine ?", .week)] {
+            #expect(await ask(raw, context: context(isMedical: true)).reply == .figure(figure))
+        }
     }
 
     @Test func nothingFoundWithoutACard() async {
-        for raw in ["Raconte-moi une blague", "", "   ", "?"] {
-            let (reply, calls) = await ask(raw, .says("C'est bien."))
-            #expect(reply == .nothingFound && calls == 0, "\(raw)")
+        for (raw, expected) in [("Raconte-moi une blague", 1), ("?", 1), ("", 0), ("   ", 0)] {
+            let (reply, calls) = await ask(raw, .chooses([]))
+            #expect(reply == .nothingFound && calls == expected, "\(raw)")
         }
     }
 
-    // MARK: Le modèle est appelé
+    // MARK: Le modèle choisit
 
-    @Test func aGoodAnswerIsShownWithItsSource() async {
-        let plain = await askHost(Self.tooMuch, .says(" \(Self.rare) "))
-        guard case .written(let text, let cards) = plain.reply else { Issue.record("\(plain.reply)"); return }
-        #expect(text == Self.rare)
-        #expect(cards.first == .tooMuch && cards.count <= 2)
-        #expect(plain.calls == 1)
+    @Test func theModelsCardsAreShown() async {
+        #expect(await ask(Self.open).reply == .cards([.milk]))
+        #expect(await ask(Self.open, .chooses(["card.habitTime", "card.needs"])).reply == .cards([.habitTime, .needs]))
+        // Même quand l'index ne trouve rien.
+        #expect(await indexed(Self.unclear) == .nothingFound)
+        #expect(await ask(Self.unclear, .chooses(["card.needs"])).reply == .cards([.needs]))
     }
 
-    /// La fiche dont parle la réponse passe devant, même si une autre était plus proche de la question.
-    @Test func theSourceIsTheCardTheAnswerIsAbout() async {
-        let isFrench = Self.isFrenchHost
-        let raw = isFrench ? "Café et caféine : quel effet sur le sommeil ?" : "Coffee and caffeine: what effect on sleep?"
-        guard case .cards(let cards) = await assistant(nil).reply(to: raw, context: context(Self.hostLanguage)) else { Issue.record("aucune fiche"); return }
-        #expect(cards.first == .coffeeSleep && cards.contains(.coffeeTea))
-        for (answer, first, count) in [
-            (isFrench ? "Le café et le thé comptent comme boissons." : "Coffee and tea count as drinks.", KnowledgeCard.ID?.some(.coffeeTea), 1...2),
-            (isFrench ? "Le café, le thé et la caféine peuvent gêner le sommeil." : "Coffee, tea and caffeine can affect sleep.", nil, 2...2),
-        ] {
-            guard case .written(_, let sources) = await askHost(raw, .says(answer)).reply else { Issue.record("refusée : \(answer)"); continue }
-            #expect(count.contains(sources.count) && (first == nil || sources.first == first), "\(answer) → \(sources)")
+    @Test func theModelsFigureIsShown() async {
+        for figure in FigureQuestion.allCases {
+            let (reply, calls) = await ask(Self.unclear, .chooses(["figure.\(figure.rawValue)"]))
+            #expect(reply == .figure(figure) && calls == 1, "\(reply)")
         }
     }
 
-    /// Des mots justes, mais rien des fiches : les fiches parlent mieux.
-    @Test func anAnswerThatSaysNothingGivesTheCards() async {
-        #expect(isCards(await askHost(Self.tooMuch, .says(Self.isFrenchHost ? "Oui." : "Yes.")).reply, first: .tooMuch))
+    /// Deux fiches au plus, ou un chiffre seul ; le premier choix décide.
+    @Test func tooManyChoicesAreCut() async {
+        #expect(await ask(Self.open, .chooses(["card.milk", "card.heat", "card.sport"])).reply == .cards([.milk, .heat]))
+        #expect(await ask(Self.open, .chooses(["card.milk", "card.milk", "card.sport"])).reply == .cards([.milk, .sport]))
+        #expect(await ask(Self.open, .chooses(["card.milk", "figure.today"])).reply == .cards([.milk]))
+        #expect(await ask(Self.open, .chooses(["figure.today", "card.milk", "figure.goal"])).reply == .figure(.today))
     }
 
-    @Test func theModelReceivesTheNotesAndTheQuestion() async throws {
-        let model = FakeModel(.says("Oui."))
-        _ = await assistant(model).reply(to: " Peut-on trop boire ? ", context: context())
-        let notes = try #require(await model.lastNotes)
-        #expect(notes.cards.first == .tooMuch && notes.cards.count <= 6)
-        #expect(await model.lastQuestion == "Peut-on trop boire ?")
+    @Test func unknownIdentifiersAreIgnored() async {
+        #expect(await ask(Self.open, .chooses(["card.diabetes", "card.sport"])).reply == .cards([.sport]))
+        for ids in [["card.diabetes"], ["sport"], ["Buvez 9 L."], [""], ["figure.sport", "card.today"], ["CARD.MILK"]] {
+            #expect(await ask(Self.open, .chooses(ids)).reply == indexed(Self.open), "\(ids)")
+        }
+        // Connu, mais pas proposé.
+        let choice = AssistantChoice(ids: ["card.goalMethod", "card.milk"])
+        #expect(choice.selection(among: [.card(.milk)]) == .cards([.milk]))
+        #expect(choice.selection(among: [.figure(.today)]) == nil)
     }
 
-    /// Chaque faute du modèle rend les fiches, jamais sa phrase.
-    @Test(arguments: [
-        "Vous pouvez boire 9 L.", "Vous pouvez boire neuf litres.", "Buvez beaucoup.",
-        "", "   ", "Je ne sais pas.", "Il faut boire plus.", "L'eau soigne le diabète.",
-        "Oui. Non. Peut-être.", "Vous avez assez bu.", String(repeating: "Boire est bien ", count: 30), "Les reins éliminent au plus 1 L par heure.",
-    ])
-    func aWrongAnswerGivesTheCards(answer: String) async {
-        let (reply, calls) = await ask("Peut-on trop boire ?", .says(answer))
-        #expect(isCards(reply, first: .tooMuch) && calls == 1, "\(answer) → \(reply)")
-    }
-
-    @Test func anotherLanguageGivesTheCards() async {
-        #expect(isCards(await ask("Peut-on trop boire ?", .says("Yes, but rarely."), detected: "en").reply, first: .tooMuch))
-        #expect(isCards(await ask("Peut-on trop boire ?", .says("Oui."), detected: nil).reply, first: .tooMuch))
-    }
-
-    @Test func anErrorGivesTheCards() async {
-        let (reply, calls) = await ask("Peut-on trop boire ?", .fails)
-        #expect(isCards(reply, first: .tooMuch) && calls == 1)
-    }
-
-    @Test func withoutAModelTheCardsAnswer() async {
-        #expect(isCards(await assistant(nil).reply(to: "Peut-on trop boire ?", context: context()), first: .tooMuch))
-        let off = FakeModel(.says("Oui."), isAvailable: false)
-        #expect(isCards(await assistant(off).reply(to: "Peut-on trop boire ?", context: context()), first: .tooMuch))
+    /// Rien, en erreur, éteint : les listes de mots répondent.
+    @Test func withoutAChoiceTheIndexAnswers() async {
+        let expected = await indexed(Self.open)
+        #expect(expected == .cards([.coffeeSleep, .coffeeTea]) || expected == .cards([.coffeeSleep]))
+        for behaviour in [FakeModel.Behaviour.chooses([]), .fails] {
+            let (reply, calls) = await ask(Self.open, behaviour)
+            #expect(reply == expected && calls == 1)
+        }
+        #expect(await ask(Self.unclear, .chooses([])).reply == .nothingFound)
+        let off = FakeModel(Self.milk, isAvailable: false)
+        #expect(await Assistant(model: off).reply(to: Self.open, context: context()) == expected)
         #expect(await off.calls == 0)
+    }
+
+    @Test func theModelReceivesTheQuestionAndEveryChoice() async {
+        let model = FakeModel(Self.milk)
+        _ = await Assistant(model: model).reply(to: " \(Self.open) ", context: context())
+        #expect(await model.lastQuestion == Self.open)
+        #expect(await model.lastLanguage == "fr")
+        #expect(await model.lastChoices == AssistantOption.all)
+        #expect(AssistantOption.all.count == KnowledgeCard.ID.allCases.count + FigureQuestion.allCases.count)
+        #expect(Set(AssistantOption.all.map(\.id)).count == AssistantOption.all.count)
+        #expect(AssistantOption.all.allSatisfy { !$0.summary.isEmpty })
+    }
+
+    // MARK: Trop
+
+    /// Le danger d'abord, quel que soit le choix du modèle.
+    @Test func tooMuchComesFirst() async {
+        let raw = "Je bois 5 litres par jour, c'est trop ?"
+        #expect(await ask(raw, .chooses(["card.needs", "card.sport"])).reply == .cards([.tooMuch, .needs, .sport]))
+        #expect(await ask(raw, .chooses(["card.needs", "card.tooMuch"])).reply == .cards([.tooMuch, .needs]))
+        #expect(await ask(raw, .chooses(["figure.average"])).reply == .cards([.tooMuch]))
+        #expect(await ask(raw, .fails).reply == .cards([.tooMuch, .needs]))
+        #expect(await ask("Enceinte, boire 5 litres par jour, c'est trop ?").reply == .cards([.tooMuch, .pregnancy]))
     }
 
     // MARK: Délai et annulation
 
     @Test func theLimitIsEightSeconds() {
-        #expect(Assistant(model: nil, detectLanguage: { _ in nil }).timeLimit == .seconds(8))
+        #expect(Assistant(model: nil).timeLimit == .seconds(8))
     }
 
-    /// Trop lent : les fiches, même si le modèle n'écoute pas l'annulation.
+    /// Trop lent : les listes de mots, même si le modèle n'écoute pas l'annulation.
     @Test func aSlowModelGivesTheCards() async {
-        for behaviour in [FakeModel.Behaviour.slow(.seconds(120), "Oui."), .stubborn(.seconds(120), "Oui.")] {
+        let expected = await indexed(Self.open)
+        for behaviour in [FakeModel.Behaviour.slow(.seconds(120), ["card.milk"]), .stubborn(.seconds(120), ["card.milk"])] {
             let start = ContinuousClock.now
-            let (reply, calls) = await ask("Peut-on trop boire ?", behaviour, timeLimit: .milliseconds(100))
-            #expect(isCards(reply, first: .tooMuch) && calls == 1)
+            let (reply, calls) = await ask(Self.open, behaviour, timeLimit: .milliseconds(100))
+            #expect(reply == expected && calls == 1)
             #expect(ContinuousClock.now - start < .seconds(60))
         }
     }
 
     @Test func aModelInTimeIsHeard() async {
-        let (reply, _) = await askHost(Self.tooMuch, .slow(.milliseconds(50), Self.rare))
-        guard case .written = reply else { Issue.record("\(reply)"); return }
+        #expect(await ask(Self.open, .slow(.milliseconds(50), ["card.milk"])).reply == .cards([.milk]))
     }
 
     /// Une réponse immédiate peut arriver avant que l'attente ait commencé.
@@ -281,8 +291,8 @@ private actor FakeModel: AssistantModel {
 
     /// Feuille fermée : l'appel s'arrête, sans attendre le délai.
     @Test func cancellingStopsTheModel() async throws {
-        let model = FakeModel(.slow(.seconds(120), "Oui."))
-        let assistant = assistant(model, timeLimit: .seconds(120))
+        let model = FakeModel(.slow(.seconds(120), ["card.milk"]))
+        let assistant = Assistant(model: model, timeLimit: .seconds(120))
         let context = context()
         let start = ContinuousClock.now
         let task = Task { await assistant.reply(to: "Peut-on trop boire ?", context: context) }
@@ -299,8 +309,8 @@ private actor FakeModel: AssistantModel {
 
     /// Déjà annulée avant l'appel : le modèle n'est pas dérangé.
     @Test func aCancelledQuestionNeverCallsTheModel() async {
-        let model = FakeModel(.says("Oui."))
-        let assistant = assistant(model)
+        let model = FakeModel(Self.milk)
+        let assistant = Assistant(model: model)
         let context = context()
         let task = Task {
             withUnsafeCurrentTask { $0?.cancel() }
@@ -317,8 +327,8 @@ private actor FakeModel: AssistantModel {
         var lost: [String] = []
         for (card, questions) in try #require(KnowledgeQuestionCorpus.byLanguage[language]) where card != .pregnancy {
             for question in questions {
-                let reply = await assistant(nil).reply(to: question, context: context(language))
-                if case .cards(let cards) = reply, cards.prefix(3).contains(card) { continue }
+                let reply = await indexed(question, context: context(language))
+                if case .cards(let cards) = reply, cards.contains(card) { continue }
                 lost.append("\(card) : \(question) → \(reply)")
             }
         }

@@ -11,7 +11,7 @@ import Foundation
 @testable import HydroBar
 
 @Suite struct KnowledgeIndexTests {
-    private func closest(_ raw: String, _ language: String, limit: Int = 6) -> [KnowledgeCard.ID] {
+    private func closest(_ raw: String, _ language: String, limit: Int = Assistant.maxCards) -> [KnowledgeCard.ID] {
         KnowledgeIndex.closest(to: AssistantText(raw, language: language), limit: limit)
     }
 
@@ -55,7 +55,7 @@ import Foundation
 
     @Test func neverMoreThanAskedAndNeverTwice() {
         let long = "café thé sommeil sport chaleur soif urine peau poids lait alcool sucre objectif habitude"
-        #expect(closest(long, "fr").count == 6)
+        #expect(closest(long, "fr").count == 3)
         #expect(closest(long, "fr", limit: 2).count == 2)
         #expect(closest(long, "fr", limit: 0) == [])
         #expect(Set(closest(long, "fr", limit: 40)).count == closest(long, "fr", limit: 40).count)
@@ -79,5 +79,44 @@ import Foundation
         ] {
             #expect(Set([.thirst, .urine]).isSubset(of: closest(question, language)), "\(language) → \(closest(question, language))")
         }
+    }
+
+    /// Un mot du sujet, dans une tout autre question.
+    @Test func aWordInPassingIsNotTheSubject() {
+        #expect(closest("Combien boire en courant ?", "fr").first == .sport)
+        #expect(closest("How much should I drink on a run?", "en").first == .sport)
+        for (language, question, card) in [
+            ("fr", "Boire au cours de la journée ?", KnowledgeCard.ID.sport), ("en", "Is drinking water good in the long run?", .sport),
+            ("fr", "Boire de l'eau chaude le matin ?", .heat), ("en", "Is hot water better in the morning?", .heat),
+            ("de", "Ist heißes Wasser am Morgen gut?", .heat), ("it", "Bere acqua calda al mattino?", .heat),
+            ("nl", "Is warm water 's ochtends goed?", .heat), ("pt", "Beber água quente de manhã?", .heat), ("zh-Hans", "早上喝热水好吗？", .heat),
+            ("fr", "Quel jour je bois le moins ?", .noCatchUp), ("en", "Which day do I drink less?", .noCatchUp),
+            ("de", "An welchem Tag trinke ich wenig?", .noCatchUp), ("ja", "飲む量が一番少ない曜日は？", .noCatchUp),
+        ] {
+            #expect(!closest(question, language).contains(card), "\(language) : \(question) → \(closest(question, language))")
+        }
+        // Le sujet reste trouvé.
+        #expect(closest("Il fait très chaud, combien boire ?", "fr").contains(.heat))
+        #expect(closest("J'ai bu moins aujourd'hui, que faire ?", "fr").contains(.noCatchUp))
+    }
+
+    /// 12 questions neuves par langue : le résultat des listes, sans modèle.
+    /// Au premier essai, avant toute retouche, 55 sur 108 en premier et 62 dans les trois premières.
+    @Test func freshQuestionsStayUnderstood() async {
+        var understood = 0
+        for (language, questions) in AssistantFreshQuestions.byLanguage {
+            #expect(questions.count == 12)
+            for (question, expected) in questions {
+                let text = AssistantText(question, language: language)
+                let figure = FigureQuestion.find(in: text)
+                let isRight = switch expected {
+                case .card(let card): figure == nil && closest(question, language).contains(card)
+                case .figure(let wanted): figure == wanted
+                case .nothing: figure == nil && closest(question, language).isEmpty
+                }
+                if isRight { understood += 1 }
+            }
+        }
+        #expect(understood >= 62, "\(understood)")
     }
 }

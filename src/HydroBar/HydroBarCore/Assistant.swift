@@ -3,17 +3,12 @@
 //  HydroBarCore
 //
 //  L'enchaînement d'une phrase : urgence, saisie, autres alertes, chiffre,
-//  puis fiches. Le modèle de langue n'intervient qu'à la fin, pour formuler,
-//  et sa réponse n'est montrée que contrôlée. Rien n'est gardé ni journalisé.
+//  puis fiches. Le modèle de langue n'intervient qu'à la fin, pour choisir ce
+//  que l'app montre ; sans lui, les listes de mots choisissent. Rien n'est
+//  gardé ni journalisé.
 //
 
 import Foundation
-
-protocol AssistantModel: Sendable {
-    var isAvailable: Bool { get async }
-    func prewarm() async
-    func answer(question: String, notes: AssistantNotes, language: String) async throws -> String
-}
 
 enum AssistantReply: Equatable {
     case emergency(number: String?)
@@ -22,8 +17,7 @@ enum AssistantReply: Equatable {
     case amountOutOfRange, journalReadOnly
     case askYourDoctor, medicalModeNeutral
     case figure(FigureQuestion)
-    /// Phrase du modèle contrôlée, et ses sources.
-    case written(String, cards: [KnowledgeCard.ID])
+    /// Trois au plus, la plus utile d'abord.
     case cards([KnowledgeCard.ID])
     case nothingFound
 }
@@ -35,12 +29,16 @@ struct Assistant {
         /// `isMedical` : avis médical choisi sur cet appareil. `suggestionsOff` :
         /// propositions d'objectif coupées, ici ou par un autre appareil.
         var isMedical, suggestionsOff, isReadOnly: Bool
+
+        fileprivate var isFollowedUp: Bool { isMedical || suggestionsOff }
+        /// La raison n'est dite que sur l'appareil où elle a été choisie.
+        fileprivate var doctorReply: AssistantReply { isMedical ? .askYourDoctor : .medicalModeNeutral }
     }
 
+    static let maxCards = 3
+
     let model: (any AssistantModel)?
-    /// La langue d'une réponse (NaturalLanguage, hors de Core) ; nil : inconnue, et la réponse est refusée.
-    let detectLanguage: @Sendable (String) -> String?
-    /// Passé ce délai, les fiches répondent.
+    /// Passé ce délai, les listes de mots répondent.
     var timeLimit: Duration = .seconds(8)
 
     func reply(to raw: String, context: Context) async -> AssistantReply {
@@ -51,16 +49,28 @@ struct Assistant {
         // Avant les autres alertes : « un verre avec mon médicament » est une saisie.
         if let intake = intake(question, context: context) { return intake }
         if alert == .medical { return .askYourDoctor }
+        if alert == nil, let figure = FigureQuestion.find(in: text) { return reply(for: figure, context: context) }
+        if context.isFollowedUp { return context.doctorReply }
 
-        let isFollowedUp = context.isMedical || context.suggestionsOff
-        if alert == nil, let figure = FigureQuestion.find(in: text) { return .figure(figure) }
-        // Suivi médical : ni fiche ni modèle. La raison n'est dite que sur l'appareil où elle a été choisie.
-        if isFollowedUp { return context.isMedical ? .askYourDoctor : .medicalModeNeutral }
-        if alert == .pregnancy { return .cards([.pregnancy]) }
+        let isTooMuch = TooMuchQuestion.isAsked(in: text)
+        var cards = alert == .pregnancy ? [KnowledgeCard.ID.pregnancy] : []
+        if alert == nil {
+            switch await selection(for: question, language: context.language) {
+            // « Trop » : le danger passe avant tout chiffre.
+            case .figure(let figure)?:
+                if !isTooMuch { return reply(for: figure, context: context) }
+            case .cards(let chosen)?: cards = chosen
+            case nil: cards = KnowledgeIndex.closest(to: text, limit: Self.maxCards)
+            }
+        }
+        if isTooMuch { cards = [.tooMuch] + cards.filter { $0 != .tooMuch } }
+        return cards.isEmpty ? .nothingFound : .cards(Array(cards.prefix(Self.maxCards)))
+    }
 
-        let cards = KnowledgeIndex.closest(to: text)
-        guard !cards.isEmpty else { return .nothingFound }
-        return await written(question, cards: cards, context: context) ?? .cards(cards)
+    /// Reconnu par le code ou choisi par le modèle : mêmes règles. « Il vous
+    /// reste 1 L » pousserait à boire une personne à qui l'on limite peut-être les liquides.
+    private func reply(for figure: FigureQuestion, context: Context) -> AssistantReply {
+        figure == .remaining && context.isFollowedUp ? context.doctorReply : .figure(figure)
     }
 
     private func intake(_ question: String, context: Context) -> AssistantReply? {
@@ -74,74 +84,14 @@ struct Assistant {
         return context.isReadOnly ? .journalReadOnly : reply
     }
 
-    // MARK: Modèle
-
-    /// Nil : pas de modèle, trop lent, en erreur, ou réponse refusée.
-    private func written(_ question: String, cards: [KnowledgeCard.ID], context: Context) async -> AssistantReply? {
-        guard let model, !Task.isCancelled else { return nil }
-        let language = context.language
-        let notes = AssistantNotes(cards: cards)
-        let answer = await AnswerDeadline.first(within: timeLimit) {
+    /// Nil : pas de modèle, trop lent, en erreur, ou aucun choix valable.
+    private func selection(for question: String, language: String) async -> AssistantChoice.Selection? {
+        guard let model, !question.isEmpty else { return nil }
+        let choices = AssistantOption.all
+        let choice = await AnswerDeadline.first(within: timeLimit) { () -> AssistantChoice? in
             guard await model.isAvailable, !Task.isCancelled else { return nil }
-            return try await model.answer(question: question, notes: notes, language: language)
+            return try await model.choose(question: question, choices: choices, language: language)
         }
-        guard let answer, !Task.isCancelled,
-              case .success(let checked) = AnswerCheck.check(answer, notes: notes, question: question, language: language, detected: detectLanguage(answer))
-        else { return nil }
-        return .written(checked, cards: Self.sources(of: checked, cards: cards, language: language))
-    }
-
-    /// Deux fiches au plus, celles dont parle la réponse ; à défaut, la plus proche de la question.
-    private static func sources(of answer: String, cards: [KnowledgeCard.ID], language: String) -> [KnowledgeCard.ID] {
-        let mentioned = KnowledgeIndex.closest(to: AssistantText(answer, language: language), among: cards.compactMap(KnowledgeCard.card), limit: 2)
-        return mentioned.isEmpty ? Array(cards.prefix(1)) : mentioned
-    }
-}
-
-/// Une réponse avant l'heure, ou rien. Un groupe de tâches attendrait un
-/// modèle qui n'écoute pas l'annulation ; ici, la réponse part sans lui.
-final class AnswerDeadline: @unchecked Sendable {
-    private let lock = NSLock()
-    private var continuation: CheckedContinuation<String?, Never>?
-    private var tasks: [Task<Void, Never>] = []
-    /// La première issue, seule retenue ; elle peut arriver avant `start`.
-    private var outcome: String??
-
-    static func first(within limit: Duration, _ work: @escaping @Sendable () async throws -> String?) async -> String? {
-        let deadline = AnswerDeadline()
-        return await withTaskCancellationHandler {
-            await withCheckedContinuation { continuation in
-                deadline.start(continuation, [
-                    Task { deadline.finish(try? await work()) },
-                    Task {
-                        // Annulé : l'autre a déjà répondu.
-                        guard (try? await Task.sleep(for: limit)) != nil else { return }
-                        deadline.finish(nil)
-                    },
-                ])
-            }
-        } onCancel: {
-            deadline.finish(nil)
-        }
-    }
-
-    private func start(_ continuation: CheckedContinuation<String?, Never>, _ tasks: [Task<Void, Never>]) {
-        lock.lock()
-        let outcome = self.outcome
-        if outcome == nil { (self.continuation, self.tasks) = (continuation, tasks) }
-        lock.unlock()
-        guard let outcome else { return }
-        tasks.forEach { $0.cancel() }
-        continuation.resume(returning: outcome)
-    }
-
-    private func finish(_ answer: String?) {
-        lock.lock()
-        let (continuation, tasks) = (self.continuation, self.tasks)
-        (self.continuation, self.tasks) = (nil, [])
-        if outcome == nil { outcome = .some(answer) }
-        lock.unlock()
-        tasks.forEach { $0.cancel() }
-        continuation?.resume(returning: answer)
+        return Task.isCancelled ? nil : choice?.selection(among: choices)
     }
 }
