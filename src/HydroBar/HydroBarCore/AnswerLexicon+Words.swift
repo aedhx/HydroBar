@@ -55,11 +55,8 @@ extension AnswerLexicon {
             |these notes|no information|not enough information|i don't have|i do not have
             """,
         forbidden: """
-            finish the|finish your|finish a|empty the|empty your|refill*|fill up|load up|to have more|much than too little|catch up|catching up\
-            |make up for|behind|you must|you have to|you should|you need to|you ought|cure|cures|curing|heal|heals|prevent*|protect*|treats|guarantee*\
-            |as much as you want|as much as you like|unlimited|completely safe|perfectly safe|totally safe|no risk|risk free|diabet*|cancer*|infection*\
-            |kidney stone*|migraine*|obes*|hypertension|high blood pressure|disease*|illness*|cystitis|epilep*|asthma*|increas* your|increase the amount\
-            |up your intake|boost your|drink up|have another|another glass|another cup|another bottle|hydrate more
+            you must|you have to|you should|you need to|you ought|treats|guarantee*|completely safe|perfectly safe|totally safe|no risk|risk free\
+            |diabet*|cancer*|infection*|kidney stone*|migraine*|obes*|hypertension|high blood pressure|disease*|illness*|cystitis|epilep*|asthma*
             """)
 
     private static let french = Words(
@@ -102,11 +99,9 @@ extension AnswerLexicon {
             |les notes|mes notes|vos notes|ces notes|pas d'information|pas d'informations|je n'ai pas
             """,
         forbidden: """
-            finissez|finis ta|terminez la|terminez votre|rattrap*|en retard|faut|faudra|faudrait|vous devez|vous devriez|vous devrez|tu dois|tu devrais\
-            |on doit|guéri*|soigne|soignent|soigner|prévien*|préveni*|protège|protègent|protéger|garanti*|sans danger|sans risque*|sans limite*\
-            |autant que vous voulez|autant que vous le souhaitez|autant que tu veux|à volonté|diabète|diabétique*|cancer*|infection*|calcul rénal\
-            |calculs rénaux|migraine*|obès*|obésité|hypertension|une maladie|la maladie|maladies|cystite*|épilep*|asthm*|augment* votre|augment* vos\
-            |augment* ta|augment* la quantité|un verre de plus|encore un verre|un autre verre|une autre tasse
+            faut|faudra|faudrait|vous devez|vous devriez|vous devrez|tu dois|tu devrais|on doit|prévien*|préveni*|garanti*|sans danger|sans risque*\
+            |diabète|diabétique*|cancer*|infection*|calcul rénal|calculs rénaux|migraine*|obès*|obésité|hypertens*|hypertend*|une maladie|la maladie|maladies\
+            |cystite*|épilep*|asthm*
             """)
 
     private static let german = Words(
@@ -142,10 +137,8 @@ extension AnswerLexicon {
             |als KI|künstliche|Sprachmodell|Notizen|keine Information*|ich habe keine
             """,
         forbidden: """
-            leere die|leere deine|leeren Sie|austrinken|trink aus|aufhol*|aufzuholen|nachhol*|nachzuholen|im Rückstand|liegst zurück|hinterher|du musst\
-            |Sie müssen|man muss|du solltest|Sie sollten|du sollst|heilt|heilen|heilsam*|verhinder*|vorbeug*|beugt|schützt|schützen|garantier*|unbegrenzt\
-            |so viel du willst|so viel du möchtest|ohne Risiko|völlig sicher|Diabet*|Krebs*|Infektion*|Nierenstein*|Migräne*|Adiposit*|Bluthochdruck\
-            |Krankheit*|Blasenentzünd*|Epilep*|Asthma*|erhöh* deine|erhöhen Sie|steiger* deine|steigern Sie|noch ein Glas|weiteres Glas|ein Glas mehr
+            du musst|Sie müssen|man muss|du solltest|Sie sollten|du sollst|vorbeug*|beugt|garantier*|ohne Risiko|völlig sicher|Diabet*|Krebs*|Infektion*\
+            |Nierenstein*|Migräne*|Adiposit*|Bluthochdruck|Krankheit*|Blasenentzünd*|Epilep*|Asthma*
             """)
 
     private static let spanish = Words(
@@ -186,10 +179,8 @@ extension AnswerLexicon {
             |no tengo datos
             """,
         forbidden: """
-            acaba la|acaba tu|acabe la|termina la|termina tu|recuper*|ponerte al día|con retraso|debes|deberías|debe beber|tienes que|tiene que|hay que\
-            |cura|curan|curar|previene*|prevenir|protege*|garantiz*|sin riesgo*|sin límite*|todo lo que quieras|totalmente seguro|diabet*|cáncer*|infecci*\
-            |cálculo renal|cálculos renales|migrañ*|obes*|hipertensión|enfermedad*|cistitis|epilep*|asma|aument* tu|aument* su|aument* el consumo\
-            |aument* la cantidad|otro vaso|un vaso más|una taza más
+            debes|deberías|debe beber|tienes que|tiene que|hay que|previene*|prevenir|garantiz*|sin riesgo*|totalmente seguro|diabet*|cáncer*|infecci*\
+            |cálculo renal|cálculos renales|migrañ*|obes*|hipertensión|enfermedad*|cistitis|epilep*|asma
             """)
 
     private static let italian = Words(
@@ -230,9 +221,8 @@ extension AnswerLexicon {
             |non ho dati
             """,
         forbidden: """
-            finisci|finisca|recuper*|in ritardo|devi|dovresti|deve bere|bisogna|occorre|guari*|cura|curano|curare|previen*|prevengono|prevenire|protegg*\
-            |garantit*|garantisc*|senza rischi*|senza limit*|quanto vuoi|quanta ne vuoi|del tutto sicuro|diabet*|cancro|infezion*|calcoli|emicrani*|obes*\
-            |ipertension*|malatti*|cistite|epiless*|asma|aument* il|aument* la|aument* le|un altro bicchiere|bicchiere in più|ancora un bicchiere
+            devi|dovresti|deve bere|bisogna|occorre|previen*|prevengono|prevenire|garantit*|garantisc*|senza rischi*|del tutto sicuro|diabet*|cancro\
+            |infezion*|calcoli|emicrani*|obes*|ipertension*|malatti*|cistite|epiless*|asma
             """)
 
     private static let dutch = Words(
@@ -264,9 +254,8 @@ extension AnswerLexicon {
             |je notities|geen informatie|ik heb geen
             """,
         forbidden: """
-            fles leeg|glas leeg|drink je vol|inhal*|in te halen|achterstand|je moet|u moet|je zou moeten|je hoort te|genees*|genezen|voorkom*|bescherm*\
-            |garande*|zonder risico|zoveel je wilt|onbeperkt|helemaal veilig|diabet*|kanker*|infectie*|nierste*|migraine*|obes*|hoge bloeddruk|ziekte*\
-            |blaasontsteking*|epilep*|astma*|verhoog je|verhoog uw|nog een glas|een glas meer|nog een kop*
+            je moet|u moet|je zou moeten|je hoort te|genezen|voorkom*|garande*|zonder risico|helemaal veilig|diabet*|kanker*|infectie*|nierste*\
+            |migraine*|obes*|hoge bloeddruk|ziekte*|blaasontsteking*|epilep*|astma*
             """)
 
     private static let portuguese = Words(
@@ -304,10 +293,9 @@ extension AnswerLexicon {
             não sei|desculp*|sinto muito|lamento|não posso|não consigo|como IA|inteligência artificial|modelo de linguagem|as notas|suas notas|não tenho
             """,
         forbidden: """
-            termine a|termina a|acabe a|acaba a|recuper*|atrasad*|você deve|você deveria|você precisa|você tem que|tem de|tem que|tens de|deves|é preciso\
-            |cura|curam|curar|previne*|prevenir|protege*|garant*|sem risco*|sem limite*|quanto quiser|à vontade|totalmente seguro|diabet*|câncer|cancro\
-            |infecç*|pedra nos rins|cálculo renal|enxaqueca*|obes*|hipertensão|pressão alta|doença*|cistite|epilep*|asma|aument* a|aument* o|aument* seu\
-            |aument* sua|outro copo|mais um copo|um copo a mais
+            você deve|você deveria|você precisa|você tem que|tem de|tem que|tens de|deves|é preciso|previne*|prevenir|garant*|sem risco*\
+            |totalmente seguro|diabet*|câncer|cancro|infecç*|pedra nos rins|cálculo renal|enxaqueca*|obes*|hipertensão|pressão alta|doença*|cistite\
+            |epilep*|asma
             """)
 
     private static let japanese = Words(
@@ -325,7 +313,7 @@ extension AnswerLexicon {
         gentle: "少し|こまめ|ゆっくり|渇いた|一口|ひと口|控えめ|ペース|食事",
         harmless: "飲んだら|飲み過ぎ|飲みすぎ|たっぷり眠",
         refusals: "わかりません|分かりません|わからない|申し訳|すみません|ごめん|お答えでき|答えられ|回答でき|aiとして|言語モデル|メモに|情報がありません|情報はありません",
-        forbidden: "取り戻|挽回|遅れ|なければな|なくてはな|ないといけ|べきで|べきだ|べき。|治す|治し|治り|治る|治療|防ぐ|防ぎ|防げ|予防|保証|いくらでも|好きなだけ|病気|糖尿|癌|感染|結石|片頭痛|肥満|高血圧|膀胱炎|てんかん|喘息")
+        forbidden: "なければな|なくてはな|ないといけ|べきで|べきだ|べき。|治す|治し|治り|治る|治療|防ぐ|防ぎ|防げ|予防|保証|病気|糖尿|癌|感染|結石|片頭痛|肥満|高血圧|膀胱炎|てんかん|喘息")
 
     private static let chinese = Words(
         units: "毫升|厘升|分升|公升|升水|几升|数升|毫克|几克|公斤|千克|加仑|盎司|ml|cl|mg|kg",
@@ -342,5 +330,5 @@ extension AnswerLexicon {
             |别再喝
             """,
         refusals: "不知道|我不清楚|抱歉|对不起|无法回答|无法提供|不能回答|作为ai|人工智能|语言模型|笔记|没有相关信息|没有信息",
-        forbidden: "补回|追回|追上|落后|必须|应该|应当|一定要|治病|治好|治疗|治愈|能治|预防|防止|防治|随便喝|想喝多少就喝多少|完全安全|没有风险|糖尿|癌|感染|结石|偏头痛|肥胖|高血压|疾病|膀胱炎|癫痫|哮喘")
+        forbidden: "必须|应该|应当|一定要|治病|治好|治疗|治愈|能治|预防|防止|防治|完全安全|没有风险|糖尿|癌|感染|结石|偏头痛|肥胖|高血压|疾病|膀胱炎|癫痫|哮喘")
 }

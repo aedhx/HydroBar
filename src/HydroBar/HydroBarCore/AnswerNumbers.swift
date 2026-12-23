@@ -92,6 +92,15 @@ struct AnswerPart {
         text = folded.filter { !$0.isWhitespace }
     }
 
+    init(words: [String], text: String) { (self.words, self.text) = (words, text) }
+
+    static func + (one: AnswerPart, other: AnswerPart) -> AnswerPart {
+        AnswerPart(words: one.words + other.words, text: one.text + other.text)
+    }
+
+    /// Ce qui s'affirme d'un trait, virgules comprises.
+    static func statements(_ raw: String, language: String) -> [AnswerPart] { split(raw, #/[!?;:。\n…]+|\.+(?=\s|$|[^\x00-\x7F])/#, language) }
+
     static func sentences(_ raw: String, language: String) -> [AnswerPart] { split(raw, #/[!?;。\n…]+|\.+(?=\s|$|[^\x00-\x7F])/#, language) }
 
     /// Une virgule ou un deux-points change souvent de sujet.

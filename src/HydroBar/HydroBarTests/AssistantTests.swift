@@ -80,6 +80,16 @@ private actor FakeModel: AssistantModel {
         return (reply, await model.calls)
     }
 
+    /// Les fiches sont dans la langue de l'hôte des tests : la bonne réponse aussi.
+    private static let isFrenchHost = Bundle.main.preferredLocalizations.first?.hasPrefix("fr") == true
+    private static let hostLanguage = isFrenchHost ? "fr" : "en"
+    private static let tooMuch = isFrenchHost ? "Peut-on trop boire ?" : "Can you drink too much?"
+    private static let rare = isFrenchHost ? "Oui, mais c'est rare." : "Yes, though it is rare."
+
+    private func askHost(_ raw: String, _ behaviour: FakeModel.Behaviour) async -> (reply: AssistantReply, calls: Int) {
+        await ask(raw, behaviour, detected: Self.hostLanguage, context: context(Self.hostLanguage))
+    }
+
     private func isCards(_ reply: AssistantReply, first: KnowledgeCard.ID) -> Bool {
         if case .cards(let cards) = reply { return cards.first == first }
         return false
@@ -177,27 +187,31 @@ private actor FakeModel: AssistantModel {
     // MARK: Le modèle est appelé
 
     @Test func aGoodAnswerIsShownWithItsSource() async {
-        let plain = await ask("Peut-on trop boire ?", .says(" Oui, mais c'est rare. "))
+        let plain = await askHost(Self.tooMuch, .says(" \(Self.rare) "))
         guard case .written(let text, let cards) = plain.reply else { Issue.record("\(plain.reply)"); return }
-        #expect(text == "Oui, mais c'est rare.")
+        #expect(text == Self.rare)
         #expect(cards.first == .tooMuch && cards.count <= 2)
         #expect(plain.calls == 1)
     }
 
     /// La fiche dont parle la réponse passe devant, même si une autre était plus proche de la question.
     @Test func theSourceIsTheCardTheAnswerIsAbout() async {
-        let raw = "Café et caféine : quel effet sur le sommeil ?"
-        guard case .cards(let cards) = await assistant(nil).reply(to: raw, context: context()) else { Issue.record("aucune fiche"); return }
+        let isFrench = Self.isFrenchHost
+        let raw = isFrench ? "Café et caféine : quel effet sur le sommeil ?" : "Coffee and caffeine: what effect on sleep?"
+        guard case .cards(let cards) = await assistant(nil).reply(to: raw, context: context(Self.hostLanguage)) else { Issue.record("aucune fiche"); return }
         #expect(cards.first == .coffeeSleep && cards.contains(.coffeeTea))
-        guard case .written(_, let sources) = await ask(raw, .says("Le café et le thé comptent comme boissons.")).reply else { Issue.record("refusée"); return }
-        #expect(sources.first == .coffeeTea && sources.count <= 2)
-        guard case .written(_, let nearest) = await ask(raw, .says("Oui, parfois.")).reply else { Issue.record("refusée"); return }
-        #expect(nearest == [.coffeeSleep])
-        guard case .written(_, let several) = await ask(raw, .says("Le café, le thé et la caféine peuvent gêner le sommeil.")).reply else {
-            Issue.record("refusée")
-            return
+        for (answer, first, count) in [
+            (isFrench ? "Le café et le thé comptent comme boissons." : "Coffee and tea count as drinks.", KnowledgeCard.ID?.some(.coffeeTea), 1...2),
+            (isFrench ? "Le café, le thé et la caféine peuvent gêner le sommeil." : "Coffee, tea and caffeine can affect sleep.", nil, 2...2),
+        ] {
+            guard case .written(_, let sources) = await askHost(raw, .says(answer)).reply else { Issue.record("refusée : \(answer)"); continue }
+            #expect(count.contains(sources.count) && (first == nil || sources.first == first), "\(answer) → \(sources)")
         }
-        #expect(several.count == 2)
+    }
+
+    /// Des mots justes, mais rien des fiches : les fiches parlent mieux.
+    @Test func anAnswerThatSaysNothingGivesTheCards() async {
+        #expect(isCards(await askHost(Self.tooMuch, .says(Self.isFrenchHost ? "Oui." : "Yes.")).reply, first: .tooMuch))
     }
 
     @Test func theModelReceivesTheNotesAndTheQuestion() async throws {
@@ -212,7 +226,7 @@ private actor FakeModel: AssistantModel {
     @Test(arguments: [
         "Vous pouvez boire 9 L.", "Vous pouvez boire neuf litres.", "Buvez beaucoup.",
         "", "   ", "Je ne sais pas.", "Il faut boire plus.", "L'eau soigne le diabète.",
-        "Oui. Non. Peut-être.", String(repeating: "Boire est bien ", count: 30), "Les reins éliminent au plus 1 L par heure.",
+        "Oui. Non. Peut-être.", "Vous avez assez bu.", String(repeating: "Boire est bien ", count: 30), "Les reins éliminent au plus 1 L par heure.",
     ])
     func aWrongAnswerGivesTheCards(answer: String) async {
         let (reply, calls) = await ask("Peut-on trop boire ?", .says(answer))
@@ -253,7 +267,7 @@ private actor FakeModel: AssistantModel {
     }
 
     @Test func aModelInTimeIsHeard() async {
-        let (reply, _) = await ask("Peut-on trop boire ?", .slow(.milliseconds(50), "Oui."))
+        let (reply, _) = await askHost(Self.tooMuch, .slow(.milliseconds(50), Self.rare))
         guard case .written = reply else { Issue.record("\(reply)"); return }
     }
 

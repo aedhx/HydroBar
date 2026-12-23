@@ -3,7 +3,8 @@
 //  HydroBarCore
 //
 //  Le contrôle d'une réponse du modèle, avant tout affichage : aucun nombre,
-//  aucun ordre, aucune promesse, aucune maladie. Une bonne réponse refusée ne
+//  aucun ordre, aucune maladie, rien de la personne, et seulement ce que
+//  disent les fiches données (AnswerGrounding). Une bonne réponse refusée ne
 //  coûte rien (les fiches la remplacent) ; une mauvaise acceptée trompe :
 //  dans le doute, refusée.
 //
@@ -11,19 +12,21 @@
 import Foundation
 
 enum AnswerCheck {
-    enum Failure: Error, Equatable { case empty, number(String), wrongLanguage, tooLong, refusal, forbidden }
+    enum Failure: Error, Equatable { case empty, number(String), wrongLanguage, tooLong, refusal, forbidden, personal, ungrounded }
 
     static let maxLength = 320
     static let maxSentences = 2
 
     /// - Parameter detected: la langue reconnue dans la réponse, par
     ///   l'appelant (NaturalLanguage est hors de Core). Nil : inconnue, donc refusée.
-    static func check(_ answer: String, notes: AssistantNotes, language: String, detected: String?) -> Result<String, Failure> {
-        check(answer, source: notes.text, language: language, detected: detected)
+    static func check(_ answer: String, notes: AssistantNotes, question: String, language: String, detected: String?) -> Result<String, Failure> {
+        let cards = notes.cards.compactMap(KnowledgeCard.card).map {
+            AnswerSource.Card(title: $0.title, answer: $0.answer, isTitleUnconfirmed: $0.isTitleUnconfirmed)
+        }
+        return check(answer, source: AnswerSource(cards: cards, question: question), language: language, detected: detected)
     }
 
-    /// - Parameter source: les textes donnés au modèle ; leurs mots de santé sont permis.
-    static func check(_ answer: String, source: String, language: String, detected: String?) -> Result<String, Failure> {
+    static func check(_ answer: String, source: AnswerSource, language: String, detected: String?) -> Result<String, Failure> {
         let answer = answer.trimmingCharacters(in: .whitespacesAndNewlines)
         guard answer.contains(where: { $0.isLetter || $0.isNumber }) else { return .failure(.empty) }
         guard answer.count <= maxLength, sentenceCount(answer) <= maxSentences else { return .failure(.tooLong) }
@@ -35,10 +38,12 @@ enum AnswerCheck {
         if lexicon.refusals.isFound(in: whole) { return .failure(.refusal) }
         if let number = AnswerNumbers.first(in: answer, language: language) { return .failure(.number(number)) }
         if lexicon.forbidden.isFound(in: whole) || hasVagueOrder(answer, lexicon)
-            || hasNewHealthWord(text, source: AssistantText(source, language: language)) {
+            || hasNewHealthWord(text, source: AssistantText(source.cards.map { $0.title + " " + $0.answer }.joined(separator: "\n"), language: language)) {
             return .failure(.forbidden)
         }
-        return .success(answer)
+        let grounding = AnswerGrounding(source, language: text.language)
+        if grounding.isPersonal(answer) { return .failure(.personal) }
+        return grounding.gap(in: answer) == nil ? .success(answer) : .failure(.ungrounded)
     }
 
     // MARK: Ordres

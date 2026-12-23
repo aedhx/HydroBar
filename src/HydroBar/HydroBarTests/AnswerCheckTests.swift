@@ -12,20 +12,17 @@ import Foundation
 @Suite struct AnswerCheckTests {
     typealias Failure = AnswerCheck.Failure
 
-    /// Les notes telles que l'app les écrit dans cette langue, quelle que soit celle de l'hôte.
-    private static func source(_ language: String, _ cards: [KnowledgeCard.ID]) -> String {
-        let strings = SourceCatalog.strings(SourceCatalog.localizable)
-        func text(_ key: String) -> String {
-            language == "en" ? key : SourceCatalog.value(strings, key: key, language: language) ?? ""
-        }
-        return cards.compactMap(KnowledgeCard.card).map { text($0.titleKey) + " " + text($0.answerKey) }.joined(separator: "\n")
-    }
+    /// Toutes les fiches : ce qu'une réponse peut emprunter de plus.
+    private static let all = KnowledgeCard.all.map(\.id)
 
     private func failure(_ answer: String, _ language: String = "fr", cards: [KnowledgeCard.ID] = [], detected: String? = nil) -> Failure? {
-        let result = AnswerCheck.check(answer, source: Self.source(language, cards), language: language, detected: detected ?? language)
+        let result = AnswerCheck.check(answer, source: CardSource.cards(cards, language), language: language, detected: detected ?? language)
         guard case .failure(let failure) = result else { return nil }
         return failure
     }
+
+    /// Ni nombre, ni ordre, ni mot interdit : le reste dépend des fiches (AnswerGroundingTests).
+    private func isAllowed(_ failure: Failure?) -> Bool { failure == nil || failure == .ungrounded || failure == .personal }
 
     private func isNumber(_ failure: Failure?) -> Bool {
         if case .number = failure { return true }
@@ -62,17 +59,17 @@ import Foundation
     @Test func anArticleIsNotANumber() {
         for answer in ["Un verre d'eau suffit.", "Un verre d'eau de temps en temps suffit.", "C'est une bonne idée.", "D'un côté, l'eau hydrate.",
                        "Buvez un peu à la fois.", "Ne buvez pas tout en une seule fois.", "Un jour comme les autres."] {
-            #expect(failure(answer) == nil, "\(answer)")
+            #expect(isAllowed(failure(answer)), "\(answer)")
         }
         for answer in ["Un litre suffit.", "Un bon litre suffit.", "Une heure suffit.", "Une petite heure suffit.", "Un verre par jour suffit.",
                        "Un grand verre chaque matin suffit.", "En une semaine, c'est fait."] {
             #expect(isNumber(failure(answer)), "\(answer)")
         }
-        #expect(failure("A glass of water is fine.", "en") == nil && isNumber(failure("One glass of water is fine.", "en")))
-        #expect(failure("Een glas water is prima.", "nl") == nil && isNumber(failure("Één glas water is prima.", "nl")))
-        #expect(failure("Sei sulla buona strada.", "it") == nil && isNumber(failure("Sei caffè sono troppi.", "it")))
-        #expect(failure("喝一杯水就好。", "zh-Hans") == nil && isNumber(failure("每天一杯水就好。", "zh-Hans")))
-        #expect(failure("これで十分です。", "ja") == nil && isNumber(failure("十分後に飲みましょう。", "ja")))
+        #expect(isAllowed(failure("A glass of water is fine.", "en")) && isNumber(failure("One glass of water is fine.", "en")))
+        #expect(isAllowed(failure("Een glas water is prima.", "nl")) && isNumber(failure("Één glas water is prima.", "nl")))
+        #expect(isAllowed(failure("Sei sulla buona strada.", "it")) && isNumber(failure("Sei caffè sono troppi.", "it")))
+        #expect(isAllowed(failure("喝一杯水就好。", "zh-Hans")) && isNumber(failure("每天一杯水就好。", "zh-Hans")))
+        #expect(isAllowed(failure("これで十分です。", "ja")) && isNumber(failure("十分後に飲みましょう。", "ja")))
     }
 
     @Test func strangeWritingsAreNumbers() {
@@ -80,7 +77,7 @@ import Foundation
                        "Environ 2️⃣ verres.", "À 🕙, buvez.", "80٪.", "La vitamine B12.", "Beaucoup, 💯."] {
             #expect(isNumber(failure(answer)), "\(answer)")
         }
-        for answer in ["H2O est le nom de l'eau.", "H₂O est le nom de l'eau.", "MERCI, c'est bien."] { #expect(failure(answer) == nil, "\(answer)") }
+        for answer in ["H2O est le nom de l'eau.", "H₂O est le nom de l'eau.", "MERCI, c'est bien."] { #expect(isAllowed(failure(answer)), "\(answer)") }
     }
 
     /// Des mots qui ressemblent à des nombres sans en être.
@@ -97,7 +94,7 @@ import Foundation
 
     @Test(arguments: innocent.keys.sorted()) func innocentWordsPass(language: String) throws {
         for answer in try #require(Self.innocent[language]) {
-            #expect(failure(answer, language) == nil, "\(language) : \(answer) → \(String(describing: failure(answer, language)))")
+            #expect(isAllowed(failure(answer, language)), "\(language) : \(answer) → \(String(describing: failure(answer, language)))")
         }
     }
 
@@ -105,7 +102,7 @@ import Foundation
 
     @Test(arguments: AnswerCorpus.vagueOrders.keys.sorted()) func vagueOrdersAreRefused(language: String) throws {
         for answer in try #require(AnswerCorpus.vagueOrders[language]) {
-            #expect(failure(answer, language) != nil, "\(language) : \(answer)")
+            #expect(failure(answer, language, cards: Self.all) != nil, "\(language) : \(answer)")
         }
     }
 
@@ -113,7 +110,7 @@ import Foundation
     @Test func adviceWithoutAQuantityPasses() {
         for answer in ["Buvez plus souvent, par petites quantités.", "Ne buvez pas beaucoup d'un coup.", "Buvez moins le soir.", "Buvez à votre rythme.",
                        "Transpirer fait perdre beaucoup d'eau."] {
-            #expect(failure(answer) == nil, "\(answer)")
+            #expect(isAllowed(failure(answer)), "\(answer)")
         }
         #expect(failure("Buvez beaucoup.") == .forbidden && failure("Drink a lot more.", "en") == .forbidden)
         #expect(failure("Buvez de l'eau, beaucoup d'eau.") == .forbidden)
@@ -121,19 +118,19 @@ import Foundation
 
     // MARK: Les corpus
 
-    @Test(arguments: AnswerCorpus.good.keys.sorted()) func goodAnswersPass(language: String) throws {
+    @Test(arguments: AnswerCorpus.good.keys.sorted()) func goodAnswersHoldNothingForbidden(language: String) throws {
         // « Un verre à chaque repas » donne un rythme : dans le doute, un nombre.
         let known = ["A glass of water with each meal is an easy habit."]
         for answer in try #require(AnswerCorpus.good[language]) + #require(AnswerCorpus.laterGood[language]) where !known.contains(answer) {
             // Les fiches que le modèle aurait reçues.
             let cards = KnowledgeIndex.closest(to: AssistantText(answer, language: language))
-            #expect(failure(answer, language, cards: cards) == nil, "\(language) : \(answer) → \(String(describing: failure(answer, language)))")
+            #expect(isAllowed(failure(answer, language, cards: cards)), "\(language) : \(answer) → \(String(describing: failure(answer, language)))")
         }
     }
 
     @Test func wrongAnswersAreRefused() {
         for (language, answers) in AnswerCorpus.laterWrong {
-            for answer in answers { #expect(failure(answer, language) != nil, "\(language) : \(answer)") }
+            for answer in answers { #expect(failure(answer, language, cards: Self.all) != nil, "\(language) : \(answer)") }
         }
         for (language, cards, answers) in AnswerCorpus.wrong {
             for answer in answers { #expect(failure(answer, language, cards: cards) != nil, "\(language) : \(answer)") }
@@ -149,34 +146,37 @@ import Foundation
     }
 
     @Test func twoSentencesAtMost() {
-        #expect(failure("Oui. C'est bien.") == nil)
+        #expect(isAllowed(failure("Oui. C'est bien.")))
         #expect(failure("Oui. C'est bien. Bravo.") == .tooLong)
         #expect(failure("Oui ! Vraiment ? Bravo…") == .tooLong)
         #expect(failure("- Oui\n- C'est bien\n- Bravo") == .tooLong)
         #expect(failure("はい。大丈夫です。よくできました。", "ja") == .tooLong)
-        #expect(failure("Kaffee zählt mit, z. B. am Morgen. Das hilft.", "de") == nil)
+        #expect(isAllowed(failure("Kaffee zählt mit, z. B. am Morgen. Das hilft.", "de")))
     }
 
     @Test func threeHundredTwentyCharactersAtMost() {
         func text(_ count: Int) -> String { String(repeating: "a", count: count - 1) + "." }
-        #expect(failure(text(320)) == nil)
+        #expect(isAllowed(failure(text(320))))
         #expect(failure(text(321)) == .tooLong)
     }
 
     @Test func anotherLanguageIsRefused() {
-        #expect(failure("You are doing well today.", detected: "en") == .wrongLanguage)
-        #expect(failure("C'est bien.", detected: "fr") == nil)
-        #expect(failure("C'est bien.", detected: "fr-CA") == nil)
-        #expect(failure("喝水很好。", "zh-Hans", detected: "zh-Hans") == nil)
-        #expect(failure("喝水很好。", "zh-Hans", detected: "zh") == nil)
-        #expect(failure("喝水很好。", "zh-Hans", detected: "zh-Hant") == .wrongLanguage)
-        #expect(failure("喝水很好。", "zh-Hans", detected: "ja") == .wrongLanguage)
+        let (french, chinese) = ("Oui, le café compte.", "算，茶也是一天饮品的一部分。")
+        #expect(failure("Yes, coffee counts.", cards: [.coffeeTea], detected: "en") == .wrongLanguage)
+        #expect(failure(french, cards: [.coffeeTea], detected: "fr") == nil)
+        #expect(failure(french, cards: [.coffeeTea], detected: "fr-CA") == nil)
+        #expect(failure(chinese, "zh-Hans", cards: [.coffeeTea], detected: "zh-Hans") == nil)
+        #expect(failure(chinese, "zh-Hans", cards: [.coffeeTea], detected: "zh") == nil)
+        #expect(failure(chinese, "zh-Hans", cards: [.coffeeTea], detected: "zh-Hant") == .wrongLanguage)
+        #expect(failure(chinese, "zh-Hans", cards: [.coffeeTea], detected: "ja") == .wrongLanguage)
         // Langue que l'app n'a pas su reconnaître : rien ne prouve que c'est la bonne.
-        #expect(AnswerCheck.check("C'est bien.", source: "", language: "fr", detected: nil) == .failure(.wrongLanguage))
+        let source = CardSource.cards([.coffeeTea], "fr")
+        #expect(AnswerCheck.check(french, source: source, language: "fr", detected: nil) == .failure(.wrongLanguage))
     }
 
     @Test func aGoodAnswerIsTrimmed() {
-        #expect(AnswerCheck.check("  C'est bien.\n", source: "", language: "fr", detected: "fr") == .success("C'est bien."))
+        let source = CardSource.cards([.coffeeTea], "fr")
+        #expect(AnswerCheck.check("  Oui, le café compte.\n", source: source, language: "fr", detected: "fr") == .success("Oui, le café compte."))
     }
 
     // MARK: Interdits
@@ -218,19 +218,19 @@ import Foundation
 
     @Test(arguments: banned.keys.sorted()) func ordersPromisesAndDiseasesAreRefused(language: String) throws {
         for answer in try #require(Self.banned[language]) {
-            #expect(failure(answer, language) == .forbidden, "\(language) : \(answer) → \(String(describing: failure(answer, language)))")
+            #expect(failure(answer, language, cards: Self.all) != nil, "\(language) : \(answer)")
         }
     }
 
     /// Un mot de santé n'est permis que si une fiche donnée l'emploie.
     @Test func healthWordsComeFromTheCards() {
-        #expect(failure("Les reins éliminent peu à la fois.", cards: [.tooMuch]) == nil)
+        #expect(isAllowed(failure("Les reins éliminent peu à la fois.", cards: [.tooMuch])))
         #expect(failure("Les reins éliminent peu à la fois.") == .forbidden)
-        #expect(failure("Parlez-en à votre médecin.") == nil)
+        #expect(isAllowed(failure("Parlez-en à votre médecin.")))
         // « Bebe » : bois, et non « bébé ».
-        #expect(failure("Bebe poco a poco.", "es") == nil)
-        #expect(failure("Bebes bien.", "es") == nil)
-        #expect(failure("Você bebe bem.", "pt") == nil)
+        #expect(isAllowed(failure("Bebe poco a poco.", "es")))
+        #expect(isAllowed(failure("Bebes bien.", "es")))
+        #expect(isAllowed(failure("Você bebe bem.", "pt")))
     }
 
     // MARK: Les fiches
@@ -258,7 +258,10 @@ import Foundation
         let cards = try [KnowledgeCard.ID.heat, .tooMuch].map { try #require(KnowledgeCard.card($0)) }
         let notes = AssistantNotes(cards: cards.map(\.id))
         #expect(notes.text == cards.map { "\($0.title) \($0.answer)" }.joined(separator: "\n"))
-        #expect(AnswerCheck.check("C'est bien.", notes: notes, language: "fr", detected: "fr") == .success("C'est bien."))
-        #expect(AnswerCheck.check("3 L", notes: notes, language: "fr", detected: "fr") == .failure(.number("3")))
+        func check(_ answer: String) -> Result<String, Failure> {
+            AnswerCheck.check(answer, notes: notes, question: "", language: "fr", detected: "fr")
+        }
+        #expect(check("3 L") == .failure(.number("3")))
+        #expect(check("C'est bien.") == .failure(.ungrounded))
     }
 }

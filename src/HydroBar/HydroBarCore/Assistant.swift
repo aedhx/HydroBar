@@ -86,7 +86,7 @@ struct Assistant {
             return try await model.answer(question: question, notes: notes, language: language)
         }
         guard let answer, !Task.isCancelled,
-              case .success(let checked) = AnswerCheck.check(answer, notes: notes, language: language, detected: detectLanguage(answer))
+              case .success(let checked) = AnswerCheck.check(answer, notes: notes, question: question, language: language, detected: detectLanguage(answer))
         else { return nil }
         return .written(checked, cards: Self.sources(of: checked, cards: cards, language: language))
     }

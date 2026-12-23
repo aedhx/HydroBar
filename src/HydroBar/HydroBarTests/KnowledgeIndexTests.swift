@@ -69,4 +69,15 @@ import Foundation
         let others = KnowledgeCard.all.filter { $0.id != .goalMethod }
         #expect(!KnowledgeIndex.closest(to: text, among: others).contains(.goalMethod))
     }
+
+    /// L'app ne juge pas : la soif et la couleur de l'urine, repères des fiches.
+    @Test func haveIDrunkEnoughFindsTheSigns() {
+        for (language, question) in [
+            ("fr", "Ai-je assez bu ?"), ("en", "Have I drunk enough?"), ("de", "Habe ich genug getrunken?"),
+            ("es", "¿He bebido bastante?"), ("it", "Ho bevuto abbastanza?"), ("nl", "Heb ik genoeg gedronken?"),
+            ("pt", "Bebi o suficiente?"), ("ja", "十分に飲めていますか？"), ("zh-Hans", "我喝够了吗？"),
+        ] {
+            #expect(Set([.thirst, .urine]).isSubset(of: closest(question, language)), "\(language) → \(closest(question, language))")
+        }
+    }
 }

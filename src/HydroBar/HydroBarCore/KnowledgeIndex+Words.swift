@@ -12,7 +12,7 @@ extension KnowledgeIndex {
     ]
 
     private static let english: [KnowledgeCard.ID: Topic] = [
-        .needs: Topic(weak: [
+        .needs: Topic("enough + drinking|drunk|drank|drink|hydrated", weak: [
             "how much|how many liters|how many litres|how many glasses|how many ounces|what amount + water|drink|drinking",
             "how much water|glasses|liters|litres|ounces + a day|per day|daily|need|really|should", "drinking enough|drink enough|enough water|water do i need",
         ]),
@@ -40,8 +40,9 @@ extension KnowledgeIndex {
             "catch up|make up for",
             "forgot|forget|barely|hardly|almost nothing|not enough|haven't|little|nothing|less|behind + drink|drinking|drank|drunk|water|goal"),
         .beforeBed: Topic("bed|bedtime|sleep|sleeping|night|nighttime|evening + drink|drinking|water|pee|peeing|wake|bathroom|toilet"),
-        .thirst: Topic("thirst*"),
-        .urine: Topic("urine|pee|peeing|urinat* + color*|colour*|dark|yellow|clear|pale|orange|brown|transparent", weak: ["urine|pee|peeing|urinat*"]),
+        .thirst: Topic("thirst*", "enough + drinking|drunk|drank|drink|hydrated"),
+        .urine: Topic("enough + drinking|drunk|drank|drink|hydrated",
+                      "urine|pee|peeing|urinat* + color*|colour*|dark|yellow|clear|pale|orange|brown|transparent", weak: ["urine|pee|peeing|urinat*"]),
         .weight: Topic("weight|slim*|lose fat|diet|dieting|calorie*|hunger|hungry|appetite|thinner|skinny"),
         .skinDetox: Topic("skin|detox*|toxin*|acne|wrinkle*|cleanse|complexion"),
         .headacheFocus: Topic("headache*|head hurts|head ache*|focus*|concentrat*|attention|brain|memory|tired*|fatigue|foggy"),
@@ -52,7 +53,7 @@ extension KnowledgeIndex {
     ]
 
     private static let french: [KnowledgeCard.ID: Topic] = [
-        .needs: Topic(weak: [
+        .needs: Topic("assez|suffisamment + bu|bois", weak: [
             "combien|quelle quantité|quelles quantités + eau|boire|bois|boit|boive", "combien|litres|verres|quantité + par jour|chaque jour|quotidien*",
             "assez|suffisamment + bois|boire|boit|eau", "besoins + eau",
             "litre|litres|verres|autant + boire|bois|faut|dois|besoin",
@@ -79,8 +80,9 @@ extension KnowledgeIndex {
             "rattrap*|me remettre à jour", "peu|rien|pas assez|presque pas|oublié|oublie|moins|à peine + bu|boire|bois|eau"),
         .beforeBed: Topic("coucher|dormir|lit|nuit|nuits|soir|soirée|sommeil + boire|bois|bu|eau|uriner|pipi|lève|toilettes|réveille",
             "réveille|lève|lever + toilettes|pipi|uriner"),
-        .thirst: Topic("soif|assoiffé*"),
-        .urine: Topic("urine|urines|pipi|pisse + couleur|foncé*|jaune|clair|claires|claire|transparent*|orange|marron|dit|disent",
+        .thirst: Topic("soif|assoiffé*", "assez|suffisamment + bu|bois"),
+        .urine: Topic("assez|suffisamment + bu|bois",
+                      "urine|urines|pipi|pisse + couleur|foncé*|jaune|clair|claires|claire|transparent*|orange|marron|dit|disent",
             weak: ["urine|urines|pipi|pisse"]),
         .weight: Topic("maigri*|mincir|poids|kilos|régime|calorie*|la faim|ventre plat|appétit|grossir"),
         .skinDetox: Topic("peau|détox*|toxine*|teint|acné|rides|boutons|purifi*"),
@@ -94,7 +96,7 @@ extension KnowledgeIndex {
     ]
 
     private static let german: [KnowledgeCard.ID: Topic] = [
-        .needs: Topic(weak: [
+        .needs: Topic("genug|ausreichend + getrunken|trinke", weak: [
             "wie viel|wieviel|wie viele Liter|wie viele Gläser + Wasser|trinken|trinke", "Liter|Gläser|Wasser + am Tag|pro Tag|täglich",
             "genug|ausreichend + trinke|trinken|Wasser", "Liter|Gläser + brauche|muss|wirklich|sollte",
         ]),
@@ -117,8 +119,9 @@ extension KnowledgeIndex {
         .tooMuch: Topic("zu viel + trinken|trinke|getrunken|Wasser", "gefährlich|Gefahr|schädlich|Maximum|Risiko + Wasser|trinken"),
         .noCatchUp: Topic("aufholen|nachholen", "kaum|wenig|fast nichts|nichts|vergessen|zu wenig|nicht genug + getrunken|trinken|trinke|Wasser"),
         .beforeBed: Topic("Schlafen|Schlafengehen|Bett|abends|Abend|nachts|Nacht + trinken|trinke|Wasser|Toilette|Klo|pinkeln"),
-        .thirst: Topic("Durst|durstig|Durstgefühl"),
-        .urine: Topic("Urin*|Pipi|Pinkel* + Farbe|dunkel*|gelb*|hell*|klar|orange|verrät", "Urinfarbe", weak: ["Urin|Pipi"]),
+        .thirst: Topic("Durst|durstig|Durstgefühl", "genug|ausreichend + getrunken|trinke"),
+        .urine: Topic("genug|ausreichend + getrunken|trinke",
+                      "Urin*|Pipi|Pinkel* + Farbe|dunkel*|gelb*|hell*|klar|orange|verrät", "Urinfarbe", weak: ["Urin|Pipi"]),
         .weight: Topic("abnehmen|abzunehmen|Gewicht|schlank*|Diät|Kalorien|Hunger|Kilos|Appetit"),
         .skinDetox: Topic("Haut|Detox*|Giftstoffe|entgift*|Akne|Falten|Pickel|Teint"),
         .headacheFocus: Topic("Kopfschmerz*|Kopfweh|Konzentration|konzentrier*|Aufmerksamkeit|Gehirn|müde|Müdigkeit|Gedächtnis"),
@@ -128,7 +131,7 @@ extension KnowledgeIndex {
     ]
 
     private static let spanish: [KnowledgeCard.ID: Topic] = [
-        .needs: Topic(weak: [
+        .needs: Topic("suficiente|bastante + bebido|bebo|tomado|bebí", weak: [
             "cuánta agua|cuánto|cuántos litros|cuántos vasos|qué cantidad + agua|beber|bebo|tomar", "litros|vasos|agua + al día|por día|cada día|diario*",
             "suficiente|bastante + bebo|beber|agua", "litros|vasos + necesito|debo|hay que|realmente",
         ]),
@@ -149,8 +152,9 @@ extension KnowledgeIndex {
             "peligros*|peligro|riesgo*|máximo + agua|beber"),
         .noCatchUp: Topic("recuper*|ponerme al día", "poco|casi no|casi nada|nada|olvid*|no he bebido|no bebí|apenas + beb*|agua|tomado"),
         .beforeBed: Topic("dormir|acostar*|cama|noche|noches + beber|bebo|agua|orinar|baño|levanto|pis"),
-        .thirst: Topic("sed|sediento*"),
-        .urine: Topic("orina|pis|pipí + color|oscur*|amarill*|clar*|transparente|naranja|dice", weak: ["orina|pis|pipí"]),
+        .thirst: Topic("sed|sediento*", "suficiente|bastante + bebido|bebo|tomado|bebí"),
+        .urine: Topic("suficiente|bastante + bebido|bebo|tomado|bebí",
+                      "orina|pis|pipí + color|oscur*|amarill*|clar*|transparente|naranja|dice", weak: ["orina|pis|pipí"]),
         .weight: Topic("adelgaz*|peso|kilos|dieta*|caloría*|hambre|apetito"),
         .skinDetox: Topic("piel|détox*|toxina*|acné|arrugas|cutis|desintoxic*"),
         .headacheFocus: Topic("dolor de cabeza|dolores de cabeza|cabeza|concentr*|atención|memoria|cerebro|cansancio|cansad*"),
@@ -160,7 +164,7 @@ extension KnowledgeIndex {
     ]
 
     private static let italian: [KnowledgeCard.ID: Topic] = [
-        .needs: Topic(weak: [
+        .needs: Topic("abbastanza|sufficienza + bevuto|bevo", weak: [
             "quanta acqua|quanto|quanti litri|quanti bicchieri|quale quantità + acqua|bere|bevo", "litri|bicchieri|acqua + al giorno|ogni giorno|giornalier*",
             "abbastanza|a sufficienza + bevo|bere|acqua", "litri|bicchieri + servono|devo|davvero|bisogna",
         ]),
@@ -180,8 +184,9 @@ extension KnowledgeIndex {
         .tooMuch: Topic("troppa acqua|bere troppo|bevo troppo|troppo bere|bere troppa", "pericolos*|pericolo|rischi*|massimo + acqua|bere"),
         .noCatchUp: Topic("recuper*", "poco|pochissimo|quasi niente|quasi nulla|niente|nulla|dimenticat* + bevuto|bere|acqua"),
         .beforeBed: Topic("dormire|letto|notte|sera|coricar* + bere|bevo|acqua|urinare|pipì|bagno|alzo"),
-        .thirst: Topic("sete|assetat*"),
-        .urine: Topic("urina|urine|pipì + color*|scur*|giall*|chiar*|trasparente|arancione|dice", weak: ["urina|urine|pipì"]),
+        .thirst: Topic("sete|assetat*", "abbastanza|sufficienza + bevuto|bevo"),
+        .urine: Topic("abbastanza|sufficienza + bevuto|bevo",
+                      "urina|urine|pipì + color*|scur*|giall*|chiar*|trasparente|arancione|dice", weak: ["urina|urine|pipì"]),
         .weight: Topic("dimagri*|peso|chili|dieta|calorie|fame|appetito|ingrass*"),
         .skinDetox: Topic("pelle|detox*|tossine|acne|rughe|brufoli|disintossic*|depur*"),
         .headacheFocus: Topic("mal di testa|testa|concentr*|attenzione|memoria|cervello|stanchezza|stanco|stanca"),
@@ -191,7 +196,7 @@ extension KnowledgeIndex {
     ]
 
     private static let japanese: [KnowledgeCard.ID: Topic] = [
-        .needs: Topic(weak: [
+        .needs: Topic("十分に飲|足りて|足りています", weak: [
             "どれくらい|どのくらい|どれぐらい|何リットル|何ml|何杯|どれだけ + 水|飲", "1日|一日|毎日 + 水|飲", "足りて|足りる|十分 + 水|飲", "必要 + 水",
         ]),
         .pregnancy: Topic("妊娠|授乳|妊婦|母乳"),
@@ -208,8 +213,8 @@ extension KnowledgeIndex {
         .tooMuch: Topic("飲みすぎ|飲み過ぎ|水中毒|多すぎ", "危険|危ない|上限|最大 + 水|飲"),
         .noCatchUp: Topic("取り戻|挽回|まとめて飲", "ほとんど|あまり|全然|少し|忘れ|少ない + 飲"),
         .beforeBed: Topic("寝る前|夜|就寝|夜中|寝る + 水|飲|トイレ"),
-        .thirst: Topic("のどが渇|喉が渇|のどの渇|喉の渇|渇き|渇い|口が渇"),
-        .urine: Topic("尿|おしっこ + 色|濃い|黄色|透明|薄い|わかる", weak: ["尿|おしっこ"]),
+        .thirst: Topic("のどが渇|喉が渇|のどの渇|喉の渇|渇き|渇い|口が渇", "十分に飲|足りて|足りています"),
+        .urine: Topic("十分に飲|足りて|足りています", "尿|おしっこ + 色|濃い|黄色|透明|薄い|わかる", weak: ["尿|おしっこ"]),
         .weight: Topic("やせ|痩せ|ダイエット|体重を減|減量|カロリー|太る|空腹"),
         .skinDetox: Topic("肌|デトックス|毒素|美容|ニキビ|シワ"),
         .headacheFocus: Topic("頭痛|頭が痛|集中|注意力|記憶|脳|疲れ"),
@@ -219,7 +224,7 @@ extension KnowledgeIndex {
     ]
 
     private static let dutch: [KnowledgeCard.ID: Topic] = [
-        .needs: Topic(weak: [
+        .needs: Topic("genoeg|voldoende + gedronken|drink", weak: [
             "hoeveel water|hoeveel|hoeveel liter|hoeveel glazen + water|drinken|drink", "liter|glazen|water + per dag|op een dag|dagelijks",
                 "genoeg|voldoende + drink|drinken|water",
             "liter|glazen + nodig|moet|echt",
@@ -240,8 +245,9 @@ extension KnowledgeIndex {
             "gevaarlijk|gevaar|schadelijk|maximum|risico + water|drinken"),
         .noCatchUp: Topic("inhalen", "weinig|bijna niets|bijna niks|niets|niks|vergeten|nauwelijks|te weinig + gedronken|drinken|water"),
         .beforeBed: Topic("slapen|slapengaan|bed|avond|avonds|nacht|nachts + drinken|drink|water|plassen|wc|toilet"),
-        .thirst: Topic("dorst|dorstig"),
-        .urine: Topic("urine|plas|plasje + kleur|donker*|geel|gele|helder*|licht*|oranje|zegt", weak: ["urine|plas|plasje"]),
+        .thirst: Topic("dorst|dorstig", "genoeg|voldoende + gedronken|drink"),
+        .urine: Topic("genoeg|voldoende + gedronken|drink",
+                      "urine|plas|plasje + kleur|donker*|geel|gele|helder*|licht*|oranje|zegt", weak: ["urine|plas|plasje"]),
         .weight: Topic("afvallen|val je af|gewicht|dieet|slank*|calorie*|honger|kilo's|eetlust"),
         .skinDetox: Topic("huid|detox*|gifstoffen|acne|rimpels|puistjes|ontgift*"),
         .headacheFocus: Topic("hoofdpijn|concentr*|aandacht|geheugen|hersenen|moe|vermoeid*|focus"),
@@ -251,7 +257,7 @@ extension KnowledgeIndex {
     ]
 
     private static let portuguese: [KnowledgeCard.ID: Topic] = [
-        .needs: Topic(weak: [
+        .needs: Topic("suficiente|bastante + bebi|bebo|bebido", weak: [
             "quanta água|quanto|quantos litros|quantos copos + água|beber|bebo|tomar", "litros|copos|água + por dia|ao dia|diári*",
                 "suficiente|bastante + bebo|beber|água", "litros|copos + preciso|devo|realmente",
         ]),
@@ -271,8 +277,9 @@ extension KnowledgeIndex {
         .tooMuch: Topic("água demais|beber demais|bebo demais|excesso de água|muita água", "perigos*|perigo|risco*|máximo + água|beber"),
         .noCatchUp: Topic("recuper*", "pouco|quase não|quase nada|nada|esquec*|não bebi + beb*|água"),
         .beforeBed: Topic("dormir|deitar|cama|noite + beber|bebo|água|urinar|banheiro|xixi|acordo|levanto"),
-        .thirst: Topic("sede|sedent*"),
-        .urine: Topic("urina|xixi + cor|escur*|amarel*|clar*|transparente|laranja|diz", weak: ["urina|xixi"]),
+        .thirst: Topic("sede|sedent*", "suficiente|bastante + bebi|bebo|bebido"),
+        .urine: Topic("suficiente|bastante + bebi|bebo|bebido",
+                      "urina|xixi + cor|escur*|amarel*|clar*|transparente|laranja|diz", weak: ["urina|xixi"]),
         .weight: Topic("emagrec*|peso|quilos|dieta|caloria*|fome|apetite"),
         .skinDetox: Topic("pele|detox*|toxina*|acne|rugas|espinhas|desintoxic*"),
         .headacheFocus: Topic("dor de cabeça|dores de cabeça|cabeça|concentr*|atenção|memória|cérebro|cansaço"),
@@ -282,7 +289,7 @@ extension KnowledgeIndex {
     ]
 
     private static let chinese: [KnowledgeCard.ID: Topic] = [
-        .needs: Topic(weak: ["多少|几升|几杯|多少升 + 水|喝", "每天|一天|每日 + 水|喝", "够|足够 + 喝|水", "需要 + 水"]),
+        .needs: Topic("喝够|喝足|够不够", weak: ["多少|几升|几杯|多少升 + 水|喝", "每天|一天|每日 + 水|喝", "够|足够 + 喝|水", "需要 + 水"]),
         .pregnancy: Topic("怀孕|孕|哺乳|喂奶"),
         .foodShare: Topic("食物|吃|水果|蔬菜|汤|西瓜|饭菜"),
         .coffeeTea: Topic("咖啡|茶 + 算|脱水|补水|代替水|利尿|水分", weak: ["咖啡|茶"]),
@@ -297,8 +304,8 @@ extension KnowledgeIndex {
         .tooMuch: Topic("太多|过多|过量|水中毒 + 水|喝", "危险|有害|最多|上限 + 水"),
         .noCatchUp: Topic("补回|追上", "几乎没|很少|没怎么|忘记|忘了|喝得少|没喝 + 喝"),
         .beforeBed: Topic("睡前|睡觉|晚上|夜里|半夜 + 喝|水|厕所|起夜"),
-        .thirst: Topic("渴"),
-        .urine: Topic("尿|小便 + 颜色|黄|深|透明|浅|清|正常", weak: ["尿|小便"]),
+        .thirst: Topic("渴", "喝够|喝足|够不够"),
+        .urine: Topic("喝够|喝足|够不够", "尿|小便 + 颜色|黄|深|透明|浅|清|正常", weak: ["尿|小便"]),
         .weight: Topic("减肥|瘦|体重|卡路里|热量|节食|饿"),
         .skinDetox: Topic("皮肤|排毒|毒素|美容|痘|皱纹"),
         .headacheFocus: Topic("头痛|头疼|专注|集中|注意力|记忆|大脑|疲劳"),
