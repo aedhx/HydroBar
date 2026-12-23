@@ -148,7 +148,27 @@ private func freshDefaults() -> UserDefaults {
     #expect(announced == 0)
     #expect(target.object(forKey: Coach.enabledKey) as? Bool == false)
     #expect(CoachLog.decode(target.string(forKey: CoachLog.key) ?? "") == log)
-    #expect(HabitCue.decode(target.string(forKey: HabitCue.key) ?? "") == cue)
+    // Le déclic arrive sans son texte libre, resté sur l'appareil d'origine.
+    let received = target.string(forKey: HabitCue.key) ?? ""
+    #expect(!received.contains("chien"))
+    #expect(HabitCue.decode(received)?.text == nil)
+    #expect(HabitCue.decode(received, localText: cue.encodedText()) == cue)
+}
+
+/// Le texte libre du déclic peut parler de santé (« je prends mes
+/// médicaments ») : jamais dans iCloud (règle App Store 5.1.3).
+@Test func theCueTextNeverSyncs() {
+    #expect(DeviceOnlyKeys.habitCueText == HabitCue.textKey)
+    #expect(DeviceOnlyKeys.all.contains(HabitCue.textKey))
+    #expect(SyncedSettings.registry[HabitCue.textKey] == nil)
+    #expect(!SyncedSettings.directKeys.contains(HabitCue.textKey))
+    let defaults = freshDefaults()
+    let cue = HabitCue(moment: .custom, text: "je prends mes médicaments", minuteOfDay: 510, startDay: "2026-12-16")
+    defaults.set(cue.encoded(), forKey: HabitCue.key)
+    defaults.set(cue.encodedText(), forKey: HabitCue.textKey)
+    let store = SettingsSyncStore(defaults: defaults, now: { t0 })
+    #expect(store.storedKeys == [HabitCue.key])
+    #expect(store.syncedValue(forKey: HabitCue.key)?.json.contains("médicaments") == false)
 }
 
 @Test @MainActor func anUnreadableCoachValueIsHarmless() {
@@ -159,11 +179,16 @@ private func freshDefaults() -> UserDefaults {
     #expect(!store.applyRemote(.init(key: Coach.enabledKey, json: "\"oui\"", modifiedAt: t0)))
     #expect(!store.applyRemote(.init(key: CoachLog.key, json: "{\"advice\":{}}", modifiedAt: t0)))
     #expect(defaults.bool(forKey: Coach.enabledKey))
-    // Bon type, contenu illisible : un journal vide, aucun déclic.
+    // Bon type, contenu illisible : aucun conseil arrêté ni refusé, aucun déclic.
+    // Un champ inconnu reste dans le journal, sans effet.
     for text in ["", "???", "{\"advice\":[1]}", "{\"moment\":null}"] {
         defaults.set(text, forKey: CoachLog.key)
         defaults.set(text, forKey: HabitCue.key)
-        #expect(CoachLog.decode(defaults.string(forKey: CoachLog.key) ?? "") == CoachLog())
+        let log = CoachLog.decode(defaults.string(forKey: CoachLog.key) ?? "")
+        for kind in CoachAdviceKind.allCases {
+            #expect(!log.isStopped(kind))
+            #expect(log.allows(kind, on: t0, calendar: Calendar(identifier: .gregorian)))
+        }
         #expect(HabitCue.decode(defaults.string(forKey: HabitCue.key) ?? "") == nil)
     }
 }

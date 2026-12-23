@@ -4,14 +4,18 @@
 //
 //  Le déclic : « Quand je …, je bois un verre » (spec Coach § A3). Un moment
 //  de la journée, une heure approximative, un seul à la fois. Le compte dit
-//  les jours tenus, jamais les jours manqués. Réglage synchronisé `habitCue`.
-//  Pur.
+//  les jours tenus, jamais les jours manqués. Réglage synchronisé `habitCue`,
+//  sauf le texte libre, qui reste sur l'appareil. Pur.
 //
 
 import Foundation
 
 struct HabitCue: Codable, Equatable {
     static let key = "habitCue"
+    /// Le texte libre, sur cet appareil seulement (`DeviceOnlyKeys`) : il peut
+    /// parler de santé (« je prends mes médicaments »), et rien de tel ne va
+    /// dans iCloud (règle App Store 5.1.3).
+    static let textKey = "habitCueText"
     static let maxTextLength = 60
     /// Un jour est tenu si une prise tombe à moins de ce nombre de minutes de l'heure choisie.
     static let toleranceMinutes = 60
@@ -22,7 +26,8 @@ struct HabitCue: Codable, Equatable {
     }
 
     var moment: Moment
-    /// Seulement pour `custom`.
+    /// Seulement pour `custom`. `nil` avec `custom` : le texte est resté sur
+    /// l'appareil où il a été écrit, seule l'heure est connue ici.
     var text: String?
     /// 0..<1440, à l'heure de l'horloge.
     var minuteOfDay: Int
@@ -84,35 +89,56 @@ struct HabitCue: Codable, Equatable {
     /// Le déclic prêt à enregistrer ; `nil` s'il ne veut rien dire : moment
     /// libre sans texte, heure hors de la journée, jour de départ illisible.
     var validated: HabitCue? {
-        guard (0..<1440).contains(minuteOfDay),
-              DayKey.date(from: startDay, calendar: Calendar(identifier: .gregorian)) != nil else { return nil }
+        guard isReadable else { return nil }
         var cue = self
         cue.text = moment == .custom ? Self.cleanedText(text) : nil
         return moment == .custom && cue.text == nil ? nil : cue
     }
 
-    /// Illisible, ou d'un moment inconnu ici : aucun déclic.
-    static func decode(_ raw: String) -> HabitCue? {
-        (try? JSONDecoder().decode(HabitCue.self, from: Data(raw.utf8)))?.validated
+    private var isReadable: Bool {
+        (0..<1440).contains(minuteOfDay) && DayKey.date(from: startDay, calendar: Calendar(identifier: .gregorian)) != nil
     }
 
-    /// Clés triées : la synchro compare des valeurs JSON. Vide si le déclic
-    /// n'est pas valide : il ne s'enregistre pas.
+    /// - Parameters:
+    ///   - raw: la valeur synchronisée. Illisible, ou d'un moment inconnu ici : aucun déclic.
+    ///   - localText: la valeur de `textKey` sur cet appareil.
+    static func decode(_ raw: String, localText: String = "") -> HabitCue? {
+        guard var cue = try? JSONDecoder().decode(HabitCue.self, from: Data(raw.utf8)), cue.isReadable else { return nil }
+        if cue.moment == .custom,
+           let local = try? JSONDecoder().decode(LocalText.self, from: Data(localText.utf8)),
+           local.minuteOfDay == cue.minuteOfDay, local.startDay == cue.startDay {
+            cue.text = cleanedText(local.text)
+        }
+        return cue
+    }
+
+    /// La valeur synchronisée, sans le texte libre. Vide si le déclic n'est pas
+    /// valide : il ne s'enregistre pas.
     func encoded() -> String {
-        guard let validated else { return "" }
+        validated.map(Self.json) ?? ""
+    }
+
+    /// La valeur de `textKey`, à écrire avec `encoded()` ; vide sans texte libre.
+    func encodedText() -> String {
+        guard let cue = validated, let text = cue.text else { return "" }
+        return Self.json(LocalText(minuteOfDay: cue.minuteOfDay, startDay: cue.startDay, text: text))
+    }
+
+    /// Clés triées : la synchro compare des valeurs JSON.
+    private static func json(_ value: some Encodable) -> String {
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.sortedKeys]
-        return (try? encoder.encode(validated)).flatMap { String(data: $0, encoding: .utf8) } ?? ""
+        return (try? encoder.encode(value)).flatMap { String(data: $0, encoding: .utf8) } ?? ""
     }
-}
 
-extension HabitCue {
-    /// Un texte mal formé ne fait pas perdre un moment proposé.
-    init(from decoder: Decoder) throws {
-        let container = try decoder.container(keyedBy: CodingKeys.self)
-        self.init(moment: try container.decode(Moment.self, forKey: .moment),
-                  text: try? container.decodeIfPresent(String.self, forKey: .text),
-                  minuteOfDay: try container.decode(Int.self, forKey: .minuteOfDay),
-                  startDay: try container.decode(String.self, forKey: .startDay))
+    /// Sans `text` : aucun codage du déclic ne peut l'emporter.
+    private enum CodingKeys: String, CodingKey { case moment, minuteOfDay, startDay }
+
+    /// Le texte et le déclic auquel il appartient : un autre déclic, choisi sur
+    /// l'autre appareil, ne le reprend pas.
+    private struct LocalText: Codable {
+        let minuteOfDay: Int
+        let startDay: String
+        let text: String
     }
 }

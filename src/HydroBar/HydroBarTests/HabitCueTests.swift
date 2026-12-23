@@ -138,16 +138,52 @@ private func cue(_ hour: Int, _ minute: Int = 0, since startDay: String = "2026-
         #expect(cue(8, 30).encoded() == #"{"minuteOfDay":510,"moment":"breakfast","startDay":"2026-12-01"}"#)
     }
 
+    /// Le texte libre est peut-être médical : il ne part jamais dans iCloud.
+    @Test func freeTextStaysOutOfTheSyncedValue() throws {
+        let cue = HabitCue(moment: .custom, text: "je prends mes médicaments", minuteOfDay: 600, startDay: "2026-12-16")
+        let synced = #"{"minuteOfDay":600,"moment":"custom","startDay":"2026-12-16"}"#
+        #expect(cue.encoded() == synced)
+        let direct = try #require(String(data: JSONEncoder().encode(cue), encoding: .utf8))
+        #expect(!direct.contains("médicaments") && !direct.contains("text"))
+        // Ici, le texte revient ; sur l'autre appareil, l'heure seule.
+        #expect(HabitCue.decode(synced, localText: cue.encodedText()) == cue)
+        let elsewhere = try #require(HabitCue.decode(synced))
+        #expect(elsewhere.moment == .custom && elsewhere.text == nil && elsewhere.minuteOfDay == 600)
+        // Un texte trouvé dans la valeur synchronisée est ignoré.
+        #expect(HabitCue.decode(#"{"minuteOfDay":600,"moment":"custom","startDay":"2026-12-16","text":"x"}"#) == elsewhere)
+    }
+
+    /// Le déclic changé sur l'autre appareil ne reprend pas le texte de l'ancien.
+    @Test func theTextBelongsToOneCue() {
+        let cue = HabitCue(moment: .custom, text: "je sors le chien", minuteOfDay: 600, startDay: "2026-12-16")
+        let local = cue.encodedText()
+        for synced in [#"{"minuteOfDay":660,"moment":"custom","startDay":"2026-12-16"}"#,
+                       #"{"minuteOfDay":600,"moment":"custom","startDay":"2026-12-17"}"#,
+                       #"{"minuteOfDay":600,"moment":"dinner","startDay":"2026-12-16"}"#] {
+            let read = HabitCue.decode(synced, localText: local)
+            #expect(read != nil && read?.text == nil, "\(synced)")
+        }
+        for bad in ["", "x", "{}", "null", #"{"minuteOfDay":600,"startDay":"2026-12-16","text":"  "}"#] {
+            let read = HabitCue.decode(cue.encoded(), localText: bad)
+            #expect(read != nil && read?.text == nil, "\(bad)")
+        }
+        // Rien à garder pour un moment proposé : l'ancien texte s'efface.
+        #expect(HabitCue(moment: .dinner, text: "reste", minuteOfDay: 600, startDay: "2026-12-16").encodedText().isEmpty)
+    }
+
     @Test func freeTextIsTrimmedAndNeverEmpty() {
         func saved(_ text: String?, _ moment: HabitCue.Moment = .custom) -> HabitCue? {
-            HabitCue.decode(HabitCue(moment: moment, text: text, minuteOfDay: 600, startDay: "2026-12-16").encoded())
+            let cue = HabitCue(moment: moment, text: text, minuteOfDay: 600, startDay: "2026-12-16")
+            return HabitCue.decode(cue.encoded(), localText: cue.encodedText())
         }
         #expect(saved("  je sors le chien \n")?.text == "je sors le chien")
         #expect(saved("je sors\nle chien")?.text == "je sors le chien")
         #expect(saved(String(repeating: "é", count: 80))?.text == String(repeating: "é", count: 60))
         #expect(saved(String(repeating: "a", count: 59) + " bc")?.text == String(repeating: "a", count: 59))
+        // Un moment libre sans texte ne s'enregistre pas.
         for empty in [nil, "", "  \n "] { #expect(saved(empty) == nil) }
-        #expect(HabitCue(moment: .custom, text: " ", minuteOfDay: 600, startDay: "2026-12-16").encoded().isEmpty)
+        let blank = HabitCue(moment: .custom, text: " ", minuteOfDay: 600, startDay: "2026-12-16")
+        #expect(blank.encoded().isEmpty && blank.encodedText().isEmpty)
         // Le texte n'appartient qu'au moment libre.
         #expect(saved("reste", .dinner) == HabitCue(moment: .dinner, text: nil, minuteOfDay: 600, startDay: "2026-12-16"))
     }

@@ -27,7 +27,7 @@ private struct Scenario {
     var customDrinks: [DrinkKind] = []
     var presets: [QuickPreset] = [.water(200), .water(500)]
     var currentMl = 800.0, goalMl = 2000.0
-    var isEnabled = true, isMedical = false, isReadOnly = false
+    var isEnabled = true, isMedical = false, isReadOnly = false, limitsCoffee = false
     var log = CoachLog()
 
     /// `back` jours avant aujourd'hui, à l'heure de l'horloge.
@@ -70,7 +70,7 @@ private struct Scenario {
             now: now, window: ActiveWindow.resolved(on: now, startHour: startHour, endHour: endHour, calendar: calendar),
             startHour: startHour, endHour: endHour, events: events, customDrinks: customDrinks, presets: presets,
             currentMl: currentMl, goalMl: goalMl, isEnabled: isEnabled, isMedical: isMedical, isReadOnly: isReadOnly,
-            log: log, calendar: calendar))
+            limitsCoffee: limitsCoffee, log: log, calendar: calendar))
     }
 
     // MARK: Les trois cas qui donnent un conseil
@@ -162,6 +162,45 @@ private func custom(_ id: String, _ traits: DrinkTraits) -> DrinkKind {
         #expect(scenario.at(clock: 20).advice == nil)
         #expect(scenario.at(clock: 21).advice == nil)
     }
+
+    // MARK: Plus de 6 h de calme : ce n'est pas un creux
+
+    /// Aucun conseil, à toute heure du jour.
+    private func isSilentAllDay(_ scenario: Scenario) -> Bool {
+        (0..<24).allSatisfy { scenario.at(clock: $0, 5).advice == nil }
+    }
+
+    /// Une prise à chacune de ces heures, chacun des 28 jours.
+    private func drinking(_ ml: Double, at times: [(Int, Int)]) -> Scenario {
+        Scenario().with { scenario in
+            for back in 1...28 {
+                for (hour, minute) in times {
+                    scenario.events.append(IntakeEvent(date: scenario.at(back, hour, minute), amountMl: ml))
+                }
+            }
+        }
+    }
+
+    @Test func sixHoursAtMost() {
+        // Trois grands verres : 14 h – 20 h, six heures pile.
+        let meals = drinking(300, at: [(8, 0), (13, 0), (20, 0)])
+        #expect(meals.at(clock: 15).advice == CoachAdvice(detail: .dip(startHour: 14, endHour: 20), amountMl: 300))
+        #expect(isSilentAllDay(drinking(300, at: [(8, 0), (13, 0), (21, 0)])))
+    }
+
+    @Test func aDayLoggedAtOnceInTheEveningHasNoDip() {
+        #expect(isSilentAllDay(drinking(2000, at: [(21, 30)])))
+    }
+
+    @Test func aNightWorkerIsNotAskedToDrinkWhileAsleep() {
+        #expect(isSilentAllDay(drinking(300, at: [(22, 30), (0, 30), (3, 0), (5, 0), (8, 15)])))
+    }
+
+    @Test func aDayWithoutHoursDoesNotTakeTheNightForADip() {
+        var scenario = Scenario(startHour: 0, endHour: 24)
+        scenario.drinkHourly(1...28, quiet: 0..<7)
+        #expect(isSilentAllDay(scenario))
+    }
 }
 
 // MARK: - Café
@@ -197,6 +236,76 @@ private func custom(_ id: String, _ traits: DrinkTraits) -> DrinkKind {
         #expect(Scenario.coffee(drinkID: "maté").with { $0.customDrinks = [custom("maté", .caffeinated)] }.advice == coffee)
         #expect(Scenario.coffee(drinkID: "maté").with { $0.customDrinks = [custom("maté", .sugary)] }.advice == nil)
         #expect(Scenario.coffee(drinkID: "maté").advice == nil)
+    }
+
+    /// Plage 8 h – 23 h : la limite est à 15 h.
+    @Test func theLimitFollowsTheEndOfTheDay() {
+        func late(_ hour: Int, _ minute: Int) -> Scenario {
+            Scenario.coffee(hour: hour, minute: minute).with { $0.endHour = 23 }
+        }
+        #expect(late(15, 30).at(clock: 14, 30).advice == coffee)
+        #expect(late(15, 30).at(clock: 13, 59, 59).advice == nil)
+        #expect(late(15, 30).at(clock: 15).advice == nil)
+        #expect(late(14, 30).at(clock: 14, 30).advice == nil)
+    }
+
+    /// Les heures actives ne sont pas l'heure du coucher : pas de limite avant midi.
+    @Test func aLimitBeforeNoonSaysNothing() {
+        #expect(Scenario.coffee().with { $0.endHour = 20 }.at(clock: 11, 30).advice == coffee)
+        #expect(Scenario.coffee().with { $0.endHour = 19 }.at(clock: 10, 30).advice == nil)
+    }
+
+    @Test func aCoffeeLessThanAnHourAgoKeepsItQuiet() {
+        func drinking(_ drinkID: String?, at minute: Int, _ second: Int = 0) -> CoachAdvice? {
+            Scenario.coffee().with {
+                $0.customDrinks = [custom("maté", .caffeinated)]
+                $0.events.append(IntakeEvent(date: $0.at(0, 12, minute, second), amountMl: 100, drinkID: drinkID))
+            }.advice
+        }
+        #expect(drinking("coffee", at: 30) == coffee)
+        #expect(drinking("coffee", at: 30, 1) == nil)
+        #expect(drinking("maté", at: 45) == nil)
+        #expect(drinking("tea", at: 45) == coffee)
+        #expect(drinking(nil, at: 45) == coffee)
+    }
+
+    /// Un café de plus (80 mg) ne doit pas faire passer le repère de 400 mg.
+    @Test func aDayNearTheCaffeineReferenceKeepsItQuiet() {
+        func drinking(_ drinks: [(String, Double)], aggregate: Bool = false) -> CoachAdvice? {
+            Scenario.coffee().with { scenario in
+                for (index, drink) in drinks.enumerated() {
+                    scenario.events.append(IntakeEvent(date: scenario.at(0, 8, index), amountMl: drink.1,
+                                                       isAggregate: aggregate, drinkID: drink.0))
+                }
+            }.advice
+        }
+        let four = Array(repeating: ("coffee", 80.0), count: 4)
+        #expect(drinking(four) == coffee)
+        // Le thé compte, au milligramme près.
+        #expect(drinking(four + [("tea", 10)]) == nil)
+        #expect(drinking(four + [("coffee", 30)]) == nil)
+        #expect(drinking(four + [("coffee", 30)], aggregate: true) == coffee)
+        #expect(drinking([("tea", 1500)]) == nil)
+    }
+
+    @Test func aChallengeThatLimitsCoffeeKeepsItQuiet() {
+        #expect(Scenario.coffee().with { $0.limitsCoffee = true }.advice == nil)
+        #expect(Scenario.dip().with { $0.limitsCoffee = true }.advice == dip)
+        #expect(Scenario.weakDay().with { $0.limitsCoffee = true }.advice == weakDay)
+    }
+
+    /// « Compris » vaut une semaine ; un creux accepté revient le lendemain.
+    @Test func gotItLastsSevenDays() {
+        func accepted(_ scenario: Scenario, _ back: Int) -> CoachAdvice? {
+            scenario.with { scenario in
+                let day = scenario.key(back)
+                for kind in CoachAdviceKind.allCases { scenario.log.noteAccepted(kind, day: day) }
+            }.advice
+        }
+        #expect(accepted(.coffee(), 6) == nil)
+        #expect(accepted(.coffee(), 7) == coffee)
+        #expect(accepted(.dip(), 1) == dip)
+        #expect(accepted(.weakDay(), 1) == weakDay)
     }
 
     /// Il ne parle pas de quantité : un objectif atteint ne le retient pas.
@@ -251,6 +360,33 @@ private func custom(_ id: String, _ traits: DrinkTraits) -> DrinkKind {
             scenario.drinkHourly(back...back) { $0.isMultiple(of: 7) ? 140 : 200 }
         }
         #expect(scenario.advice == weakDay)
+    }
+
+    /// Un verre plus tôt ce matin n'entre pas dans la moyenne du mercredi ;
+    /// un verre à l'instant fait taire le conseil.
+    @Test func onlyADrinkLessThanAnHourAgoKeepsItQuiet() {
+        func drinking(at hour: Int, _ minute: Int, _ second: Int = 0) -> CoachAdvice? {
+            Scenario.weakDay().with {
+                $0.events.append(IntakeEvent(date: $0.at(0, hour, minute, second), amountMl: 200))
+            }.advice
+        }
+        #expect(drinking(at: 8, 30) == weakDay)
+        #expect(drinking(at: 9, 0) == weakDay)
+        #expect(drinking(at: 9, 0, 1) == nil)
+        #expect(drinking(at: 9, 45) == nil)
+    }
+
+    /// Le même volume, mais un soda ne compte que pour 60 %.
+    @Test func daysCompareWhatCountsNotTheVolume() {
+        let sodas = Scenario.weakDay(200).with { scenario in
+            let wednesdays = Set([7, 14, 21, 28].map { scenario.key($0) })
+            scenario.events = scenario.events.map { event in
+                guard wednesdays.contains(IntakeLog.dayKey(for: event.date, calendar: paris())) else { return event }
+                return IntakeEvent(date: event.date, amountMl: event.amountMl, drinkID: "soda", factor: 0.6)
+            }
+        }
+        #expect(Scenario.weakDay(200).advice == nil)
+        #expect(sodas.advice == weakDay)
     }
 
     @Test func aReachedGoalKeepsItQuiet() {
@@ -314,7 +450,11 @@ private func custom(_ id: String, _ traits: DrinkTraits) -> DrinkKind {
         #expect(scenario.advice?.kind == .dip)
         scenario.log.noteAccepted(.dip, day: scenario.key(0))
         #expect(scenario.advice?.kind == .coffee)
-        scenario.log.noteDismissed(.coffee, day: scenario.key(0))
+        // Refuser l'un fait taire les autres jusqu'au lendemain.
+        #expect(scenario.with { $0.log.noteDismissed(.coffee, day: $0.key(0)) }.advice == nil)
+        #expect(scenario.with { $0.log.noteDismissed(.dip, day: $0.key(0)) }.advice == nil)
+        #expect(scenario.with { $0.log.noteDismissed(.weakDay, day: $0.key(1)) }.advice?.kind == .coffee)
+        scenario.log.noteAccepted(.coffee, day: scenario.key(0))
         #expect(scenario.advice?.kind == .weakDay)
         scenario.log.noteAccepted(.weakDay, day: scenario.key(0))
         #expect(scenario.advice == nil)

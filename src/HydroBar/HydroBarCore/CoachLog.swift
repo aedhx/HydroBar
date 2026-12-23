@@ -10,56 +10,80 @@
 import Foundation
 
 /// `{"advice":{"dip":{"accepted":"yyyy-MM-dd","dismissed":"yyyy-MM-dd","refusals":Int}}}`
+/// Ce qu'une version plus récente y ajoute (conseil, champ) est gardé tel
+/// quel : réécrire le journal ici ne l'efface pas ailleurs.
 struct CoachLog: Codable, Equatable {
     static let key = "coachLog"
     /// Refus de suite qui arrêtent un conseil.
     static let refusalsToStop = 3
     /// Un conseil refusé ne revient pas avant ce nombre de jours.
     static let daysAfterRefusal = 7
+    /// Ni le café après « Compris » : il n'y a rien à noter, le revoir chaque
+    /// jour lasserait. Les autres reviennent le lendemain.
+    static let daysAfterCoffeeAccepted = 7
 
-    private struct Entry: Codable, Equatable {
+    private enum Field {
+        static let advice = "advice", accepted = "accepted", dismissed = "dismissed", refusals = "refusals"
+    }
+
+    private struct Entry: Equatable {
         /// Derniers jours d'acceptation et de refus (`DayKey`).
         var accepted: String?
         var dismissed: String?
         /// Refus de suite, plafonnés à `refusalsToStop`.
         var refusals = 0
-
-        private enum CodingKeys: String, CodingKey { case accepted, dismissed, refusals }
+        /// Champs inconnus de cette version.
+        var others: [String: JSONValue] = [:]
 
         init() {}
 
         /// Un champ illisible ne fait perdre que lui.
-        init(from decoder: Decoder) throws {
-            let container = try decoder.container(keyedBy: CodingKeys.self)
-            accepted = Self.day(in: container, .accepted)
-            dismissed = Self.day(in: container, .dismissed)
-            let count = (try? container.decodeIfPresent(Int.self, forKey: .refusals)) ?? 0
-            refusals = min(max(count, 0), CoachLog.refusalsToStop)
+        init(_ object: [String: JSONValue]) {
+            others = object
+            accepted = Self.day(others.removeValue(forKey: Field.accepted))
+            dismissed = Self.day(others.removeValue(forKey: Field.dismissed))
+            refusals = min(max(others.removeValue(forKey: Field.refusals)?.intValue ?? 0, 0), CoachLog.refusalsToStop)
         }
 
-        private static func day(in container: KeyedDecodingContainer<CodingKeys>, _ key: CodingKeys) -> String? {
-            guard let day = try? container.decodeIfPresent(String.self, forKey: key),
+        private static func day(_ value: JSONValue?) -> String? {
+            guard let day = value?.stringValue,
                   DayKey.date(from: day, calendar: Calendar(identifier: .gregorian)) != nil else { return nil }
             return day
         }
+
+        var json: JSONValue {
+            var object = others
+            object[Field.accepted] = accepted.map(JSONValue.string)
+            object[Field.dismissed] = dismissed.map(JSONValue.string)
+            object[Field.refusals] = .int(refusals)
+            return .object(object)
+        }
     }
 
-    private struct LossyEntry: Decodable {
-        let entry: Entry?
-        init(from decoder: Decoder) throws { entry = try? Entry(from: decoder) }
-    }
-
-    /// Par `CoachAdviceKind.rawValue`. Un conseil inconnu, noté par une version
-    /// plus récente, est gardé : réécrire le journal ne l'efface pas ailleurs.
-    private var advice: [String: Entry] = [:]
+    private var advice: [CoachAdviceKind: Entry] = [:]
+    /// Conseils et champs du journal inconnus de cette version.
+    private var otherAdvice: [String: JSONValue] = [:]
+    private var others: [String: JSONValue] = [:]
 
     init() {}
 
-    private enum CodingKeys: String, CodingKey { case advice }
-
     init(from decoder: Decoder) throws {
-        let container = try decoder.container(keyedBy: CodingKeys.self)
-        advice = (try container.decodeIfPresent([String: LossyEntry].self, forKey: .advice) ?? [:]).compactMapValues(\.entry)
+        others = try [String: JSONValue](from: decoder)
+        for (name, value) in others.removeValue(forKey: Field.advice)?.objectValue ?? [:] {
+            if let kind = CoachAdviceKind(rawValue: name) {
+                advice[kind] = value.objectValue.map(Entry.init)
+            } else {
+                otherAdvice[name] = value
+            }
+        }
+    }
+
+    func encode(to encoder: Encoder) throws {
+        var entries = otherAdvice
+        for (kind, entry) in advice { entries[kind.rawValue] = entry.json }
+        var object = others
+        object[Field.advice] = .object(entries)
+        try object.encode(to: encoder)
     }
 
     /// Illisible : journal vide.
@@ -76,42 +100,53 @@ struct CoachLog: Codable, Equatable {
 
     // MARK: Écriture
 
-    /// Accepté : il ne revient pas ce jour-là, et le compte des refus repart de zéro.
+    /// Accepté : le compte des refus repart de zéro.
     mutating func noteAccepted(_ kind: CoachAdviceKind, day: String) {
-        var entry = self[kind]
-        entry.accepted = day
-        entry.refusals = 0
-        advice[kind.rawValue] = entry
+        advice[kind, default: Entry()].accepted = day
+        advice[kind]?.refusals = 0
     }
 
     /// Un jour ne compte qu'un refus, même noté deux fois.
     mutating func noteDismissed(_ kind: CoachAdviceKind, day: String) {
-        var entry = self[kind]
-        guard entry.dismissed != day || entry.refusals == 0 else { return }
+        var entry = advice[kind] ?? Entry()
+        guard entry.dismissed != day else { return }
         entry.dismissed = day
         entry.refusals = min(entry.refusals + 1, Self.refusalsToStop)
-        advice[kind.rawValue] = entry
+        advice[kind] = entry
     }
 
-    /// Rallumé dans les réglages : le compte repart de zéro. Le délai après le
-    /// dernier refus, lui, court toujours.
+    /// Rallumé dans les réglages : la personne le redemande, ni compte ni attente.
     mutating func resume(_ kind: CoachAdviceKind) {
-        advice[kind.rawValue]?.refusals = 0
+        advice[kind]?.refusals = 0
+        advice[kind]?.dismissed = nil
     }
 
     // MARK: Lecture
 
-    private subscript(kind: CoachAdviceKind) -> Entry { advice[kind.rawValue] ?? Entry() }
-
     /// Trois refus de suite.
-    func isStopped(_ kind: CoachAdviceKind) -> Bool { self[kind].refusals >= Self.refusalsToStop }
+    func isStopped(_ kind: CoachAdviceKind) -> Bool { (advice[kind]?.refusals ?? 0) >= Self.refusalsToStop }
 
     func allows(_ kind: CoachAdviceKind, on date: Date, calendar: Calendar) -> Bool {
-        let entry = self[kind]
-        guard !isStopped(kind), entry.accepted != IntakeLog.dayKey(for: date, calendar: calendar) else { return false }
-        guard let refused = entry.dismissed.flatMap({ DayKey.date(from: $0, calendar: calendar) }) else { return true }
-        // Dans les deux sens : un refus daté de demain (voyage vers l'ouest)
-        // compte encore, un refus daté de 2031 (horloge déréglée) non.
-        return abs(DayMath.days(from: refused, to: date, calendar: calendar)) >= Self.daysAfterRefusal
+        let today = IntakeLog.dayKey(for: date, calendar: calendar)
+        guard !isStopped(kind), !hasRefusal(on: today) else { return false }
+        guard let entry = advice[kind] else { return true }
+        let wait = kind == .coffee ? Self.daysAfterCoffeeAccepted : 1
+        return isPast(entry.accepted, by: wait, on: date, calendar: calendar)
+            && isPast(entry.dismissed, by: Self.daysAfterRefusal, on: date, calendar: calendar)
+    }
+
+    /// Un refus fait taire tout le coach ce jour-là, même celui d'un conseil
+    /// d'une version plus récente.
+    private func hasRefusal(on day: String) -> Bool {
+        advice.values.contains { $0.dismissed == day }
+            || otherAdvice.values.contains { $0.objectValue?[Field.dismissed]?.stringValue == day }
+    }
+
+    /// `day` est à `days` jours au moins, dans les deux sens : un geste daté de
+    /// demain (voyage vers l'ouest) compte encore, un geste daté de 2031
+    /// (horloge déréglée) non.
+    private func isPast(_ day: String?, by days: Int, on date: Date, calendar: Calendar) -> Bool {
+        guard let noted = day.flatMap({ DayKey.date(from: $0, calendar: calendar) }) else { return true }
+        return abs(DayMath.days(from: noted, to: date, calendar: calendar)) >= days
     }
 }

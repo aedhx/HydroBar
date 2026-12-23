@@ -51,9 +51,14 @@ enum Coach {
     static let silentLastHours = 2
     /// Le creux : proposé un peu avant son début, plus à l'approche de sa fin.
     static let dipLead: TimeInterval = 15 * 60, dipTail: TimeInterval = 30 * 60
-    static let dipSinceLastDrink: TimeInterval = 60 * 60
+    /// Plus long, ce n'est pas un creux : on note tout le soir, ou on dort.
+    static let dipMaxHours = 6
+    /// Creux et jour faible : rien juste après une prise. Café : rien juste après un café.
+    static let sinceLastDrink: TimeInterval = 60 * 60
     /// Le café : cette marge avant la fin des heures actives.
     static let coffeeHoursBeforeEnd = 8
+    /// Ce qu'un café de plus ajoute à la caféine du jour.
+    static let oneMoreCoffeeMg = Caffeine.espressoMg
     static let coffeeHistoryDays = 14, coffeeMinimumDays = 3
     /// Le jour faible : au plus cette part de la moyenne des autres jours.
     static let weakDayShare = 0.7
@@ -73,6 +78,8 @@ enum Coach {
         let isEnabled: Bool
         let isMedical: Bool
         let isReadOnly: Bool
+        /// Un défi en cours limite le café ou la caféine.
+        let limitsCoffee: Bool
         let log: CoachLog
         let calendar: Calendar
 
@@ -83,6 +90,11 @@ enum Coach {
 
         fileprivate var needsWater: Bool {
             goalMl > 0 && !GoalReach.isReached(amountMl: currentMl, goalMl: goalMl)
+        }
+
+        /// Une de ces prises date de moins d'une heure.
+        fileprivate func isRecent(_ events: [IntakeEvent]) -> Bool {
+            events.latestIntakeDate(notAfter: now).map { now.timeIntervalSince($0) < sinceLastDrink } ?? false
         }
     }
 
@@ -118,23 +130,29 @@ enum Coach {
     }
 
     private static func dip(_ inputs: Inputs, _ history: CoachHistory) -> CoachAdvice.Detail? {
-        guard inputs.needsWater else { return nil }
+        guard inputs.needsWater, !inputs.isRecent(history.events) else { return nil }
         let averages = HydrationStats.hourlyAverages(events: history.events, days: historyDays, today: inputs.now,
                                                      calendar: inputs.calendar).averages
         guard let stretch = HydrationStats.quietestStretch(averages: averages, activeStartHour: inputs.startHour,
                                                            activeEndHour: inputs.endHour),
+              stretch.end - stretch.start <= dipMaxHours,
               let start = inputs.today(at: stretch.start), let end = inputs.today(at: stretch.end),
               inputs.now >= start.addingTimeInterval(-dipLead), inputs.now <= end.addingTimeInterval(-dipTail)
         else { return nil }
-        if let last = history.events.latestIntakeDate(notAfter: inputs.now),
-           inputs.now.timeIntervalSince(last) < dipSinceLastDrink { return nil }
         return .dip(startHour: stretch.start, endHour: stretch.end)
     }
 
     private static func coffee(_ inputs: Inputs, _ history: CoachHistory) -> CoachAdvice.Detail? {
+        guard !inputs.limitsCoffee else { return nil }
         let limitHour = inputs.endHour - coffeeHoursBeforeEnd
-        guard limitHour > 0, let limit = inputs.today(at: limitHour), let hourBefore = inputs.today(at: limitHour - 1),
+        // Les heures actives ne sont pas l'heure du coucher : une limite avant
+        // midi ne dirait rien du sommeil.
+        guard limitHour >= noonHour, let limit = inputs.today(at: limitHour), let hourBefore = inputs.today(at: limitHour - 1),
               inputs.now >= hourBefore, inputs.now < limit
+        else { return nil }
+        let today = history.events(onDay: 0)
+        guard !inputs.isRecent(today.filter { Caffeine.isCoffeeLike($0.drinkID, custom: inputs.customDrinks) }),
+              Caffeine.totalMg(events: today, custom: inputs.customDrinks) + oneMoreCoffeeMg <= Caffeine.adultReferenceMg
         else { return nil }
         let lateDays = (1...coffeeHistoryDays).filter { back in
             guard let day = history.start(ofDay: back),
@@ -148,7 +166,7 @@ enum Coach {
     }
 
     private static func weakDay(_ inputs: Inputs, _ history: CoachHistory) -> CoachAdvice.Detail? {
-        guard inputs.needsWater, let noon = inputs.today(at: noonHour), inputs.now < noon else { return nil }
+        guard inputs.needsWater, !inputs.isRecent(history.events), let noon = inputs.today(at: noonHour), inputs.now < noon else { return nil }
         // Le même jour de la semaine : il y a 7, 14, 21 et 28 jours.
         let totals = history.dayTotals
         let sameDays = totals.filter { $0.key.isMultiple(of: 7) }.map(\.value)

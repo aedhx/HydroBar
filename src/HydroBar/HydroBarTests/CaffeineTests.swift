@@ -63,6 +63,11 @@ private let syrup = DrinkKind(id: "sirop", name: "Sirop", symbol: "drop.fill", t
         #expect(estimate([("coffee", 80), ("tea", 0)]) == .init(mg: 80, includesTea: false))
     }
 
+    @Test func anImportedTotalIsNotACoffee() {
+        let events = [IntakeEvent(date: Date(timeIntervalSince1970: 1_790_000_000), amountMl: 1800, isAggregate: true, drinkID: "coffee")]
+        #expect(Caffeine.estimate(events: events, custom: []) == nil)
+    }
+
     @Test func theReferenceIsFourHundred() {
         #expect(Caffeine.adultReferenceMg == 400)
     }

@@ -14,7 +14,7 @@ enum Caffeine {
     static let adultReferenceMg = 400.0
 
     /// Un café court fait 80 mg quel que soit son volume ; au-delà, on suit le volume.
-    private static let espressoMg = 80.0
+    static let espressoMg = 80.0
     private static let coffeeMgPerMl = 0.45, teaMgPerMl = 0.22
     private static let teaID = "tea"
 
@@ -36,17 +36,19 @@ enum Caffeine {
         return isCoffeeLike(drinkID, custom: custom) ? max(espressoMg, coffeeMgPerMl * amountMl) : 0
     }
 
+    /// La somme de ces prises, sans arrondi.
+    static func totalMg(events: [IntakeEvent], custom: [DrinkKind]) -> Double {
+        events.reduce(0) { sum, event in
+            event.isAggregate ? sum : sum + milligrams(drinkID: event.drinkID, amountMl: event.amountMl, custom: custom)
+        }
+    }
+
     /// Les prises d'une journée. `nil` sans boisson caféinée, ou si le total
     /// s'arrondit à zéro (une gorgée de thé). Arrondi à la dizaine.
     static func estimate(events: [IntakeEvent], custom: [DrinkKind]) -> DayEstimate? {
-        var total = 0.0
-        var includesTea = false
-        for event in events where !event.isAggregate {
-            let mg = milligrams(drinkID: event.drinkID, amountMl: event.amountMl, custom: custom)
-            total += mg
-            if mg > 0, event.drinkID == teaID { includesTea = true }
-        }
-        let rounded = (total / 10).rounded() * 10
-        return rounded > 0 ? DayEstimate(mg: rounded, includesTea: includesTea) : nil
+        let rounded = (totalMg(events: events, custom: custom) / 10).rounded() * 10
+        guard rounded > 0 else { return nil }
+        let teas = events.filter { $0.drinkID == teaID }
+        return DayEstimate(mg: rounded, includesTea: totalMg(events: teas, custom: custom) > 0)
     }
 }

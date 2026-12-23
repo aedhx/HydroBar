@@ -69,7 +69,8 @@ enum SyncedSettings {
         "streakPauses": .data,
         "celebratedMilestones": .stringArray,
         // Coach (spec Coach § A2, A3) : allumé ou non, les conseils acceptés
-        // et refusés (un refus vaut partout), et le déclic choisi.
+        // et refusés (un refus vaut partout), et le déclic choisi, sans son
+        // texte libre (`DeviceOnlyKeys.habitCueText`).
         "coachEnabled": .bool,
         "coachLog": .string,
         "habitCue": .string,
