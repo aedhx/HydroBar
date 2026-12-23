@@ -12,6 +12,7 @@ import SwiftUI
 @main
 struct HydroBarWatchApp: App {
     @WKApplicationDelegateAdaptor private var delegate: WatchAppDelegate
+    @Environment(\.scenePhase) private var scenePhase
 
     init() {
         BrandFonts.register()
@@ -20,6 +21,10 @@ struct HydroBarWatchApp: App {
     var body: some Scene {
         WindowGroup {
             ShellRing(progress: HydrationSnapshot.placeholder.rawProgress)
+        }
+        // `initial` : la scène peut naître déjà active.
+        .onChange(of: scenePhase == .active, initial: true) { _, isActive in
+            PhoneLink.shared.screenChanged(isActive: isActive)
         }
     }
 }

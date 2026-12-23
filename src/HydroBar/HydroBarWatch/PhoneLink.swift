@@ -18,47 +18,71 @@ final class PhoneLink: NSObject {
 
     private var courier = WatchCourier()
     private var isOnScreen = false
+    private var didActivationFail = false
     private var contentPending: NSKeyValueObservation?
     /// Gardées tant que la session a quelque chose à livrer : l'app pourrait
     /// s'endormir avant de l'avoir enregistré.
     private var backgroundTasks: [WKRefreshBackgroundTask] = []
+    /// Ce que montre l'image de l'app gardée par le système.
+    private var picturedFace: WatchFace?
 
     private var session: WCSession { .default }
     private var store: WatchStore { .shared }
 
+    /// Avant l'activation, les autres propriétés de la session ne valent rien.
     private var link: WatchCourier.Link {
-        WatchCourier.Link(isActivated: session.activationState == .activated, isReachable: session.isReachable, isOnScreen: isOnScreen,
-                          transfers: session.outstandingUserInfoTransfers.compactMap { WatchPayload.outbox(from: $0.userInfo) })
+        guard session.activationState == .activated else {
+            return WatchCourier.Link(isActivated: false, isReachable: false, isOnScreen: isOnScreen, transfers: [])
+        }
+        return WatchCourier.Link(isActivated: true, isReachable: session.isReachable, isOnScreen: isOnScreen,
+                                 transfers: session.outstandingUserInfoTransfers.compactMap { WatchPayload.outbox(from: $0.userInfo) })
     }
 
     /// Au lancement, en arrière-plan compris : la session livre ensuite ce qui
-    /// a réveillé l'app.
+    /// a réveillé l'app. Rappelée au retour à l'écran et à chaque tâche de
+    /// fond, elle réessaie une activation échouée, jamais une activation en route.
     func activate() {
-        guard session.delegate == nil else { return }
-        session.delegate = self
-        contentPending = session.observe(\.hasContentPending) { @Sendable [weak self] _, _ in
-            DispatchQueue.main.async { self?.finishBackgroundTasks() }
+        if session.delegate == nil {
+            picturedFace = store.face
+            session.delegate = self
+            contentPending = session.observe(\.hasContentPending) { @Sendable [weak self] _, _ in
+                DispatchQueue.main.async { self?.finishBackgroundTasks() }
+            }
+        } else {
+            guard didActivationFail, session.activationState != .activated else { return }
+            didActivationFail = false
         }
         session.activate()
     }
 
-    func appOpened() {
-        isOnScreen = true
+    private func activationCompleted(_ state: WCSessionActivationState) {
+        didActivationFail = state != .activated
+        readLatestContext()
+        send(.activated)
+        // Sans session, rien ne sera livré.
+        finishBackgroundTasks(evenIfPending: didActivationFail)
+    }
+
+    /// Une seule source, `scenePhase` : l'app est visible et répond, ou non.
+    /// Poignet baissé, elle peut s'endormir avant que l'iPhone réponde.
+    func screenChanged(isActive: Bool) {
+        isOnScreen = isActive
+        guard isActive else {
+            picturedFace = store.face
+            return send(.leaving)
+        }
+        activate()
         readLatestContext()
         store.refresh()
         send(.opened)
     }
 
-    func appLeaving() {
-        isOnScreen = false
-        send(.leaving)
-    }
-
     // MARK: - Envoyer la file
 
     func send(_ trigger: WatchCourier.Trigger) {
-        let sending = courier.plan(trigger, ledger: store.ledger, link: link, now: Date(), calendar: .current)
-        let message = WatchPayload.encode(store.ledger.outbox)
+        guard let ledger = store.ledger else { return }
+        let sending = courier.plan(trigger, ledger: ledger, link: link)
+        let message = WatchPayload.encode(ledger.outbox)
         if let number = sending.message { post(message, number: number) }
         if sending.transfer { transfer(message) }
     }
@@ -79,8 +103,9 @@ final class PhoneLink: NSObject {
     }
 
     private func messageFailed(_ number: Int) {
-        guard courier.failed(number, ledger: store.ledger, link: link, now: Date(), calendar: .current) else { return }
-        transfer(WatchPayload.encode(store.ledger.outbox))
+        guard let ledger = store.ledger,
+              courier.failed(number, ledger: ledger, link: link, now: Date(), calendar: .current) else { return }
+        transfer(WatchPayload.encode(ledger.outbox))
     }
 
     /// Le système la remet à l'iPhone même app fermée. Les précédentes ne
@@ -114,6 +139,7 @@ final class PhoneLink: NSObject {
     // MARK: - Tâches de fond
 
     func hold(_ task: WKWatchConnectivityRefreshBackgroundTask) {
+        activate()
         backgroundTasks.append(task)
         // Le temps accordé s'achève : une tâche jamais terminée ferait fermer l'app.
         task.expirationHandler = { @Sendable [weak self] in
@@ -123,8 +149,12 @@ final class PhoneLink: NSObject {
     }
 
     private func finishBackgroundTasks(evenIfPending: Bool = false) {
-        guard evenIfPending || (session.activationState == .activated && !session.hasContentPending) else { return }
-        backgroundTasks.forEach { $0.setTaskCompletedWithSnapshot(false) }
+        guard !backgroundTasks.isEmpty,
+              evenIfPending || (session.activationState == .activated && !session.hasContentPending) else { return }
+        // Une nouvelle image seulement si elle montre autre chose : le système les compte.
+        let face = store.face
+        backgroundTasks.forEach { $0.setTaskCompletedWithSnapshot(face != picturedFace) }
+        picturedFace = face
         backgroundTasks = []
     }
 }
@@ -139,12 +169,7 @@ extension PhoneLink: WCSessionDelegate {
         if let error {
             Self.logger.error("Session de l'iPhone non activée: \(error.localizedDescription, privacy: .public)")
         }
-        DispatchQueue.main.async {
-            self.readLatestContext()
-            self.send(.activated)
-            // Sans session, rien ne sera livré.
-            self.finishBackgroundTasks(evenIfPending: activationState != .activated)
-        }
+        DispatchQueue.main.async { self.activationCompleted(activationState) }
     }
 
     nonisolated func sessionReachabilityDidChange(_ session: WCSession) {

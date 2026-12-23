@@ -44,16 +44,20 @@ struct WatchCourier {
     /// Messages sans réponse ni erreur pour l'instant, et leurs gestes.
     private var messages: [Int: Set<UUID>] = [:]
     private var lastNumber = 0
-    /// Une demande d'état par passage à l'écran : lever de poignet, activation
-    /// et iPhone joignable arrivent presque ensemble.
+    /// Une demande d'état par passage à l'écran, file ou message vide : lever
+    /// de poignet, activation et iPhone joignable arrivent presque ensemble.
     private var hasAskedForState = false
     /// L'état qui a déjà fait repartir la file : il arrive souvent par deux canaux.
     private var relaunchedBy: Date?
 
-    mutating func plan(_ trigger: Trigger, ledger: WatchLedger, link: Link, now: Date, calendar: Calendar) -> Sending {
-        if trigger == .leaving { hasAskedForState = false }
+    mutating func plan(_ trigger: Trigger, ledger: WatchLedger, link: Link) -> Sending {
+        if trigger == .leaving {
+            hasAskedForState = false
+            // Leur réponse peut ne jamais venir : au retour, la file repart.
+            messages = [:]
+        }
         guard link.isActivated else { return .nothing }
-        guard !ledger.outbox.commands.isEmpty else { return askForState(trigger, ledger: ledger, link: link, now: now, calendar: calendar) }
+        guard !ledger.outbox.commands.isEmpty else { return askForState(trigger, link: link) }
 
         let gestures = ledger.outbox.ids
         let isMessaged = messages.values.contains { $0.isSuperset(of: gestures) }
@@ -66,6 +70,7 @@ struct WatchCourier {
         // transfert continue sans elle.
         let mayFallAsleep = trigger == .leaving || !link.isOnScreen
         let sendsMessage = link.isReachable && trigger != .leaving && !isMessaged
+        if sendsMessage, link.isOnScreen { hasAskedForState = true }
         return Sending(message: sendsMessage ? register(gestures) : nil,
                        transfer: (mayFallAsleep || !link.isReachable) && !isHandedOver)
     }
@@ -77,6 +82,8 @@ struct WatchCourier {
     }
 
     /// Le message a pu arriver malgré l'erreur : le renvoyer est sans effet.
+    /// Une demande d'état ratée ne réveille l'iPhone plus tard que si la montre
+    /// n'a rien pour aujourd'hui.
     /// - Returns: `true` : confier la file au système.
     mutating func failed(_ number: Int, ledger: WatchLedger, link: Link, now: Date, calendar: Calendar) -> Bool {
         messages[number] = nil
@@ -87,11 +94,11 @@ struct WatchCourier {
 
     // MARK: - Demander l'état
 
-    /// Une file vide demande l'état, par message seulement : l'iPhone hors de
-    /// portée enverra le sien de lui-même à sa prochaine écriture.
-    private mutating func askForState(_ trigger: Trigger, ledger: WatchLedger, link: Link, now: Date, calendar: Calendar) -> Sending {
-        guard trigger != .leaving, trigger != .stateDelivered, link.isReachable, link.isOnScreen, !hasAskedForState,
-              needsState(ledger, now: now, calendar: calendar) else { return .nothing }
+    /// Une file vide demande l'état, même s'il date d'aujourd'hui : un verre
+    /// noté depuis le widget de l'iPhone n'envoie rien. Par message seulement :
+    /// l'iPhone hors de portée enverra son état à sa prochaine écriture.
+    private mutating func askForState(_ trigger: Trigger, link: Link) -> Sending {
+        guard trigger != .leaving, trigger != .stateDelivered, link.isReachable, link.isOnScreen, !hasAskedForState else { return .nothing }
         hasAskedForState = true
         return Sending(message: register([]), transfer: false)
     }

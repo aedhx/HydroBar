@@ -44,7 +44,7 @@ struct WatchCourierTests {
 
     private func plan(_ courier: Courier, _ trigger: WatchCourier.Trigger, _ ledger: WatchLedger,
                       _ link: WatchCourier.Link) -> WatchCourier.Sending {
-        courier.value.plan(trigger, ledger: ledger, link: link, now: now, calendar: utc)
+        courier.value.plan(trigger, ledger: ledger, link: link)
     }
 
     private func failed(_ courier: Courier, _ number: Int, _ ledger: WatchLedger, _ link: WatchCourier.Link) -> Bool {
@@ -133,6 +133,17 @@ struct WatchCourierTests {
         #expect(plan(courier, .leaving, ledger, link(transfers: [ledger.outbox])) == .nothing)
     }
 
+    /// L'app endormie, l'erreur du premier message peut tarder ou ne jamais venir.
+    @Test func comingBackDoesNotWaitForADeadMessage() throws {
+        let courier = Courier()
+        let ledger = ledger(glasses: 1)
+        let dead = try #require(plan(courier, .gesture, ledger, link()).message)
+        #expect(plan(courier, .leaving, ledger, link()).transfer)
+        #expect(plan(courier, .opened, ledger, link()).message != nil)
+        // Son échec, enfin : le nouveau message porte déjà tout.
+        #expect(!failed(courier, dead, ledger, link()))
+    }
+
     @Test func leavingWithNothingToSayStaysSilent() {
         let courier = Courier()
         #expect(plan(courier, .leaving, ledger(), link()) == .nothing)
@@ -141,20 +152,20 @@ struct WatchCourierTests {
 
     // MARK: - Demander l'état
 
-    @Test func withoutAStateAnEmptyQueueAsksOnce() {
+    @Test func withoutAStateAnEmptyQueueAsksOnce() throws {
         let courier = Courier()
         let ask = plan(courier, .activated, WatchLedger(), link())
-        #expect(ask.message != nil && !ask.transfer)
+        #expect(!ask.transfer)
         #expect(plan(courier, .opened, WatchLedger(), link()) == .nothing)
         // Une réponse vide n'ouvre pas droit à une autre demande.
-        courier.value.answered(ask.message!)
+        courier.value.answered(try #require(ask.message))
         #expect(plan(courier, .reachable, WatchLedger(), link()) == .nothing)
     }
 
-    @Test func theNextOpeningAsksAgain() {
+    @Test func theNextOpeningAsksAgain() throws {
         let courier = Courier()
         let ask = plan(courier, .opened, WatchLedger(), link())
-        courier.value.answered(ask.message!)
+        courier.value.answered(try #require(ask.message))
         _ = plan(courier, .leaving, WatchLedger(), link())
         #expect(plan(courier, .opened, WatchLedger(), link()).message != nil)
     }
@@ -171,64 +182,99 @@ struct WatchCourierTests {
         #expect(plan(courier, .activated, WatchLedger(), link(onScreen: false)) == .nothing)
     }
 
-    /// L'objectif d'aujourd'hui peut différer de celui d'hier.
-    @Test func aStateFromYesterdayIsRefreshedAndTodaysIsKept() {
+    /// Un verre noté depuis le widget de l'iPhone n'envoie rien : même un état
+    /// du jour peut être en retard.
+    @Test(arguments: [0, 1])
+    func everyOpeningAsksOnceWhateverTheState(daysAgo: Int) throws {
         let courier = Courier()
-        #expect(plan(courier, .opened, ledger(stateFrom: 1), link()).message != nil)
-        let other = Courier()
-        #expect(plan(other, .opened, ledger(), link()) == .nothing)
+        for _ in 0..<2 {
+            let ledger = ledger(stateFrom: daysAgo)
+            let ask = plan(courier, .opened, ledger, link())
+            #expect(!ask.transfer)
+            courier.value.answered(try #require(ask.message))
+            #expect(plan(courier, .activated, ledger, link()) == .nothing)
+            #expect(plan(courier, .stateDelivered, ledger, link()) == .nothing)
+            #expect(plan(courier, .reachable, ledger, link()) == .nothing)
+            #expect(plan(courier, .leaving, ledger, link()) == .nothing)
+        }
+    }
+
+    /// La réponse à la file porte déjà l'état.
+    @Test func aQueueSentOnScreenIsAlsoTheRequest() throws {
+        let courier = Courier()
+        let number = try #require(plan(courier, .opened, ledger(glasses: 1), link()).message)
+        courier.value.answered(number)
+        #expect(plan(courier, .reachable, ledger(), link()) == .nothing)
+    }
+
+    /// Envoyée par Siri ou une tâche de fond, ou remise au système : personne
+    /// n'a encore demandé l'état pour ce passage à l'écran.
+    @Test(arguments: [(true, false), (false, true)])
+    func aQueueSentOtherwiseIsNotTheRequest(reachable: Bool, onScreen: Bool) {
+        let courier = Courier()
+        #expect(plan(courier, .gesture, ledger(glasses: 1), link(reachable: reachable, onScreen: onScreen)).transfer)
+        #expect(plan(courier, .opened, ledger(), link()).message != nil)
     }
 
     // MARK: - Échec
 
-    @Test func aFailedMessageBecomesATransfer() {
+    @Test func aFailedMessageBecomesATransfer() throws {
         let courier = Courier()
         let ledger = ledger(glasses: 1)
-        let number = plan(courier, .gesture, ledger, link()).message!
+        let number = try #require(plan(courier, .gesture, ledger, link()).message)
         #expect(failed(courier, number, ledger, link()))
     }
 
-    @Test func aFailedRequestBecomesATransfer() {
+    @Test func aFailedRequestBecomesATransfer() throws {
         let courier = Courier()
-        let number = plan(courier, .opened, WatchLedger(), link()).message!
+        let number = try #require(plan(courier, .opened, WatchLedger(), link()).message)
         #expect(failed(courier, number, WatchLedger(), link()))
     }
 
+    /// L'état d'aujourd'hui suffit : inutile de réveiller l'iPhone plus tard.
+    @Test func aFailedRequestIsDroppedOnlyWithTodaysState() throws {
+        let courier = Courier()
+        let today = try #require(plan(courier, .opened, ledger(), link()).message)
+        #expect(!failed(courier, today, ledger(), link()))
+        _ = plan(courier, .leaving, ledger(), link())
+        let old = try #require(plan(courier, .opened, ledger(stateFrom: 1), link()).message)
+        #expect(failed(courier, old, ledger(stateFrom: 1), link()))
+    }
+
     /// Reçu malgré l'erreur : l'état arrivé entre-temps a vidé la file.
-    @Test func aFailureAfterTheConfirmationSendsNothing() {
+    @Test func aFailureAfterTheConfirmationSendsNothing() throws {
         let courier = Courier()
         var ledger = ledger(glasses: 1)
-        let number = plan(courier, .gesture, ledger, link()).message!
+        let number = try #require(plan(courier, .gesture, ledger, link()).message)
         ledger.receive(state(sentAfter: 1, acknowledged: ledger.outbox.commands.map(\.id)))
         #expect(!failed(courier, number, ledger, link()))
     }
 
-    @Test func aFailureCoveredByAnotherSendingWaits() {
+    @Test func aFailureCoveredByAnotherSendingWaits() throws {
         let courier = Courier()
         var ledger = ledger(glasses: 1)
-        let first = plan(courier, .gesture, ledger, link()).message!
+        let first = try #require(plan(courier, .gesture, ledger, link()).message)
         _ = ledger.add(ml: 250, drinkID: nil, now: now)
-        let second = plan(courier, .gesture, ledger, link()).message!
+        let second = try #require(plan(courier, .gesture, ledger, link()).message)
         #expect(!failed(courier, first, ledger, link()))
         #expect(!failed(courier, second, ledger, link(transfers: [ledger.outbox])))
     }
 
-    @Test func anAnsweredMessageNoLongerHoldsBackTheQueue() {
+    @Test func anAnsweredMessageNoLongerHoldsBackTheQueue() throws {
         let courier = Courier()
         let ledger = ledger(glasses: 1)
-        let number = plan(courier, .opened, ledger, link()).message!
+        let number = try #require(plan(courier, .opened, ledger, link()).message)
         courier.value.answered(number)
         #expect(plan(courier, .opened, ledger, link()).message != nil)
     }
 
     // MARK: - Relance après un état
 
-    @Test func aStateThatConfirmsNothingSendsTheQueueAgainOnce() {
+    @Test func aStateThatConfirmsNothingSendsTheQueueAgainOnce() throws {
         let courier = Courier()
         var ledger = ledger(glasses: 1)
         let first = plan(courier, .stateDelivered, ledger, link()).message
-        #expect(first != nil)
-        courier.value.answered(first!)
+        courier.value.answered(try #require(first))
         // Le même état, par l'autre canal.
         #expect(plan(courier, .stateDelivered, ledger, link()) == .nothing)
         ledger.receive(state(sentAfter: 1))

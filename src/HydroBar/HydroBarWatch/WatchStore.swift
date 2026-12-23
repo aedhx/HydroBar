@@ -13,16 +13,25 @@ import WidgetKit
 
 @MainActor
 final class WatchStore: ObservableObject {
+    /// Ce qu'on peut montrer.
+    enum Status {
+        /// Le fichier ne se lit pas avant le premier déverrouillage de la
+        /// montre : ne rien affirmer.
+        case unreadable
+        /// L'iPhone n'a encore rien envoyé : l'objectif est inconnu.
+        case noState
+        case ready
+    }
+
     static let shared = WatchStore()
 
     private static let logger = Logger(subsystem: "com.adxcool.HydroBar", category: "watch")
 
-    @Published private(set) var ledger = WatchLedger()
+    /// `nil` tant que le fichier ne se lit pas : d'ici là, rien ne change ni
+    /// ne s'écrit.
+    @Published private(set) var ledger: WatchLedger?
 
     private let file = WatchLedgerFile(directory: WatchStore.directory)
-    /// Le fichier ne se lit pas avant le premier déverrouillage de la montre :
-    /// d'ici là, rien ne change ni ne s'écrit.
-    private var isLoaded = false
     private var isSaved = true
 
     private var calendar: Calendar { .current }
@@ -43,15 +52,20 @@ final class WatchStore: ObservableObject {
 
     // MARK: - Écrans
 
-    /// L'iPhone a envoyé un état : l'objectif est connu.
-    var hasState: Bool { ledger.state != nil }
+    var status: Status {
+        guard let ledger else { return .unreadable }
+        return ledger.state == nil ? .noState : .ready
+    }
 
-    func snapshot(at date: Date) -> HydrationSnapshot? { ledger.snapshot(at: date, calendar: calendar) }
+    /// Ce que la complication montre en ce moment.
+    var face: WatchFace? { snapshot(at: Date()).map(WatchFace.init) }
+
+    func snapshot(at date: Date) -> HydrationSnapshot? { ledger?.snapshot(at: date, calendar: calendar) }
 
     /// Les prises du jour, la plus récente d'abord.
-    func drinks(at date: Date) -> [WatchDrink] { ledger.drinks(at: date, calendar: calendar) }
+    func drinks(at date: Date) -> [WatchDrink] { ledger?.drinks(at: date, calendar: calendar) ?? [] }
 
-    func isWaiting(_ drink: UUID) -> Bool { ledger.isWaiting(drink) }
+    func isWaiting(_ drink: UUID) -> Bool { ledger?.isWaiting(drink) ?? false }
 
     // MARK: - Gestes
 
@@ -80,19 +94,19 @@ final class WatchStore: ObservableObject {
     /// complication, ce que le système ne compte pas quand l'app est visible.
     func refresh() {
         loadIfNeeded()
-        guard isLoaded else { return }
-        if !isSaved { save() }
+        guard let ledger else { return }
+        if !isSaved { save(ledger) }
         publish(reloading: true)
     }
 
     private func change(_ edit: (inout WatchLedger) -> Void) {
         loadIfNeeded()
-        guard isLoaded else { return }
-        let now = Date()
-        let shown = snapshot(at: now).map(WatchFace.init)
-        edit(&ledger)
-        save()
-        publish(reloading: snapshot(at: now).map(WatchFace.init) != shown)
+        guard var edited = ledger else { return }
+        let shown = face
+        edit(&edited)
+        ledger = edited
+        save(edited)
+        publish(reloading: face != shown)
     }
 
     private func publish(reloading: Bool) {
@@ -104,13 +118,12 @@ final class WatchStore: ObservableObject {
     // MARK: - Disque
 
     private func loadIfNeeded() {
-        guard !isLoaded, let saved = file.load() else { return }
+        guard ledger == nil, let saved = file.load() else { return }
         ledger = saved
-        isLoaded = true
     }
 
     /// Disque plein : le geste reste en mémoire et part quand même.
-    private func save() {
+    private func save(_ ledger: WatchLedger) {
         do {
             try file.save(ledger)
             isSaved = true
