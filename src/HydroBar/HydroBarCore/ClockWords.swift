@@ -27,12 +27,14 @@ enum ClockWords {
         let spellings: String
         let minutes: Minutes
         var needsAt = false
+        /// « À uma e quinze » : le modèle dit déjà son heure.
+        var hours = 1...24
     }
 
     static func table(_ language: String) -> [String: Time] {
         var table: [String: Time] = [:]
         for pattern in patterns[language] ?? [] {
-            for hour in 1...24 {
+            for hour in pattern.hours {
                 for (minute, spelling) in said(pattern, language: language) {
                     let total = (hour * 60 + offset(pattern.minutes, minute) + 1_440) % 1_440
                     // « Halb eins » : 12 h 30 ou 0 h 30, comme « 12:30 ».
@@ -132,6 +134,10 @@ enum ClockWords {
             Pattern(spellings: "{h} menos {m}", minutes: .saidBefore, needsAt: true),
             Pattern(spellings: "{m} para as {h}|{m} pra as {h}|{m} para a {h}|{m} pras {h}", minutes: .saidBefore),
             Pattern(spellings: "um quarto para as {h}", minutes: .before(15)),
+            // « À » ne se distingue pas de l'article « a » : l'heure entière est écrite.
+            Pattern(spellings: "a uma e {m}", minutes: .said, hours: 1...1),
+            Pattern(spellings: "a uma e meia|a uma e trinta", minutes: .after(30), hours: 1...1),
+            Pattern(spellings: "a uma e um quarto|a uma e quarto", minutes: .after(15), hours: 1...1),
         ],
         "ja": [Pattern(spellings: "{h}時{m}分前", minutes: .saidBefore)],
         "zh-Hans": [

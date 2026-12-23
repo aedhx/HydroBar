@@ -72,7 +72,8 @@ struct DrinkPhraseParser {
     private func read(_ raw: String, _ lexicon: DrinkLexicon) throws -> Result {
         if raw.contains(where: { "?？¿".contains($0) }) { throw Refusal.question }
         let items = DrinkPhraseItem.items(raw, lexicon: lexicon, customDrinks: customDrinks, locale: locale)
-        var reading = DrinkPhraseReading(items: try DrinkPhraseItem.meaningful(items), lexicon: lexicon, isBritish: region == "GB", isAmerican: region == "US")
+        let meaningful = try DrinkPhraseItem.meaningful(items, language: lexicon.language)
+        var reading = DrinkPhraseReading(items: meaningful, lexicon: lexicon, isBritish: region == "GB", isAmerican: region == "US")
         try reading.scan()
         let date = try DrinkMoment(reading: reading, now: now, calendar: calendar).date()
         guard let drinkID = try reading.drinkID() else { throw Refusal.unclear }

@@ -2,141 +2,11 @@
 //  DrinkPhraseReading.swift
 //  HydroBarCore
 //
-//  La lecture d'une phrase de saisie : les rôles des mots, puis les quantités.
-//  Tout ce qui reste sans rôle, ou se contredit, refuse la phrase.
+//  La lecture d'une phrase de saisie : les quantités, la boisson et les heures
+//  d'après le rôle des mots (DrinkPhraseItem). Ce qui se contredit est refusé.
 //
 
 import Foundation
-
-/// Une suite de jetons et son rôle.
-struct DrinkPhraseItem: Equatable {
-    var tag: DrinkTag
-    /// Pour un nombre en chiffres, son écriture : « 16.30 » peut être une heure.
-    var digits: String?
-
-    private struct Candidate {
-        let range: Range<Int>
-        let tag: DrinkTag
-        let rank: Int
-    }
-
-    /// La plus longue expression l'emporte (« thé glacé maison » avant
-    /// « thé »), puis le nom d'une boisson perso, sauf sur un nombre, une
-    /// unité ou un contenant.
-    static func items(_ raw: String, lexicon: DrinkLexicon, customDrinks: [DrinkKind], locale: Locale) -> [DrinkPhraseItem] {
-        let tokens = DrinkLexicon.tokens(raw, language: lexicon.language)
-        let custom = customNames(customDrinks, language: lexicon.language)
-        let longest = max(lexicon.longest, custom.keys.map { $0.split(separator: " ").count }.max() ?? 0)
-        var candidates: [Candidate] = []
-        for start in tokens.indices {
-            for end in (start + 1)...max(start + 1, min(start + longest, tokens.count)) {
-                let key = DrinkLexicon.key(tokens[start..<end])
-                if let tag = lexicon.tags[key] {
-                    candidates.append(Candidate(range: start..<end, tag: tag, rank: tag.isStructural ? 0 : 2))
-                }
-                if let id = custom[key], !(end == start + 1 && tokens[start].kind == .digits) {
-                    candidates.append(Candidate(range: start..<end, tag: .drink(id), rank: 1))
-                }
-            }
-        }
-        candidates.sort { ($1.range.count, $0.rank, $0.range.lowerBound) < ($0.range.count, $1.rank, $1.range.lowerBound) }
-        var taken: [Int: Candidate] = [:]
-        var used = Set<Int>()
-        for candidate in candidates where used.isDisjoint(with: candidate.range) {
-            taken[candidate.range.lowerBound] = candidate
-            used.formUnion(candidate.range)
-        }
-        return tokens.indices.compactMap { index in
-            if let candidate = taken[index] { return DrinkPhraseItem(tag: candidate.tag) }
-            return used.contains(index) ? nil : single(tokens[index], locale: locale)
-        }
-    }
-
-    private static func customNames(_ drinks: [DrinkKind], language: String) -> [String: String] {
-        var names: [String: String] = [:]
-        for drink in drinks where !drink.archived {
-            let tokens = DrinkLexicon.tokens(drink.name, language: language)
-            guard !tokens.isEmpty else { continue }
-            let key = DrinkLexicon.key(tokens[...])
-            names[key] = names[key] ?? drink.id
-            let plural = key + "s"
-            if !AssistantText.isSpaceless(language) { names[plural] = names[plural] ?? drink.id }
-        }
-        return names
-    }
-
-    private static func single(_ token: DrinkToken, locale: Locale) -> DrinkPhraseItem {
-        switch token.kind {
-        case .pause: return DrinkPhraseItem(tag: .pause)
-        case .colon: return DrinkPhraseItem(tag: .colon)
-        case .symbol: return DrinkPhraseItem(tag: .unknown)
-        case .word: return DrinkPhraseItem(tag: NumberWords.chineseValue(token.text).map(DrinkTag.number) ?? .unknown)
-        case .digits:
-            guard let value = value(token.text, locale: locale) else { return DrinkPhraseItem(tag: .unknown) }
-            return DrinkPhraseItem(tag: .number(value), digits: token.text)
-        }
-    }
-
-    private static func value(_ digits: String, locale: Locale) -> Double? {
-        let parts = digits.split(separator: "/", omittingEmptySubsequences: false)
-        if parts.count == 2, let top = Int(parts[0]), let bottom = Int(parts[1]) {
-            return top > 0 && top < bottom && bottom <= 10 ? Double(top) / Double(bottom) : nil
-        }
-        // « 0.250 » : un zéro ne groupe jamais des milliers.
-        if digits.hasPrefix("0."), let value = Double(digits) { return value }
-        if digits.hasPrefix("0,"), let value = Double(digits.replacingOccurrences(of: ",", with: ".")) { return value }
-        guard let value = NumberInput.parse(digits, locale: locale), value < 1_000_000 else { return nil }
-        return value
-    }
-
-    // MARK: Refus
-
-    /// Les refus écrits d'abord ; puis les mots inconnus, admis seulement en
-    /// complément (« pendant ma séance de sport », « avec ma mère »).
-    static func meaningful(_ items: [DrinkPhraseItem]) throws -> [DrinkPhraseItem] {
-        let refusals = items.compactMap { item in if case .refusal(let reason) = item.tag { return reason } else { return nil } }
-        for reason: DrinkPhraseParser.Refusal in [.question, .negation, .thirdPerson, .future, .otherDrink] where refusals.contains(reason) {
-            throw reason
-        }
-        guard refusals.isEmpty else { throw DrinkPhraseParser.Refusal.unclear }
-        var (kept, spare, withSomeone): ([DrinkPhraseItem], Int, Bool) = ([], 0, false)
-        for item in items {
-            switch item.tag {
-            case .with, .around: (spare, withSomeone) = (3, item.tag == .with)
-            case .at, .lasting:
-                // « at work », « pendant ma séance »
-                (spare, withSomeone) = (item.tag == .at ? 2 : 3, false)
-                kept.append(item)
-            case .filler: break
-            case .asks:
-                guard !kept.isEmpty else { throw DrinkPhraseParser.Refusal.question }
-                kept.append(DrinkPhraseItem(tag: .owns))
-            case .flavour, .pill, .link, .article: kept.append(item)
-            case .person:
-                guard withSomeone, spare > 0 else { throw DrinkPhraseParser.Refusal.thirdPerson }
-                spare -= 1
-                kept.append(DrinkPhraseItem(tag: .company))
-            case .unknown:
-                guard spare > 0 else { throw DrinkPhraseParser.Refusal.unclear }
-                spare -= 1
-            default:
-                spare = 0
-                kept.append(item)
-            }
-        }
-        return kept
-    }
-}
-
-private extension DrinkTag {
-    /// Nombres, unités et contenants : un nom de boisson perso ne les prend pas.
-    var isStructural: Bool {
-        switch self {
-        case .number, .article, .unit, .ounce, .pint, .container, .half, .andHalf, .times, .hour, .oclock, .at, .drank, .had, .took, .clock: return true
-        default: return false
-        }
-    }
-}
 
 struct DrinkPhraseReading {
     struct Amount: Equatable {
@@ -254,6 +124,9 @@ struct DrinkPhraseReading {
             guard tag(next + 1)?.isNumber == true else { throw Refusal.unclear }
             counts.append(Spot(value: value, range: start..<(next + 1)))
             return next + 1
+        // « Deux gélules avec un verre d'eau » : ce compte n'est pas une quantité bue.
+        case .pill:
+            return next
         case .minute, .hour, .hourSpan, .dayUnit:
             return try readElapsed(value, unitAt: next)
         case .number where value == value.rounded() && value >= 1 && isSizeOfCountable(at: next):
@@ -445,6 +318,8 @@ struct DrinkPhraseReading {
         // Avoir une gourde de 75 cl n'est pas l'avoir bue ; « je bois 2 litres » est une habitude.
         guard !has(.owns) || saysPast else { return nil }
         guard !has(.drinking) || sizes.allSatisfy({ $0.value < 1_000 }) else { return nil }
+        // Un verre de comprimés, même « avec de l'eau » : dans le doute, rien.
+        guard !has(.pill) || !holdsPills && isDrinkMeasured else { return nil }
         var found: Set<String> = []
         for item in items {
             if case .drink(let id) = item.tag { found.insert(id) }
@@ -458,9 +333,9 @@ struct DrinkPhraseReading {
         guard containers.isEmpty || containers.contains(where: { !$0.kind.needsDrink }) else { return nil }
         // « Verre » seul n'est pas une phrase.
         guard saysPast || !sizes.isEmpty || !counts.isEmpty else { return nil }
-        guard !has(.pill) && !has(.took) || !containers.isEmpty else { return nil }
-        // « Un verre avec des amis », « a cup of pills ».
-        guard !sizes.isEmpty || !has(.company), !holdsPills else { return nil }
+        guard !has(.took) || !containers.isEmpty else { return nil }
+        // « Un verre avec des amis ».
+        guard !sizes.isEmpty || !has(.company) else { return nil }
         // « Une pinte », en français comme en anglais, c'est une bière.
         guard !has(.pint) else { return nil }
         return has(.drank) || !sizes.isEmpty || !containers.isEmpty ? DrinkCatalog.waterID : nil
@@ -471,6 +346,23 @@ struct DrinkPhraseReading {
     }
     private var holdsPills: Bool {
         containers.contains { tag($0.index + 1) == .pill || tag($0.index + 1) == .link && tag($0.index + 2) == .pill || tag($0.index - 1) == .pill }
+    }
+
+    /// Avec un médicament, la quantité doit être celle de la boisson : « un
+    /// verre d'eau avec mon cachet », « 薬を水200mlで ».
+    private var isDrinkMeasured: Bool {
+        let ends = sizes.map(\.range.upperBound) + containers.map { $0.index + 1 }
+        let starts = sizes.map(\.range.lowerBound) + containers.map(\.index)
+        func isDrink(_ index: Int) -> Bool { if case .drink? = tag(index) { return true } else { return tag(index) == .espresso } }
+        let isAfter = ends.contains { isDrink(tag($0) == .link ? $0 + 1 : $0) }
+        guard !isAfter else { return true }
+        // « Un café de 20 cl » : le lien tient les deux ensemble.
+        return starts.contains { start in
+            var index = start - 1
+            while lexicon.isSpaceless, tag(index)?.isNumber == true { index -= 1 }
+            guard lexicon.isSpaceless || tag(index) == .link else { return false }
+            return isDrink(tag(index) == .link ? index - 1 : index)
+        }
     }
 
     /// La phrase raconte une prise, même sans quantité. « Café » seul est un sujet.

@@ -55,9 +55,9 @@ enum HealthAlert: Equatable {
 
     /// Numéro d'urgence de la région ; nil : « le numéro d'urgence de votre
     /// pays ». Chaque numéro a été lu sur la page officielle citée, le
-    /// 23 décembre 2026, sauf l'Australie : page fermée aux robots, lue dans
-    /// les extraits d'un moteur de recherche. Une région sans numéro médical unique et sûr
-    /// (l'Argentine, par exemple) n'est pas dans la liste.
+    /// 23 décembre 2026 ; pour l'Australie, dont cette page est fermée aux
+    /// robots, 000 est confirmé par healthdirect.gov.au. Une région sans numéro
+    /// médical unique et sûr (l'Argentine, par exemple) n'est pas dans la liste.
     static func emergencyNumber(region: String?) -> String? {
         guard let region = region?.uppercased() else { return nil }
         return europeanUnion.contains(region) ? "112" : numbers[region]

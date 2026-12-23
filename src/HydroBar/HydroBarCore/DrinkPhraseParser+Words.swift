@@ -52,7 +52,8 @@ extension DrinkLexicon {
             |sans sucre|sans sucres|sans lait|sans gluten|soja|amande|avoine|potiron|poireaux|pressé|bio|earl grey|fruits rouges|pastèque
             """,
         .pill: """
-            médicament|médicaments|médoc|médocs|cachet|cachets|comprimé|comprimés|pilule|traitement|vitamine|vitamines|doliprane|antibiotique|antibiotiques
+            médicament|médicaments|médoc|médocs|cachet|cachets|comprimé|comprimés|pilule|traitement|vitamine|vitamines|doliprane|antibiotique|antibiotiques\
+            |gélule|gélules|capsule|capsules|pastille|pastilles|pilules|compléments|ibuprofène
             """,
         .filler: """
             je|j'|g|ajoute|ajouter|ajoutez|rajoute|rajouter|note|noter|notez|enregistre|enregistrer|mets|saisis|le|la|les|l'|mon|ma|mes|ce|cet\
@@ -66,7 +67,8 @@ extension DrinkLexicon {
         .drank: """
             bu|j'ai bu|jai bu|g bu|bue|but|j'ai but|jai but|je viens de boire|viens de boire|j'ai fini de boire|fini de boire|descendu|fini|terminé\
             |vidé|enfilé|me suis enfilé|je me suis enfilé|j'me suis enfilé|sifflé|englouti|je viens de finir|viens de finir|je viens de terminer\
-            |viens de terminer|je viens de vider|viens de vider
+            |viens de terminer|je viens de vider|viens de vider\
+            |je viens d'avaler|viens d'avaler
             """,
         .took: "pris|j'ai pris|jai pris|avalé",
         .drinking: "je bois|bois|je prends|prends|en train de boire|suis en train de boire",
@@ -99,10 +101,16 @@ extension DrinkLexicon {
         .dayPart(0, .smallHours): "cette nuit|la nuit dernière|la nuit passée|dans la nuit|au milieu de la nuit|en pleine nuit",
         .part(.smallHours): "nuit|de la nuit|la nuit",
         .owns: "j'ai|jai|ai",
-        .lasting: "en|pendant|durant",
+        .lasting: "en",
         .company: "avec elle|avec lui|avec eux",
         .clock(.one): "vers une heure",
         .clock(.halfPastNoon): "midi et demi|midi et demie|midi trente",
+        .during: "pendant|durant",
+        .refusal(.unclear): """
+            reste|restent|restait|restant|restants|restante|restantes|manque|manquent|traîne|traînent|contient|renverse|renversé|renversée|renversés\
+            |acheté|achetée|achète|commandé|commandée|rempli|remplie|remplir|remplis|jeté|jetée|versé|versée|servi|servie|offert|offerte|préparé\
+            |préparée|perdu|perdue|oublié|oubliée|frigo|réfrigérateur|réserve|stock
+            """,
     ])
 
     // MARK: Anglais
@@ -139,7 +147,10 @@ extension DrinkLexicon {
             |chicken|honey|sugar|sweetened|unsweetened|ginger|vanilla|caramel|diet|zero|skinny|decaffeinated|almond|oat|soy|cucumber|watermelon|earl grey\
             |cream
             """,
-        .pill: "medicine|medication|medications|meds|pill|pills|tablet|tablets|vitamin|vitamins|ibuprofen|tylenol|supplement|supplements",
+        .pill: """
+            medicine|medication|medications|meds|pill|pills|tablet|tablets|vitamin|vitamins|ibuprofen|tylenol|supplement|supplements|capsule|capsules\
+            |softgel|softgels|lozenge|lozenges|gummies
+            """,
         .filler: """
             i|i've|ive|i'm|just|add|added|log|logged|record|put|enter|note|track|the|my|this|that|some|of my|to my log|please|pls|plz|thanks|thank you\
             |hi|hey|hello|so|uh|um|well|okay|then|also|more|extra|other|about|around|approximately|roughly|only|big|large|small|little|tall|nice|good|cold\
@@ -156,7 +167,9 @@ extension DrinkLexicon {
         .drinking: "drinking|i'm drinking|im drinking|having|i'm having|im having",
         .day(0): "today", .day(1): "yesterday", .day(2): "day before yesterday|the day before yesterday", .dayPart(0, .morning): "this morning",
         .dayPart(0, .afternoon): "this afternoon", .dayPart(0, .evening): "this evening|tonight", .dayPart(1, .evening): "last night|last evening",
-        .meal(.morning): "breakfast|when i woke up|on waking", .meal(.noon): "noon|midday|lunch|lunchtime|at noon", .meal(.evening): "dinner|supper|dinnertime",
+        .meal(.morning): "breakfast|when i woke up|on waking|for breakfast|at breakfast",
+        .meal(.noon): "noon|midday|lunch|lunchtime|at noon|for lunch|at lunch",
+        .meal(.evening): "dinner|supper|dinnertime|for dinner|at dinner|for supper",
         .part(.morning): "morning|in the morning", .part(.afternoon): "afternoon|in the afternoon", .part(.evening): "evening|in the evening",
         .ago: "ago", .at: "at|around about|@", .minute: "min|mins|minute|minutes", .hourSpan: "hour|hours|hr|hrs", .oclock: "o'clock|oclock|h", .am: "am",
         .pm: "pm", .dayUnit: "day|days", .halfPast: "half past",
@@ -188,6 +201,10 @@ extension DrinkLexicon {
         .dayPart(0, .smallHours): "in the middle of the night|middle of the night|during the night|overnight|in the night",
         .owns: "have|i have",
         .clock(.one): "at one",
+        .refusal(.unclear): """
+            left|leftover|remaining|remains|remain|there's|there|spilled|spilt|spill|bought|buy|ordered|filled|fill|refilled|poured|threw|lost|forgot\
+            |holds|contains|served|prepared|fridge|spare|short|missing
+            """,
     ])
 
     // MARK: Allemand
@@ -216,11 +233,14 @@ extension DrinkLexicon {
             |apfelschorle|saftschorle|fruchtsaftschorle|schorle|orangensaftschorle
             """,
         .drink("soda"): "limonade|limo|spezi|softdrink|cola light|cola zero|mezzo mix|bionade",
-        .drink("soup"): "suppe|brühe|gemüsesuppe|hühnersuppe|hühnerbrühe|bouillon",
+        .drink("soup"): "suppe|brühe|gemüsesuppe|hühnersuppe|hühnerbrühe|bouillon|tomatensuppe|kürbissuppe|linsensuppe|kartoffelsuppe|nudelsuppe",
         .flavour: """
             grün|grüner|grünen|schwarz|schwarzer|schwarzen|minze|zitrone|orange|apfel|honig|zucker|ohne zucker|ohne milch|ingwer|light|zero|vanille|gurke
             """,
-        .pill: "tablette|tabletten|medikament|medikamente|medikamenten|pille|pillen|medizin|vitamine|antibiotikum|antibiotika|ibuprofen",
+        .pill: """
+            tablette|tabletten|medikament|medikamente|medikamenten|pille|pillen|medizin|vitamine|antibiotikum|antibiotika|ibuprofen|kapsel|kapseln\
+            |vitamintablette|vitamintabletten|pastille|pastillen|vitamin
+            """,
         .filler: """
             ich|hatte|der|die|das|den|dem|mein|meine|meinen|meinem|meiner|gerade|grad|grade|eben|soeben|vorhin|jetzt|schon|bereits|noch\
             |weiteres|weiterer|weitere|trage|trag|eintragen|füge|füg|hinzu|hinzufügen|notiere|notier|speichere|bitte|danke|hallo|also|so|ähm|äh|ok|okay\
@@ -233,8 +253,10 @@ extension DrinkLexicon {
         .drinking: "ich trinke|trinke|trinke gerade",
         .day(0): "heute", .day(1): "gestern", .day(2): "vorgestern", .dayPart(0, .morning): "heute morgen|heute früh|heut morgen|heut früh",
         .dayPart(1, .morning): "gestern morgen|gestern früh", .dayPart(2, .morning): "vorgestern morgen",
-        .meal(.morning): "frühstück|nach dem aufstehen|nach dem aufwachen|beim aufstehen", .meal(.noon): "mittagessen|heute mittag|zu mittag|mittags",
-        .meal(.evening): "abendessen|abendbrot", .part(.morning): "am morgen|vormittag|am vormittag|morgens|vormittags", .part(.noon): "mittag|am mittag",
+        .meal(.morning): "frühstück|nach dem aufstehen|nach dem aufwachen|beim aufstehen|zum frühstück",
+        .meal(.noon): "mittagessen|heute mittag|zu mittag|mittags|zum mittagessen|zum mittag",
+        .meal(.evening): "abendessen|abendbrot|zum abendessen|zum abendbrot", .part(.morning): "am morgen|vormittag|am vormittag|morgens|vormittags",
+        .part(.noon): "mittag|am mittag",
         .part(.afternoon): "nachmittag|am nachmittag|nachmittags", .part(.evening): "abend|am abend|abends", .ago: "vor",
         .at: "um|gegen|kurz nach", .minute: "min|minute|minuten", .hourSpan: "stunde|stunden|std", .oclock: "uhr|h", .dayUnit: "tag|tage|tagen",
         .halfTo: "halb",
@@ -262,6 +284,10 @@ extension DrinkLexicon {
         .unit(500): "halbliter",
         .unit(750): "dreiviertelliter",
         .asks: "habe ich|hab ich",
+        .refusal(.unclear): """
+            bleibt|bleiben|übrig|fehlt|fehlen|steht|stehen|liegt|liegen|passt|passen|enthält|verschüttet|verschütte|gekauft|bestellt|gefüllt\
+            |aufgefüllt|eingeschenkt|weggeschüttet|vergessen|kühlschrank|vorrat|rest
+            """,
     ])
 
     // MARK: Espagnol
@@ -292,7 +318,10 @@ extension DrinkLexicon {
             verde|negro|menta|limón|naranja|manzana|uva|tomate|piña|melocotón|durazno|pera|mango|fresa|zanahoria|miel|azúcar|sin azúcar|sin leche|jengibre\
             |light|zero|cero|vainilla|pollo|verduras|pepino|pomelo|sandía
             """,
-        .pill: "pastilla|pastillas|medicina|medicinas|medicamento|medicamentos|medicación|vitamina|vitaminas|antibiótico|ibuprofeno|píldora|comprimido",
+        .pill: """
+            pastilla|pastillas|medicina|medicinas|medicamento|medicamentos|medicación|vitamina|vitaminas|antibiótico|ibuprofeno|píldora|comprimido\
+            |cápsula|cápsulas|píldoras|comprimidos|tableta|tabletas|gragea|grageas
+            """,
         .filler: """
             yo|me|he|el|la|los|las|mi|mis|este|esta|ese|a|al|dentro|apunta|apúntame|anota|anótame|añade|añádeme|agrega|agrégame|registra|pon|ponme|suma\
             |por favor|porfa|gracias|hola|bueno|pues|eh|entonces|luego|también|otros|otras|más|de más|aproximadamente|solo|sólo|solamente|gran|grande\
@@ -339,7 +368,12 @@ extension DrinkLexicon {
         .part(.dawn): "madrugada|de madrugada|de la madrugada|en la madrugada|por la madrugada",
         .dayPart(0, .dawn): "esta madrugada|hoy de madrugada",
         .dayPart(0, .smallHours): "en plena noche|en mitad de la noche|en medio de la noche",
-        .lasting: "en|durante",
+        .lasting: "en",
+        .during: "durante",
+        .refusal(.unclear): """
+            queda|quedan|quedaba|quedaban|falta|faltan|hay|había|llevo|llevaba|cabe|caben|contiene|sobra|sobran|derramado|derrama|derramé|comprado\
+            |compré|pedido|pedí|llenar|llenado|llené|servido|tirado|tiré|olvidado|nevera|frigorífico|reserva
+            """,
     ])
 
     // MARK: Italien
@@ -371,7 +405,8 @@ extension DrinkLexicon {
             |light|zero|vaniglia|pollo|verdure|pompelmo|ace|macchiato|albicocca|anguria|mirtillo
             """,
         .pill: """
-            medicina|medicine|farmaco|farmaci|pastiglia|pastiglie|pillola|pillole|compressa|compresse|vitamina|vitamine|antibiotico|tachipirina|integratore
+            medicina|medicine|farmaco|farmaci|pastiglia|pastiglie|pillola|pillole|compressa|compresse|vitamina|vitamine|antibiotico|tachipirina|integratore\
+            |capsula|capsule|integratori|confetti|compressina
             """,
         .filler: """
             io|o|il|lo|la|i|gli|le|l'|mio|mia|miei|mie|questo|questa|a|al|alla|nel|nella|dal|aggiungi|aggiungere|aggiungimi|segna|segnami|segnare\
@@ -417,8 +452,13 @@ extension DrinkLexicon {
         .part(.smallHours): "notte|di notte|la notte|della notte",
         .dayPart(0, .smallHours): "stanotte|la notte scorsa|questa notte|nel cuore della notte|in piena notte",
         .owns: "ho",
-        .lasting: "in|durante",
+        .lasting: "in",
         .clock(.one): "verso l'una|alla una",
         .clock(.halfPastNoon): "mezzogiorno e mezzo|mezzogiorno e mezza",
+        .during: "durante",
+        .refusal(.unclear): """
+            resta|restano|rimane|rimangono|rimasto|rimasta|avanza|avanzano|manca|mancano|c'è|contiene|rovescia|rovesciato|rovesciata|comprato|comprata\
+            |ordinato|ordinata|riempito|riempita|riempire|versato|versata|buttato|dimenticato|frigo|frigorifero|scorta
+            """,
     ])
 }

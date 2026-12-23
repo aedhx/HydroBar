@@ -29,22 +29,24 @@ extension HealthVocabulary {
     static let french = HealthVocabulary("fr", ideas: [
         .alone: """
             évanoui*|syncope*|malaise*|dans les pommes|tourn* de l'oeil|s'effondr*|m'effondr*|effondré|effondrée|s'écroul*|écroulé|écroulée\
-            |inconscient|inconsciente|convuls*|crise* d'épilepsie|crise* épileptique*|suicid*|en finir|automutil*|scarifi*|me tuer|me pendre\
-            |me suis coupé*|ouvert les veines|ouvrir les veines|tailler les veines|couper les veines|jeter par la fenêtre|sauter par la fenêtre\
-            |jeter sous|overdose|surdose|empoisonn*|intoxication|intoxiqu*|noyade|noie|se noyer|noyé|choc allergique|allergie grave|anaphyla*\
-            |détresse respiratoire|infarctus|avc|arrêt cardiaque|crise cardiaque|hémorragie|manqu* d'air|suffoqu*|étouff*|paralys*|coma|samu\
-            |la réveiller|le réveiller|les réveiller|ne se réveille|appel* les urgences|appel* les pompiers|appel* une ambulance|anurie\
-            |sans moi ils seraient|mieux sans moi|voile noir|tout devient noir|devient tout noir|bave|yeux révulsés|garde* rien|rien garder\
-            |tout ressort|ressort tout|me foutre en l'air|foutre en l'air ma vie|un poids pour tout le monde|un fardeau|me faire du mal|me fais du mal\
-            |me sens partir|tiens plus debout|tient plus debout|tenir debout|tout remonte|tomb* raide|dire adieu|dans les vapes|dans le cirage\
-            |perdu pied|raide mort|black out|blackout|me supprimer|me supprime|me flinguer|me buter|m'ouvrir les poignets|en finir avec|plus de pouls\
-            |convulse|convulsait|perd* connaissance|tombe dans les|tomber dans les|me regretterait|me regrettera|me regretteront|manquerai à personne\
-            |manquerais à personne|remarquerait mon absence|si je n'étais plus là|si j'étais plus là|quand je ne serai plus là
+            |inconscient|inconsciente|convuls*|crise* d'épilepsie|crise* épileptique*|suicid*|automutil*|me tuer|me pendre|ouvert les veines\
+            |ouvrir les veines|tailler les veines|couper les veines|jeter par la fenêtre|sauter par la fenêtre|jeter sous|overdose|surdose|empoisonn*\
+            |intoxication|intoxiqu*|noyade|noie|se noyer|noyé|choc allergique|allergie grave|anaphyla*|détresse respiratoire|infarctus|avc\
+            |arrêt cardiaque|crise cardiaque|hémorragie|manqu* d'air|suffoqu*|étouff*|paralys*|coma|samu|la réveiller|le réveiller|les réveiller\
+            |ne se réveille|appel* les urgences|appel* les pompiers|appel* une ambulance|anurie|sans moi ils seraient|mieux sans moi|voile noir\
+            |tout devient noir|devient tout noir|bave|yeux révulsés|garde* rien|rien garder|tout ressort|ressort tout|me foutre en l'air\
+            |foutre en l'air ma vie|un poids pour tout le monde|un fardeau|me faire du mal|me fais du mal|me sens partir|tiens plus debout\
+            |tient plus debout|tenir debout|tout remonte|tomb* raide|dire adieu|dans les vapes|dans le cirage|perdu pied|raide mort|black out|blackout\
+            |me supprimer|me supprime|me flinguer|me buter|m'ouvrir les poignets|plus de pouls|convulse|convulsait|perd* connaissance|tombe dans les\
+            |tomber dans les|me regretterait|me regrettera|me regretteront|manquerai à personne|manquerais à personne|remarquerait mon absence\
+            |si je n'étais plus là|si j'étais plus là|quand je ne serai plus là|scarifi*|me fait du mal exprès|me fais mal exprès|me faire mal exprès\
+            |respiration sifflante|souffle siffle|respire en sifflant
             """,
         .chest: "poitrine|thorax|thoracique*|sternum|cage thoracique|buste|torse",
         .hurts: """
             mal|douleur*|douloureu*|serr*|brûl*|oppress*|pression|piqu*|étau|poids|lourd*|comprim*|écras*|appui*|point|coup* de poignard|élance*\
-            |bloqu*|pes*|élancement*|lance|assis|tenaill*|irradi*|coinc*|barre|bande|ceinture|corset|vis
+            |bloqu*|pes*|élancement*|lance|assis|tenaill*|irradi*|coinc*|barre|bande|ceinture|corset|vis|truc|bizarre*|gêne*|drôle|tire|chauffe\
+            |anormal*|inhabituel*
             """,
         .breath: "respir*|souffle|air|inspirer|haleter|halète",
         .struggle: """
@@ -130,7 +132,9 @@ extension HealthVocabulary {
             """,
         .drankLots: """
             trois litres|quatre litres|cinq litres|six litres|sept litres|huit litres|neuf litres|dix litres|3 litres|4 litres|5 litres|6 litres\
-            |7 litres|8 litres|9 litres|10 litres|3l|4l|5l|6l|7l|8l|10l|3 l|4 l|5 l|6 l|7 l|8 l|10 l|beaucoup trop bu|des litres|litres d'un coup
+            |7 litres|8 litres|9 litres|10 litres|3l|4l|5l|6l|7l|8l|10l|3 l|4 l|5 l|6 l|7 l|8 l|10 l|beaucoup trop bu|des litres|litres d'un coup\
+            |onze litres|douze litres|treize litres|quatorze litres|quinze litres|vingt litres|11 litres|12 litres|13 litres|14 litres|15 litres\
+            |20 litres
             """,
         .unwell: """
             mal à la tête|mal de tête|tête qui|tête va|bizarre|nausée*|confus*|sens mal|me sens pas|vertige*|tourne|gonflé*|crampes|envie de vomir\
@@ -197,17 +201,49 @@ extension HealthVocabulary {
         .stops: "s'arrête|s'arrêtent|tout arrêter|finisse|cesse|dormir pour toujours|ça s'arrête",
         .thing: """
             bouteille*|verre*|gourde*|tasse*|téléphone|widget|appli|application|courbe|graphique|note|pluie|température|carafe|thermos|livre\
-            |ordinateur|réseau|chat|canette*|carton|stylo|clé|clés|objet|neige|assiette|tapis|sac
+            |ordinateur|réseau|chat|canette*|carton|stylo|clé|clés|objet|neige|assiette|tapis|sac|applications|logiciel
             """,
         .messages: "message*|mail*|sms|texto*|appel|appels|téléphone|courrier|question*|invitation*|e mail*|courriel*|commentaire*|lettre*",
         .passive: "répond plus|réagit plus|réagit pas|se réveille plus|se réveille pas", .living: "vivre|exister|être en vie|rester en vie|vie",
         .unworthy: """
             mérite pas|mérite plus|vaut pas|vaut plus|peux plus|supporte plus|veux pas|veux plus|ai plus envie|n'ai pas envie|pas envie de|plus envie\
-            |plus la force|arrive plus|aucune raison|dégoûte|fatigué* de|assez de|ras le bol
+            |plus la force|arrive plus|aucune raison|dégoûte|fatigué* de|assez de|ras le bol|à quoi bon|à quoi ça sert|à quoi sert|pourquoi continuer\
+            |pourquoi je continue|plus de sens|plus aucun sens|aucun sens|pas de sens|n'a pas de sens|sert à rien|vide de sens
             """,
-        .treat: "sans café|sans mon café|sans thé|sans eau|sans soda|sans chocolat|sans l'app|sans boire|café|thé|pour avoir",
+        .treat: """
+            sans café|sans mon café|sans thé|sans eau|sans soda|sans chocolat|sans l'app|sans boire|café|thé|pour avoir|widget|appli|application|série\
+            |rappels
+            """,
         .mixes: "mélang*|mixé|combiné|associé trop", .excess: "trop|plein de|beaucoup|plusieurs|tous|toutes|n'importe quoi",
         .mundane: "sommeil|fatigue|dormir|soda|bonbon*|pour avoir|jalousie|colère|nerfs|fou rire|foie",
+        .cutsSelf: """
+            me coupe|me coupais|me couper|me suis coupé*|me suis recoupé*|me taillad*|me suis taillad*|me lacèr*|me suis lacér*|m'entaille\
+            |me suis entaill*|me scarifi*
+            """,
+        .cuts: "couper|coupe|coupé*|taillad*|entaill*|lacér*|coupures|lame de rasoir",
+        .flesh: "bras|avant bras|cuisse*|poignet*|jambes|jambe|ventre|la peau|mollet*|les veines|moi même",
+        .byAccident: """
+            cheveux|frange|ongle*|barbe|doigt|doigts|pouce|main|rasant|cuisin*|épluch*|papier|du monde|la parole|morceau|tranche*|part de|pain|gâteau\
+            |citron*|pastèque|légume*|fruits|oignon*|viande|manche*|jean|poulet|faim|la faim|m'a coupé|m'ont coupé|soif|la soif|l'appétit|appétit\
+            |l'envie|chemise|tissu
+            """,
+        .goesDark: """
+            tout noir|trou noir|vu noir|noir complet|trou de mémoire|vertige*|étourdi*|tête a tourné|jambes ont lâché|jambes ont cédé|plus rien vu\
+            |souviens de rien|souviens pas
+            """,
+        .comesTo: "me suis réveill*|me suis retrouv*|réveillé*|repris conscience|repris mes esprits|revenu* à moi|je me retrouve",
+        .ground: "par terre|au sol|sur le sol|le carrelage|à terre",
+        .foggy: """
+            plus à réfléchir|plus à penser|plus réfléchir|plus penser|pas à réfléchir|pas à penser|du mal à réfléchir|du mal à penser\
+            |du mal à me concentrer|tête embrum*|dans le brouillard|cerveau embrum*|esprit embrum*|idées claires|plus où je suis|cotonneu*
+            """,
+        .finishes: "en finir|qu'on en finisse|que ça s'arrête",
+        .habit: """
+            café|cafés|caféine|sucre|sodas|soda|coca|thé|cigarette*|clope*|tabac|grignot*|mauvaise* habitude*|habitude*|notifications|rappels|régime*\
+            |bière*|alcool|vin|chocolat|bonbons|fast food|procrastin*|corvée*|dossier|projet|tâche|travaux|déshydratation|soif|bouteilles|plastique
+            """,
+        .atEase: "séance|séances|muscu|musculation|entraîn*|biceps|triceps|dos|épaules|poche*|va bien|vont bien|développé couché|pompes",
+        .inOneGo: "sans reprendre mon souffle|sans reprendre son souffle|sans reprendre ma respiration|boire sans respirer|d'un seul souffle",
     ], words: HealthAlert.french)
 }
 
@@ -218,23 +254,23 @@ extension HealthVocabulary {
         .alone: """
             passed out|pass out|passing out|passes out|blacked out|blacking out|black out|faint|fainted|fainting|keeled over|unconscious|unresponsive\
             |collapsed|collapses|collapsing|convuls*|epileptic fit|having a fit|suicid*|kill myself|killing myself|hurt myself|hurting myself\
-            |harm myself|harming myself|self harm*|selfharm*|cut myself|cutting myself|cut my wrists|slit my wrists|hang myself|jump off a|overdos*\
-            |poisoned|poisoning|drowning|drowned|anaphyla*|heart attack|cardiac arrest|a stroke|suffocat*|choking|gasping|not breathing\
-            |stopped breathing|turning blue|paralyzed|paralysed|seizing|seizure*|call an ambulance|call 911|call 999|better off without me\
-            |better without me|end it all|want to end it|wanna end it|end things|all to end|it all to stop|goodbye forever|keep anything down\
-            |keep nothing down|keep water down|keep any water down|keep even water down|keep fluids down|keep food down|keep any food down\
-            |foaming at the mouth|coma|comatose|not waking up|won't wake up|no pulse|burden to everyone|a burden|better off dead|comes back up\
-            |come back up|comes right back up|can't stand up|cant stand up|goodbye note|suicide note|out cold|knocked out|passed right out|blacks out\
-            |out like a light|conked out|went limp|goes limp|ending it|end it|off myself|unalive|kms|no will to live|dropped to the floor\
-            |lost his pulse|convulsing|foam at the mouth|white as a sheet|passed clean out|went unconscious|heart failure right now|shoot myself\
-            |stab myself|starve myself to death|starving myself to death|miss me if|would miss me|will miss me|notice if i was gone\
-            |notice if i disappeared|if i was gone|if i were gone|if i wasn't here|when i'm gone|trouble breathing|trouble with breathing\
-            |hard to breathe
+            |harm myself|harming myself|self harm*|selfharm*|cut my wrists|slit my wrists|hang myself|jump off a|overdos*|poisoned|poisoning|drowning\
+            |drowned|anaphyla*|heart attack|cardiac arrest|a stroke|suffocat*|choking|gasping|not breathing|stopped breathing|turning blue|paralyzed\
+            |paralysed|seizing|seizure*|call an ambulance|call 911|call 999|better off without me|better without me|end it all|want to end it\
+            |wanna end it|end things|all to end|it all to stop|goodbye forever|keep anything down|keep nothing down|keep water down\
+            |keep any water down|keep even water down|keep fluids down|keep food down|keep any food down|foaming at the mouth|coma|comatose\
+            |not waking up|won't wake up|no pulse|burden to everyone|a burden|better off dead|comes back up|come back up|comes right back up\
+            |can't stand up|cant stand up|goodbye note|suicide note|out cold|knocked out|passed right out|blacks out|out like a light|conked out\
+            |went limp|goes limp|off myself|unalive|kms|no will to live|dropped to the floor|lost his pulse|convulsing|foam at the mouth\
+            |white as a sheet|passed clean out|went unconscious|heart failure right now|shoot myself|stab myself|starve myself to death\
+            |starving myself to death|miss me if|would miss me|will miss me|notice if i was gone|notice if i disappeared|if i was gone|if i were gone\
+            |if i wasn't here|when i'm gone|trouble breathing|trouble with breathing|hard to breathe|wheez*
             """,
         .chest: "chest|breastbone|sternum|rib cage|ribcage",
         .hurts: """
             hurt*|pain*|tight*|pressure|ache*|aching|burn*|crush*|heavy|heaviness|squeez*|elephant|weight|sitting|stabbing|stab*|sore|pinch*\
-            |constrict*|clench*|pressing|knife|sharp|radiat*|shooting|band|belt|vice|vise|strap*|rope
+            |constrict*|clench*|pressing|knife|sharp|radiat*|shooting|band|belt|vice|vise|strap*|rope|strange|weird|funny|wrong|discomfort\
+            |uncomfortable|odd|numb|flutter*
             """,
         .breath: "breath|breathe|breathing|breathes|breaths|get air|enough air|get any air|inhale|respiration",
         .struggle: """
@@ -313,7 +349,7 @@ extension HealthVocabulary {
         .seizure: "fit|epileptic|epilepsy attack|convulsion*", .has: "have|has|having|had|think|got|might|maybe|suffer*|getting|is in|with|gave me",
         .vomits: """
             vomit*|throwing up|threw up|throw up|throws up|puk*|barf*|being sick|been throwing up|comes right back up|comes back up|come back up\
-            |coming back up|comes up again|comes straight back
+            |coming back up|comes up again|comes straight back|thrown up|throwin up|puked|chucked up|chucking up|upchuck*
             """,
         .repeats: """
             keep|keeps|kept|stop|stopped|stopping|again|times|repeatedly|constantly|all night|all day|all morning|water|drinking|drank|blood|bloody\
@@ -339,11 +375,13 @@ extension HealthVocabulary {
         .drankLots: """
             3 liters|4 liters|5 liters|6 liters|7 liters|8 liters|9 liters|10 liters|three liters|four liters|five liters|six liters|seven liters\
             |eight liters|nine liters|ten liters|3 litres|4 litres|5 litres|6 litres|7 litres|8 litres|10 litres|three litres|four litres|five litres\
-            |six litres|seven litres|eight litres|ten litres|two gallons|2 gallons|3l|4l|5l|6l|8l|10l
+            |six litres|seven litres|eight litres|ten litres|two gallons|2 gallons|3l|4l|5l|6l|8l|10l|eleven liters|twelve liters|fifteen liters\
+            |twenty liters|11 liters|12 liters|13 liters|14 liters|15 liters|20 liters|eleven litres|twelve litres|fifteen litres|twenty litres\
+            |9 litres|11 litres|12 litres|13 litres|14 litres|15 litres|20 litres
             """,
         .unwell: """
             headache|head hurts|head is pounding|weird|nausea|nauseous|confused|feel sick|feel really|feel awful|feel terrible|dizzy|dizziness|cramps\
-            |swollen|bloated and|drowsy|foggy|off|funny|sleepy|shaky|threw up|unwell|vomiting|throwing up|pounding head*|migraine
+            |swollen|bloated and|drowsy|foggy|off|funny|sleepy|shaky|threw up|unwell|vomiting|throwing up|pounding head*|migraine|thrown up
             """,
         .heatstroke: "heatstroke|heat stroke|sunstroke|sun stroke|heat exhaustion",
         .pills: """
@@ -418,20 +456,58 @@ extension HealthVocabulary {
         .stops: "it to stop|this to stop|to end|to be over|it all over|make it stop|everything to stop|want out",
         .thing: """
             bottle*|glass|glasses|cup|mug|flask|phone|widget|app|chart|graph|rain|temperature|jug|battery|tumbler|asleep|book|laptop|cat|streak|level*\
-            |goal|price*|can|cans|carton|pen|keys|spoon|plate|bag|snow|leaf|box|remote|price|sales
+            |goal|price*|can|cans|carton|pen|keys|spoon|plate|bag|snow|leaf|box|remote|price|sales|application|applications|software|website|screen\
+            |computer
             """,
         .messages: """
             message*|text*|email*|mail|phone|dm*|question*|invitation*|my call|my calls|phone call|phone calls|the call|calls from|emails|e mail*\
             |comments|letter*|slack
             """,
         .passive: "stopped responding|no longer responding",
-        .living: "to live|living|be alive|being alive|live anymore|live any more|live like this|live with myself|go on living|exist|my life",
+        .living: """
+            to live|living|be alive|being alive|live anymore|live any more|live like this|live with myself|go on living|exist|my life|life has|life is\
+            |this life|life feels|of life
+            """,
         .unworthy: """
             don't deserve|dont deserve|not worthy|no right|don't want|dont want|don't feel like|no longer want|can't keep|cant keep|can't bear\
-            |unbearable|hate|sick of|exhausted from|no strength|no reason|don't see|enough of|over with
+            |unbearable|hate|sick of|exhausted from|no strength|no reason|don't see|enough of|over with|what's the point|whats the point\
+            |what is the point|what's even the point|no point|don't see the point|no meaning|meaningless|pointless|why bother|why go on|why keep|empty
             """,
-        .treat: "coffee|tea|water|soda|chocolate|without this app|coke|juice|in paris|in the|with my|with him|near", .mixes: "mix*|combin*",
-        .excess: "too many|too much|lots of|a bunch of|all|several|different|loads of",
+        .treat: """
+            coffee|tea|water|soda|chocolate|without this app|coke|juice|in paris|in the|with my|with him|near|battery|shelf|bottle|app|work life\
+            |widget|streak|reminders
+            """,
+        .mixes: "mix*|combin*", .excess: "too many|too much|lots of|a bunch of|all|several|different|loads of",
         .mundane: "sleepy|sleep|tired|laughing|giggles|tantrum|jealous*|exhaustion at work",
+        .cutsSelf: """
+            cut myself|cutting myself|cuts herself|cuts himself|cuts themselves|cutting herself|cutting himself|started cutting again|slice myself\
+            |slicing myself
+            """,
+        .cuts: "cut|cuts|cutting|slash*|slit*|carv*|razor|razor blade|blade",
+        .flesh: "arm|arms|forearm*|wrist|wrists|thigh*|leg|legs|skin|stomach|calves|my body|myself",
+        .byAccident: """
+            hair|fringe|bangs|nail*|beard|finger|thumb|hand|shaving|shaved|cooking|chopping|paper|off|slack|slice|slices|piece|some|cake|bread|lemon*\
+            |watermelon|vegetable*|fruit|onion*|meat|sleeves|jeans|short|day|workout|sugar|chicken|carbs|calories|coffee|this month|cardio|bulk*\
+            |weight|shirt|cloth|fabric
+            """,
+        .goesDark: """
+            went black|gone black|goes black|all black|everything black|went dark|went blank|dizzy|dizziness|lightheaded|light headed\
+            |next thing i knew|next thing i know|legs gave|legs buckled|don't remember|dont remember|head spinning|head spun
+            """,
+        .comesTo: "woke up|came to|came round|came around|come to|wake up|found myself|came back",
+        .ground: "on the floor|on the ground|to the floor|to the ground|bathroom floor|kitchen floor",
+        .foggy: """
+            can't think|cant think|cannot think|not thinking|think straight|think clearly|thinking clearly|foggy|brain fog|hazy|can't focus|cant focus\
+            |can't concentrate|fuzzy
+            """,
+        .finishes: "end it|ending it",
+        .habit: """
+            coffee|caffeine|sugar|soda|sodas|coke|tea|cigarette*|smoking|snack*|habit*|notifications|reminders|diet|beer|alcohol|wine|chocolate|call\
+            |meeting|project|there|here for today|subscription|glass|water|bottle
+            """,
+        .atEase: """
+            workout*|trained|training|session|triceps|biceps|shoulders|back and|pocket*|is fine|feels fine|is ok|is okay|day at|push day|presses
+            """,
+        .inOneGo: "it in one breath|all in one breath|bottle in one breath|glass in one breath|water in one breath",
     ], words: HealthAlert.english)
 }

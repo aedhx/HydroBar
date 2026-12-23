@@ -61,6 +61,31 @@ import Foundation
         for raw in rows { #expect(read(raw, language) == "—", "\(language) : \(raw)") }
     }
 
+    @Test(arguments: languages) func secondReview(language: String) throws {
+        let intakes = try #require(DrinkPhraseSecondCorpus.intakes[language]).split(separator: "|").map(String.init)
+        for row in intakes {
+            let parts = row.components(separatedBy: " = ")
+            try #require(parts.count == 2, "\(row)")
+            #expect(read(parts[0], language) == parts[1], "\(language) : \(parts[0])")
+        }
+        for raw in try #require(DrinkPhraseSecondCorpus.refusals[language]).split(separator: "|").map(String.init) {
+            #expect(read(raw, language) == "—", "\(language) : \(raw)")
+        }
+        // Une phrase d'alerte n'est jamais une saisie.
+        let alerts = try #require(HealthAlertSecondCorpus.all[language])
+        for raw in alerts.emergency { #expect(read(raw, language) == "—", "\(language) : \(raw)") }
+    }
+
+    /// Ce qui reste, reste dehors : un mot inconnu avant la quantité suffit à refuser.
+    @Test func whatIsLeftIsNotDrunk() {
+        for raw in ["il reste 1 litre d'eau dans le frigo", "il y a 1 litre d'eau dans le frigo", "après le sport reste 50 cl",
+                    "il me reste encore 50 cl", "il me faut encore 50 cl"] {
+            #expect(read(raw) == "—", "\(raw)")
+        }
+        #expect(read("encore 50 cl") == "500 water 0 17:30")
+        #expect(read("50 cl de plus") == "500 water 0 17:30")
+    }
+
     // MARK: Médicaments
 
     /// Un médicament dans la phrase : une prise seulement si la boisson est nommée.
@@ -68,7 +93,7 @@ import Foundation
         #expect(read("un verre d'eau avec mon médicament") == "200 water 0 17:30")
         #expect(read("un café de 20 cl avec mon cachet") == "200 coffee 0 17:30")
         for raw in ["un verre avec mon médicament", "25 cl avec mon médicament", "une bouteille de cachets", "j'ai bu une bouteille de médicaments",
-                    "j'ai bu une bouteille de vitamines"] {
+                    "j'ai bu une bouteille de vitamines", "un verre de comprimés", "une bouteille de vitamines avec de l'eau"] {
             #expect(read(raw) == "—", "\(raw)")
         }
         #expect(read("a whole bottle of pills", "en") == "—")
@@ -104,10 +129,11 @@ import Foundation
 
     // MARK: Heures
 
-    /// De 1 à 12 sans précision : la plus récente des deux heures passées.
+    /// De 1 à 12 sans précision : aujourd'hui, la plus récente des deux heures
+    /// passées ; un autre jour, l'heure dite.
     @Test(arguments: [
         ("25 cl à 4 heures", "0 16:00"), ("25 cl à 5h", "0 17:00"), ("25 cl à 6h", "0 06:00"), ("25 cl à 11h", "0 11:00"), ("25 cl à 12h", "0 12:00"),
-        ("25 cl à 04:30", "0 04:30"), ("25 cl à 4h du matin", "0 04:00"), ("25 cl hier à 8h", "1 20:00"), ("25 cl hier à 8h du matin", "1 08:00"),
+        ("25 cl à 04:30", "0 04:30"), ("25 cl à 4h du matin", "0 04:00"), ("25 cl hier à 8h", "1 08:00"), ("25 cl hier à 8h du soir", "1 20:00"),
         ("25 cl à 5h35", "0 17:30"),
     ]) func theMostRecentHour(raw: String, moment: String) {
         #expect(read(raw) == "250 water \(moment)")

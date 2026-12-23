@@ -83,8 +83,8 @@ enum DrinkTag: Hashable {
     case day(Int), part(DayPart), meal(DayPart), dayPart(Int, DayPart), ago, at, am, pm, colon
     /// « h » : l'heure qu'il est ou une durée ; `hourSpan` : une durée ; `oclock` : l'heure qu'il est.
     case minute, hour, hourSpan, oclock, dayUnit
-    /// « En 3 heures » : ce qui suit est une durée.
-    case lasting
+    /// « En 3 heures » : ce qui suit est une durée, rien d'autre ; `during` : une durée ou un complément.
+    case lasting, during
     /// « Quarter past 3 » (ClockWords).
     case clock(ClockWords.Time)
     /// « halb vier » (3 h 30), « half past 3 ».
@@ -103,6 +103,15 @@ struct DrinkLexicon {
     let language: String
     private(set) var tags: [String: DrinkTag] = [:]
     private(set) var longest = 1
+
+    /// Les mots qui disent « je », et les verbes qui le portent.
+    var firstPerson: Set<String> { Self.firstPersons[language] ?? [] }
+
+    private static let firstPersons: [String: Set<String>] = [
+        "fr": ["je", "j'", "j'ai", "jai", "g"], "en": ["i", "i'm", "im", "i've", "ive"], "de": ["ich"], "nl": ["ik"],
+        "es": ["yo", "he", "bebi", "tome", "acabo", "termine"], "it": ["io", "ho", "bevvi"],
+        "pt": ["eu", "bebi", "tomei", "acabei", "acabo", "terminei"], "ja": ["私", "僕", "俺"], "zh-Hans": ["我"],
+    ]
 
     /// - Parameter rows: un rôle, et ses écritures séparées par « | ».
     init(_ language: String, _ rows: [DrinkTag: String]) {

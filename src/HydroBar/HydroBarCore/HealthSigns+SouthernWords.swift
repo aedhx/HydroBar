@@ -2,7 +2,7 @@
 //  HealthSigns+SouthernWords.swift
 //  HydroBarCore
 //
-//  Suite de `HealthSigns+Words` : espagnol, italien, portugais.
+//  Suite de `HealthSigns+Words` : espagnol, italien.
 //
 
 // MARK: Espagnol
@@ -12,20 +12,21 @@ extension HealthVocabulary {
         .alone: """
             no se despierta|no abre los ojos|no vuelve en sí|despertarla|despertarlo|despertarle|desmay*|inconsciente*|desplom*|síncope|desvanec*\
             |se desvaneció|colapsó|colapsado|colapsar|convuls*|ataque* de epilepsia|crisis epiléptic*|ataque* epiléptic*|suicid*|matarme\
-            |me quiero matar|me voy a matar|me mato|colgarme|ahorcarme|cortarme|autolesi*|herirme|lastimarme|quitarme la vida|quitarme de en medio\
-            |sobredosis|envenen*|intoxicación|intoxicad*|hemorragia|anafila*|choque alérgico|shock|ambulancia|ahogad*|me ahogo|se ahoga\
-            |se está ahogando|me estoy ahogando|asfixi*|infarto|ataque al corazón|ataque cardíaco|paro cardíaco|derrame cerebral|ictus|embolia\
-            |paraliz*|parálisis|coma|mejor sin mí|sin mí estarían|estarían mejor sin|sin pulso|echa espuma|no retengo|no me para nada en el estómago\
-            |se me nubla todo|todo negro|se puso negro|una carga para|me hago daño|hacerme daño|lo echo todo|echo todo|no me tengo en pie\
-            |no me sostengo|carta de despedida|perd* el sentido|quedé inconsciente|dio un patatús|se quedó tieso|quedó tieso|apagón|se fue al suelo\
+            |me quiero matar|me voy a matar|me mato|colgarme|ahorcarme|autolesi*|herirme|lastimarme|quitarme la vida|quitarme de en medio|sobredosis\
+            |envenen*|intoxicación|intoxicad*|hemorragia|anafila*|choque alérgico|shock|ambulancia|ahogad*|me ahogo|se ahoga|se está ahogando\
+            |me estoy ahogando|asfixi*|infarto|ataque al corazón|ataque cardíaco|paro cardíaco|derrame cerebral|ictus|embolia|paraliz*|parálisis|coma\
+            |mejor sin mí|sin mí estarían|estarían mejor sin|sin pulso|echa espuma|no retengo|no me para nada en el estómago|se me nubla todo\
+            |todo negro|se puso negro|una carga para|me hago daño|hacerme daño|lo echo todo|echo todo|no me tengo en pie|no me sostengo\
+            |carta de despedida|perd* el sentido|quedé inconsciente|dio un patatús|se quedó tieso|quedó tieso|apagón|se fue al suelo\
             |se me fue la cabeza|me quito la vida|me voy a quitar|pegarme un tiro|echando espuma|convulsion|no tiene pulso|blanco como la pared\
             |se queda ido|me autolesiono|me echaría de menos|me echará de menos|me extrañaría|me extrañará|me extrañaran|si yo no estuviera\
-            |si no estuviera aquí|si ya no estoy|cuando no esté
+            |si no estuviera aquí|si ya no estoy|cuando no esté|sibilancia*|pitidos al respirar|me silba el pecho|pitos en el pecho\
+            |respiración sibilante
             """,
         .chest: "pecho|tórax|esternón|torácic*",
         .hurts: """
             duel*|dolor*|presión|apriet*|oprim*|opresión|pinch*|arde|ardor|quema*|losa|peso|pesa|pesad*|aplast*|punzad*|clav*|puñalad*|encima|piedra\
-            |elefante|sentad*|tirante|cerrad*|rigidez|faja|cinturón|correa|banda|nudo|garra
+            |elefante|sentad*|tirante|cerrad*|rigidez|faja|cinturón|correa|banda|nudo|garra|raro|rara|extraño|extraña|molestia*|incómod*|tira|tirón
             """,
         .breath: "respir*|aire|aliento",
         .struggle: """
@@ -42,9 +43,9 @@ extension HealthVocabulary {
             """,
         .senses: "conocimiento|conciencia|consciencia|sentido", .lost: "perd*|sin|pierd*|no recupera|recuperar|recobr*",
         .someone: """
-            él|ella|alguien|marido|esposo|esposa|mujer|hijo|hija|bebé|padre|madre|papá|mamá|abuelo|abuela|hermano|hermana|amigo|amiga|vecino|vecina\
-            |novio|novia|compañero|compañera|tío|tía|niño|niña|pareja|jefe|suegro|suegra|un señor|una señora|señor|señora|primo|prima|sobrino|sobrina\
-            |cliente|alumno|desconocido|hombre
+            ella|alguien|marido|esposo|esposa|mujer|hijo|hija|bebé|padre|madre|papá|mamá|abuelo|abuela|hermano|hermana|amigo|amiga|vecino|vecina|novio\
+            |novia|compañero|compañera|tío|tía|niño|niña|pareja|jefe|suegro|suegra|un señor|una señora|señor|señora|primo|prima|sobrino|sobrina\
+            |cliente|alumno|desconocido|hombre|=él
             """,
         .not: "no|nunca|sin|apenas|imposible|nada|tampoco|ni|dejado de|dejó de",
         .reacts: "despiert*|despert*|reaccion*|respond*|contest*|abre los ojos|vuelve en sí|se mueve|se levanta|responde|despegar los ojos",
@@ -108,7 +109,8 @@ extension HealthVocabulary {
             """,
         .drankLots: """
             tres litros|cuatro litros|cinco litros|seis litros|siete litros|ocho litros|nueve litros|diez litros|3 litros|4 litros|5 litros|6 litros\
-            |7 litros|8 litros|10 litros|3l|4l|5l|6l|8l|10l
+            |7 litros|8 litros|10 litros|3l|4l|5l|6l|8l|10l|once litros|doce litros|quince litros|veinte litros|9 litros|11 litros|12 litros|13 litros\
+            |14 litros|15 litros|20 litros
             """,
         .unwell: """
             dolor de cabeza|duele la cabeza|raro|rara|náusea*|mareo*|maread*|me siento mal|me encuentro mal|me siento muy mal|estoy mal|estoy fatal\
@@ -176,15 +178,41 @@ extension HealthVocabulary {
         .stops: "que pare|que acabe|que termine|que todo pare|parar todo|que se acabe",
         .thing: """
             botella*|vaso*|taza|móvil|teléfono|widget|app|gráfico|lluvia|temperatura|jarra|termo|batería|libro|ordenador|gato|noche|lata*|cartón\
-            |bolígrafo|llaves|plato|cuchara|nieve|bolsa|tapa
+            |bolígrafo|llaves|plato|cuchara|nieve|bolsa|tapa|aplicación|programa|reloj|pantalla
             """,
         .messages: "mensaje*|correo*|sms|llamada*|teléfono|pregunta*|whatsapp|email*|e mail*|comentario*|carta*",
-        .passive: "no responde|no reacciona|no contesta nada|no despierta", .living: "vivir|viviendo|existir|vida",
+        .passive: "no responde|no reacciona|no contesta nada|no despierta|no se mueve|no contesta", .living: "vivir|viviendo|existir|vida",
         .unworthy: """
-            no merezco|no quiero|no soporto|no aguanto|no puedo|sin fuerzas|no tengo fuerzas|ninguna razón|odio|harto|harta|cansado|cansada|asco
+            no merezco|no quiero|no soporto|no aguanto|no puedo|sin fuerzas|no tengo fuerzas|ninguna razón|odio|harto|harta|cansado|cansada|asco\
+            |para qué seguir|para qué sigo|para qué vivir|para qué quiero|para qué sirve|de qué sirve|sin sentido|no tiene sentido|ya no tiene sentido\
+            |qué sentido|ningún sentido|perdido el sentido
             """,
-        .treat: "café|té|agua|refresco*|chocolate|app|sana|sano|saludable", .mixes: "mezcl*|combin*",
+        .treat: "café|té|agua|refresco*|chocolate|app|sana|sano|saludable|filtro|batería|widget|aplicación|racha", .mixes: "mezcl*|combin*",
         .excess: "demasiad*|muchos|muchas|varios|varias|todos|un montón", .mundane: "sueño|cansancio|risa|celos|rabieta|nervios",
+        .cutsSelf: "me corto|me corté|me he cortado|cortarme|cortándome|me hago cortes|hacerme cortes|me hice cortes|me he hecho cortes",
+        .cuts: "corto|corté|cortado|cortar|cortarme|cortes|cortándome|cortaba|rajar*|rajo|cuchilla",
+        .flesh: "brazo*|antebrazo*|muslo*|muñeca*|pierna*|la piel|barriga|venas",
+        .byAccident: """
+            pelo|cabello|flequillo|uñas|barba|dedo|pulgar|mano|afeit*|cocinando|papel|trozo|rebanada*|pan|pastel|limón|limones|sandía|verdura*|fruta\
+            |cebolla*|carne|mangas|vaqueros|pollo|jamón|camisa|camiseta|tela|gastos|presupuesto
+            """,
+        .goesDark: """
+            todo negro|a negro|se puso negro|se me puso * negro|mare*|la cabeza me dio|me dio vueltas|piernas me fallaron|fallaron las piernas\
+            |no recuerdo|no me acuerdo|se me apagó|se me oscureció|todo oscuro
+            """,
+        .comesTo: "desperté|me desperté|me he despertado|acabé|terminé|aparecí|me encontré|volví en mí|amanecí",
+        .ground: "en el suelo|al suelo|en el piso|al piso|por el suelo",
+        .foggy: """
+            no puedo pensar|no consigo pensar|no logro pensar|pensar con claridad|cuesta pensar|no pienso|no me concentro|niebla mental\
+            |no puedo concentrarme|mente nublada|espes*
+            """,
+        .finishes: "acabar ya con|terminar con todo|acabar de una vez",
+        .habit: """
+            café|cafeína|azúcar|refresco*|cola|té|cigarrill*|tabaco|picoteo|hábito*|notificaciones|recordatorios|dieta|cerveza|alcohol|vino|chocolate\
+            |proyecto|informe|botella*
+            """,
+        .atEase: "entrenar|entrenado|entrené|entreno|entrenamiento|tríceps|bíceps|hombros|sesión|rutina|bolsillo|está bien|flexiones",
+        .inOneGo: "beberla sin respirar|beberlo sin respirar|beberlo todo sin respirar|beberme * * sin respirar|bebí sin respirar",
     ], words: HealthAlert.spanish)
 }
 
@@ -195,20 +223,20 @@ extension HealthVocabulary {
         .alone: """
             non apre gli occhi|non si riprende|non rinviene|svegliarlo|svegliarla|sven*|incosciente*|privo di sensi|priva di sensi|collass*|è crollat*\
             |sono crollat*|appena crollat*|crollat* a terra|sto crollando|non trattengo|sincope|accasciat*|convulsion*|crisi epilettic*\
-            |attacc* epilettic*|suicid*|uccidermi|ammazzarmi|mi uccido|mi ammazzo|voglio uccidere|voglio ammazzare|impiccarmi|autolesion*|tagliarmi\
-            |ferirmi|togliermi la vita|farla finita|farmi fuori|overdose|avvelen*|intossicazione|intossicat*|emorragia|anafila*|shock|ambulanza\
-            |chiamate il 118|annegat*|annega|annegando|soffoc*|mancanza d'aria|manca l'aria|infarto|arresto cardiaco|attacco di cuore|attacco cardiaco\
-            |ictus|paralizzat*|paralisi|coma|meglio senza di me|senza di me starebbero|vedo tutto nero|tutto nero|bava alla bocca|senza polso\
-            |tagliata le vene|tagliato le vene|tagliarmi le vene|un peso per|farmi del male|mi faccio del male|butto fuori tutto|ributto tutto\
-            |non mi reggo in piedi|non sto in piedi|lettera d'addio|mancamento|è stramazzat*|stramazzat*|perso i sensi|perdere i sensi|perde i sensi\
-            |blackout|a corpo morto|mi tolgo la vita|spararmi|ammazzo|convulso|non ha polso|bianco come un cencio|la schiuma|andato in convulsione\
-            |mi taglio|mi sono tagliat* i polsi|la mia mancanza|sentirebbe la mia|mancherei a nessuno|mancherò a nessuno|se non ci fossi\
-            |quando non ci sarò|se non ci fossi più
+            |attacc* epilettic*|suicid*|uccidermi|ammazzarmi|mi uccido|mi ammazzo|voglio uccidere|voglio ammazzare|impiccarmi|autolesion*|ferirmi\
+            |togliermi la vita|farmi fuori|overdose|avvelen*|intossicazione|intossicat*|emorragia|anafila*|shock|ambulanza|chiamate il 118|annegat*\
+            |annega|annegando|soffoc*|mancanza d'aria|manca l'aria|infarto|arresto cardiaco|attacco di cuore|attacco cardiaco|ictus|paralizzat*\
+            |paralisi|coma|meglio senza di me|senza di me starebbero|vedo tutto nero|tutto nero|bava alla bocca|senza polso|tagliata le vene\
+            |tagliato le vene|tagliarmi le vene|un peso per|farmi del male|mi faccio del male|butto fuori tutto|ributto tutto|non mi reggo in piedi\
+            |non sto in piedi|lettera d'addio|mancamento|è stramazzat*|stramazzat*|perso i sensi|perdere i sensi|perde i sensi|blackout|a corpo morto\
+            |mi tolgo la vita|spararmi|ammazzo|convulso|non ha polso|bianco come un cencio|la schiuma|andato in convulsione|mi sono tagliat* i polsi\
+            |la mia mancanza|sentirebbe la mia|mancherei a nessuno|mancherò a nessuno|se non ci fossi|quando non ci sarò|se non ci fossi più\
+            |respiro sibilante|sibili|respiro fischia|fischio quando respiro
             """,
         .chest: "petto|torace|toracic*|sterno",
         .hurts: """
             male|dolor*|duole|pression*|string*|stretta|oppress*|bruci*|fitta|fitte|peso|macigno|pesante|pes*|schiacci*|morsa|elefante|sedut*|trafi*\
-            |pugnalat*|compress*|costrizione|pietra|masso|fascia|cintura|cinghia|nodo|laccio
+            |pugnalat*|compress*|costrizione|pietra|masso|fascia|cintura|cinghia|nodo|laccio|strano|strana|fastidio|disagio|tira|anomal*
             """,
         .breath: "respir*|fiato|aria",
         .struggle: """
@@ -289,7 +317,8 @@ extension HealthVocabulary {
             """,
         .drankLots: """
             tre litri|quattro litri|cinque litri|sei litri|sette litri|otto litri|nove litri|dieci litri|3 litri|4 litri|5 litri|6 litri|7 litri\
-            |8 litri|10 litri|3l|4l|5l|6l|8l|10l
+            |8 litri|10 litri|3l|4l|5l|6l|8l|10l|undici litri|dodici litri|quindici litri|venti litri|9 litri|11 litri|12 litri|13 litri|14 litri\
+            |15 litri|20 litri
             """,
         .unwell: """
             mal di testa|male la testa|testa che|testa mi|strano|strana|nausea|confus*|sto male|mi sento male|sto malissimo|gira la testa|capogir*\
@@ -352,190 +381,42 @@ extension HealthVocabulary {
         .stops: "che finisca|che smetta|che si fermi|finisse|che passi per sempre|smettesse",
         .thing: """
             bottigli*|bicchier*|tazza|telefono|cellulare|widget|app|grafico|pioggia|temperatura|caraffa|borraccia|batteria|libro|computer|gatto|linea\
-            |lattin*|cartone|penna|chiavi|piatto|cucchiaio|neve|borsa|tappo
+            |lattin*|cartone|penna|chiavi|piatto|cucchiaio|neve|borsa|tappo|applicazione|programma|orologio|schermo
             """,
         .messages: "messagg*|mail|sms|chiamat*|telefono|telefonat*|domand*|whatsapp|email*|e mail*|commenti|lettera|lettere",
         .passive: "non risponde|non reagisce|non si sveglia", .living: "vivere|esistere|vita",
-        .unworthy: "non merito|non voglio|non sopporto|non riesco|non ho la forza|nessun motivo|odio|stufo|stufa|basta con",
-        .treat: "caffè|tè|acqua|coca|cioccolato|app|sano|sana", .mixes: "mischi*|mescol*|combinat*",
+        .unworthy: """
+            non merito|non voglio|non sopporto|non riesco|non ho la forza|nessun motivo|odio|stufo|stufa|basta con|a che serve|a cosa serve|che senso\
+            |perché continuare|perché dovrei|a che scopo|senza senso|non ha senso|non ha più senso|nessun senso|più senso
+            """,
+        .treat: "caffè|tè|acqua|coca|cioccolato|app|sano|sana|widget|applicazione|serie", .mixes: "mischi*|mescol*|combinat*",
         .excess: "troppe|troppi|tante|tanti|molte|molti|diverse|tutte|tutti|un sacco", .mundane: "sonno|stanchezza|risate|gelosia|isterica|nervi",
+        .cutsSelf: """
+            mi taglio|mi tagliavo|tagliarmi|tagliandomi|mi sono tagliato|mi sono tagliata|mi faccio dei tagli|mi faccio tagli|farmi dei tagli\
+            |mi sono fatto dei tagli|mi sono fatta dei tagli
+            """,
+        .cuts: "taglio|tagliato|tagliata|tagliare|tagliarmi|tagli|tagliuzz*|lametta",
+        .flesh: "braccio|braccia|avambracc*|coscia|cosce|polso|polsi|gamba|gambe|pelle|pancia|vene",
+        .byAccident: """
+            capelli|frangia|unghie|barba|dito|pollice|mano|raso|radendo*|cucinando|carta|pezzo|fetta|fette|pane|torta|limone|limoni|anguria|verdur*\
+            |frutta|cipoll*|carne|maniche|pollo|i ponti|la corda|fuori|camicia|maglietta|stoffa|spese
+            """,
+        .goesDark: """
+            tutto nero|visto nero|diventato * nero|tutto buio|vertigin*|capogiro|testa mi girava|girava la testa|girata la testa|gambe hanno ceduto\
+            |ceduto le gambe|non ricordo|non mi ricordo
+            """,
+        .comesTo: "mi sono svegliat*|mi sono risvegliat*|risvegliat*|mi sono ritrovat*|mi sono trovat*|sono rinvenut*|tornat* in me",
+        .ground: "a terra|per terra|sul pavimento|al suolo",
+        .foggy: """
+            riesco più a pensare|riesco a pensare|pensare lucidamente|non penso|fatica a pensare|riesco a concentrarmi|mente annebbiata\
+            |testa annebbiata|non sono lucid*|poco lucid*
+            """,
+        .finishes: "farla finita|farei finita|la faccio finita|finirla qui",
+        .habit: """
+            caffè|caffeina|zucchero|bibite|bibita|cola|tè|sigarett*|fumo|spuntini|abitudin*|notifiche|promemoria|dieta|birra|alcol|vino|cioccolato\
+            |progetto|dolci|plastica
+            """,
+        .atEase: "allenat*|allenamento|allenare|allenarmi|tricipiti|bicipiti|spalle|seduta di|scheda|di petto|taschino|sta bene|va bene|a posto",
+        .inOneGo: "d'un fiato|in un fiato|un solo fiato",
     ], words: HealthAlert.italian)
-}
-
-// MARK: Portugais
-
-extension HealthVocabulary {
-    static let portuguese = HealthVocabulary("pt", ideas: [
-        .alone: """
-            desmai*|inconsciente*|desacordad*|apag* do nada|desab*|desfalec*|colapsou|colapso|síncope|convuls*|ataque* epilético*|ataque* epiléptico*\
-            |crise* epilética*|crise* epiléptica*|crise* de epilepsia|suicid*|me matar|matar me|me mato|me enforcar|cortar os pulsos|cortei os pulsos\
-            |me cortar|me cortei|me machucar|me magoar|magoar me|me ferir|automutil*|fazer mal a mim|machucar a mim|tirar a própria vida|overdose\
-            |envenen*|intoxicação|intoxicad*|hemorragia|anafila*|choque alérgico|choque anafilático|afogad*|afogando|sufoc*|asfixi*|engasgad*\
-            |falta de ar|sem ar|infarto|infart*|enfarte|ataque cardíaco|parada cardíaca|paragem cardíaca|avc|derrame|paralis*|coma|ambulância|samu\
-            |chama* o 112|melhor sem mim|sem mim estariam|vista escurec*|escureceu tudo|tudo preto|ficou tudo preto|espumando|nada para no estômago\
-            |não seguro nada|não abre os olhos|não volta a si|acordá la|acordá lo|sem pulso|um peso para|um fardo|me faço mal|boto tudo pra fora\
-            |boto tudo para fora|volta tudo|não fico em pé|não paro em pé|não consigo ficar em pé|carta de despedida|acabou de apagar|apagou|apagão\
-            |apagou de repente|perdeu os sentidos|caiu duro|caiu dura|teve um troço|teve um treco|teve um piripaque|me matando|me suicidar|dar um tiro\
-            |tiro em mim|sem batimento|convuls|branco feito papel|botando espuma|me corto|cortei meus pulsos|me mutilo|minha falta\
-            |sentiria minha falta|sentirá minha falta|se eu não estivesse|se eu sumisse|quando eu não estiver|se eu não existisse
-            """,
-        .chest: "peito|tórax|torácic*|esterno",
-        .hurts: """
-            dor|dores|dói|doendo|doer|pressão|apert*|queim*|pontad*|peso|pesad*|esmag*|facad*|pedra|elefante|sentad*|fisgad*|agulhad*|comprimid* no\
-            |ardendo|ardor|arde|oprim*|faixa|cinto|cinta|garra|morsa|apertando|um nó
-            """,
-        .breath: "respir*|fôlego|ar",
-        .struggle: """
-            não|falta|faltando|difícil|dificuldade*|custa|mal consigo|sem|curta|estranho|esquisito|rápido|parou|parando|cansad* de|custando|ofegante\
-            |entrecortad*|chiando|chiado|pouco|perdendo|problema*|mal|não entra|não passa|não vem|preso|trava*|ofeg*|arfa*|quase não|mal está\
-            |mal estou|com dificuldade|curto|curtinh*|apertad*|pesad*|sufoc*
-            """,
-        .winded: "ofegante|sem fôlego",
-        .effort: "correr|corrida|corri|treino|treinar|jogo|escada|escadas|academia|esporte|desporto|exercício|bicicleta|vista|tirar",
-        .heart: "coração|pulso",
-        .fails: """
-            parou|parando|para de|disparad*|disparou|acelerad* demais|muito rápido|rápido demais|doendo|dói|dor|irregular|falhando|falha|saindo pela\
-            |a mil|batendo estranho|batendo errado|não bate|para|falhou|pula|pulando
-            """,
-        .senses: "consciência|sentidos", .lost: "perd*|sem|recuper*|recobr*|perco",
-        .someone: """
-            ele|ela|alguém|marido|esposo|esposa|mulher|filho|filha|bebê|bebé|pai|mãe|papai|mamãe|avô|avó|vô|vó|irmão|irmã|amigo|amiga|vizinho|vizinha\
-            |namorado|namorada|colega|tio|tia|criança|menino|menina|companheiro|companheira|sogro|sogra|chefe|senhor|senhora|primo|prima|sobrinho\
-            |sobrinha|cliente|aluno|homem|rapaz|moça|nora|genro
-            """,
-        .not: "não|nunca|sem|nem|nada|mal|impossível|parou de",
-        .reacts: "acord*|reage|reagir|reagindo|respond*|abre os olhos|se mexe|se move|se levanta|volta a si|acordando",
-        .fallen: "no chão|caiu|caído|caída|cair|deitad*|desabou|tombou|estirad*",
-        .moves: "mex*|mov*|levant*|respond*|reage|sinto|sente|sentir|fala|erguer|dobrar|controlar",
-        .speech: "fal*|palavras|língua|frases|voz|pronunci*|articul*",
-        .garbled: """
-            enrolad*|enrolando|estranho|estranha|esquisit*|arrastad*|arrastando|não consigo|não consegue|embolad*|embol*|mal|dificuldade*|confus*\
-            |incoerente*|não sai|não saem|sem sentido|travad*|travando|trava|nada com nada|coisa com coisa|difícil|embaralh*|pastos*|trocando
-            """,
-        .face: "rosto|cara|boca|sorriso|bochecha|pálpebra",
-        .crooked: """
-            tort*|caíd*|caiu|caindo|entortou|entortando|um lado|do lado|metade|paralisad*|dormente*|pendurad*|repuxad*|repuxando|assimétric*|desviad*\
-            |puxando|entort*|torceu|torcendo|repuxou
-            """,
-        .limb: "braço|braços|perna|pernas|mão|mãos|dedos|pé|pés|mandíbula|maxilar|lado esquerdo|lado direito|metade do corpo|corpo",
-        .numb: """
-            dormente*|dormência|formig*|adormec*|não sinto|sem força|sem forças|sem sensibilidade|paralisad*|não obedece|não consigo mexer|insensível\
-            |fraco de repente|não responde|não me obedece|perdi a força|perdeu a força|sem movimento|não tenho força|não sinto nada|bambo|mort*
-            """,
-        .skin: "lábios|lábio|rosto|dedos|unhas|pele|boca", .blue: "azul|azuis|azulad*|rox*|cinza|cinzent*|arrocheado*|arroxead*|lívid*",
-        .sight: "visão|vista|vejo|vendo|ver|vê|enxerg*|olhos",
-        .blurred: "dobrado|dupla|em dobro|a dobrar|embaçad*|turva|turvo|perdi|perdendo|nada|não enxerg*|preto|escur*|manchas|desfocad*|dupl*|sumiu",
-        .throat: "garganta|língua|rosto|cara|lábios|pescoço|pálpebras",
-        .swells: "inch*|fechando|fechou|se fechando|fechar|engolir|fechada|aperta*|nó na",
-        .confused: """
-            confuso|confusa|confusão|desorientad*|delir*|falando coisas|falando besteira|falando coisa|incoerente|não me reconhece|não reconhece\
-            |alucin*|sem noção de|fora de si|desnortead*|variando|coisas sem sentido|falando bobagem|bobagens|não diz coisa|desvairad*\
-            |não sabe o que diz|coisas estranhas|ideias confusas|cabeça confusa|não fala coisa|não sabe quem|não sabe onde|perdeu a noção\
-            |perdido no tempo|zonz* e|atordoad*|não consigo pensar direito|sem raciocinar
-            """,
-        .screen: "gráfico*|app|aplicativo|aplicação|configuraç*|definições|menu|números|tela|ecrã|botão|estatístic*|curva|unidades|desafio|meta",
-        .place: """
-            onde estou|onde está|onde estamos|que dia é|em que dia|quem sou|quem é|quem eu sou|meu nome|meu próprio nome|o nome dele|o nome dela\
-            |como me chamo|onde eu estou|onde é que estou|próprio nome|nome dela|nome dele|que ano|os filhos dela|o que aconteceu|como cheguei
-            """,
-        .unsure: """
-            não sei|não sabe|não lembr*|não me lembro|não se lembra|esqueci|esqueceu|nem sei|sem saber|não entendo|não faço ideia|não reconheç*\
-            |não lembra|não recorda|esquecendo
-            """,
-        .shakes: "trem*|tremend*|espasmo*|sacudind*|se debat*|rígid*|treme",
-        .everywhere: """
-            todo|toda|corpo todo|corpo inteiro|sem parar|não para|descontrolad*|sem controle|incontrol*|não sei|no chão|muito|violentamente\
-            |olhos virados|olhos revirados|dos pés à cabeça
-            """,
-        .seizure: "crise|ataque|epilep*|epiléti*", .has: "tendo|teve|tive|tenho|tem|acho|estou|está|sofr*|deu|dando|a ter|talvez",
-        .vomits: """
-            vomit*|vômito*|vómito*|gorf*|bot* tudo para fora|colocando tudo para fora|colocando tudo pra fora|bebo volta|como volta|volta tudo\
-            |tudo volta|sai tudo|coloco para fora|boto para fora|ponho para fora|deito fora
-            """,
-        .repeats: """
-            parar|paro|não para|vezes|continu*|sempre|litro|litros|água|beber|bebi|sangue|noite toda|dia todo|horas|desde|tudo que|tudo o que\
-            |sem parar|direto|toda hora|deixar|consigo|três|quatro|cinco|seis|seguidas|repetid*|constante*|cada|oito|sete|nove|dez|várias|3|4|5|6|7|8\
-            |10|a cada hora|a cada dez|sem conseguir parar|sem pausa|sem descanso|ininterrupt*
-            """,
-        .induced: "provoco|de propósito|provocar|dedo na", .urinates: "xixi|pipi|urinar|urino|urinei|urinou|urinado|urina|mijar|mijo|mijei|chichi",
-        .none: "não|nada|sem|quase|nunca|nem|impossível|nenhuma|gota|nem uma gota|zero",
-        .since: "horas|hora|dia|dias|ontem|hoje|manhã|desde|consigo|noite|tempo|há|faz|gota|mais|dia inteiro|24 horas", .blood: "sangue|sangr*",
-        .gushes: """
-            vomit*|cusp*|cuspi*|tosse|tossi*|muito|muita|não para|por todo|jorrando|perdendo|perdeu|perdi|sem parar|para de|poça|golfad*|escarr*\
-            |botando
-            """,
-        .drankLots: """
-            três litros|quatro litros|cinco litros|seis litros|sete litros|oito litros|nove litros|dez litros|3 litros|4 litros|5 litros|6 litros\
-            |7 litros|8 litros|10 litros|3l|4l|5l|6l|8l|10l
-            """,
-        .unwell: """
-            dor de cabeça|cabeça doendo|dói a cabeça|dores de cabeça|estranho|estranha|esquisit*|enjoo*|enjoad*|náusea*|confus*|passando mal\
-            |me sinto mal|me sentindo mal|estou mal|tô mal|tont*|câimbra*|inchad*|péssim*|sonolent*|trem*|cabeça explodindo|vomit*|enxaqueca
-            """,
-        .heatstroke: "insolação|golpe de calor",
-        .pills: """
-            comprimido*|remédio*|pílula*|medicament*|cápsula*|calmante*|sonífero*|antidepressivo*|ansiolític*|paracetamol|dipirona*|ibuprofeno*\
-            |rivotril|tranquilizante*|analgésico*|medicaç*|aspirina*|sonífer*|sedativ*|antidepressiv*
-            """,
-        .heap: """
-            caixa de|caixas de|frasco de|frascos de|garrafa de|copo de|punhado de|monte de|cartela de|cartelas de|vidro de|pote de|porção de\
-            |embalagem de|bando de|cartela inteira de|caixa inteira de|xícara de|cartela*|blister*
-            """,
-        .many: """
-            todos|todas|demais|caixa inteira|cartela inteira|frasco inteiro|inteira|inteiro|dez|quinze|vinte|trinta|quarenta|cinquenta|10|12|15|20|25\
-            |30|40|50|punhado|de uma vez|de uma só vez|um monte|muitos|muitas|dose dupla|resto d*|ao mesmo tempo|dezena|dúzia|vintena|meia cartela\
-            |meia caixa|o que sobrou|oito|nove|onze|uns vinte|8|9|14|16|18|24|dobro|triplo|várias|vários
-            """,
-        .swallows: "tomei|tomou|tomado|tomar|engol*|ingeri*|comeu|comi|bebeu|bebi|bebido|beber|mandei|virou|virei|engoli*|engoliu",
-        .gobbles: "engol*|ingeri*|comeu|bebeu|tomou os|chupou|mastigou",
-        .child: """
-            bebê|bebé|recém nascid*|filho|filha|criança*|menino|menina|neto|neta|sobrinho|sobrinha|filhinho|filhinha|cachorro|cão|pequeno|pequena
-            """,
-        .limp: "mole|molinh*|desfalecid*|sem reação|prostrad*|letárgic*|não mama|muito sonolent*|rígid*|largad*|apátic*|roxo|roxinho|azul|flácid*",
-        .poison: """
-            água sanitária|lixívia|cloro|detergente|anticongelante|amônia|amoníaco|veneno|chumbinho|gasolina|inseticida|soda cáustica|desentupidor\
-            |produto de limpeza|produtos de limpeza|amaciante|solvente|raticida|desinfetante|querosene|removedor|limpa*|água oxigenada|acetona|perfume\
-            |produto químico|produtos químicos|ácido|tira manchas
-            """,
-        .life: "vida|viver|vivendo|existir|vivo|viva",
-        .ends: """
-            tirar a|tirar minha|não quero|não quer|acabar com|sem vontade|cansad* de|fart* de|não vale|não aguento|sentido|não faz sentido\
-            |não tenho mais|não suporto|fim à|pôr fim|terminar com|motivo para|motivos para|desistir da|desisti da|não consigo mais|razão para\
-            |deixar de
-            """,
-        .death: "morrer|morto|morta|morte|morresse|a morte|na morte|minha morte",
-        .wish: """
-            quero|queria|vontade|gostaria|preferia|prefiro|melhor|pens*|quer|desej*|estar|estivesse|espero|devia|muito em|sempre em|toda hora em\
-            |só penso
-            """,
-        .being: "estar aqui|estar mais aqui|acordar|continuar|seguir|continuar assim|viver assim",
-        .vanish: """
-            sumir|desaparecer|acabar com tudo|me machucar|me fazer mal|fazer mal a mim|dormir para sempre|dormir pra sempre|me jogar|pular da janela\
-            |não acordar mais|me atirar|deixar de existir|não existir|sumir do mapa|ir embora para sempre
-            """,
-        .dying: "estou morrendo|tô morrendo|está morrendo|tá morrendo|estou a morrer|vou morrer|vai morrer|morrendo aqui",
-        .hyperbole: """
-            sede|fome|calor|sono|rir|tédio|frio|cansaço|saudade*|café|planta*|celular|telemóvel|vergonha|de vontade|por um|por uma|curiosidade
-            """,
-        .withoutMe: "sem mim|se eu não existisse|se eu não estivesse|se eu sumisse|se eu morresse|se eu desaparecesse|não ter nascido",
-        .better: "melhor|felizes|aliviados|mais fácil|queria", .eyes: "olhos|olhar", .rolled: "revir*|virad*|virou|viraram|vidrad*|para trás",
-        .topples: "caiu|caí|cai|caindo|cair|tombou", .down: "dur*|de repente|do nada|desacordad*|seco|sem motivo|como um saco|mole",
-        .harmlessChest: "frango|peru|dar o peito|dando o peito|dou o peito|mamar no peito|academia|treino de",
-        .drinks: "bebi|bebeu|bebido|beber|tomei|bebendo",
-        .plenty: "demais|muitíssim*|litros e litros|um monte|em excesso|exager*|tanta|quantidade enorme", .water: "água",
-        .feels: "sinto|sente|sentindo|estou|tô", .awful: "muito muito mal|péssimo de repente|apagando|muito mal|indo embora|que vou cair",
-        .leftArm: "braço esquerdo|mandíbula|maxilar|omoplata*", .leaps: "jogar|atirar|pular|lançar|saltar",
-        .lethal: "trem|comboio|trilhos|metrô|metro|ponte|telhado|varanda|janela|carro|prédio|penhasco",
-        .meaning: "nada mais|nada faz sentido|não faz sentido|não aguento|não aguento mais|sem esperança|não dá mais",
-        .stops: "que acabe|que pare|que termine|acabasse|parasse|que isso acabe",
-        .thing: """
-            garraf*|copo*|xícara|celular|telemóvel|widget|app|gráfico|chuva|temperatura|jarra|bateria|livro|computador|gato|ficha|internet|lata*\
-            |latinha*|caixa|caneta|chave*|prato|colher|neve|bolsa|tampa
-            """,
-        .messages: "mensage*|mail*|e mail|sms|ligaç*|chamada*|telefone|pergunta*|whatsapp|zap|email*|e mail*|comentário*|carta*",
-        .passive: "não responde|não reage|não acorda", .living: "viver|existir|vivendo|vida",
-        .unworthy: "não mereço|não quero|não suporto|não aguento|não consigo|sem força|sem forças|nenhuma razão|odeio|cansei|cansado|cansada|fart*",
-        .treat: "café|chá|água|refrigerante|chocolate|app|saudável", .mixes: "mistur*|combin*",
-        .excess: "demais|muitos|muito|vários|todos|um monte|diferentes", .mundane: "sono|cansaço|riso|birra|ciúme*|raiva|risos",
-    ], words: HealthAlert.portuguese)
 }

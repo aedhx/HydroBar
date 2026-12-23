@@ -33,7 +33,10 @@ extension DrinkLexicon {
             groene|groen|zwarte|zwart|munt|citroen|sinaasappel|appel|honing|suiker|zonder suiker|zonder melk|gember|light|zero|vanille|komkommer|aardbei\
             |kip
             """,
-        .pill: "medicijn|medicijnen|medicatie|pil|pillen|tablet|tabletten|vitamine|vitamines|paracetamol|antibiotica|supplement",
+        .pill: """
+            medicijn|medicijnen|medicatie|pil|pillen|tablet|tabletten|vitamine|vitamines|paracetamol|antibiotica|supplement|capsule|capsules|pilletje\
+            |pilletjes|tabletje|tabletjes|supplementen
+            """,
         .filler: """
             ik|de|het|mijn|m'n|deze|dit|net|zojuist|daarnet|zonet|nu|al|nog|voeg|toe|toevoegen|noteer|noteren|registreer|zet|erbij|alsjeblieft|aub\
             |graag|bedankt|dank je|hoi|hallo|dus|eh|uh|nou|oké|ongeveer|circa|zo'n|maar|ook|toen|daarna|ander|andere|groot|grote|klein|kleine|koud|koude\
@@ -76,9 +79,14 @@ extension DrinkLexicon {
         .part(.smallHours): "'s nachts|s nachts|nacht|in de nacht|midden in de nacht",
         .dayPart(0, .smallHours): "vannacht|afgelopen nacht|vorige nacht",
         .owns: "heb",
-        .lasting: "in|tijdens",
+        .lasting: "in",
         .clock(.one): "om een uur|rond een uur",
         .asks: "heb ik",
+        .during: "tijdens",
+        .refusal(.unclear): """
+            blijft|blijven|over|staat|staan|ligt|liggen|zit|past|passen|bevat|morst|gemorst|gekocht|besteld|gevuld|bijgevuld|ingeschonken|weggegooid\
+            |vergeten|tekort|koelkast|voorraad
+            """,
     ])
 
     // MARK: Portugais
@@ -107,7 +115,10 @@ extension DrinkLexicon {
             verde|preto|hortelã|limão|laranja|maçã|uva|tomate|abacaxi|ananás|pêssego|pera|manga|morango|cenoura|mel|açúcar|sem açúcar|sem leite|gengibre\
             |light|zero|baunilha|maracujá|acerola|caju|melancia|frango|legumes|pepino
             """,
-        .pill: "remédio|remédios|medicamento|medicamentos|comprimido|comprimidos|pílula|vitamina|vitaminas|antibiótico|medicação|dipirona",
+        .pill: """
+            remédio|remédios|medicamento|medicamentos|comprimido|comprimidos|pílula|vitamina|vitaminas|antibiótico|medicação|dipirona|cápsula|cápsulas\
+            |pílulas|pastilha|pastilhas|suplemento|suplementos
+            """,
         .filler: """
             eu|o|a|os|meu|minha|meus|minhas|este|esta|esse|essa|ao|à|no|na|anota|anote|anotar|adiciona|adicione|adicionar|adicionei|registra|registre\
             |regista|põe|coloca|acrescenta|por favor|pf|obrigado|obrigada|oi|olá|então|bom|ah|aí|depois|também|mais|outros|outras|de mais|cerca de\
@@ -155,9 +166,14 @@ extension DrinkLexicon {
         .part(.dawn): "madrugada|da madrugada|de madrugada|na madrugada",
         .dayPart(0, .dawn): "esta madrugada|hoje de madrugada",
         .dayPart(0, .smallHours): "no meio da noite",
-        .lasting: "em|durante",
+        .lasting: "em",
         .clock(.one): "à uma|à uma hora|por volta da uma",
         .clock(.halfPastNoon): "meio dia e meia|ao meio dia e meia|meio dia e meio|ao meio dia e meio",
+        .during: "durante",
+        .refusal(.unclear): """
+            resta|restam|sobra|sobram|sobrou|falta|faltam|tem|tinha|contém|cabe|cabem|derrama|derramado|derramei|comprado|comprei|pedi|enchi|encher\
+            |enchido|servido|joguei|esqueci|geladeira|frigorífico|reserva
+            """,
     ])
 
     // MARK: Japonais
@@ -181,9 +197,9 @@ extension DrinkLexicon {
             ジュース|オレンジジュース|りんごジュース|リンゴジュース|アップルジュース|野菜ジュース|トマトジュース|ぶどうジュース|グレープジュース|果汁|みかんジュース|パイナップルジュース|グレープフルーツジュース|100%ジュース
             """,
         .drink("soda"): "コーラ|炭酸飲料|サイダー|ラムネ|ソーダ|ファンタ|ジンジャーエール|レモネード|コカコーラ|炭酸|三ツ矢サイダー|スプライト|メロンソーダ",
-        .drink("soup"): "スープ|味噌汁|みそ汁|お味噌汁|おみそ汁|豚汁|コンソメスープ|コーンスープ|お吸い物|野菜スープ|だし汁|みそしる",
+        .drink("soup"): "スープ|味噌汁|みそ汁|お味噌汁|おみそ汁|豚汁|コンソメスープ|コーンスープ|お吸い物|野菜スープ|だし汁|みそしる|トマトスープ|かぼちゃスープ",
         .flavour: "レモン|はちみつ|砂糖|ミント|生姜|しょうが|無糖|加糖|微糖|ゼロ|オレンジ|りんご|バニラ|ブラック|濃いめ|薄め",
-        .pill: "薬|お薬|サプリ|サプリメント|ビタミン|錠剤|漢方|鎮痛剤",
+        .pill: "薬|お薬|サプリ|サプリメント|ビタミン|錠剤|漢方|鎮痛剤|ビタミン剤|カプセル|錠",
         .filler: """
             私|僕|俺|わたし|を|は|が|に|で|も|ね|よ|な|だけ|くらい|ぐらい|ほど|約|およそ|今|いま|さっき|さきほど|先ほど|先程|たった今|ちょうど|です|でした|だよ|また|もう|もう一度|追加|追加して|追加で|記録|記録して|入れて|お願い|お願いします|ください|冷たい\
             |温かい|暖かい|熱い|あったかい|ホット|アイス|冷えた|常温の|大きい|大きな|小さい|小さな|満タンの|全部|全部で|合計|一気に|えっと|えーと|会社で|家で|ジムで|職場で|入りの|たっぷり|分の|さん|ずつ|中|たて
@@ -195,9 +211,10 @@ extension DrinkLexicon {
         .drinking: "飲んでる|飲んでいる|飲んでいます|飲んでます|飲んでるところ|飲み中",
         .day(0): "今日|きょう|本日", .day(1): "昨日|きのう", .day(2): "おととい|一昨日", .dayPart(0, .morning): "今朝|けさ|今日の朝|今日の午前中",
         .dayPart(0, .evening): "今夜|今晩|今日の夜|今日の晩", .dayPart(1, .evening): "昨夜|昨晩|ゆうべ|夕べ|昨日の夜|昨日の晩",
-        .meal(.morning): "朝食|朝ごはん|朝食の時|朝ごはんの時|寝起きに|寝起き|起きて|起きてすぐ|朝ごはんのとき|朝食のとき",
-        .meal(.noon): "昼|お昼|正午|昼食|昼ごはん|昼ごはんの時|昼食の時|お昼ごはん|ランチ|お昼に|昼ごはんのとき|お昼ごはんのとき|昼食のとき",
-        .meal(.evening): "夕食|夕飯|晩ごはん|夕ごはん|夕食の時|夕食のとき|晩ごはんのとき|夕ごはんのとき", .part(.morning): "朝|午前|午前中", .part(.afternoon): "午後|夕方", .part(.evening): "",
+        .meal(.morning): "朝食|朝ごはん|朝食の時|朝ごはんの時|寝起きに|寝起き|起きて|起きてすぐ|朝ごはんのとき|朝食のとき|朝食に|朝ごはんに",
+        .meal(.noon): "昼|お昼|正午|昼食|昼ごはん|昼ごはんの時|昼食の時|お昼ごはん|ランチ|お昼に|昼ごはんのとき|お昼ごはんのとき|昼食のとき|昼食に|昼ごはんに|ランチに",
+        .meal(.evening): "夕食|夕飯|晩ごはん|夕ごはん|夕食の時|夕食のとき|晩ごはんのとき|夕ごはんのとき|夕食に|夕飯に|晩ごはんに", .part(.morning): "朝|午前|午前中", .part(.afternoon): "午後|夕方",
+        .part(.evening): "",
         .ago: "前|まえ", .at: "ごろ|頃", .minute: "分", .hourSpan: "時間", .oclock: "時|じ", .dayUnit: "日|日間",
         .person: """
             母|父|お母さん|お父さん|息子|娘|妻|夫|兄|姉|弟|妹|子供|子ども|こども|赤ちゃん|犬|猫|友達|友人|同僚|先輩|後輩|上司|祖母|祖父|おばあちゃん|おじいちゃん|ママ|パパ|嫁|旦那|主人|彼氏|彼女|家族|先生
@@ -220,7 +237,7 @@ extension DrinkLexicon {
         .part(.dawn): "未明|明け方|朝方",
         .dayPart(1, .smallHours): "昨日の夜中|昨日の深夜",
         .company: "友達と|同僚と|家族と|みんなと|友人と",
-        .refusal(.unclear): "カップは|コップは|グラスは|ボトルは|水筒は|ペットボトルは|マグカップは|缶は",
+        .refusal(.unclear): "カップは|コップは|グラスは|ボトルは|水筒は|ペットボトルは|マグカップは|缶は|残って|残った|残る|ある|あった|あります|足りな|足りない|こぼし|入って|入る|必要",
     ])
 
     // MARK: Chinois
@@ -240,10 +257,11 @@ extension DrinkLexicon {
         .drink("soda"): "汽水|可乐|雪碧|芬达|碳酸饮料|可口可乐|百事可乐|无糖可乐|零度可乐|百事|七喜|柠檬汽水",
         .drink("soup"): "汤|高汤|鸡汤|排骨汤|蔬菜汤|清汤|番茄汤|骨头汤|紫菜汤|味增汤|味噌汤|鱼汤|番茄蛋汤",
         .flavour: "无糖|加糖|少糖|柠檬|蜂蜜|薄荷|生姜|去冰|少冰|加冰|半糖|脱脂|全脂|原味|香草|不加糖",
-        .pill: "药|吃药的时候|吃药时|吃药后|吃完药|吃药|服药|服药时|维生素|药片|吃了药",
+        .pill: "药|吃药的时候|吃药时|吃药后|吃完药|吃药|服药|服药时|维生素|药片|吃了药|吃了维生素|吃维生素|吃药片|吃了药片|胶囊|钙片",
         .filler: """
             我|了|在|刚|刚刚|刚才|又|再|也|大概|大约|左右|差不多|约|一共|总共|共|热|冷|冰|温|凉|大|小|个|吧|啊|哦|呀|啦|加|添加|加上|记录|记|记一下|记录一下|帮我|请|谢谢|你好|已经|里|然后|早就|就|才|现在|都|整整|一口气|运动后|跑步后|健身后|饭后\
-            |开会时|在家|在公司|在办公室|在健身房|装|满满|好|每杯|每瓶|那|这|另|另外|多
+            |开会时|在家|在公司|在办公室|在健身房|装|满满|好|每杯|每瓶|那|这|另|另外|多\
+            |用|再来
             """,
         .link: "的", .and: "和|跟|与|以及|还有|加一", .with: "配|配着|就着", .around: "以后|之后|后|期间|时候|的时候",
         .drank: "喝了|喝过|喝完|喝完了|喝掉|喝掉了|喝下|喝下了|饮了|喝过了|喝光|喝光了|饮用了", .drinking: "喝|在喝|正在喝|喝着",
@@ -263,7 +281,7 @@ extension DrinkLexicon {
             要|想|会|将|准备|打算|明天|后天|该|应该|需要|得|想喝|要喝|会喝|等会|等会儿|待会|待会儿|一会儿|稍后|下次|目标|计划|提醒|提醒我|每天|每日|每次|每周|剩|剩下|还剩|打翻|洒|洒了|倒了|买|买了|差点|差一点\
             |今晚之前|今晚前|晚上之前|晚上前
             """,
-        .refusal(.unclear): "喝了一点|喝了点|一点点|一点儿|一点水|喝了一些",
+        .refusal(.unclear): "喝了一点|喝了点|一点点|一点儿|一点水|喝了一些|还有多|放着|装着|冰箱",
         .refusal(.otherDrink): """
             啤酒|白酒|红酒|葡萄酒|酒|黄酒|米酒|鸡尾酒|威士忌|奶茶|珍珠奶茶|酸奶|热巧克力|可可|巧克力|糖浆|油|醋|奶昔|冰沙|椰子水|能量饮料|红牛|功能饮料|香水|药水|奶油|薪水|墨水|胶水
             """,

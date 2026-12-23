@@ -89,7 +89,7 @@ struct DrinkMoment {
     private func clockDate(_ clock: DrinkPhraseReading.Clock, part: DayPart?, daysAgo: Int) throws -> Date {
         guard clock.hour < 24 else { throw Refusal.unclear }
         let isNight = part?.isNight == true
-        var (hours, days) = (try hours(clock, part: part), daysAgo)
+        var (hours, days) = (try hours(clock, part: part, isToday: daysAgo == 0), daysAgo)
         // « Last night at 1 » : la nuit qui suit hier soir.
         if isNight, hours[0] < 9 {
             // « Ce soir à 1 h » est à venir, sauf dit après minuit.
@@ -105,7 +105,7 @@ struct DrinkMoment {
     }
 
     /// Les heures possibles, de la plus tôt à la plus tard.
-    private func hours(_ clock: DrinkPhraseReading.Clock, part: DayPart?) throws -> [Int] {
+    private func hours(_ clock: DrinkPhraseReading.Clock, part: DayPart?, isToday: Bool) throws -> [Int] {
         let hour = clock.hour
         let afternoon = hour < 12 ? hour + 12 : hour
         switch (clock.half, part) {
@@ -118,8 +118,8 @@ struct DrinkMoment {
         case (nil, .evening?), (nil, .night?), (nil, .smallHours?):
             return hour == 12 || hour < (part == .smallHours ? 9 : 5) ? [hour % 12] : [afternoon]
         case (nil, nil):
-            // De 1 à 12 sans précision, la plus récente des deux heures passées.
-            guard !clock.isExact else { return [hour] }
+            // Aujourd'hui, de 1 à 12 sans précision, la plus récente des deux heures passées ; « hier à 8 h » se lit tel quel.
+            guard isToday, !clock.isExact else { return [hour] }
             if hour == 12, isAfterMidnight { return [0, 12] }
             return (1...11).contains(hour) ? [hour, afternoon] : [hour]
         }
