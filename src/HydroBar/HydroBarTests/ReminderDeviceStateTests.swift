@@ -33,6 +33,11 @@ private final class ReminderDevice: ReminderPermissionHost, ReminderSnoozeHost {
     /// Demandes d'autorisation adressées au système, en attente de réponse.
     private(set) var permissionRequests = 0
     private var pendingAnswer: ((Bool) -> Void)?
+    private let defaults: UserDefaults
+    var remindersOnThisDevice: Bool {
+        get { defaults.object(forKey: DeviceOnlyKeys.remindersOnThisDevice) as? Bool ?? true }
+        set { defaults.set(newValue, forKey: DeviceOnlyKeys.remindersOnThisDevice) }
+    }
     let settings: SettingsSyncStore
     private(set) var localChanges: [String] = []
     /// Programmations demandées alors que les rappels étaient actifs, ou non.
@@ -42,6 +47,7 @@ private final class ReminderDevice: ReminderPermissionHost, ReminderSnoozeHost {
 
     init(enabled: Bool, snoozedUntil: Date? = nil) {
         let defaults = freshDefaults()
+        self.defaults = defaults
         _notificationsEnabled = AppStorage(wrappedValue: false, "notificationsEnabled", store: defaults)
         _snoozedUntilTimestamp = AppStorage(wrappedValue: 0, "remindersSnoozedUntil", store: defaults)
         settings = SettingsSyncStore(defaults: defaults, now: { t0 })
@@ -163,6 +169,72 @@ private final class ReminderDevice: ReminderPermissionHost, ReminderSnoozeHost {
     #expect(NotificationPermission(.provisional) == .authorized)
     #expect(NotificationPermission(.denied) == .denied)
     #expect(NotificationPermission(.notDetermined) == .notDetermined)
+}
+
+// MARK: - Cet appareil seulement
+
+@Test @MainActor func remindersRingOnThisDeviceByDefault() {
+    let device = ReminderDevice(enabled: true)
+    #expect(device.remindersOnThisDevice)
+    #expect(device.remindersAllowed)
+    #expect(device.remindersActive)
+    #expect(DeviceOnlyKeys.all.contains(DeviceOnlyKeys.remindersOnThisDevice))
+}
+
+/// Couper un appareil n'envoie rien : les autres gardent leurs rappels.
+@Test @MainActor func silencingThisDeviceNeverReachesTheOthers() {
+    let device = ReminderDevice(enabled: true)
+    device.setRemindersOnThisDevice(false)
+    #expect(!device.remindersActive)
+    // Le réglage commun n'a pas bougé, l'interrupteur principal reste allumé.
+    #expect(device.notificationsEnabled)
+    #expect(device.remindersAllowed)
+    #expect(device.storedEnabled == "true")
+    // Rappels en attente et bilan retirés par l'hôte.
+    #expect(device.scheduledInactive == 1)
+
+    let key = DeviceOnlyKeys.remindersOnThisDevice
+    #expect(device.localChanges.isEmpty)
+    #expect(device.settings.syncedValue(forKey: key) == nil)
+    #expect(device.settings.stamp(forKey: key) == nil)
+    // Et rien n'entre non plus : un autre appareil ne peut pas le rallumer.
+    #expect(!device.settings.applyRemote(.init(key: key, json: "true", modifiedAt: t0)))
+    #expect(!device.remindersOnThisDevice)
+
+    device.setRemindersOnThisDevice(true)
+    #expect(device.remindersActive)
+    #expect(device.scheduledActive == 1)
+    #expect(device.localChanges.isEmpty)
+}
+
+@Test @MainActor func turningRemindersOnFromThisDeviceEndsItsSilence() {
+    let device = ReminderDevice(enabled: false)
+    device.remindersOnThisDevice = false
+    device.remindersRequestAnswered(granted: false)
+    #expect(!device.remindersOnThisDevice)
+    device.remindersRequestAnswered(granted: true)
+    #expect(device.remindersOnThisDevice)
+    #expect(device.remindersActive)
+    #expect(device.localChanges == ["notificationsEnabled"])
+}
+
+/// Rappels coupés ici : rien à demander au système.
+@Test @MainActor func aSilencedDeviceNeverAsksForPermission() {
+    let device = ReminderDevice(enabled: true)
+    device.remindersOnThisDevice = false
+    device.noteNotificationPermission(.notDetermined)
+    #expect(device.permissionRequests == 0)
+}
+
+@Test @MainActor func theDeviceSwitchShowsWithSyncOrOnceSilenced() {
+    let device = ReminderDevice(enabled: true)
+    #expect(device.showsDeviceSwitch(syncEnabled: true))
+    #expect(!device.showsDeviceSwitch(syncEnabled: false))
+    device.remindersOnThisDevice = false
+    #expect(device.showsDeviceSwitch(syncEnabled: false))
+    // Rappels coupés partout : rien à régler ici.
+    device.notificationsEnabled = false
+    #expect(!device.showsDeviceSwitch(syncEnabled: true))
 }
 
 // MARK: - Fin d'une pause

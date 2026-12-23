@@ -1078,6 +1078,60 @@ autre jour que l'essai 27. Entre deux essais, supprimez les prises sans toucher 
     l'écran ne remonte pas seul. Notez si le journal bouge sous vos yeux.
 73. Regardez « Maintenir pour ajouter » et « Annuler » → « Annuler » n'est jamais coupé.
 
+## 20. Rappels qui s'espacent et réglage par appareil (plan 2026-12-22)
+
+**Faites d'abord les 6 essais marqués ★.** Installez la même version sur l'iPhone et sur le Mac, avec
+la synchronisation allumée. Sur le Mac, utilisez la version installée, jamais celle lancée depuis
+Xcode.
+
+**Pour aller vite** : dans Réglages › Rappels, choisissez « Perso » et 5 minutes. Faites ces essais en
+journée, pendant vos heures actives, loin du « Dernier appel », objectif non atteint. Notez vos
+réglages avant, remettez-les après, et supprimez du journal les verres d'essai.
+
+### Un appareil à la fois
+
+1. ★ Sur le Mac, Réglages › Rappels, éteignez « Sur ce Mac », puis notez un verre → 5 minutes après,
+   l'iPhone sonne, le Mac se tait.
+2. Regardez l'iPhone, Réglages › Rappels → « Activer les rappels » et « Sur cet iPhone » sont
+   toujours allumés. Sur le Mac, « Activer les rappels » l'est aussi.
+3. ★ Rallumez « Sur ce Mac », éteignez « Sur cet iPhone », notez un verre → l'inverse : le Mac affiche
+   le rappel, l'iPhone se tait.
+4. Fermez puis rouvrez l'app de l'iPhone → « Sur cet iPhone » est toujours éteint. Rallumez-le.
+5. Éteignez « Activer les rappels » sur l'iPhone → après la synchro, il s'éteint aussi sur le Mac, et
+   la ligne « Sur ce Mac » disparaît. Rallumez-le.
+
+### Des rappels qui s'espacent
+
+6. ★ « S'adapter à mon allure » allumé, notez un verre, puis ignorez les rappels → ils arrivent
+   environ 5, 12, 22 et 37 minutes après le verre : l'écart grandit à chaque fois.
+7. Notez un verre → le rappel suivant revient 5 minutes après.
+8. Éteignez « S'adapter à mon allure », notez un verre et ignorez les rappels → un toutes les
+   5 minutes. Rallumez-le.
+9. ★ Ignorez trois rappels, touchez « Suspendre… » › « Pendant 1 heure », puis « Reprendre » → rien
+   ne sonne tout de suite, le rappel suivant arrive 5 minutes après « Reprendre ».
+
+### Les textes de l'iPhone
+
+10. ★ Fermez l'app (balayez-la hors du sélecteur d'apps), notez un verre depuis le widget et attendez
+    le rappel suivant → il ne cite ni quantité ni heure.
+11. Lisez trois ou quatre rappels de suite sur l'iPhone, en buvant après certains → jamais deux fois
+    le même texte à la suite.
+12. Regardez un rappel du Mac → il donne toujours vos quantités.
+
+### La fin d'un appel, sur le Mac
+
+« Pas pendant les appels » allumé (Réglages › Rappels). Un enregistrement dans Dictaphone compte comme
+un appel dès qu'il dure plus de 2 minutes. L'iPhone, lui, continue de sonner : regardez le Mac seul.
+
+13. ★ Notez un verre, lancez aussitôt l'enregistrement et arrêtez-le après 6 minutes → aucun rappel
+    pendant. Une à deux minutes après l'arrêt : « Appel terminé. Un verre ? », puis aucun autre
+    rappel pendant 20 minutes.
+14. Notez un verre, enregistrez aussitôt pendant 3 minutes, puis arrêtez → pas de « Appel terminé ».
+    Le rappel ordinaire arrive 5 minutes après le verre.
+15. Refaites l'essai 13, mais verrouillez l'écran (⌃⌘Q) juste après l'arrêt et attendez qu'il
+    s'éteigne, dans la minute. Revenez 2 minutes plus tard → pas de « Appel terminé », et un rappel
+    ordinaire arrive environ 12 minutes après le verre.
+
 ## Arguments de lancement de débogage
 
 Pour les captures de QA au simulateur, le build Debug (`#if DEBUG`, absent de Release)

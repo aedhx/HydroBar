@@ -2,7 +2,8 @@
 //  DeviceOnlyKeys.swift
 //  HydroBar
 //
-//  Les clés UserDefaults du sous-projet Santé qui restent sur l'appareil.
+//  Les clés UserDefaults qui restent sur l'appareil : le sous-projet Santé, et
+//  les rappels coupés ici seulement.
 //  Rien de ce qui vient de Santé ou de la météo ne part dans iCloud (règle
 //  App Store 5.1.3) : un test vérifie qu'aucune n'est synchronisée.
 //
@@ -28,9 +29,12 @@ enum DeviceOnlyKeys {
     static let programWorkout = "programWorkout"
     /// « Afficher une suggestion de défi sur Aujourd'hui ».
     static let challengeSuggestion = "challengeSuggestionShown"
+    /// Les rappels sonnent sur cet appareil. Absente : oui.
+    static let remindersOnThisDevice = "remindersOnThisDevice"
 
     static let all: Set<String> = [
         healthWriteEnabled, healthActivatedAt, healthWritten, workoutAnchor, workoutSeenIDs,
         adaptiveSport, adaptiveHeat, heatCache, goalBonusDecisions, programWorkout, challengeSuggestion,
+        remindersOnThisDevice,
     ]
 }

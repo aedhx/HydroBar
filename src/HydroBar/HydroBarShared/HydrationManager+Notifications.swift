@@ -530,6 +530,14 @@ extension HydrationManager: ReminderPermissionHost, ReminderSnoozeHost {
         }
     }
 
+    var remindersOnThisDevice: Bool {
+        get { UserDefaults.standard.object(forKey: DeviceOnlyKeys.remindersOnThisDevice) as? Bool ?? true }
+        set {
+            objectWillChange.send()
+            UserDefaults.standard.set(newValue, forKey: DeviceOnlyKeys.remindersOnThisDevice)
+        }
+    }
+
     func reminderAuthorizationDidChange() {
         // `scheduleNotifications` retire les rappels et réévalue la pastille
         // quand ils ne sont plus actifs.

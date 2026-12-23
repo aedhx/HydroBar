@@ -78,5 +78,6 @@ private func freshDefaults() -> UserDefaults {
 
 @Test func deviceOnlyKeysAreNeverSynced() {
     #expect(SyncedSettings.keys.isDisjoint(with: DeviceOnlyKeys.all))
-    #expect(DeviceOnlyKeys.all.count == 11)
+    #expect(DeviceOnlyKeys.all.contains(DeviceOnlyKeys.remindersOnThisDevice))
+    #expect(DeviceOnlyKeys.all.count == 12)
 }

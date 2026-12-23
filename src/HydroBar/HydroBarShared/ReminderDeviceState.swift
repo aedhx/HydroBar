@@ -33,6 +33,9 @@ protocol ReminderPermissionHost: AnyObject {
     var notificationsEnabled: Bool { get set }
     /// Ce que le système permet sur cet appareil. Jamais persisté ni synchronisé.
     var notificationPermission: NotificationPermission { get set }
+    /// « Sur cet iPhone » : coupe les rappels ici sans toucher aux autres
+    /// appareils. Jamais synchronisé (`DeviceOnlyKeys`).
+    var remindersOnThisDevice: Bool { get set }
     /// La demande automatique a déjà été faite pendant ce lancement.
     var hasRequestedNotificationPermission: Bool { get set }
     /// Demande au système ; la réponse arrive sur le fil principal.
@@ -44,20 +47,38 @@ protocol ReminderPermissionHost: AnyObject {
 extension ReminderPermissionHost {
     var notificationsAuthorized: Bool { notificationPermission == .authorized }
 
-    /// Les rappels tournent sur cet appareil : réglés, et permis par le système.
-    var remindersActive: Bool { notificationsEnabled && notificationsAuthorized }
+    /// Réglés, et permis par le système : ce que montre l'interrupteur principal.
+    var remindersAllowed: Bool { notificationsEnabled && notificationsAuthorized }
+
+    /// Les rappels tournent sur cet appareil : permis, et pas coupés ici.
+    var remindersActive: Bool { remindersAllowed && remindersOnThisDevice }
+
+    /// Coupe ou rend les rappels de cet appareil seul. Rien ne se synchronise ;
+    /// l'hôte retire ou reprogramme rappels et bilan.
+    func setRemindersOnThisDevice(_ on: Bool) {
+        guard on != remindersOnThisDevice else { return }
+        remindersOnThisDevice = on
+        reminderAuthorizationDidChange()
+    }
+
+    /// « Sur cet iPhone » n'a de sens qu'avec d'autres appareils, ou pour
+    /// revenir sur une coupure faite quand la synchro était allumée.
+    func showsDeviceSwitch(syncEnabled: Bool) -> Bool {
+        remindersAllowed && (syncEnabled || !remindersOnThisDevice)
+    }
 
     /// Résultat d'une vérification de l'autorisation (lancement, retour au
     /// premier plan, popover). Le réglage synchronisé n'est pas touché.
     /// Des rappels allumés par l'autre appareil sur un appareil jamais
     /// interrogé (accueil sauté) déclenchent une seule demande ; après un
-    /// refus, le système répond `.denied` et l'on ne redemande plus.
+    /// refus, le système répond `.denied` et l'on ne redemande plus. Un
+    /// appareil coupé n'a rien à demander.
     func noteNotificationPermission(_ permission: NotificationPermission) {
         if permission != notificationPermission {
             notificationPermission = permission
             reminderAuthorizationDidChange()
         }
-        guard permission == .notDetermined, notificationsEnabled,
+        guard permission == .notDetermined, notificationsEnabled, remindersOnThisDevice,
               !hasRequestedNotificationPermission else { return }
         hasRequestedNotificationPermission = true
         requestNotificationPermission { [weak self] granted in
@@ -71,7 +92,10 @@ extension ReminderPermissionHost {
     func remindersRequestAnswered(granted: Bool) {
         hasRequestedNotificationPermission = true
         noteNotificationPermission(granted ? .authorized : .denied)
-        if granted { notificationsEnabled = true }
+        guard granted else { return }
+        // Allumés d'ici : ils doivent sonner ici.
+        remindersOnThisDevice = true
+        notificationsEnabled = true
     }
 }
 

@@ -46,7 +46,7 @@ struct RemindersSettingsPage: View {
                         intervalPicker
                     }
                     Toggle(isOn: Binding(
-                        get: { manager.remindersActive },
+                        get: { manager.remindersAllowed },
                         set: { newValue in
                             // Le didSet de notificationsEnabled programme ou
                             // annule les rappels.
@@ -64,6 +64,8 @@ struct RemindersSettingsPage: View {
             } label: {
                 remindersLabel
             }
+
+            ReminderDeviceToggle(manager: manager, sync: AppSync.coordinator)
 
             // Refus visible et rattrapable, au lieu d'un interrupteur qui
             // revient en arrière sans explication. Aussi quand les rappels,

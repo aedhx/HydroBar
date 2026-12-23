@@ -45,6 +45,19 @@ private func withKeys(_ keys: [String], _ body: (UserDefaults) -> Void) {
         }
     }
 
+    @Test func theManagerKeepsTheDeviceSwitchLocal() {
+        withKeys([DeviceOnlyKeys.remindersOnThisDevice]) { defaults in
+            let manager = HydrationManager.shared
+            defaults.removeObject(forKey: DeviceOnlyKeys.remindersOnThisDevice)
+            #expect(manager.remindersOnThisDevice)
+            let enabled = manager.notificationsEnabled
+            manager.setRemindersOnThisDevice(false)
+            #expect(defaults.object(forKey: DeviceOnlyKeys.remindersOnThisDevice) as? Bool == false)
+            #expect(!manager.remindersActive)
+            #expect(manager.notificationsEnabled == enabled)
+        }
+    }
+
     /// Écran verrouillé dans la minute qui suit un appel : le rappel retiré avant
     /// d'avoir sonné n'écarte plus ses voisins. Parti, il les écarte encore.
     @Test func aReminderAfterACallRemovedBeforeRingingIsForgotten() {

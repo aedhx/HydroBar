@@ -21,7 +21,7 @@ struct RemindersSettingsForm: View {
         Form {
             Section {
                 Toggle(isOn: Binding(
-                    get: { manager.remindersActive },
+                    get: { manager.remindersAllowed },
                     set: { newValue in
                         // Le didSet de notificationsEnabled programme ou annule les rappels.
                         manager.setRemindersEnabled(newValue) { granted in
@@ -31,6 +31,7 @@ struct RemindersSettingsForm: View {
                 )) {
                     Text("Enable reminders", comment: "Toggle label to enable reminders")
                 }
+                ReminderDeviceToggle(manager: manager, sync: AppSync.coordinator)
                 // Refus visible et rattrapable, au lieu d'un interrupteur qui
                 // revient en arrière sans explication. Aussi quand les rappels,
                 // allumés sur l'autre appareil, sont refusés par le système ici.
