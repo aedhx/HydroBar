@@ -37092,6 +37092,60 @@
           }
         }
       }
+    },
+    "Nice %@ workout · remember to drink." : {
+      "comment" : "After-workout reminder without an amount; %@ is a duration (45 min)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Starkes Training von %@ · denk ans Trinken."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Buen entreno de %@ · acuérdate de beber."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Belle séance de %@ · pensez à boire."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bell'allenamento di %@ · ricordati di bere."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@のワークアウトお疲れさま · 水分補給を忘れずに。"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mooie training van %@ · vergeet niet te drinken."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Belo treino de %@ · lembre-se de beber."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 的锻炼很棒 · 记得喝水。"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

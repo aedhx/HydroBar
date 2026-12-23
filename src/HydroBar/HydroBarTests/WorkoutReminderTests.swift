@@ -80,11 +80,24 @@ private func canDismiss(now: Date = at(12), readOnly: Bool = false, medical: Boo
     #expect(WorkoutReminder.bonusAmounts.count == 20)
 }
 
-@Test func workoutReminderMedicalGetsTheDrinkWithoutBonus() {
-    // Un verre, pas un objectif : le rappel « buvez » reste envoyé.
+@Test func workoutReminderMedicalNamesNoAmount() {
+    // Le rappel de boire reste envoyé, sans quantité : elle vient du médecin.
     let medical = content(medical: true)
-    #expect(medical != nil)
+    #expect(medical?.body.contains(GoalBonus.durationText(minutes: 45)) == true)
+    #expect(medical?.body.contains("ml") == false)
     #expect(medical?.bonus == nil)
+    // Les mêmes séances et les mêmes heures que les autres.
+    #expect(content(GoalBonus.Workout(id: "w2", kind: .other, minutes: 15), medical: true) == nil)
+    #expect(content(now: at(20, 30), medical: true) == nil)
+}
+
+@Test(.enabled(if: SourceCatalog.isReadable)) func workoutReminderWithoutAmountIsTranslated() {
+    let key = "Nice %@ workout · remember to drink."
+    #expect(SourceCatalog.source("HydroBarCore/WorkoutReminder.swift").contains("\"\(key)\""))
+    for language in SourceCatalog.languages {
+        let value = SourceCatalog.value(SourceCatalog.strings(SourceCatalog.localizable), key: key, language: language)
+        #expect(value?.components(separatedBy: "%@").count == 2, "\(language)")
+    }
 }
 
 @Test func workoutReminderRemovedDayKeepsTheDrinkWithoutBonus() {
