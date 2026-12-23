@@ -22,18 +22,18 @@ struct AssistantFigures: Equatable, Sendable {
     var dailyAverage: String
     /// « Sur N jours » : `DashboardTotals.eligibleDays`, à dire avec la moyenne.
     /// Les jours passés sans prise comptent, dès la première prise du journal ;
-    /// aujourd'hui, seulement s'il a une prise.
+    /// aujourd'hui, seulement s'il a une prise. À 0 : « rien noté sur cette
+    /// période », jamais une moyenne de zéro.
     var averageDays: Int
     var streakDays: Int
     /// Aujourd'hui, estimée ; nil : aucune boisson caféinée notée.
     var caffeineMg: Int?
-    /// Le jour de la semaine où l'on boit le plus, en toutes lettres.
-    var bestWeekday: String?
 }
 
 enum FigureQuestion: String, CaseIterable, Sendable {
-    /// `week` : les 7 derniers jours ; `bestDay` : le jour de la semaine où l'on boit le plus.
-    case today, remaining, yesterday, week, average, goal, streak, caffeine, bestDay
+    /// `week` : les 7 derniers jours. La phrase affichée nomme toujours la
+    /// période, même quand la question ne la dit pas.
+    case today, remaining, yesterday, week, average, goal, streak, caffeine
 
     struct Words {
         /// « a|b + c|d + ?e|f » : un choix de chaque groupe, dans n'importe quel

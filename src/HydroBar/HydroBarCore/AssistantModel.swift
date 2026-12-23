@@ -20,6 +20,12 @@ enum AssistantOption: Hashable, Sendable {
 
     static let all = KnowledgeCard.ID.allCases.map(card) + FigureQuestion.allCases.map(figure)
 
+    /// Une période que l'app n'a pas : les fiches seules, sinon le modèle prend le chiffre voisin.
+    static func offered(for text: AssistantText) -> [AssistantOption] {
+        guard UnavailablePeriod.isAsked(in: text) else { return all }
+        return all.filter { if case .figure = $0 { false } else { true } }
+    }
+
     /// Stable, et sans confusion possible entre la fiche et le chiffre de la caféine.
     var id: String {
         switch self {
@@ -67,7 +73,6 @@ private extension FigureQuestion {
         case .goal: "What my daily goal is"
         case .streak: "How many days in a row my streak lasts"
         case .caffeine: "How much caffeine I had today"
-        case .bestDay: "The day of the week when I drink the most"
         }
     }
 }

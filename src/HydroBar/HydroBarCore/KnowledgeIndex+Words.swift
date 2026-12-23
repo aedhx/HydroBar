@@ -29,11 +29,11 @@ extension KnowledgeIndex {
         .milk: Topic("milk*"),
         .sparkling: Topic("sparkling|fizzy|carbonated|seltzer|lacroix|la croix|soda water|tonic water|perrier|pellegrino|bubbles|mineral water"),
         .sport: Topic("""
-            exercis*|workout*|work out|working out|sport|sports|sporty|gym|a run|my run|to run|i run|we run|a long run|my long run|running|runs|jog|jogging\
+            exercis*|workout*|work out|working out|sport|sports|sporty|gym|run|running|runs|jog|jogging\
             |training|marathon|cycling|bike|biking|hike|hiking|sweat*|swim*|football|tennis|yoga
-            """),
+            """, apart: "in the long run|over the long run|in the short run|run out|runs out|running out|run low|running low|run dry|run the|running the"),
         .heat: Topic("hot|heat|heatwave*|heat wave*|summer|warm weather|hotter|tropical|degrees",
-                     unless: "hot water|hot drink*|hot tea|hot coffee|hot chocolate|warm water|warm drink*"),
+                     apart: "hot water|hot drink*|hot tea|hot coffee|hot chocolate|warm water|warm drink*"),
         .tooMuch: Topic("too much|overhydrat*|over hydrat*|a lot + water|drink|drinking|hydration",
             "dangerous|danger|harmful|toxic|max|maximum + water|drink|drinking",
                         "water intoxication|overhydrat*", "liters|litres|gallon|gallons + bad|danger*|too"),
@@ -77,7 +77,7 @@ extension KnowledgeIndex {
             |randonnée|rando|transpir*|sueur|musculation|piscine|nage|natation|foot|tennis|yoga|salle de sport
             """),
         .heat: Topic("chaud|chaude|chaleur*|canicule*|en été|cet été|l'été|soleil|température*|degrés|brûlant",
-                     unless: "eau chaude|eau très chaude|boisson chaude|boissons chaudes|boire chaud|thé chaud|café chaud|chocolat chaud"),
+                     apart: "eau chaude|eau très chaude|boisson chaude|boissons chaudes|boire chaud|thé chaud|café chaud|chocolat chaud"),
         .tooMuch: Topic("trop boire|boire trop|bois trop|trop d'eau|trop bu", "dangereux|danger|mauvais|risque*|maximum|max|excès + eau|boire", "hyperhydrat*"),
         .noCatchUp: Topic(
             "rattrap*|me remettre à jour", "peu|rien|pas assez|presque pas|oublié|oublie|moins|à peine + bu|boire|bois|eau",
@@ -120,7 +120,7 @@ extension KnowledgeIndex {
             Sport|sportlich|Training|trainier*|joggen|laufen|Lauf|renne*|Fahrrad|Radfahren|Marathon|Fitness*|schwimm*|schwitz*|Schweiß|Wandern|Fußball
             """),
         .heat: Topic("heiß|Hitze*|Sommer|warm|Wärme|Sonne|Grad",
-                     unless: "heißes Wasser|warmes Wasser|heiße Getränke|heißer Tee|heiße Schokolade|warme Getränke"),
+                     apart: "heißes Wasser|warmes Wasser|heiße Getränke|heißer Tee|heiße Schokolade|warme Getränke"),
         .tooMuch: Topic("zu viel + trinken|trinke|getrunken|Wasser", "gefährlich|Gefahr|schädlich|Maximum|Risiko + Wasser|trinken"),
         .noCatchUp: Topic("aufholen|nachholen", "kaum|wenig|fast nichts|nichts|vergessen|zu wenig|nicht genug + getrunken|trinken|trinke|Wasser",
                           unless: "am wenigsten|welchem Tag"),
@@ -187,7 +187,7 @@ extension KnowledgeIndex {
         .sparkling: Topic("frizzante|gassata|gasata|bollicine|effervescente|acqua minerale"),
         .sport: Topic("sport|sportiv*|correre|corro|corsa|allen*|palestra|esercizio|maratona|bici*|nuot*|sudore|sudo|sudare|calcio|tennis"),
         .heat: Topic("cald*|calore|estate|afa|sole|gradi",
-                     unless: "acqua calda|bevande calde|tè caldo|cioccolata calda|bere caldo"),
+                     apart: "acqua calda|bevande calde|tè caldo|cioccolata calda|bere caldo"),
         .tooMuch: Topic("troppa acqua|bere troppo|bevo troppo|troppo bere|bere troppa", "pericolos*|pericolo|rischi*|massimo + acqua|bere"),
         .noCatchUp: Topic("recuper*", "poco|pochissimo|quasi niente|quasi nulla|niente|nulla|dimenticat* + bevuto|bere|acqua", unless: "che giorno"),
         .beforeBed: Topic("dormire|letto|notte|sera|coricar* + bere|bevo|acqua|urinare|pipì|bagno|alzo"),
@@ -248,7 +248,7 @@ extension KnowledgeIndex {
         .sparkling: Topic("bruiswater|bubbels|spuitwater|koolzuur*|mineraalwater|spa rood|bruisend"),
         .sport: Topic("sport|sporten|sportief|hardlopen|rennen|training|trainen|marathon|fiets*|fitness*|sportschool|zwem*|zweet*|zweten|wandelen|voetbal"),
         .heat: Topic("warm|heet|hitte*|zomer*|zon|graden",
-                     unless: "warm water|heet water|warme dranken|warme thee|hete thee|warme chocolademelk"),
+                     apart: "warm water|heet water|warme dranken|warme thee|hete thee|warme chocolademelk"),
         .tooMuch: Topic("te veel water|teveel water|te veel drinken|teveel drinken|te veel gedronken|te veel + water|drinken",
             "gevaarlijk|gevaar|schadelijk|maximum|risico + water|drinken"),
         .noCatchUp: Topic("inhalen", "weinig|bijna niets|bijna niks|niets|niks|vergeten|nauwelijks|te weinig + gedronken|drinken|water",
@@ -283,7 +283,7 @@ extension KnowledgeIndex {
             esporte*|desporto*|correr|corro|corrida|treino|treinar|academia|exercício*|maratona|bicicleta|pedalar|nadar|natação|suor|suar|suo|futebol
             """),
         .heat: Topic("calor|verão|quente|onda de calor|sol|graus",
-                     unless: "água quente|bebida quente|bebidas quentes|chá quente|chocolate quente"),
+                     apart: "água quente|bebida quente|bebidas quentes|chá quente|chocolate quente"),
         .tooMuch: Topic("água demais|beber demais|bebo demais|excesso de água|muita água", "perigos*|perigo|risco*|máximo + água|beber"),
         .noCatchUp: Topic("recuper*", "pouco|quase não|quase nada|nada|esquec*|não bebi + beb*|água", unless: "que dia"),
         .beforeBed: Topic("dormir|deitar|cama|noite + beber|bebo|água|urinar|banheiro|xixi|acordo|levanto"),
@@ -310,7 +310,7 @@ extension KnowledgeIndex {
         .milk: Topic("牛奶|豆浆|喝奶|酸奶"),
         .sparkling: Topic("气泡水|苏打水|矿泉水|气水|巴黎水"),
         .sport: Topic("运动|跑步|健身|锻炼|马拉松|出汗|流汗|骑车|游泳|打球|瑜伽"),
-        .heat: Topic("热|夏天|高温|炎热|暑", unless: "热水|热饮|热茶|热咖啡|热巧克力|热牛奶"),
+        .heat: Topic("热|夏天|高温|炎热|暑", apart: "热水|热饮|热茶|热咖啡|热巧克力|热牛奶"),
         .tooMuch: Topic("太多|过多|过量|水中毒 + 水|喝", "危险|有害|最多|上限 + 水"),
         .noCatchUp: Topic("补回|追上", "几乎没|很少|没怎么|忘记|忘了|喝得少|没喝 + 喝"),
         .beforeBed: Topic("睡前|睡觉|晚上|夜里|半夜 + 喝|水|厕所|起夜"),

@@ -22,15 +22,19 @@ private actor FakeModel: AssistantModel {
     }
 
     let behaviour: Behaviour
-    let isAvailable: Bool
-    private(set) var calls = 0
+    var isAvailable: Bool {
+        availabilityChecks += 1
+        return isReady
+    }
+    private let isReady: Bool
+    private(set) var calls = 0, availabilityChecks = 0
     private(set) var lastChoices: [AssistantOption] = []
     private(set) var lastQuestion, lastLanguage: String?
     private(set) var wasCancelled = false
 
     init(_ behaviour: Behaviour, isAvailable: Bool = true) {
         self.behaviour = behaviour
-        self.isAvailable = isAvailable
+        isReady = isAvailable
     }
 
     func prewarm() async {}
@@ -248,6 +252,34 @@ private actor FakeModel: AssistantModel {
         #expect(AssistantOption.all.allSatisfy { !$0.summary.isEmpty })
     }
 
+    /// La semaine dernière, avant-hier : l'app n'a pas ce chiffre, et le modèle
+    /// ne peut pas en donner un voisin.
+    @Test(arguments: AssistantUnavailableFigures.byLanguage.keys.sorted()) func anUnavailablePeriodOffersNoFigure(language: String) async throws {
+        for question in try #require(AssistantUnavailableFigures.byLanguage[language]) {
+            #expect(FigureQuestion.find(in: AssistantText(question, language: language)) == nil, "\(language) : \(question)")
+            for figure in FigureQuestion.allCases {
+                let model = FakeModel(.chooses(["figure.\(figure.rawValue)"]))
+                let reply = await Assistant(model: model).reply(to: question, context: context(language))
+                #expect(reply != .figure(figure), "\(language) : \(question)")
+                #expect(await model.lastChoices == KnowledgeCard.ID.allCases.map(AssistantOption.card), "\(language) : \(question)")
+            }
+        }
+    }
+
+    /// Les périodes que l'app connaît gardent leurs chiffres.
+    @Test func aKnownPeriodKeepsTheFigures() async {
+        for (language, question) in [
+            ("fr", "T'as combien pour aujourd'hui ?"), ("fr", "Raconte ma semaine"), ("fr", "Et hier, ça donne quoi ?"),
+            ("fr", "Je bois combien en général dans une journée ?"),
+            ("fr", "Mon bilan des 7 derniers jours"), ("en", "So how did yesterday go?"), ("en", "Sum up my last 7 days"),
+            ("de", "Wie lief es gestern?"), ("es", "¿Qué tal ayer?"),
+            ("it", "Com'è andata ieri?"), ("ja", "昨日はどうだった？"), ("nl", "Hoe ging het gisteren?"), ("pt", "Como foi ontem?"), ("zh-Hans", "昨天怎么样？"),
+        ] {
+            let model = FakeModel(.chooses(["figure.yesterday"]))
+            #expect(await Assistant(model: model).reply(to: question, context: context(language)) == .figure(.yesterday), "\(language) : \(question)")
+        }
+    }
+
     // MARK: Trop
 
     /// Le danger d'abord, quel que soit le choix du modèle.
@@ -257,6 +289,8 @@ private actor FakeModel: AssistantModel {
         #expect(await ask(raw, .chooses(["card.needs", "card.tooMuch"])).reply == .cards([.tooMuch, .needs]))
         #expect(await ask(raw, .chooses(["figure.average"])).reply == .cards([.tooMuch]))
         #expect(await ask(raw, .fails).reply == .cards([.tooMuch, .needs]))
+        #expect(await ask("J'ai bu trop d'eau et trop de café", .chooses(["card.coffeeTea"])).reply == .cards([.tooMuch, .coffeeTea]))
+        #expect(await ask("Je suis trop occupé pour boire", .chooses(["card.habitTime"])).reply == .cards([.habitTime]))
         #expect(await ask("Enceinte, boire 5 litres par jour, c'est trop ?").reply == .cards([.tooMuch, .pregnancy]))
     }
 
@@ -307,17 +341,21 @@ private actor FakeModel: AssistantModel {
         #expect(ContinuousClock.now - start < .seconds(60))
     }
 
-    /// Déjà annulée avant l'appel : le modèle n'est pas dérangé.
+    /// Déjà annulée avant l'appel : le modèle n'est pas dérangé, pas même pour
+    /// savoir s'il est disponible. Sans la garde, il l'était presque à chaque
+    /// fois, et 6 fois sur 3 000 la question lui arrivait.
     @Test func aCancelledQuestionNeverCallsTheModel() async {
         let model = FakeModel(Self.milk)
         let assistant = Assistant(model: model)
         let context = context()
-        let task = Task {
-            withUnsafeCurrentTask { $0?.cancel() }
-            return await assistant.reply(to: "Peut-on trop boire ?", context: context)
+        for _ in 0..<20 {
+            await Task {
+                withUnsafeCurrentTask { $0?.cancel() }
+                _ = await assistant.reply(to: Self.unclear, context: context)
+            }.value
         }
-        _ = await task.value
         #expect(await model.calls == 0)
+        #expect(await model.availabilityChecks == 0)
     }
 
     /// Les questions courantes sur les fiches arrivent aux fiches : aucune

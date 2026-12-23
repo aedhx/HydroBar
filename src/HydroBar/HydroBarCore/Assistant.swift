@@ -55,7 +55,7 @@ struct Assistant {
         let isTooMuch = TooMuchQuestion.isAsked(in: text)
         var cards = alert == .pregnancy ? [KnowledgeCard.ID.pregnancy] : []
         if alert == nil {
-            switch await selection(for: question, language: context.language) {
+            switch await selection(for: question, text: text, language: context.language) {
             // « Trop » : le danger passe avant tout chiffre.
             case .figure(let figure)?:
                 if !isTooMuch { return reply(for: figure, context: context) }
@@ -85,9 +85,10 @@ struct Assistant {
     }
 
     /// Nil : pas de modèle, trop lent, en erreur, ou aucun choix valable.
-    private func selection(for question: String, language: String) async -> AssistantChoice.Selection? {
-        guard let model, !question.isEmpty else { return nil }
-        let choices = AssistantOption.all
+    private func selection(for question: String, text: AssistantText, language: String) async -> AssistantChoice.Selection? {
+        // Les deux gardes comptent : la tâche interne peut commencer avant d'être annulée.
+        guard let model, !question.isEmpty, !Task.isCancelled else { return nil }
+        let choices = AssistantOption.offered(for: text)
         let choice = await AnswerDeadline.first(within: timeLimit) { () -> AssistantChoice? in
             guard await model.isAvailable, !Task.isCancelled else { return nil }
             return try await model.choose(question: question, choices: choices, language: language)

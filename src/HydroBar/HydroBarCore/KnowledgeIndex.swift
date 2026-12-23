@@ -16,35 +16,42 @@ enum KnowledgeIndex {
         let strong: [String]
         /// Un mot du même domaine : 1 point.
         let weak: [String]
-        /// Ces mots parlent d'autre chose : « de l'eau chaude » n'est pas la chaleur.
+        /// Un de ces mots : la question parle d'autre chose.
         let unless: String
+        /// Ces expressions ne comptent pas, mais le reste de la phrase, si :
+        /// « l'eau chaude » n'est pas la chaleur, « l'eau chaude quand il fait chaud », si.
+        let apart: String
 
-        init(_ strong: String..., weak: [String] = [], unless: String = "") {
-            (self.strong, self.weak, self.unless) = (strong, weak, unless)
+        init(_ strong: String..., weak: [String] = [], unless: String = "", apart: String = "") {
+            (self.strong, self.weak, self.unless, self.apart) = (strong, weak, unless, apart)
         }
     }
 
     /// Les plus proches d'abord, dans la langue de l'app et en anglais ; à
     /// égalité, dans l'ordre des fiches.
-    /// - Parameter cards: celles que l'on peut montrer.
-    static func closest(to text: AssistantText, among cards: [KnowledgeCard] = KnowledgeCard.all, limit: Int = Assistant.maxCards) -> [KnowledgeCard.ID] {
+    static func closest(to text: AssistantText, limit: Int = Assistant.maxCards) -> [KnowledgeCard.ID] {
         let tables = [topics[text.language], text.language == "en" ? nil : topics["en"]].compactMap { $0 }
         func score(_ card: KnowledgeCard.ID) -> Int {
             // La meilleure des deux langues : un mot commun ne compte pas double.
             tables.compactMap { $0[card] }.filter { !matches($0.unless, in: text) }.map { topic in
-                3 * topic.strong.count { matches($0, in: text) } + topic.weak.count { matches($0, in: text) }
+                let apart = topic.apart.split(separator: "|").flatMap { text.places(of: .init(String($0), language: text.language)) }
+                return 3 * topic.strong.count { matches($0, in: text, apart: apart) } + topic.weak.count { matches($0, in: text, apart: apart) }
             }.max() ?? 0
         }
-        return cards.enumerated().map { (id: $0.element.id, rank: $0.offset, score: score($0.element.id)) }
+        return KnowledgeCard.all.enumerated().map { (id: $0.element.id, rank: $0.offset, score: score($0.element.id)) }
             .filter { $0.score > 0 }
             .sorted { ($1.score, $0.rank) < ($0.score, $1.rank) }
             .prefix(max(limit, 0)).map(\.id)
     }
 
     /// Une règle vide ne correspond à rien.
-    private static func matches(_ rule: String, in text: AssistantText) -> Bool {
+    private static func matches(_ rule: String, in text: AssistantText, apart: [Range<Int>] = []) -> Bool {
         rule.components(separatedBy: " + ").allSatisfy { group in
-            group.split(separator: "|").contains { text.contains(String($0)) }
+            group.split(separator: "|").contains { word in
+                text.places(of: .init(String(word), language: text.language)).contains { place in
+                    !apart.contains { $0.lowerBound <= place.lowerBound && place.upperBound <= $0.upperBound }
+                }
+            }
         }
     }
 }
