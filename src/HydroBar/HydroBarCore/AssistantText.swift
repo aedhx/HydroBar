@@ -15,35 +15,103 @@ struct AssistantText: Equatable {
     /// Les mots de la phrase ; vides en japonais et en chinois, qui n'ont pas d'espaces.
     let words: [String]
     let folded: String
+    /// Chaque mot et ses écritures possibles ; en japonais et en chinois, les seuls mots latins.
+    private let spelledWords, accentedWords: [[String]]
+    /// La phrase sans espaces, en japonais et en chinois.
+    private let characters: [Character]
+    /// Où commence un mot (ou un caractère) par sa première lettre : des milliers d'expressions se cherchent vite.
+    private let starts, wordStarts: [Character: [Int]]
 
     init(_ raw: String, language: String) {
         self.language = Self.baseLanguage(language)
         folded = Self.fold(raw, language: self.language)
-        words = Self.isSpaceless(self.language) ? [] : Self.split(folded)
+        let language = self.language
+        let isSpaceless = Self.isSpaceless(language)
+        words = isSpaceless ? [] : Self.split(folded)
+        spelledWords = (isSpaceless ? Self.split(folded, asciiOnly: true) : words).map { Self.spellings(of: $0, language: language) }
+        accentedWords = isSpaceless ? [] : Self.split(Self.accented(raw)).map { [$0] }
+        characters = isSpaceless ? Array(Self.compact(folded)) : []
+        var starts: [Character: [Int]] = [:]
+        for (index, character) in characters.enumerated() { starts[character, default: []].append(index) }
+        wordStarts = Self.firstLetters(spelledWords)
+        self.starts = starts
+    }
+
+    /// Une expression cherchée, découpée une seule fois. Une étoile accepte
+    /// toutes les fins d'un mot (« vomi* ») ou, devant, tous les débuts
+    /// (« *tabletten », les mots composés allemands) ; un « = » initial tient compte des
+    /// accents (« =bebé » n'est pas « bebe »).
+    struct Expression {
+        let source: String
+        fileprivate let parts: [Part]
+        fileprivate let isAccented, isSubstring: Bool
+        /// En japonais et en chinois, les caractères cherchés.
+        fileprivate let characters: [Character]
+
+        init(_ source: String, language: String) {
+            self.source = source
+            isAccented = source.hasPrefix("=")
+            let text = isAccented ? AssistantText.accented(String(source.dropFirst())) : AssistantText.fold(source, language: language)
+            isSubstring = AssistantText.isSpaceless(language) && text.contains { !$0.isASCII }
+            characters = isSubstring ? Array(AssistantText.compact(text)) : []
+            parts = isSubstring ? [] : AssistantText.split(text, keeping: "*").map(Part.init)
+        }
+
+        fileprivate struct Part {
+            let text: String
+            let first: Character?
+            let isOpenBefore, isOpenAfter: Bool
+
+            init(_ raw: String) {
+                (text, isOpenBefore, isOpenAfter) = (raw.filter { $0 != "*" }, raw.hasPrefix("*"), raw.hasSuffix("*"))
+                first = text.first
+            }
+
+            func matches(_ word: String) -> Bool {
+                switch (isOpenBefore, isOpenAfter) {
+                case (false, false): return word == text
+                case (false, true): return word.hasPrefix(text)
+                case (true, false): return word.hasSuffix(text)
+                case (true, true): return word.contains(text)
+                }
+            }
+        }
     }
 
     /// Un mot ou une suite de mots entiers : « bon cœur » n'est pas « cœur
-    /// malade », « dose » n'est pas dans « dosette ». Une étoile finale accepte
-    /// toutes les fins du dernier mot (« vomi* »). En japonais et en chinois,
-    /// une sous-chaîne ; un mot latin y reste un mot entier.
+    /// malade », « dose » n'est pas dans « dosette ». En japonais et en
+    /// chinois, une sous-chaîne ; un mot latin y reste un mot entier.
     func contains(_ expression: String) -> Bool {
-        let isPrefix = expression.hasSuffix("*")
-        let expression = Self.fold(isPrefix ? String(expression.dropLast()) : expression, language: language)
-        if Self.isSpaceless(language), expression.contains(where: { !$0.isASCII }) {
-            return Self.compact(folded).contains(Self.compact(expression))
+        !places(of: Expression(expression, language: language)).isEmpty
+    }
+
+    /// Où se trouve l'expression : en mots, ou en caractères en japonais et en chinois.
+    func places(of expression: Expression) -> [Range<Int>] {
+        if expression.isSubstring {
+            let wanted = expression.characters
+            guard let first = wanted.first, let starts = starts[first] else { return [] }
+            return starts.filter { $0 + wanted.count <= characters.count && characters[$0..<($0 + wanted.count)].elementsEqual(wanted) }
+                .map { $0..<($0 + wanted.count) }
         }
-        let wanted = Self.split(expression)
-        let known = Self.isSpaceless(language) ? Self.split(folded, asciiOnly: true) : words
-        guard let last = wanted.last, known.count >= wanted.count else { return false }
-        return (0...(known.count - wanted.count)).contains { start in
-            let end = start + wanted.count - 1
-            return zip(known[start..<end], wanted).allSatisfy { spellings(of: $0).contains($1) }
-                && spellings(of: known[end]).contains { isPrefix ? $0.hasPrefix(last) : $0 == last }
+        let parts = expression.parts
+        let known = expression.isAccented ? accentedWords : spelledWords
+        guard let opening = parts.first, let letter = opening.first, known.count >= parts.count else { return [] }
+        let starts = opening.isOpenBefore || expression.isAccented ? Array(known.indices) : wordStarts[letter] ?? []
+        return starts.filter { start in
+            start + parts.count <= known.count && parts.indices.allSatisfy { known[start + $0].contains(where: parts[$0].matches) }
+        }.map { $0..<($0 + parts.count) }
+    }
+
+    private static func firstLetters(_ words: [[String]]) -> [Character: [Int]] {
+        var starts: [Character: [Int]] = [:]
+        for (index, spellings) in words.enumerated() {
+            for letter in Set(spellings.compactMap(\.first)) { starts[letter, default: []].append(index) }
         }
+        return starts
     }
 
     /// « jarrive », « dacqua » : l'apostrophe oubliée en français et en italien.
-    private func spellings(of word: String) -> [String] {
+    private static func spellings(of word: String, language: String) -> [String] {
         guard language == "fr" || language == "it", let first = word.first, "cdjlmnst".contains(first),
               let second = word.dropFirst().first, "aeiouy".contains(second) else { return [word] }
         return [word, String(word.dropFirst())]
@@ -61,7 +129,8 @@ struct AssistantText: Equatable {
 
     static func fold(_ raw: String, language: String) -> String {
         // Pleine et demi-chasse, « ㎖ », espaces insécables : une seule écriture.
-        var text = raw.precomposedStringWithCompatibilityMapping
+        // Une espace de largeur nulle, collée avec le texte, ne sépare rien.
+        var text = raw.replacingOccurrences(of: "[\u{200b}\u{2060}\u{feff}]", with: "", options: .regularExpression).precomposedStringWithCompatibilityMapping
         if language == "zh-Hans" {
             text = text.applyingTransform(StringTransform("Hant-Hans"), reverse: false) ?? text
         }
@@ -75,8 +144,13 @@ struct AssistantText: Equatable {
         return [("ae", "a"), ("oe", "o"), ("ue", "u")].reduce(text) { $0.replacingOccurrences(of: $1.0, with: $1.1) }
     }
 
-    private static func split(_ text: String, asciiOnly: Bool = false) -> [String] {
-        text.split { !($0.isLetter || $0.isNumber) || (asciiOnly && !$0.isASCII) }.map(String.init)
+    /// Les accents gardés, le reste plié.
+    private static func accented(_ raw: String) -> String {
+        raw.precomposedStringWithCompatibilityMapping.lowercased().replacingOccurrences(of: "’", with: "'")
+    }
+
+    private static func split(_ text: String, asciiOnly: Bool = false, keeping kept: Character? = nil) -> [String] {
+        text.split { $0 != kept && (!($0.isLetter || $0.isNumber) || (asciiOnly && !$0.isASCII)) }.map(String.init)
     }
 
     private static func compact(_ text: String) -> String { text.filter { !$0.isWhitespace } }

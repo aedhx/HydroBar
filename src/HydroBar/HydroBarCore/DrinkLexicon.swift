@@ -40,13 +40,22 @@ enum DrinkContainer: Hashable {
 
 enum DayPart: Hashable {
     case morning, noon, afternoon, evening
+    /// « Noche », « at night » : du soir au petit matin, le soir sans heure.
+    case night
+    /// « Cette nuit », « nachts » : la nuit qui suit le jour dit.
+    case smallHours
+    /// « Madrugada », « 凌晨 » : avant l'aube du jour dit.
+    case dawn
+
+    var isNight: Bool { [.evening, .night, .smallHours].contains(self) }
 
     var clock: (hour: Int, minute: Int) {
         switch self {
         case .morning: return (9, 0)
         case .noon: return (12, 30)
         case .afternoon: return (15, 0)
-        case .evening: return (20, 0)
+        case .evening, .night: return (20, 0)
+        case .smallHours, .dawn: return (3, 0)
         }
     }
 }
@@ -63,11 +72,21 @@ enum DrinkTag: Hashable {
     /// « Bu » parle d'eau à lui seul ; « had », « tomei » pas sans quantité ;
     /// « pris » pas sans boisson ni contenant (« j'ai pris 10 ml »).
     case drank, had, took, drinking
+    /// « J'ai une gourde » : avoir n'est pas boire, sauf suivi d'un participe.
+    case owns
+    /// « Habe ich … ? » en tête ; « heute habe ich … getrunken » raconte.
+    case asks
+    /// « Un verre avec des amis » : de l'eau, rien ne le dit.
+    case company
     // Moments
     /// « Matin » attend un jour ou un verbe au passé ; « à midi », « breakfast » se suffisent.
     case day(Int), part(DayPart), meal(DayPart), dayPart(Int, DayPart), ago, at, am, pm, colon
     /// « h » : l'heure qu'il est ou une durée ; `hourSpan` : une durée ; `oclock` : l'heure qu'il est.
     case minute, hour, hourSpan, oclock, dayUnit
+    /// « En 3 heures » : ce qui suit est une durée.
+    case lasting
+    /// « Quarter past 3 » (ClockWords).
+    case clock(ClockWords.Time)
     /// « halb vier » (3 h 30), « half past 3 ».
     case halfTo, halfPast
     // Refus
@@ -88,7 +107,8 @@ struct DrinkLexicon {
     /// - Parameter rows: un rôle, et ses écritures séparées par « | ».
     init(_ language: String, _ rows: [DrinkTag: String]) {
         self.language = language
-        for (spelling, value) in NumberWords.table(language) { _ = add(spelling, .number(value)) }
+        for (spelling, value) in NumberWords.table(language) { addSpelled(spelling, .number(value)) }
+        for (spelling, time) in ClockWords.table(language) { addSpelled(spelling, .clock(time)) }
         // La langue l'emporte sur les mots communs : « latte » est du lait en italien.
         for table in [DrinkLexicon.common, rows] {
             var seen: [String: DrinkTag] = [:]
@@ -101,6 +121,13 @@ struct DrinkLexicon {
                 }
             }
         }
+    }
+
+    /// Des milliers de nombres et d'heures, écrits d'avance sans accents ni ponctuation : rien à découper.
+    private mutating func addSpelled(_ spelling: String, _ tag: DrinkTag) {
+        guard !AssistantText.isSpaceless(language) else { return _ = add(spelling, tag) }
+        tags[spelling] = tag
+        longest = max(longest, spelling.count(where: { $0 == " " }) + 1)
     }
 
     private mutating func add(_ spelling: String, _ tag: DrinkTag) -> String? {

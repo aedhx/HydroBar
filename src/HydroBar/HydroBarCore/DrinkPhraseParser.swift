@@ -76,6 +76,8 @@ struct DrinkPhraseParser {
         try reading.scan()
         let date = try DrinkMoment(reading: reading, now: now, calendar: calendar).date()
         guard let drinkID = try reading.drinkID() else { throw Refusal.unclear }
+        // Un médicament dans la phrase : la prise ne l'emporte que si la boisson est nommée.
+        guard reading.namesDrink || HealthAlert.find(in: AssistantText(raw, language: language)) == nil else { throw Refusal.unclear }
         guard let amount = try reading.amount(of: drinkID, glassOfWater: glassOfWater) else {
             guard reading.isStatement else { throw Refusal.unclear }
             return .missingAmount(drinkID: drinkID, date: date)
