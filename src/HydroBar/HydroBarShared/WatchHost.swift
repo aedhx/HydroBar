@@ -21,6 +21,8 @@ enum WatchLinkKeys {
 
 protocol WatchHost: JournalHost {
     var watchDefaults: UserDefaults { get }
+    /// L'accueil de l'iPhone n'a plus lieu d'être.
+    var onboardingIsSettled: Bool { get }
     /// Ce que l'iPhone affiche, appui long en cours compris, sans les prises
     /// qui attendent dans la file.
     func shownSnapshot(now: Date) -> HydrationSnapshot
@@ -33,13 +35,21 @@ protocol WatchHost: JournalHost {
 }
 
 extension WatchHost {
+    /// Avant l'accueil, un verre de la montre ferait croire l'app déjà réglée,
+    /// et l'accueil ne s'ouvrirait plus. Une montre déjà servie le reste, même
+    /// si le journal se vide.
+    private var answersWatch: Bool {
+        onboardingIsSettled || watchDefaults.object(forKey: WatchLinkKeys.lastSentAt) != nil
+    }
+
     /// Applique la file de la montre. Chaque étape est écrite avant la
     /// suivante, les confirmations en dernier : l'app peut s'arrêter n'importe
     /// où, la montre renvoie sa file et rien n'est perdu ni compté deux fois.
-    /// - Returns: l'état à répondre ; `nil` : rien n'est confirmé, la montre renverra.
+    /// - Returns: l'état à répondre ; `nil` : rien n'est confirmé, la montre
+    ///   renverra. Accueil à faire : rien n'est noté non plus.
     func applyWatchOutbox(_ outbox: WatchOutbox, now: Date = Date()) -> WatchState? {
         prepareForOutsideAction()
-        guard !journal.isReadOnly else { return nil }
+        guard answersWatch, !journal.isReadOnly else { return nil }
         let queue = pendingDrinks
         // Lus avant d'y ajouter les gestes de cette file : `plan` les croirait déjà faits.
         let acknowledged = (watchDefaults.stringArray(forKey: WatchLinkKeys.acknowledged) ?? []).compactMap(UUID.init)
@@ -67,9 +77,10 @@ extension WatchHost {
 
     /// L'état complet pour la montre. Le total et la liste sont lus au même
     /// instant : la montre retranche du total les prises qu'elle retire.
-    /// - Returns: `nil` : journal illisible, il paraîtrait vide.
+    /// - Returns: `nil` : journal illisible, il paraîtrait vide ; ou accueil à
+    ///   faire, l'objectif serait celui par défaut.
     func watchState(now: Date = Date()) -> WatchState? {
-        guard !journal.isUnavailable else { return nil }
+        guard answersWatch, !journal.isUnavailable else { return nil }
         rollOverIfNewDay()
         let calendar = journal.calendar
         // Journal en lecture seule : comme pour le widget, la file ne compte pas.

@@ -46,7 +46,8 @@ private final class FakeWatchHost: WatchHost {
     let currentBottle = 1
     let bottleCapacityMl = 750.0
 
-    init(events: [IntakeEvent] = []) throws {
+    /// - Parameter isSettled: `false`, l'accueil de l'iPhone reste à faire.
+    init(events: [IntakeEvent] = [], isSettled: Bool = true) throws {
         let name = "HydroBarTests.watchHost.\(UUID().uuidString)"
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent(name, isDirectory: true)
         let file = IntakeLogStore(directory: folder)
@@ -54,6 +55,7 @@ private final class FakeWatchHost: WatchHost {
         self.file = file
         clock = Clock()
         watchDefaults = UserDefaults(suiteName: name)!
+        if isSettled { watchDefaults.set(true, forKey: OnboardingGate.completedKey) }
         settingsSync = SettingsSyncStore(defaults: watchDefaults)
         pendingDrinks = PendingDrinkQueue(defaults: watchDefaults)
         journal = HydrationStore(persistence: file, calendar: utc, now: { [clock] in clock.now })
@@ -69,6 +71,14 @@ private final class FakeWatchHost: WatchHost {
         pendingDrinks = old.pendingDrinks
         journal = HydrationStore(persistence: file, calendar: utc, now: { [clock] in clock.now })
         loadLog()
+    }
+
+    /// La règle de `HydrationManager.onboardingIsSettled`, sur ces réglages.
+    var onboardingIsSettled: Bool {
+        !OnboardingGate.isNeeded(completed: watchDefaults.bool(forKey: OnboardingGate.completedKey),
+                                 hasEvents: !journal.log.events.isEmpty,
+                                 hasStoredGoal: watchDefaults.object(forKey: "targetMl") != nil,
+                                 hasStoredPresets: QuickPresetStorage.hasStored(in: watchDefaults))
     }
 
     /// À l'heure du journal, pas à celle du Mac.
@@ -239,6 +249,64 @@ private final class FakeWatchHost: WatchHost {
         #expect(host.receive(.init(commands: [add(glass)])) != nil)
         #expect(host.journal.log.events.count == 2)
         #expect(host.widgetDrinks == 1)
+    }
+
+    // MARK: - Accueil de l'iPhone pas encore fait
+
+    /// La montre ouverte avant l'iPhone : sans état, elle garde sa phrase
+    /// d'accueil. Avec 2 L par défaut, elle noterait un verre.
+    @Test func noStateIsGivenBeforeTheOnboarding() throws {
+        let host = try FakeWatchHost(isSettled: false)
+        #expect(host.watchState(now: host.clock.now) == nil)
+        host.watchDefaults.set(true, forKey: OnboardingGate.completedKey)
+        #expect(host.watchState(now: host.clock.now) != nil)
+    }
+
+    /// Un verre au journal ferait croire l'app déjà réglée : l'accueil ne
+    /// s'ouvrirait plus. La montre garde sa file et la renvoie ensuite.
+    @Test func aWatchDrinkDoesNotReplaceTheOnboarding() throws {
+        let host = try FakeWatchHost(isSettled: false)
+        let outbox = WatchOutbox(commands: [add(glass)])
+        #expect(host.receive(outbox) == nil)
+        #expect(host.journal.log.events.isEmpty)
+        #expect(host.pendingDrinks.waiting.isEmpty)
+        #expect(!host.onboardingIsSettled)
+        host.watchDefaults.set(true, forKey: OnboardingGate.completedKey)
+        let state = try #require(host.receive(outbox))
+        #expect(state.acknowledged == [glass])
+        #expect(state.snapshot.currentMl == 250)
+    }
+
+    /// App réglée sans passer par l'accueil : prises, objectif ou touches,
+    /// d'ici ou d'iCloud. Le drapeau de l'accueil y reste faux.
+    @Test(arguments: ["prises", "targetMl", "quickPresets"])
+    func anAppAlreadySetUpAnswersTheWatch(_ source: String) throws {
+        let events = source == "prises" ? [IntakeEvent(date: at(14, 9), amountMl: 250)] : []
+        let host = try FakeWatchHost(events: events, isSettled: false)
+        if source == "targetMl" { host.watchDefaults.set(2500.0, forKey: source) }
+        if source == "quickPresets" { host.watchDefaults.set(QuickPresetStorage.encode([.water(250)]), forKey: QuickPresetStorage.key) }
+        #expect(host.watchState(now: host.clock.now) != nil)
+        #expect(host.receive(.init(commands: [add(glass)]))?.acknowledged == [glass])
+    }
+
+    /// Dernière prise retirée au poignet, sans autre réglage : le retrait est
+    /// confirmé, et la montre n'est pas mise de côté ensuite.
+    @Test func anEmptiedJournalStillAnswersTheWatch() throws {
+        let host = try FakeWatchHost(events: [IntakeEvent(id: glass, date: at(15, 9), amountMl: 250)], isSettled: false)
+        // La montre a reçu la prise avant de la retirer.
+        #expect(host.watchState(now: host.clock.now)?.drinks.map(\.id) == [glass])
+        let gesture = UUID()
+        let state = try #require(host.receive(.init(commands: [.remove(id: gesture, drink: glass)])))
+        #expect(state.acknowledged == [gesture])
+        #expect(host.journal.log.events.isEmpty)
+        #expect(host.watchState(now: host.clock.now) != nil)
+        #expect(host.receive(.init(commands: [add(UUID())])) != nil)
+    }
+
+    /// « Terminé » sans rien changer n'écrit aucun réglage : l'état part quand même.
+    @Test func finishingTheOnboardingSendsTheState() {
+        let app = SourceCatalog.source("HydroBariOS/HydroBariOSApp.swift")
+        #expect(app.contains(#/set\(true, forKey: OnboardingGate\.completedKey\)\s+(?://[^\n]*\s+)*manager\.syncToAppGroup\(\)/#))
     }
 
     // MARK: - Boisson perso pas encore rendue par iCloud
@@ -494,6 +562,29 @@ private final class FakeWatchHost: WatchHost {
         let reply = try #require(host.receive(.init(commands: [])))
         mark.noteReply(reply, to: .init(commands: []))
         #expect(mark.isNews(reply))
+    }
+
+    /// Un envoi raté : l'état suivant repart, même identique.
+    @Test func aFailedTransferIsSentAgain() throws {
+        let host = try FakeWatchHost()
+        let mark = complication(of: host)
+        let state = try state(of: host)
+        mark.noteShown(state)
+        mark.transferFailed(state)
+        #expect(mark.isNews(state))
+    }
+
+    /// Un envoi annulé par un plus récent échoue après lui : le récent, lui, part.
+    @Test func aReplacedTransferForgetsNothing() throws {
+        let host = try FakeWatchHost()
+        let mark = complication(of: host)
+        let old = try state(of: host)
+        mark.noteShown(old)
+        host.journal.add(amountMl: 500, goalMl: 2000)
+        let recent = try state(of: host)
+        mark.noteShown(recent)
+        mark.transferFailed(old)
+        #expect(!mark.isNews(recent))
     }
 
     /// App de la montre ou complication retirée puis remise : elle est vide.

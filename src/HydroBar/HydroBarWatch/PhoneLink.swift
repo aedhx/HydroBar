@@ -124,8 +124,11 @@ final class PhoneLink: NSObject {
         transfer(WatchPayload.encode(ledger.outbox))
     }
 
-    /// Le système la remet à l'iPhone même app fermée. Les précédentes ne
-    /// servent plus : celle-ci porte toute la file.
+    /// L'envoi continue si l'app de la montre s'arrête. App de l'iPhone fermée,
+    /// Apple promet la file « on next launch », pas un réveil : à vérifier sur
+    /// une montre, car Siri et le bouton Action n'ont sans doute que ce canal
+    /// (recette, « Ce qui n'a jamais tourné »). Les précédentes ne servent
+    /// plus : celle-ci porte toute la file.
     private func transfer(_ message: [String: Any]) {
         session.outstandingUserInfoTransfers.forEach { $0.cancel() }
         session.transferUserInfo(message)

@@ -166,6 +166,14 @@ extension WatchBridge: WCSessionDelegate {
         }
     }
 
+    /// Seule la complication reçoit des envois de ce type.
+    nonisolated func session(_ session: WCSession, didFinish userInfoTransfer: WCSessionUserInfoTransfer, error: (any Error)?) {
+        guard let error else { return }
+        Self.logger.error("Complication de la montre non prévenue: \(error.localizedDescription, privacy: .public)")
+        guard let state = WatchPayload.state(from: userInfoTransfer.userInfo) else { return }
+        DispatchQueue.main.async { self.complicationMark.transferFailed(state) }
+    }
+
     /// Toujours une réponse, même vide, et sans attendre : la montre
     /// abandonne après un délai, puis passe par `transferUserInfo`.
     nonisolated func session(_ session: WCSession, didReceiveMessage message: [String: Any],

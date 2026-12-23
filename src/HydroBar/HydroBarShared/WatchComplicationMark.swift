@@ -32,6 +32,12 @@ struct WatchComplicationMark {
         defaults.set(text(state), forKey: WatchLinkKeys.complicationMark)
     }
 
+    /// L'envoi n'est pas arrivé : l'état est à renvoyer, sauf si un plus récent
+    /// l'a remplacé.
+    func transferFailed(_ state: WatchState) {
+        if !isNews(state) { forget() }
+    }
+
     /// Une autre montre, ou une complication vide : tout est à envoyer.
     func forget() {
         defaults.removeObject(forKey: WatchLinkKeys.complicationMark)

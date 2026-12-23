@@ -124,6 +124,8 @@ struct RootView: View {
             .fullScreenCover(isPresented: $showsOnboarding, onDismiss: openChallengesIfAsked) {
                 OnboardingView(manager: manager, onFinish: {
                     UserDefaults.standard.set(true, forKey: OnboardingGate.completedKey)
+                    // La montre attendait la fin de l'accueil, même sans aucun réglage changé.
+                    manager.syncToAppGroup()
                     showsOnboarding = false
                 }, onShowChallenges: { opensChallengesAfterOnboarding = true })
                 .preferredColorScheme(.dark)
