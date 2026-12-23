@@ -1,0 +1,39 @@
+//
+//  HydrationManager+Assistant.swift
+//  HydroBar
+//
+//  « Demander » branché au journal : ce que l'assistant lit, et la prise
+//  ajoutée après « Ajouter ». La phrase elle-même n'est jamais gardée.
+//
+
+import Foundation
+
+extension HydrationManager {
+    /// À relire à chaque question. La langue est celle de l'app, la région et
+    /// les nombres ceux de l'appareil.
+    func assistantContext(now: Date = Date()) -> Assistant.Context {
+        let language = Bundle.main.preferredLocalizations.first ?? "en", locale = Locale.current
+        let parser = DrinkPhraseParser(language: language, customDrinks: customDrinks.filter { !$0.archived }, presets: quickPresets,
+                                       now: now, calendar: .current, locale: locale)
+        return Assistant.Context(language: language, region: locale.region?.identifier ?? "", parser: parser,
+                                 isMedical: isMedicalProfile, suggestionsOff: goalSuggestionsAreOff, isReadOnly: isLogReadOnly)
+    }
+
+    /// Ne pas appeler depuis un `body` : 14 jours du journal sont relus.
+    func assistantFigures(now: Date = Date()) -> AssistantFigures {
+        AssistantFigures(log: log, now: now, calendar: .current, goalMl: clampedGoal(plannedGoal(on: now)), streakDays: currentStreak,
+                         unit: selectedUnit, locale: .current)
+    }
+
+    /// La carte confirmée, par les mêmes chemins qu'un ajout à la main : `undo()`
+    /// l'annule, et `safetyNote` prévient si c'est trop vite.
+    /// - Returns: la prise, pour la plaque « Annuler » ; nil si elle est refusée
+    ///   (lecture seule, quantité corrigée hors des bornes).
+    @discardableResult
+    func addProposal(_ proposal: DrinkPhraseParser.Proposal, now: Date = Date()) -> IntakeEvent? {
+        guard HydrationLimits.single.contains(proposal.ml) else { return nil }
+        let drink = drink(withID: proposal.drinkID)
+        return proposal.isNow(now, calendar: .current) ? addDrink(amount: proposal.ml, drink: drink)
+            : addPastDrink(amount: proposal.ml, at: proposal.date, drink: drink)
+    }
+}

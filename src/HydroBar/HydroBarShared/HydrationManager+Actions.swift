@@ -43,16 +43,19 @@ extension HydrationManager {
 
     /// Ajoute une prise oubliée, à une date passée (« j'ai oublié de noter
     /// hier »). Annulable. Une journée passée n'était jusqu'ici plus modifiable.
-    func addPastDrink(amount: Double, at date: Date, drink: DrinkKind = DrinkCatalog.water) {
+    /// - Returns: la prise ajoutée, comme `addDrink`.
+    @discardableResult
+    func addPastDrink(amount: Double, at date: Date, drink: DrinkKind = DrinkCatalog.water) -> IntakeEvent? {
         rollOverIfNewDay()
-        guard journal.addPast(amountMl: amount, at: date, drink: drink,
-                              goalMl: clampedGoal(plannedGoal(on: date))) != nil else { return }
+        guard let event = journal.addPast(amountMl: amount, at: date, drink: drink,
+                                          goalMl: clampedGoal(plannedGoal(on: date))) else { return nil }
         publishJournal()
         if let last = getLastWaterAddedDate(), date > last {
             lastWaterAddedDateString = DateFormat.iso8601.string(from: date)
         }
         scheduleNotifications()
         syncToAppGroup()
+        return event
     }
 
     /// Supprime une prise du jour (journal du jour, F17). Annulable.
