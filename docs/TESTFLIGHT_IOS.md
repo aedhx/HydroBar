@@ -1090,12 +1090,12 @@ réglages avant, remettez-les après, et supprimez du journal les verres d'essai
 
 ### Un appareil à la fois
 
-1. ★ Sur le Mac, Réglages › Rappels, éteignez « Sur ce Mac », puis notez un verre → 5 minutes après,
-   l'iPhone sonne, le Mac se tait.
+1. ★ Sur le Mac, Réglages › Rappels, éteignez « Sur ce Mac », puis notez un verre **sur l'iPhone** →
+   5 minutes après, l'iPhone sonne, le Mac se tait.
 2. Regardez l'iPhone, Réglages › Rappels → « Activer les rappels » et « Sur cet iPhone » sont
    toujours allumés. Sur le Mac, « Activer les rappels » l'est aussi.
-3. ★ Rallumez « Sur ce Mac », éteignez « Sur cet iPhone », notez un verre → l'inverse : le Mac affiche
-   le rappel, l'iPhone se tait.
+3. ★ Rallumez « Sur ce Mac », éteignez « Sur cet iPhone », notez un verre **sur le Mac** → l'inverse :
+   le Mac affiche le rappel, l'iPhone se tait.
 4. Fermez puis rouvrez l'app de l'iPhone → « Sur cet iPhone » est toujours éteint. Rallumez-le.
 5. Éteignez « Activer les rappels » sur l'iPhone → après la synchro, il s'éteint aussi sur le Mac, et
    la ligne « Sur ce Mac » disparaît. Rallumez-le.
@@ -1114,8 +1114,8 @@ réglages avant, remettez-les après, et supprimez du journal les verres d'essai
 
 10. ★ Fermez l'app (balayez-la hors du sélecteur d'apps), notez un verre depuis le widget et attendez
     le rappel suivant → il ne cite ni quantité ni heure.
-11. Lisez trois ou quatre rappels de suite sur l'iPhone, en buvant après certains → jamais deux fois
-    le même texte à la suite.
+11. Lisez trois ou quatre rappels de suite sur l'iPhone, en notant un verre après certains (un verre à
+    la fois, sans pause) → jamais deux fois le même texte à la suite.
 12. Regardez un rappel du Mac → il donne toujours vos quantités.
 
 ### La fin d'un appel, sur le Mac
@@ -1130,7 +1130,8 @@ un appel dès qu'il dure plus de 2 minutes. L'iPhone, lui, continue de sonner : 
     Le rappel ordinaire arrive 5 minutes après le verre.
 15. Refaites l'essai 13, mais verrouillez l'écran (⌃⌘Q) juste après l'arrêt et attendez qu'il
     s'éteigne, dans la minute. Revenez 2 minutes plus tard → pas de « Appel terminé », et un rappel
-    ordinaire arrive environ 12 minutes après le verre.
+    ordinaire arrive environ 12 minutes après le verre. Si l'écran reste allumé, l'essai ne compte
+    pas.
 
 ## Arguments de lancement de débogage
 
