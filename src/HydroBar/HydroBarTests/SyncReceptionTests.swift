@@ -222,6 +222,7 @@ private func appStorageKeys(of object: Any) -> [String: String] {
         "programBedtimeLeadMinutes": "30", "challengeActive": "\"a1\"", "challengeHistory": "\"c1\"",
         "showStreak": "false", "usageReason": "\"medical\"",
         "streakPauses": "\"AQID\"", "celebratedMilestones": "[\"days7\"]",
+        "coachEnabled": "false", "coachLog": "\"l1\"", "habitCue": "\"u1\"",
     ]
     #expect(Set(received.keys) == SyncedSettings.keys)
     for (key, json) in received {
@@ -261,6 +262,10 @@ private func appStorageKeys(of object: Any) -> [String: String] {
     #expect(defaults.integer(forKey: "programBedtimeLeadMinutes") == 30)
     #expect(defaults.string(forKey: "challengeActive") == "a1")
     #expect(defaults.string(forKey: "challengeHistory") == "c1")
+    // Le coach non plus.
+    #expect(defaults.object(forKey: "coachEnabled") as? Bool == false)
+    #expect(defaults.string(forKey: "coachLog") == "l1")
+    #expect(defaults.string(forKey: "habitCue") == "u1")
 }
 
 // MARK: - Une réception dans le journal et ses effets

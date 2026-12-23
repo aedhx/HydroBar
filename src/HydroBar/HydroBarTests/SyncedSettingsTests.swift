@@ -22,8 +22,9 @@ private func freshDefaults() -> UserDefaults {
 
 @Test func theRegistryHoldsTheSharedSettingsOnly() {
     // 24, plus `showStreak` et `usageReason` depuis la fusion de la série calme,
-    // puis les pauses et les jalons fêtés.
-    #expect(SyncedSettings.keys.count == 28)
+    // puis les pauses et les jalons fêtés, puis le coach, son journal et le déclic.
+    // Le seul test qui compte : un réglage de plus ne change que ce nombre.
+    #expect(SyncedSettings.keys.count == 31)
     #expect(SyncedSettings.keys.isSuperset(of: ["targetMl", "quickPresets", "dayPlan", "hiddenDrinks", "remindersSnoozedUntil"]))
     // Propres à l'appareil (spec § 6.3) : jamais synchronisés.
     #expect(SyncedSettings.keys.isDisjoint(with: ["menuBarIconStyle", "appLanguage", "doNotDisturb", "lastWaterAddedDate",
@@ -114,4 +115,55 @@ private func freshDefaults() -> UserDefaults {
     #expect(SyncState(debugName: "newer", now: t0) == .newerVersionElsewhere)
     #expect(SyncState(debugName: "clouddeleted", now: t0) == .cloudDataDeleted)
     #expect(SyncState(debugName: "bogus", now: t0) == nil)
+}
+
+/// Le coach (spec Coach § A2, A3) : allumé ou non, ce qu'il retient, le déclic.
+@Test @MainActor func coachSettingsTravelAndComeBackIdentical() throws {
+    #expect(SyncedSettings.registry[Coach.enabledKey] == .bool)
+    #expect(SyncedSettings.registry[CoachLog.key] == .string)
+    #expect(SyncedSettings.registry[HabitCue.key] == .string)
+    let keys = ["coachEnabled", "coachLog", "habitCue"]
+    #expect(SyncedSettings.directKeys.isSuperset(of: keys))
+
+    var log = CoachLog()
+    log.noteDismissed(.coffee, day: "2026-12-16")
+    let cue = HabitCue(moment: .custom, text: "je sors le « chien » 🐕", minuteOfDay: 510, startDay: "2026-12-16")
+    let source = freshDefaults(), target = freshDefaults()
+    source.set(false, forKey: Coach.enabledKey)
+    source.set(log.encoded(), forKey: CoachLog.key)
+    source.set(cue.encoded(), forKey: HabitCue.key)
+
+    let store = SettingsSyncStore(defaults: target, now: { t0 })
+    var announced = 0
+    store.onLocalChange = { _ in announced += 1 }
+    store.startObserving()
+    defer { store.stopObserving() }
+    for key in keys {
+        let json = try #require(SyncedSettings.json(forKey: key, in: source))
+        // Clés de jour toujours grégoriennes : rien à réparer à la réception.
+        #expect(SyncedSettings.repairingDayKeys(json, forKey: key, calendar: .current, now: t0) == json)
+        #expect(store.applyRemote(.init(key: key, json: json, modifiedAt: t0)))
+        #expect(SyncedSettings.json(forKey: key, in: target) == json)
+    }
+    #expect(announced == 0)
+    #expect(target.object(forKey: Coach.enabledKey) as? Bool == false)
+    #expect(CoachLog.decode(target.string(forKey: CoachLog.key) ?? "") == log)
+    #expect(HabitCue.decode(target.string(forKey: HabitCue.key) ?? "") == cue)
+}
+
+@Test @MainActor func anUnreadableCoachValueIsHarmless() {
+    let defaults = freshDefaults()
+    let store = SettingsSyncStore(defaults: defaults, now: { t0 })
+    // Mauvais type : refusée, la valeur d'ici reste.
+    defaults.set(true, forKey: Coach.enabledKey)
+    #expect(!store.applyRemote(.init(key: Coach.enabledKey, json: "\"oui\"", modifiedAt: t0)))
+    #expect(!store.applyRemote(.init(key: CoachLog.key, json: "{\"advice\":{}}", modifiedAt: t0)))
+    #expect(defaults.bool(forKey: Coach.enabledKey))
+    // Bon type, contenu illisible : un journal vide, aucun déclic.
+    for text in ["", "???", "{\"advice\":[1]}", "{\"moment\":null}"] {
+        defaults.set(text, forKey: CoachLog.key)
+        defaults.set(text, forKey: HabitCue.key)
+        #expect(CoachLog.decode(defaults.string(forKey: CoachLog.key) ?? "") == CoachLog())
+        #expect(HabitCue.decode(defaults.string(forKey: HabitCue.key) ?? "") == nil)
+    }
 }

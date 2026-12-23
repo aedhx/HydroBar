@@ -19,11 +19,11 @@ enum SyncedSettings {
         case data
     }
 
-    /// Les 28 réglages partagés par l'iPhone et le Mac (spec § 6.2, spec
+    /// Les 31 réglages partagés par l'iPhone et le Mac (spec § 6.2, spec
     /// Santé pour six d'entre eux, la série calme et la raison d'usage depuis
     /// la fusion, puis les pauses et les jalons fêtés, spec Accueil « Et
-    /// aussi » § 7 b). Rien de ce qui vient de Santé ou de la météo n'y entre
-    /// (`DeviceOnlyKeys`).
+    /// aussi » § 7 b, puis le coach et le déclic, spec Coach § A2 et A3). Rien
+    /// de ce qui vient de Santé ou de la météo n'y entre (`DeviceOnlyKeys`).
     static let registry: [String: ValueType] = [
         // Objectifs
         "targetMl": .double,
@@ -68,6 +68,11 @@ enum SyncedSettings {
         // jalons fêtés (union, `unionKeys`). « Amorcé » reste local.
         "streakPauses": .data,
         "celebratedMilestones": .stringArray,
+        // Coach (spec Coach § A2, A3) : allumé ou non, les conseils acceptés
+        // et refusés (un refus vaut partout), et le déclic choisi.
+        "coachEnabled": .bool,
+        "coachLog": .string,
+        "habitCue": .string,
     ]
 
     /// Réglages sans `@AppStorage` : les extensions du manager les lisent et
@@ -76,6 +81,7 @@ enum SyncedSettings {
     static let directKeys: Set<String> = [
         "goalBonus", "programWake", "programBedtime", "programBedtimeLeadMinutes", "challengeActive", "challengeHistory",
         "usageReason", "streakPauses", "celebratedMilestones",
+        "coachEnabled", "coachLog", "habitCue",
     ]
 
     /// Réglages fusionnés par union plutôt que « le plus récent gagne » : des
