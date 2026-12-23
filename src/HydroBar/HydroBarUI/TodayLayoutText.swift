@@ -13,14 +13,10 @@ enum TodayLayoutText {
         String(localized: "Your Today screen", comment: "Onboarding step title: choose what the Today screen shows")
     }
 
-    static var subtitle: String {
-        String(localized: "Start simple. You can add everything later.", comment: "Onboarding step subtitle, Today screen")
-    }
-
     /// Le bouton cité garde son nom traduit.
-    static var reminder: String {
-        String(format: String(localized: "Change your mind anytime with “%@”, at the bottom of the screen.",
-                              comment: "Onboarding, Today screen step; %@ is the Edit Today button"),
+    static var subtitle: String {
+        String(format: String(localized: "Start simple. Change it all later with “%@”.",
+                              comment: "Onboarding step subtitle, Today screen; %@ is the Edit Today button"),
                String(localized: "Edit Today", comment: "The button at the bottom of Today that opens edit mode"))
     }
 
@@ -39,7 +35,8 @@ enum TodayLayoutText {
         case .essential:
             String(localized: "Your ring and your keys.", comment: "What the Essential layout shows when the streak is hidden")
         case .complete:
-            String(localized: "With today's drinks, the challenge, the goal bonuses and the log preview.", comment: "What the Complete layout adds, named like the blocks of edit mode")
+            String(localized: "With today's drinks, the challenge, the goal bonuses and the log preview.",
+                   comment: "What the Complete layout adds, named like the blocks of edit mode")
         }
     }
 }

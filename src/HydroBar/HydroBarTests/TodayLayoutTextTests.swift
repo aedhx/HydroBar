@@ -11,8 +11,7 @@ import Testing
 
 @Suite struct TodayLayoutTextTests {
     static let keys = [
-        "Your Today screen", "Start simple. You can add everything later.",
-        "Change your mind anytime with “%@”, at the bottom of the screen.",
+        "Your Today screen", "Start simple. Change it all later with “%@”.",
         "Essential", "Complete", "Your ring, your streak and your keys.", "Your ring and your keys.",
         "With today's drinks, the challenge, the goal bonuses and the log preview.", "Layout",
     ]
@@ -30,6 +29,8 @@ import Testing
         }
         #expect(strings["Restore Default Layout"] == nil)
         #expect(strings["With the challenge, the tips and the log."] == nil)
+        #expect(strings["Start simple. You can add everything later."] == nil)
+        #expect(strings["Change your mind anytime with “%@”, at the bottom of the screen."] == nil)
         // Accordé avec « Disposição ».
         #expect(SourceCatalog.value(strings, key: "Complete", language: "pt") == "Completa")
     }
@@ -39,8 +40,8 @@ import Testing
         #expect(TodayLayoutText.summary(.complete, showsStreak: true) == TodayLayoutText.summary(.complete, showsStreak: false))
     }
 
-    @Test func theReminderQuotesTheRealButton() {
-        #expect(TodayLayoutText.reminder.contains(
+    @Test func theSubtitleQuotesTheRealButton() {
+        #expect(TodayLayoutText.subtitle.contains(
             String(localized: "Edit Today", comment: "The button at the bottom of Today that opens edit mode")))
     }
 }

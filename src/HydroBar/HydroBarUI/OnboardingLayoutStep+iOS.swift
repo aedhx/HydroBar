@@ -13,14 +13,16 @@ import SwiftUI
 
 extension PhoneOnboardingView {
     var iosLayoutStep: some View {
-        stepLayout(title: TodayLayoutText.title, subtitle: TodayLayoutText.subtitle) {
-            LayoutChooser(layout: $layout, showsStreak: manager.showStreak && reason?.hidesStreak != true)
+        stepLayout(title: TodayLayoutText.title, subtitle: TodayLayoutText.subtitle, isDense: true) {
+            LayoutChooser(layout: $layout, basePreset: $basePreset,
+                          showsStreak: manager.showStreak && reason?.hidesStreak != true)
         }
     }
 }
 
 private struct LayoutChooser: View {
     @Binding var layout: TodayLayout
+    @Binding var basePreset: TodayPreset
     /// Faux quand la série est masquée, ou le sera par la raison choisie :
     /// ni interrupteur, ni pastille dans les miniatures.
     let showsStreak: Bool
@@ -30,15 +32,12 @@ private struct LayoutChooser: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    private var switches: [TodayBlock] {
-        (showsStreak ? [.streak] : []) + [.challenge, .bonus, .log]
-    }
-
     var body: some View {
         // Aux tailles d'accessibilité, les deux choix passent l'un sous l'autre.
         let pair = dynamicTypeSize.isAccessibilitySize
             ? AnyLayout(VStackLayout(spacing: 10)) : AnyLayout(HStackLayout(alignment: .top, spacing: 10))
-        VStack(alignment: .leading, spacing: 14) {
+        let switches = TodayLayout.onboardingSwitches(showsStreak: showsStreak)
+        VStack(alignment: .leading, spacing: 12) {
             pair {
                 ForEach(TodayPreset.allCases, id: \.self) { choice($0) }
             }
@@ -47,38 +46,40 @@ private struct LayoutChooser: View {
                 ForEach(switches, id: \.self) { block in
                     if block != switches.first { Rectangle().fill(Brand.hairline).frame(height: 1) }
                     Toggle(isOn: Binding(get: { layout.isVisible(block) },
-                                         set: { layout = layout.setting(block, visible: $0) })) {
+                                         set: { layout = layout.switching(block, visible: $0, showsStreak: showsStreak) })) {
                         Text(verbatim: TodayEditPanel.name(block))
                     }
                     .tint(Brand.action)
                     .font(BrandFonts.text(16, weight: .medium, relativeTo: .subheadline))
-                    .frame(minHeight: 48)
+                    .frame(minHeight: 44)
                 }
             }
             .padding(.horizontal, 14)
             .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(Brand.inset))
-            Text(verbatim: TodayLayoutText.reminder)
-                .font(BrandFonts.text(14, relativeTo: .footnote))
-                .foregroundStyle(Brand.labelOnDark2)
-                .fixedSize(horizontal: false, vertical: true)
         }
         .gatedSensoryFeedback(.selection, trigger: choiceCount)
         .animation(reduceMotion ? nil : Brand.uiCurve(0.35), value: layout)
+        // La raison de l'étape 1 a pu retirer l'interrupteur Série depuis.
+        .onChange(of: showsStreak, initial: true) {
+            layout = layout.shownInOnboarding(stored: UserDefaults.standard.string(forKey: TodayLayout.key),
+                                              showsStreak: showsStreak)
+        }
+        .onChange(of: layout) { if let preset = layout.preset { basePreset = preset } }
     }
 
     /// Le choix en vigueur montre la disposition telle qu'elle est ; l'autre,
     /// ce qu'il donnerait. Une combinaison libre ne coche aucun des deux :
-    /// elle se voit dans la miniature d'Essentiel, dont elle part.
+    /// elle se voit dans la miniature du dernier choisi, dont elle part.
     private func choice(_ preset: TodayPreset) -> some View {
         let isSelected = layout.preset == preset
-        let shown = preset == .essential && layout.preset == nil ? layout : preset.layout
+        let shown = preset == basePreset && layout.preset == nil ? layout : preset.layout
         let shape = RoundedRectangle(cornerRadius: 18, style: .continuous)
         return Button {
             guard !isSelected else { return }
             layout = preset.layout
             choiceCount += 1
         } label: {
-            VStack(alignment: .leading, spacing: 10) {
+            VStack(alignment: .leading, spacing: 8) {
                 TodayMiniature(layout: shown, showsStreak: showsStreak)
                 VStack(alignment: .leading, spacing: 3) {
                     HStack(spacing: 6) {
@@ -100,7 +101,7 @@ private struct LayoutChooser: View {
                 }
                 Spacer(minLength: 0)
             }
-            .padding(12)
+            .padding(10)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             .background(shape.fill(isSelected ? Brand.waterTint : Brand.inset))
             .overlay {
@@ -118,10 +119,14 @@ private struct LayoutChooser: View {
 
 /// Aujourd'hui en miniature : l'anneau, une barre par bloc visible, les
 /// touches et le maintien. L'anneau grandit quand il reste de la place.
-/// Décoratif : le choix lit son contenu à VoiceOver.
+/// Dessinée aux proportions d'un iPhone à la taille où tout tient, puis réduite
+/// d'un bloc. Décoratif : le choix lit son contenu à VoiceOver.
 private struct TodayMiniature: View {
     let layout: TodayLayout
     let showsStreak: Bool
+
+    private static let size = CGSize(width: 104, height: 210)
+    private static let scale: CGFloat = 140 / size.height
 
     /// Hauteur et largeur (en part) de chaque bloc ; la ligne du journal reste
     /// toujours, l'aperçu la rend plus haute.
@@ -165,9 +170,11 @@ private struct TodayMiniature: View {
             }
         }
         .padding(10)
-        .frame(height: 210)
+        .frame(width: Self.size.width, height: Self.size.height)
+        .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Color.black.opacity(0.35)))
+        .scaleEffect(Self.scale)
+        .frame(width: Self.size.width * Self.scale, height: Self.size.height * Self.scale)
         .frame(maxWidth: .infinity)
-        .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Color.black.opacity(0.35)))
         .accessibilityHidden(true)
     }
 }

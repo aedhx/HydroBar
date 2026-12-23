@@ -50,6 +50,9 @@ struct PhoneOnboardingView: View {
     /// Preset qui alimente l'anneau d'aperçu de l'étape 2 : le dernier touché
     /// ou modifié, celui du milieu au départ.
     @State private var previewPreset = 1
+    /// Étape 4 : le dernier préréglage choisi. Une combinaison libre se montre
+    /// dans sa miniature.
+    @State var basePreset: TodayPreset
 
     /// Écrit à la main : avec des états `private`, l'implicite serait privé.
     init(manager: HydrationManager, step: Binding<Int>, weightText: Binding<String>, remindersDenied: Binding<Bool>,
@@ -66,6 +69,7 @@ struct PhoneOnboardingView: View {
         _remindersDenied = remindersDenied
         _reason = reason
         _layout = layout
+        _basePreset = State(initialValue: layout.wrappedValue.closestPreset)
         self.stepCount = stepCount
         self.goalSubtitle = goalSubtitle
         self.presetsSubtitle = presetsSubtitle
@@ -644,26 +648,40 @@ extension PhoneOnboardingView {
     /// endroit d'une étape à l'autre, et le bloc interactif au milieu de la
     /// place qui reste. Quand le contenu dépasse (Dynamic Type, clavier), les
     /// marges tombent à leur minimum et l'étape défile.
-    func stepLayout<Content: View>(title: String, subtitle: String,
+    /// `isDense` : une étape haute, aux marges et au titre un peu plus serrés
+    /// pour tenir sans défiler.
+    func stepLayout<Content: View>(title: String, subtitle: String, isDense: Bool = false,
                                    @ViewBuilder content: () -> Content) -> some View {
         VStack(alignment: .leading, spacing: 0) {
-            iosHeader(title: title, subtitle: subtitle)
-            Spacer(minLength: 24)
+            iosHeader(title: title, subtitle: subtitle, isDense: isDense)
+            Spacer(minLength: isDense ? 12 : 24)
             VStack(alignment: .leading, spacing: 22) {
                 content()
             }
-            Spacer(minLength: 24)
+            Spacer(minLength: isDense ? 0 : 24)
         }
         .frame(minHeight: max(stepViewportHeight - Self.stepInsets.top - Self.stepInsets.bottom, 0),
                alignment: .topLeading)
     }
 
-    private func iosHeader(title: String, subtitle: String) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text(title)
-                .font(BrandFonts.display(30, relativeTo: .largeTitle))
-                .fixedSize(horizontal: false, vertical: true)
-                .accessibilityAddTraits(.isHeader)
+    private func iosHeader(title: String, subtitle: String, isDense: Bool) -> some View {
+        let wrapped = Text(title)
+            .font(BrandFonts.display(30, relativeTo: .largeTitle))
+            .fixedSize(horizontal: false, vertical: true)
+        return VStack(alignment: .leading, spacing: 8) {
+            Group {
+                if isDense {
+                    // Une ligne à 27 points plutôt que deux à 30.
+                    ViewThatFits(in: .horizontal) {
+                        Text(title).font(BrandFonts.display(30, relativeTo: .largeTitle)).lineLimit(1)
+                        Text(title).font(BrandFonts.display(27, relativeTo: .largeTitle)).lineLimit(1)
+                        wrapped
+                    }
+                } else {
+                    wrapped
+                }
+            }
+            .accessibilityAddTraits(.isHeader)
             Text(subtitle)
                 .font(BrandFonts.text(17, relativeTo: .body))
                 .foregroundStyle(Brand.labelOnDark2)

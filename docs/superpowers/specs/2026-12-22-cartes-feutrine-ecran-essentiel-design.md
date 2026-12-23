@@ -55,13 +55,15 @@ La carte vaut pour l'iPhone et le Mac, avec les règles de partage actuelles de 
 
 Une valeur `todayLayout` vide continue de vouloir dire Complet : personne ne voit son écran changer à la mise à jour. Essentiel est écrit en toutes lettres.
 
+Une valeur enregistrée est Essentiel seulement si elle cite les cinq blocs déplaçables connus à sa naissance (boissons du jour, série, défi, bonus, journal), liste figée. Un bloc ajouté plus tard et absent de la valeur la suit alors ; une disposition plus ancienne garde le bloc nouveau montré.
+
 ### 2.2 Nouvelle étape de l'accueil (iPhone seulement)
-Quatrième sur six, après les touches et avant les rappels. Titre : « Votre écran Aujourd'hui ». Sous-titre : « Commencez simple. Vous pourrez tout ajouter plus tard. »
+Quatrième sur six, après les touches et avant les rappels. Titre : « Votre écran Aujourd'hui ». Sous-titre : « Commencez simple. Tout se change ensuite avec « Modifier Aujourd'hui ». » L'étape tient sans défiler sur un écran de 402 × 874 points, en taille de texte normale.
 
 - Deux choix avec un aperçu miniature. **Essentiel est coché d'avance** à la première installation. Si une disposition est déjà enregistrée, c'est elle qui est montrée.
-- Dessous, les interrupteurs Série, Pastille du défi, Plaques de bonus et Aperçu du journal. Ils changent la miniature en direct. Une combinaison libre ne coche aucun des deux choix.
+- Dessous, les interrupteurs Série, Pastille du défi, Plaques de bonus et Aperçu du journal. Ils changent la miniature en direct. Une combinaison libre ne coche aucun des deux choix et se montre dans la miniature du dernier choisi.
+- Quand les interrupteurs affichés sont tous dans l'état d'un des deux choix, il est repris en entier, boissons du jour comprises : tout allumer depuis Essentiel coche Complet. Jamais si l'ordre des blocs ou « Maintenir pour ajouter » ont été changés, ni au simple affichage d'une disposition enregistrée.
 - L'interrupteur Série suit le réglage de la série : si la raison choisie masque la série, il n'est pas proposé.
-- Une ligne rappelle où changer d'avis : « Modifier Aujourd'hui », en bas de l'écran.
 - Rien n'est écrit avant « Terminé », comme pour la raison d'usage.
 
 L'accueil du Mac garde ses cinq étapes.

@@ -36492,114 +36492,6 @@
         }
       }
     },
-    "Start simple. You can add everything later." : {
-      "comment" : "Onboarding step subtitle, Today screen",
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Fang einfach an. Du kannst später alles hinzufügen."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Empieza por lo sencillo. Podrás añadirlo todo más tarde."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Commencez simple. Vous pourrez tout ajouter plus tard."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Inizia in modo semplice. Potrai aggiungere tutto più tardi."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "まずはシンプルに。あとからすべて追加できます。"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Begin eenvoudig. Je kunt later alles toevoegen."
-          }
-        },
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Comece pelo simples. Você pode adicionar tudo depois."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "从简单开始，之后可以添加全部内容。"
-          }
-        }
-      }
-    },
-    "Change your mind anytime with “%@”, at the bottom of the screen." : {
-      "comment" : "Onboarding, Today screen step; %@ is the Edit Today button",
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Du kannst es jederzeit mit „%@“ unten auf dem Bildschirm ändern."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Puedes cambiar de idea cuando quieras con «%@», al final de la pantalla."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Vous pourrez changer d'avis avec « %@ », en bas de l'écran."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Puoi cambiare idea quando vuoi con «%@», in fondo allo schermo."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "画面の下にある「%@」でいつでも変更できます。"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Je kunt het altijd wijzigen met ‘%@’, onder aan het scherm."
-          }
-        },
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Você pode mudar de ideia quando quiser com “%@”, no fim da tela."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "随时可以用屏幕底部的“%@”更改。"
-          }
-        }
-      }
-    },
     "With today's drinks, the challenge, the goal bonuses and the log preview." : {
       "comment" : "What the Complete layout adds, named like the blocks of edit mode",
       "extractionState" : "manual",
@@ -36607,7 +36499,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mit den Getränken von heute, der Challenge, den Bonus-Vorschlägen und der Vorschau des Protokolls."
+            "value" : "Mit Getränken von heute, Challenge, Bonus-Vorschlägen und Protokoll-Vorschau."
           }
         },
         "es" : {
@@ -36637,7 +36529,7 @@
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Met de drankjes van vandaag, de uitdaging, de bonussen en het voorbeeld van het logboek."
+            "value" : "Met drankjes van vandaag, uitdaging, bonussen en voorbeeld van het logboek."
           }
         },
         "pt" : {
@@ -36650,6 +36542,60 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "还有今日饮品、挑战、目标加量提示和日志预览。"
+          }
+        }
+      }
+    },
+    "Start simple. Change it all later with “%@”." : {
+      "comment" : "Onboarding step subtitle, Today screen; %@ is the Edit Today button",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fang einfach an. Alles lässt sich später mit „%@“ ändern."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Empieza por lo sencillo. Todo se cambia después con «%@»."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Commencez simple. Tout se change ensuite avec « %@ »."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inizia in modo semplice. Poi puoi cambiare tutto con «%@»."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "まずはシンプルに。あとから「%@」ですべて変更できます。"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Begin eenvoudig. Alles is later te wijzigen met ‘%@’."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Comece pelo simples. Depois, mude tudo com “%@”."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "从简单开始，之后可以用“%@”更改一切。"
           }
         }
       }

@@ -43,14 +43,20 @@ private func freshDefaults() -> UserDefaults {
         #expect(TodayLayout.essential.setting(.log, visible: true).setting(.log, visible: false).preset == .essential)
     }
 
-    /// Un bloc absent de `order` n'existait pas à l'enregistrement : Essentiel
-    /// reste Essentiel quand une version en ajoute un.
-    @Test func essentialSurvivesABlockAddedLater() {
-        for raw in [#"{"hidden":["bonus","challenge","log"],"order":["streak","challenge","bonus","log"]}"#,
-                    #"{"hidden":["challenge","drinks","log"],"order":["drinks","streak","challenge","log"]}"#,
-                    #"{"hidden":["bonus","challenge","drinks","log"],"order":["drinks","challenge","bonus","log"]}"#] {
-            #expect(TodayLayout.decode(raw) == .essential, "\(raw)")
+    /// Une disposition d'avant Essentiel n'est jamais Essentiel : elle garde le
+    /// bloc arrivé depuis (« Boissons du jour »), montré.
+    @Test func aLayoutOlderThanEssentialKeepsItsBlocks() {
+        for (raw, added) in [(#"{"hidden":["bonus","challenge","log"],"order":["streak","challenge","bonus","log"]}"#, TodayBlock.drinks),
+                             (#"{"hidden":["challenge","drinks","log"],"order":["drinks","streak","challenge","log"]}"#, .bonus),
+                             (#"{"hidden":["bonus","challenge","log"],"order":["challenge","bonus","log"]}"#, .drinks)] {
+            let layout = TodayLayout.decode(raw)
+            #expect(layout.preset == nil, "\(raw)")
+            #expect(layout.isVisible(added), "\(raw)")
         }
+        for raw in ["{}", #"{"order":["streak"]}"#, #"{"order":["streak","log"]}"#] {
+            #expect(TodayLayout.decode(raw) == .standard, "\(raw)")
+        }
+        #expect(TodayLayout.decode(#"{"hidden":["bonus","challenge","log"]}"#).isVisible(.drinks))
         // Lire ne réécrit rien.
         let defaults = freshDefaults()
         let old = #"{"hidden":["bonus","challenge","log"],"order":["streak","challenge","bonus","log"]}"#
@@ -59,19 +65,91 @@ private func freshDefaults() -> UserDefaults {
         #expect(defaults.string(forKey: TodayLayout.key) == old)
     }
 
-    /// Une combinaison libre reçoit le bloc nouveau montré, comme avant.
-    @Test func aFreeCombinationShowsABlockAddedLater() {
-        for raw in [#"{"hidden":["bonus","log"],"order":["streak","challenge","bonus","log"]}"#,
-                    #"{"hidden":["bonus","challenge","holdButton","log"],"order":["streak","challenge","bonus","log"]}"#,
-                    #"{"hidden":["bonus","challenge","log"],"order":["streak","log","challenge","bonus"]}"#,
-                    #"{"hidden":["bonus","challenge","log"]}"#] {
-            let layout = TodayLayout.decode(raw)
-            #expect(layout.preset == nil, "\(raw)")
-            #expect(layout.isVisible(.drinks), "\(raw)")
+    /// Les blocs connus à la naissance d'Essentiel, en dur : un bloc ajouté
+    /// ensuite ne rejoint pas cette liste.
+    @Test func essentialWasBornWithFiveBlocks() {
+        #expect(TodayLayout.essentialBirthBlocks == [.drinks, .streak, .challenge, .bonus, .log])
+    }
+
+    /// Un bloc plus jeune qu'Essentiel, joué ici par « Boissons du jour » :
+    /// absent de la valeur enregistrée, il n'empêche pas de la reconnaître.
+    @Test func essentialSurvivesABlockAddedLater() {
+        let birth: [TodayBlock] = [.streak, .challenge, .bonus, .log]
+        func isEssential(_ order: [String], hidden: Set<TodayBlock>) -> Bool {
+            TodayLayout.isEssential(rawOrder: order, hidden: hidden, birthBlocks: birth)
         }
-        // Rien de masqué : Complet, même si aucun bloc n'est connu.
-        #expect(TodayLayout.decode("{}") == .standard)
-        #expect(TodayLayout.decode(#"{"order":["streak"]}"#) == .standard)
+        let order = birth.map(\.rawValue)
+        #expect(isEssential(order, hidden: [.challenge, .bonus, .log]))
+        // Connu et montré : un choix, pas un oubli.
+        #expect(!isEssential(["drinks"] + order, hidden: [.challenge, .bonus, .log]))
+        #expect(isEssential(["drinks"] + order, hidden: [.drinks, .challenge, .bonus, .log]))
+        #expect(!isEssential(order, hidden: [.bonus, .log]))
+        #expect(!isEssential(order, hidden: [.challenge, .bonus, .log, .holdButton]))
+        #expect(!isEssential(["log", "streak", "challenge", "bonus"], hidden: [.challenge, .bonus, .log]))
+        #expect(!isEssential(["challenge", "bonus", "log"], hidden: [.challenge, .bonus, .log]))
+        #expect(!isEssential([], hidden: []))
+    }
+
+    /// Tout allumer depuis Essentiel coche Complet, « Boissons du jour »
+    /// compris ; tout éteindre sauf la série, l'inverse.
+    @Test func theOnboardingSwitchesAdoptAPreset() {
+        var layout = TodayLayout.essential
+        for block in [TodayBlock.challenge, .bonus] {
+            layout = layout.switching(block, visible: true, showsStreak: true)
+            #expect(layout.preset == nil)
+            #expect(!layout.isVisible(.drinks))
+        }
+        layout = layout.switching(.log, visible: true, showsStreak: true)
+        #expect(layout == .standard)
+        for block in [TodayBlock.challenge, .bonus] {
+            layout = layout.switching(block, visible: false, showsStreak: true)
+            #expect(layout.preset == nil)
+        }
+        #expect(layout.switching(.log, visible: false, showsStreak: true) == .essential)
+        // La série éteinte, aucun des deux.
+        #expect(TodayLayout.standard.switching(.streak, visible: false, showsStreak: true).preset == nil)
+    }
+
+    @Test func withoutTheStreakSwitchThreeSwitchesDecide() {
+        #expect(TodayLayout.onboardingSwitches(showsStreak: true) == [.streak, .challenge, .bonus, .log])
+        #expect(TodayLayout.onboardingSwitches(showsStreak: false) == [.challenge, .bonus, .log])
+        let layout = TodayLayout.essential.setting(.streak, visible: false).setting(.challenge, visible: true)
+        #expect(layout.switching(.challenge, visible: false, showsStreak: false) == .essential)
+        #expect(layout.switching(.bonus, visible: true, showsStreak: false).switching(.log, visible: true, showsStreak: false) == .standard)
+    }
+
+    /// Un ordre choisi ou « Maintenir » masqué ne s'effacent pas.
+    @Test func aStoredOrderOrAHiddenHoldButtonIsNeverErased() {
+        let moved = TodayLayout.standard.moving(.log, by: -2)
+        let custom = moved.setting(.holdButton, visible: false).setting(.bonus, visible: false)
+        let switched = custom.switching(.bonus, visible: true, showsStreak: true)
+        #expect(switched.order == moved.order)
+        #expect(switched.hidden == [.holdButton])
+        for start in [moved, TodayLayout.standard.setting(.holdButton, visible: false)] {
+            let hidden = start.setting(.bonus, visible: false)
+            #expect(hidden.switching(.bonus, visible: true, showsStreak: true) == start)
+        }
+    }
+
+    /// Série éteinte, puis « Je veux juste voir ce que je bois » : l'étape
+    /// revient avec Essentiel coché.
+    @Test func theStepAdoptsAPresetWhenTheStreakSwitchGoes() {
+        let draft = TodayLayout.essential.setting(.streak, visible: false)
+        #expect(draft.shownInOnboarding(stored: nil, showsStreak: true) == draft)
+        #expect(draft.shownInOnboarding(stored: nil, showsStreak: false) == .essential)
+        // Montrer une disposition enregistrée, sans y toucher, ne la change pas.
+        let stored = TodayLayout.standard.setting(.drinks, visible: false)
+        #expect(stored.shownInOnboarding(stored: stored.encoded(), showsStreak: true) == stored)
+        #expect(stored.shownInOnboarding(stored: stored.encoded(), showsStreak: false) == stored)
+    }
+
+    /// Avant tout choix, une combinaison enregistrée se montre dans la miniature
+    /// dont elle est la plus proche.
+    @Test func aFreeCombinationKnowsItsClosestPreset() {
+        #expect(TodayLayout.essential.closestPreset == .essential)
+        #expect(TodayLayout.standard.moving(.log, by: -1).closestPreset == .complete)
+        #expect(TodayLayout.standard.setting(.bonus, visible: false).closestPreset == .complete)
+        #expect(TodayLayout.essential.setting(.challenge, visible: true).closestPreset == .essential)
     }
 
     @Test func onboardingStartsWithEssentialUnlessALayoutIsStored() {

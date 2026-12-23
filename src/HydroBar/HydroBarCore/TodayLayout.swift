@@ -96,22 +96,24 @@ struct TodayLayout: Equatable {
         var hidden: [String]?
     }
 
-    /// Valeur absente ou illisible : la disposition par défaut. Un bloc arrivé
-    /// depuis l'enregistrement suit Essentiel si c'était elle, sans réécriture.
+    /// Valeur absente ou illisible : la disposition par défaut. Un bloc ajouté
+    /// après Essentiel la suit si c'était elle (`isEssential`), sans réécriture.
     static func decode(_ raw: String?) -> TodayLayout {
         guard let data = raw?.data(using: .utf8), !data.isEmpty,
               let stored = try? JSONDecoder().decode(Stored.self, from: data) else { return .standard }
-        let layout = TodayLayout(rawOrder: stored.order ?? [],
-                                 hidden: Set((stored.hidden ?? []).compactMap(TodayBlock.init(rawValue:))))
-        return layout.wasEssential(knowing: Set((stored.order ?? []).compactMap(TodayBlock.init(rawValue:)))) ? .essential : layout
+        let order = stored.order ?? []
+        let hidden = Set((stored.hidden ?? []).compactMap(TodayBlock.init(rawValue:)))
+        return isEssential(rawOrder: order, hidden: hidden) ? .essential : TodayLayout(rawOrder: order, hidden: hidden)
     }
 
-    /// Essentiel aux blocs nouveaux près, ceux absents de l'ordre enregistré
-    /// (`known`) ? Au moins un bloc connu est masqué : Complet s'écrit vide.
-    private func wasEssential(knowing known: Set<TodayBlock>) -> Bool {
-        let added = Set(TodayBlock.movableDefaultOrder).subtracting(known)
-        return !hidden.isDisjoint(with: known)
-            && TodayLayout(order: order, hidden: hidden.union(Self.essential.hidden.intersection(added))) == .essential
+    /// La valeur enregistrée est-elle Essentiel, aux blocs ajoutés depuis près ?
+    /// Elle doit citer tous ceux de sa naissance (`birthBlocks`) : une
+    /// disposition plus ancienne n'est jamais prise pour elle.
+    static func isEssential(rawOrder: [String], hidden: Set<TodayBlock>,
+                            birthBlocks: [TodayBlock] = essentialBirthBlocks) -> Bool {
+        guard birthBlocks.allSatisfy({ rawOrder.contains($0.rawValue) }) else { return false }
+        let added = essential.hidden.filter { !rawOrder.contains($0.rawValue) }
+        return TodayLayout(rawOrder: rawOrder, hidden: hidden.union(added)) == .essential
     }
 
     /// `""` pour la disposition par défaut : la clé garde sa valeur initiale.
