@@ -90,17 +90,19 @@ private struct CornerComplication: View {
     let snapshot: HydrationSnapshot
 
     var body: some View {
-        Text(verbatim: WatchGlance.corner(snapshot))
-            .font(.headline)
-            .lineLimit(1)
-            .minimumScaleFactor(0.6)
-            .privacySensitive()
-            .widgetCurvesContent()
-            .spoken(snapshot)
-            .widgetLabel {
-                ComplicationGauge(snapshot: snapshot) { EmptyView() }
-                    .accessibilityHidden(true)
-            }
+        // Le cadran fixe la taille d'un texte courbe et le coupe sans le
+        // rétrécir : seul un texte plus court tient mieux.
+        ViewThatFits(in: .horizontal) {
+            ForEach(WatchGlance.corner(snapshot), id: \.self) { Text(verbatim: $0) }
+        }
+        .lineLimit(1)
+        .privacySensitive()
+        .widgetCurvesContent()
+        .spoken(snapshot)
+        .widgetLabel {
+            ComplicationGauge(snapshot: snapshot) { EmptyView() }
+                .accessibilityHidden(true)
+        }
     }
 }
 

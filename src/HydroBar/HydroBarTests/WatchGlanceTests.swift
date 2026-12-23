@@ -111,13 +111,13 @@ struct WatchGlanceTests {
     }
 
     /// Un nombre coupé se lirait comme un autre : l'unité s'en va d'abord, puis
-    /// le total laisse la place au pourcentage.
-    @Test(arguments: [(1450.0, AppUnit.cl, "145 cl"), (1450, .liter, "1,4 L"), (2450, .ml, "2 450 ml"),
-                      (12450, .ml, "12 450"), (12455, .cl, "1 245,5"), (123_456_789, .ml, "9999%")])
-    func theCornerKeepsAWholeNumber(ml: Double, unit: AppUnit, text: String) {
-        let corner = WatchGlance.corner(snapshot(ml, target: 1000, unit: unit, on: at(15)), locale: Locale(identifier: "fr_FR"))
-        #expect(corner.replacing(#/[\u{202f}\u{a0}]/#, with: " ") == text)
-        #expect(corner.count <= 8)
+    /// le total laisse la place au pourcentage. La montre choisit à la largeur :
+    /// vu au simulateur, « 354,5 cl » (8 caractères) ne tient pas dans un coin du haut.
+    @Test(arguments: [(1450.0, AppUnit.cl, ["145 cl", "145", "72%"]), (3545, .cl, ["354,5 cl", "354,5", "177%"]),
+                      (2450, .ml, ["2 450 ml", "2 450", "122%"]), (1500, .liter, ["1,5 L", "1,5", "75%"])])
+    func theCornerOffersShorterAndShorterTexts(ml: Double, unit: AppUnit, texts: [String]) {
+        let corner = WatchGlance.corner(snapshot(ml, unit: unit, on: at(15)), locale: Locale(identifier: "fr_FR"))
+        #expect(corner.map { $0.replacing(#/[\u{202f}\u{a0}]/#, with: " ") } == texts)
     }
 
     /// VoiceOver lit l'unité en toutes lettres, avec les décimales de l'écran.

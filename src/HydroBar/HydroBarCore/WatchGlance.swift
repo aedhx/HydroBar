@@ -81,12 +81,13 @@ enum WatchGlance {
         return "\(unit.formattedNumber(ml: snapshot.currentMl, locale: locale)) / \(unit.format(ml: snapshot.targetMl, locale: locale))"
     }
 
-    /// Le texte courbe du coin, trop court pour tout : « 145 cl », sinon le
-    /// nombre seul, sinon le pourcentage. Coupé, un nombre se lirait comme un autre.
-    static func corner(_ snapshot: HydrationSnapshot, locale: Locale = .current) -> String {
+    /// Le texte courbe du coin, du plus complet au plus court : « 145 cl », le
+    /// nombre seul, le pourcentage. La montre montre le premier qui tient :
+    /// coupé, un nombre se lirait comme un autre.
+    static func corner(_ snapshot: HydrationSnapshot, locale: Locale = .current) -> [String] {
         let unit = snapshot.displayUnit
-        return [unit.format(ml: snapshot.currentMl, locale: locale), unit.formattedNumber(ml: snapshot.currentMl, locale: locale)]
-            .first { $0.count <= 8 } ?? "\(ProgressPercent.whole(snapshot.rawProgress))%"
+        return [unit.format(ml: snapshot.currentMl, locale: locale), unit.formattedNumber(ml: snapshot.currentMl, locale: locale),
+                "\(ProgressPercent.whole(snapshot.rawProgress))%"]
     }
 
     /// « 1,5 litre », pour VoiceOver : le nombre de l'écran, l'unité en toutes lettres.
