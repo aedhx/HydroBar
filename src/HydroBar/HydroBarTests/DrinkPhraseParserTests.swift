@@ -266,7 +266,7 @@ import Foundation
     @Test(arguments: [
         ("en", "8 oz at 4 pm", 23, 16, 0), ("en", "8 oz at 4", 23, 16, 0), ("en", "8 oz at 9", 23, 9, 0), ("en", "8 oz at 12 pm", 23, 12, 0),
         ("en", "8 oz at 12 am", 23, 0, 0), ("en", "8 oz yesterday at 9:15 p.m.", 22, 21, 15), ("en", "8 oz at half past 3", 23, 15, 30),
-        ("en", "8 oz at 5", 23, 17, 0), ("en", "8 oz at 6", 23, 6, 0), ("fr", "25 cl à 16h05", 23, 16, 5), ("fr", "25 cl à 4 heures", 23, 4, 0),
+        ("en", "8 oz at 5", 23, 17, 0), ("en", "8 oz at 6", 23, 6, 0), ("fr", "25 cl à 16h05", 23, 16, 5), ("fr", "25 cl à 4 heures", 23, 16, 0),
         ("fr", "25 cl à 16 heures et demie", 23, 16, 30), ("fr", "25 cl cet après-midi à 4 h", 23, 16, 0), ("fr", "25 cl hier soir à 10 h", 22, 22, 0),
         ("fr", "25 cl avant-hier soir", 21, 20, 0), ("de", "25 cl um 16.30 Uhr", 23, 16, 30), ("es", "25 cl a las 4 y media de la tarde", 23, 16, 30),
         ("it", "25 cl alle 16 e mezza", 23, 16, 30), ("nl", "25 cl om half vier", 23, 15, 30), ("pt", "25 cl às 4 da tarde", 23, 16, 0),

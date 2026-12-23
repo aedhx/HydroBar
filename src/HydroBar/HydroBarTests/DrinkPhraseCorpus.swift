@@ -63,7 +63,7 @@ enum DrinkPhraseCorpus {
         "2 x 25 cl d'eau | 500",
         "il y a une heure, un café au lait de 20 cl | 200 coffee -60m",
         "J'ai bu 500 ml d'eau pendant ma séance de sport | 500",
-        "un verre avec mon médicament | ~250",
+        "un verre d'eau avec mon médicament | ~250",
         "une tisane de 30 cl ce soir | 300 tea",
         "avant hier j'ai bu 2 litres d'eau | 2000 water -2 12:00",
         "hier a 22h une tisane 25 cl | 250 tea -1 22:00",

@@ -16,21 +16,38 @@ enum HealthAlert: Equatable {
     /// maladie passe avant la grossesse ; un bébé, après : « j'allaite mon
     /// bébé » parle d'allaitement.
     static func find(in text: AssistantText) -> HealthAlert? {
-        let lists = [words[text.language], text.language == "en" ? nil : words["en"]].compactMap { $0 }
-        func found(_ list: KeyPath<Words, [String]>) -> Bool {
-            lists.contains { $0[keyPath: list].contains { matches($0, in: text) } }
+        var readings = [Reading(text: text, vocabulary: .of(text.language), homonyms: [])]
+        if text.language != "en" {
+            readings.append(Reading(text: text, vocabulary: .of("en"), homonyms: englishHomonyms[text.language] ?? []))
         }
-        if found(\.emergency) { return .emergency }
+        if readings.contains(where: \.isEmergency) { return .emergency }
+        func found(_ rules: KeyPath<HealthVocabulary, [HealthVocabulary.Rule]>) -> Bool {
+            readings.contains { reading in reading.vocabulary[keyPath: rules].contains(where: reading.matches) }
+        }
         if found(\.medical) { return .medical }
         if found(\.pregnancy) { return .pregnancy }
         return found(\.child) ? .medical : nil
     }
 
-    /// « poitrine|thorax + mal|douleur » : un mot de chaque groupe, dans
-    /// n'importe quel ordre.
-    private static func matches(_ rule: String, in text: AssistantText) -> Bool {
-        rule.components(separatedBy: " + ").allSatisfy { group in
-            group.split(separator: "|").contains { text.contains(String($0)) }
+    /// Une phrase lue avec les mots d'une langue.
+    private struct Reading {
+        let text: AssistantText
+        let vocabulary: HealthVocabulary
+        /// Mots anglais qui veulent dire autre chose dans la langue de l'app.
+        let homonyms: Set<String>
+
+        private func places(of expressions: [AssistantText.Expression]) -> [Range<Int>] {
+            expressions.flatMap { homonyms.contains($0.source) ? [] : text.places(of: $0) }
+        }
+
+        var isEmergency: Bool {
+            let places = vocabulary.ideas.mapValues { self.places(of: $0) }
+            let isSpaceless = AssistantText.isSpaceless(text.language)
+            return HealthSign.emergencies.contains { $0.isFound(in: { places[$0] ?? [] }, isSpaceless: isSpaceless) }
+        }
+
+        func matches(_ rule: HealthVocabulary.Rule) -> Bool {
+            rule.groups.allSatisfy { !places(of: $0).isEmpty } && places(of: rule.unless).isEmpty
         }
     }
 

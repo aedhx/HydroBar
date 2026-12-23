@@ -20,6 +20,14 @@ enum NumberWords {
         return table
     }
 
+    /// Toutes les écritures d'un nombre ; « 十五 » en japonais et en chinois, jusqu'à 99.
+    static func spellings(_ value: Int, language: String) -> [String] {
+        if let spell = spellers[language] { return spell(value) }
+        guard AssistantText.isSpaceless(language), (1...99).contains(value) else { return [] }
+        let digits = ["", "一", "二", "三", "四", "五", "六", "七", "八", "九"]
+        return [(value < 20 ? "" : digits[value / 10]) + (value < 10 ? "" : "十") + digits[value % 10]]
+    }
+
     private static let spellers: [String: (Int) -> [String]] = [
         "en": english, "fr": french, "de": german, "es": spanish, "it": italian, "nl": dutch, "pt": portuguese,
     ]

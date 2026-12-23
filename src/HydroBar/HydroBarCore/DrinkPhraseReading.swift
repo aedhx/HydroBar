@@ -103,15 +103,19 @@ struct DrinkPhraseItem: Equatable {
         for item in items {
             switch item.tag {
             case .with, .around: (spare, withSomeone) = (3, item.tag == .with)
-            case .at:
-                // « at work »
-                (spare, withSomeone) = (2, false)
+            case .at, .lasting:
+                // « at work », « pendant ma séance »
+                (spare, withSomeone) = (item.tag == .at ? 2 : 3, false)
                 kept.append(item)
             case .filler: break
+            case .asks:
+                guard !kept.isEmpty else { throw DrinkPhraseParser.Refusal.question }
+                kept.append(DrinkPhraseItem(tag: .owns))
             case .flavour, .pill, .link, .article: kept.append(item)
             case .person:
                 guard withSomeone, spare > 0 else { throw DrinkPhraseParser.Refusal.thirdPerson }
                 spare -= 1
+                kept.append(DrinkPhraseItem(tag: .company))
             case .unknown:
                 guard spare > 0 else { throw DrinkPhraseParser.Refusal.unclear }
                 spare -= 1
@@ -128,7 +132,7 @@ private extension DrinkTag {
     /// Nombres, unités et contenants : un nom de boisson perso ne les prend pas.
     var isStructural: Bool {
         switch self {
-        case .number, .article, .unit, .ounce, .pint, .container, .half, .andHalf, .times, .hour, .oclock, .at, .drank, .had, .took: return true
+        case .number, .article, .unit, .ounce, .pint, .container, .half, .andHalf, .times, .hour, .oclock, .at, .drank, .had, .took, .clock: return true
         default: return false
         }
     }
@@ -145,8 +149,8 @@ struct DrinkPhraseReading {
         var minute = 0
         /// Nil : ni « am » ni « pm ».
         var half: Half?
-        /// « Halb vier » se dit toujours sur douze heures.
-        var isTwelveHour = false
+        /// « 04:30 » : le zéro écarte l'après-midi.
+        var isExact = false
     }
     /// Une valeur et la place qu'elle occupe dans la phrase.
     private struct Spot {
@@ -195,6 +199,8 @@ struct DrinkPhraseReading {
                 index += 1
             case .halfTo, .halfPast:
                 index = try readHalfHour(at: index)
+            case .clock(let time):
+                index = try readSpokenClock(time, at: index)
             case .times:
                 // « 25 cl x 2 »
                 guard let size = sizes.last, size.range.upperBound == index, case .number(let value)? = tag(index + 1),
@@ -204,6 +210,9 @@ struct DrinkPhraseReading {
             case .unit where tag(index + 1) == .andHalf:
                 // « Litro y medio »
                 index = try readSize(1, start: index, next: index)
+            case .unit(1_000) where startsAmount(at: index), .pint where startsAmount(at: index):
+                // « Pint of water »
+                index = try readSize(1, start: index, next: index)
             // Une unité, une heure ou une minute sans nombre.
             case .unit, .ounce, .pint, .minute, .hour, .hourSpan, .oclock, .dayUnit, .am, .pm, .colon:
                 throw Refusal.unclear
@@ -211,6 +220,13 @@ struct DrinkPhraseReading {
                 index += 1
             }
         }
+    }
+
+    /// « Litre d'eau » en tête de phrase ou après le verbe : un litre.
+    private func startsAmount(at index: Int) -> Bool {
+        guard index == 0 || [.drank, .had, .took].contains(items[index - 1].tag), tag(index + 1) == .link,
+              case .drink? = tag(index + 2) else { return false }
+        return true
     }
 
     /// Un nombre ne reste jamais sans objet : quantité, compte, heure ou durée.
@@ -278,7 +294,9 @@ struct DrinkPhraseReading {
         // « half of a glass », « trois quarts d'une bouteille »
         if value < 1 {
             let skipped = tag(index) == .link ? index + 1 : index
-            let noun = tag(skipped) == .article ? skipped + 1 : skipped
+            // Sans lien, « y cuarto un vaso » ne fait pas un quart de verre.
+            let isLinked = skipped > index || value == 0.5
+            let noun = tag(skipped) == .article && isLinked ? skipped + 1 : skipped
             if tag(noun)?.isCountable == true || tag(noun)?.isUnit == true || tag(noun) == .hourSpan || tag(noun) == .hour { index = noun }
         }
         return (value, index)
@@ -291,7 +309,9 @@ struct DrinkPhraseReading {
 
     private mutating func readSize(_ value: Double, start: Int, next: Int) throws -> Int {
         guard let unit = tag(next).flatMap(millilitres) else { throw Refusal.unclear }
-        var (ml, end) = (value * unit, next + 1)
+        // « 1.250 l » : personne ne boit mille litres, le point est décimal.
+        let isDecimal = unit == 1_000 && value >= 1_000 && next > start && items[next - 1].digits.map { $0.contains(".") || $0.contains(",") } == true
+        var (ml, end) = (isDecimal ? value : value * unit, next + 1)
         if tag(end) == .andHalf || tag(end) == .half {
             ml += unit / 2
             end += 1
@@ -344,13 +364,15 @@ struct DrinkPhraseReading {
         let follower = tag(next)
         let isMarked = follower == .oclock || follower == .am || follower == .pm || follower == .colon || (follower == .hour && !saysAgo)
         let isAfterAt = tag(start - 1) == .at && !(follower?.takesNumber ?? false)
-        guard isMarked || isAfterAt, tag(start) != .article else { return nil }
-        guard !saysAgo else { throw Refusal.unclear }
-        var clock = Clock(hour: 0)
+        // « A las una », « all'una » : ici l'article est l'heure.
+        let isArticle = tag(start) == .article && !["es", "it", "pt"].contains(lexicon.language)
+        guard isMarked || isAfterAt, !isArticle else { return nil }
+        guard !saysAgo, tag(start - 1) != .lasting else { throw Refusal.unclear }
+        var clock = Clock(hour: 0, isExact: items[next - 1].digits?.hasPrefix("0") == true)
         // « 16.30 Uhr »
         let parts = (items[next - 1].digits ?? "").split(whereSeparator: { ".,".contains($0) })
         if parts.count == 2, parts[1].count == 2, let hour = Int(parts[0]), let minute = Int(parts[1]), minute < 60 {
-            clock = Clock(hour: hour, minute: minute)
+            clock = Clock(hour: hour, minute: minute, isExact: clock.isExact)
         } else {
             guard value == value.rounded(), value <= 24 else { throw Refusal.unclear }
             clock.hour = Int(value)
@@ -376,6 +398,19 @@ struct DrinkPhraseReading {
         return end
     }
 
+    /// « Quarter past 3 pm », « um viertel nach drei Uhr ».
+    private mutating func readSpokenClock(_ time: ClockWords.Time, at index: Int) throws -> Int {
+        guard !saysAgo, tag(index - 1) != .lasting, !time.needsAt || tag(index - 1) == .at else { throw Refusal.unclear }
+        var (clock, end) = (Clock(hour: time.hour, minute: time.minute), index + 1)
+        if tag(end) == .oclock || tag(end) == .hour { end += 1 }
+        if tag(end) == .am || tag(end) == .pm {
+            clock.half = tag(end) == .pm ? .afternoon : .morning
+            end += 1
+        }
+        clocks.append(clock)
+        return end
+    }
+
     /// Des minutes en chiffres après une heure, si elles ne comptent rien d'autre.
     private func minutes(at index: Int) -> (value: Int, next: Int)? {
         guard case .number(let value)? = tag(index), items[index].digits != nil || lexicon.isSpaceless, value == value.rounded(), value < 60 else { return nil }
@@ -387,7 +422,7 @@ struct DrinkPhraseReading {
     /// « halb vier », « half past 3 ».
     private mutating func readHalfHour(at index: Int) throws -> Int {
         if case .number(let value)? = tag(index + 1), (1...12).contains(value), value == value.rounded(), tag(index + 2)?.takesNumber != true {
-            clocks.append(Clock(hour: tag(index) == .halfPast ? Int(value) : value == 1 ? 12 : Int(value) - 1, minute: 30, isTwelveHour: true))
+            clocks.append(Clock(hour: tag(index) == .halfPast ? Int(value) : value == 1 ? 12 : Int(value) - 1, minute: 30))
             if tag(index + 2) == .am || tag(index + 2) == .pm {
                 clocks[clocks.count - 1].half = tag(index + 2) == .pm ? .afternoon : .morning
                 return index + 3
@@ -407,6 +442,9 @@ struct DrinkPhraseReading {
 
     /// Nil : aucune boisson, et rien ne dit que c'est de l'eau.
     func drinkID() throws -> String? {
+        // Avoir une gourde de 75 cl n'est pas l'avoir bue ; « je bois 2 litres » est une habitude.
+        guard !has(.owns) || saysPast else { return nil }
+        guard !has(.drinking) || sizes.allSatisfy({ $0.value < 1_000 }) else { return nil }
         var found: Set<String> = []
         for item in items {
             if case .drink(let id) = item.tag { found.insert(id) }
@@ -421,9 +459,18 @@ struct DrinkPhraseReading {
         // « Verre » seul n'est pas une phrase.
         guard saysPast || !sizes.isEmpty || !counts.isEmpty else { return nil }
         guard !has(.pill) && !has(.took) || !containers.isEmpty else { return nil }
+        // « Un verre avec des amis », « a cup of pills ».
+        guard !sizes.isEmpty || !has(.company), !holdsPills else { return nil }
         // « Une pinte », en français comme en anglais, c'est une bière.
         guard !has(.pint) else { return nil }
         return has(.drank) || !sizes.isEmpty || !containers.isEmpty ? DrinkCatalog.waterID : nil
+    }
+
+    var namesDrink: Bool {
+        items.contains { if case .drink = $0.tag { return true } else { return $0.tag == .espresso } }
+    }
+    private var holdsPills: Bool {
+        containers.contains { tag($0.index + 1) == .pill || tag($0.index + 1) == .link && tag($0.index + 2) == .pill || tag($0.index - 1) == .pill }
     }
 
     /// La phrase raconte une prise, même sans quantité. « Café » seul est un sujet.

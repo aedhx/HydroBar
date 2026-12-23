@@ -19,36 +19,55 @@ struct DrinkMoment {
 
     private typealias Refusal = DrinkPhraseParser.Refusal
 
-    func date() throws -> Date {
-        var days: [Int] = [], parts: [DayPart] = [], isAnchored = !reading.clocks.isEmpty
-        for item in reading.items {
-            switch item.tag {
-            case .day(let offset): days.append(offset)
-            case .part(let part): parts.append(part)
-            case .meal(let part):
-                parts.append(part)
-                isAnchored = true
-            case .dayPart(let offset, let part):
-                days.append(offset)
-                parts.append(part)
-            default: break
+    /// Les repères de temps de la phrase.
+    private struct Marks {
+        var days: [Int] = []
+        var parts: [DayPart] = []
+        var isAnchored = false
+
+        init(_ items: [DrinkPhraseItem]) {
+            for item in items {
+                switch item.tag {
+                case .day(let offset): days.append(offset)
+                case .part(let part): parts.append(part)
+                case .meal(let part):
+                    parts.append(part)
+                    isAnchored = true
+                case .dayPart(let offset, let part):
+                    days.append(offset)
+                    parts.append(part)
+                default: break
+                }
             }
+            isAnchored = isAnchored || !days.isEmpty
         }
-        isAnchored = isAnchored || !days.isEmpty
-        guard Set(days).count <= 1, Set(parts).count <= 1, reading.clocks.count <= 1 else { throw Refusal.unclear }
+    }
+
+    func date() throws -> Date {
+        var marks = Marks(reading.items)
+        var clock = reading.clocks.first
+        // « Hier soir à 2 h du matin »
+        if let hour = clock?.hour, hour < 6, marks.parts.contains(.morning), marks.parts.contains(where: \.isNight) {
+            marks.parts.removeAll { $0 == .morning }
+            clock?.half = .morning
+        }
+        guard Set(marks.days).count <= 1, Set(marks.parts).count <= 1, reading.clocks.count <= 1 else { throw Refusal.unclear }
+        let (day, part) = (marks.days.first ?? 0, marks.parts.first)
         // « Je bois un café le matin » est une habitude, « un café le soir » un sujet.
-        let isToday = days.first ?? 0 == 0 && parts.isEmpty && reading.clocks.isEmpty
-        if reading.has(.drinking), !isToday || reading.saysAgo { throw Refusal.unclear }
-        if !parts.isEmpty, !isAnchored, !reading.saysPast { throw Refusal.unclear }
+        if reading.has(.drinking), day != 0 || part != nil || clock != nil || reading.saysAgo { throw Refusal.unclear }
+        if part != nil, clock == nil, !marks.isAnchored, !reading.saysPast { throw Refusal.unclear }
 
         if reading.saysAgo {
-            guard days.isEmpty, parts.isEmpty else { throw Refusal.unclear }
+            guard marks.days.isEmpty, part == nil else { throw Refusal.unclear }
             return try elapsedDate()
         }
-        let day = days.first ?? 0
         guard day <= Self.maxDays else { throw Refusal.tooOld }
-        if let clock = reading.clocks.first { return try clockDate(clock, part: parts.first, daysAgo: day) }
-        if let part = parts.first { return min(try at(daysAgo: day, part.clock.hour, part.clock.minute), now) }
+        if let clock { return try clockDate(clock, part: part, daysAgo: day) }
+        if let part {
+            // « Gestern Nacht » finit ce matin.
+            let days = part == .smallHours ? max(day - 1, 0) : day
+            return min(try at(daysAgo: days, part.clock.hour, part.clock.minute), now)
+        }
         return day == 0 ? now : try at(daysAgo: day, 12, 0)
     }
 
@@ -68,38 +87,49 @@ struct DrinkMoment {
     }
 
     private func clockDate(_ clock: DrinkPhraseReading.Clock, part: DayPart?, daysAgo: Int) throws -> Date {
-        var hour = clock.hour
-        guard hour < 24 else { throw Refusal.unclear }
+        guard clock.hour < 24 else { throw Refusal.unclear }
+        let isNight = part?.isNight == true
+        var (hours, days) = (try hours(clock, part: part), daysAgo)
+        // « Last night at 1 » : la nuit qui suit hier soir.
+        if isNight, hours[0] < 9 {
+            // « Ce soir à 1 h » est à venir, sauf dit après minuit.
+            guard days > 0 || part != .evening || isAfterMidnight else { throw Refusal.unclear }
+            days = max(days - 1, 0)
+        }
+        let dates = try hours.map { try at(daysAgo: days, $0, clock.minute) }
+        if let date = dates.last(where: { $0 <= now.addingTimeInterval(Self.tolerance) }) { return min(date, now) }
+        // À 0 h 20, « à 23 h » est hier ; « I drank it at 11 at night » le dit aussi l'après-midi.
+        let isYesterday = isAfterMidnight && (part == nil || isNight) || isNight && part != .evening && reading.saysPast
+        guard days == 0, isYesterday, let hour = hours.last else { throw Refusal.unclear }
+        return try at(daysAgo: 1, hour, clock.minute)
+    }
+
+    /// Les heures possibles, de la plus tôt à la plus tard.
+    private func hours(_ clock: DrinkPhraseReading.Clock, part: DayPart?) throws -> [Int] {
+        let hour = clock.hour
+        let afternoon = hour < 12 ? hour + 12 : hour
         switch (clock.half, part) {
-        case (.afternoon?, _): hour = hour < 12 ? hour + 12 : hour
+        case (.afternoon?, _), (nil, .afternoon?): return [afternoon]
         case (.morning?, _):
             guard hour <= 12 else { throw Refusal.unclear }
-            hour %= 12
-        case (nil, .afternoon?): hour = hour < 12 ? hour + 12 : hour
-        case (nil, .evening?):
-            guard hour != 12 else { throw Refusal.unclear }
-            hour = hour < 12 ? hour + 12 : hour
-        case (nil, .noon?): hour = hour < 4 ? hour + 12 : hour
-        case (nil, .morning?): break
+            return [hour % 12]
+        case (nil, .noon?): return [hour < 4 ? afternoon : hour]
+        case (nil, .morning?), (nil, .dawn?): return [hour]
+        case (nil, .evening?), (nil, .night?), (nil, .smallHours?):
+            return hour == 12 || hour < (part == .smallHours ? 9 : 5) ? [hour % 12] : [afternoon]
         case (nil, nil):
-            // « At 4 » : 16 h, si 16 h est passé. « At 9 » reste 9 h.
-            if reading.lexicon.usesTwelveHours || clock.isTwelveHour, (1...6).contains(hour),
-               try at(daysAgo: daysAgo, hour + 12, clock.minute) <= now { hour += 12 }
+            // De 1 à 12 sans précision, la plus récente des deux heures passées.
+            guard !clock.isExact else { return [hour] }
+            if hour == 12, isAfterMidnight { return [0, 12] }
+            return (1...11).contains(hour) ? [hour, afternoon] : [hour]
         }
-        let date = try at(daysAgo: daysAgo, hour, clock.minute)
-        guard date > now else { return date }
-        guard date <= now.addingTimeInterval(Self.tolerance) else { throw Refusal.unclear }
-        return now
     }
+
+    private var isAfterMidnight: Bool { calendar.component(.hour, from: now) < 5 }
 
     private func at(daysAgo: Int, _ hour: Int, _ minute: Int) throws -> Date {
         guard let day = calendar.date(byAdding: .day, value: -daysAgo, to: calendar.startOfDay(for: now)),
               let date = calendar.date(bySettingHour: hour, minute: minute, second: 0, of: day) else { throw Refusal.unclear }
         return date
     }
-}
-
-extension DrinkLexicon {
-    /// « At 4 », « a las 4 », « 4点 » : l'heure se dit souvent sur douze.
-    var usesTwelveHours: Bool { ["en", "es", "ja", "nl", "zh-Hans"].contains(language) }
 }

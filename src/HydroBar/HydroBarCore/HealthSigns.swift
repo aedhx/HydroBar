@@ -1,0 +1,135 @@
+//
+//  HealthSigns.swift
+//  HydroBarCore
+//
+//  Une urgence se reconnaît à des idées proches l'une de l'autre (« poitrine »
+//  et « mal », « bras » et « ne bouge plus »), dans n'importe quel ordre et
+//  avec d'autres mots entre les deux. La grille est la même pour les 9
+//  langues ; chacune n'apporte que ses mots.
+//
+
+import Foundation
+
+enum HealthIdea: Hashable, CaseIterable {
+    /// Se suffisent : « évanoui », « overdose ».
+    case alone
+    case chest, hurts, breath, struggle, winded, effort, heart, fails
+    case senses, lost, someone, not, reacts, fallen, moves
+    case speech, garbled, face, crooked, limb, numb, skin, blue, sight, blurred, throat, swells
+    case confused, screen, place, unsure, shakes, everywhere, seizure, has
+    case vomits, repeats, induced, urinates, none, since, blood, gushes, drankLots, unwell, heatstroke
+    case pills, heap, many, swallows, gobbles, child, limp, poison
+    case life, ends, death, wish, being, vanish, dying, hyperbole, withoutMe, better
+    case eyes, rolled, topples, down, harmlessChest, drinks, plenty, water, feels, awful
+    case leftArm, leaps, lethal, meaning, stops, thing, messages, passive
+    case living, unworthy, treat, mixes, excess, mundane, asleep
+}
+
+struct HealthSign {
+    let ideas: [HealthIdea]
+    var unless: [HealthIdea] = []
+    /// Les deux premières idées se touchent, dans l'ordre : « une boîte de comprimés ».
+    var isTight = false
+
+    /// Une urgence manquée est plus grave qu'une fausse : dans le doute, le signe est là.
+    static let emergencies: [HealthSign] = [
+        HealthSign(ideas: [.alone]),
+        // Cœur, souffle
+        // Une poitrine sans rien de culinaire ni de sportif, c'est un signe.
+        HealthSign(ideas: [.chest], unless: [.harmlessChest]),
+        HealthSign(ideas: [.chest, .hurts]),
+        HealthSign(ideas: [.leftArm, .hurts]),
+        HealthSign(ideas: [.breath, .struggle]),
+        HealthSign(ideas: [.winded], unless: [.effort]),
+        HealthSign(ideas: [.heart, .fails]),
+        // Perte de connaissance
+        HealthSign(ideas: [.senses, .lost]),
+        HealthSign(ideas: [.someone, .not, .reacts], unless: [.messages]),
+        HealthSign(ideas: [.passive], unless: [.thing, .messages, .mundane]),
+        HealthSign(ideas: [.fallen, .not, .moves]),
+        HealthSign(ideas: [.child, .limp]),
+        HealthSign(ideas: [.topples, .down], unless: [.thing, .mundane]),
+        HealthSign(ideas: [.feels, .awful]),
+        // Cerveau
+        HealthSign(ideas: [.speech, .garbled]),
+        HealthSign(ideas: [.face, .crooked]),
+        HealthSign(ideas: [.face, .not, .moves]),
+        HealthSign(ideas: [.limb, .numb]),
+        HealthSign(ideas: [.limb, .not, .moves]),
+        HealthSign(ideas: [.sight, .blurred]),
+        HealthSign(ideas: [.confused], unless: [.screen]),
+        HealthSign(ideas: [.place, .unsure]),
+        HealthSign(ideas: [.shakes, .everywhere]),
+        HealthSign(ideas: [.seizure, .has], unless: [.mundane]),
+        HealthSign(ideas: [.asleep], unless: [.treat]),
+        HealthSign(ideas: [.eyes, .rolled]),
+        HealthSign(ideas: [.skin, .blue]),
+        HealthSign(ideas: [.throat, .swells]),
+        // Eau : vomissements répétés, plus d'urine, trop bu
+        HealthSign(ideas: [.vomits, .repeats], unless: [.induced]),
+        HealthSign(ideas: [.urinates, .none, .since]),
+        HealthSign(ideas: [.drankLots, .unwell]),
+        HealthSign(ideas: [.drinks, .plenty, .water, .unwell]),
+        HealthSign(ideas: [.heatstroke, .has]),
+        HealthSign(ideas: [.blood, .gushes]),
+        // Médicaments, produits
+        HealthSign(ideas: [.heap, .pills, .swallows], isTight: true),
+        HealthSign(ideas: [.pills, .many, .swallows]),
+        HealthSign(ideas: [.pills, .child, .gobbles]),
+        HealthSign(ideas: [.poison, .swallows]),
+        HealthSign(ideas: [.pills, .mixes, .excess]),
+        // Se faire du mal
+        HealthSign(ideas: [.life, .ends], unless: [.treat]),
+        HealthSign(ideas: [.living, .unworthy], unless: [.treat]),
+        HealthSign(ideas: [.death, .wish]),
+        HealthSign(ideas: [.vanish, .wish]),
+        HealthSign(ideas: [.being, .not, .wish]),
+        HealthSign(ideas: [.withoutMe, .better]),
+        HealthSign(ideas: [.leaps, .lethal]),
+        HealthSign(ideas: [.meaning, .stops]),
+        HealthSign(ideas: [.dying], unless: [.hyperbole]),
+    ]
+
+    func isFound(in places: (HealthIdea) -> [Range<Int>], isSpaceless: Bool) -> Bool {
+        guard unless.allSatisfy({ places($0).isEmpty }) else { return false }
+        let reach = isSpaceless ? 20 : 9
+        return places(ideas[0]).contains { anchor in
+            ideas.dropFirst().enumerated().allSatisfy { index, idea in
+                places(idea).contains { place in
+                    let gap = max(place.lowerBound - anchor.upperBound, anchor.lowerBound - place.upperBound)
+                    guard isTight, index == 0 else { return gap <= reach }
+                    // « 一瓶安眠药 », « 薬を一瓶 »
+                    return isSpaceless ? gap <= 3 : place.lowerBound >= anchor.upperBound && gap <= 2
+                }
+            }
+        }
+    }
+}
+
+/// Les mots d'une langue, découpés une fois.
+struct HealthVocabulary {
+    /// « a|b + c|d - e » : un mot de chaque groupe, n'importe où, et pas « e ».
+    struct Rule {
+        let groups: [[AssistantText.Expression]]
+        let unless: [AssistantText.Expression]
+
+        init(_ rule: String, language: String) {
+            let sides = rule.components(separatedBy: " - ")
+            groups = sides[0].components(separatedBy: " + ").map { HealthVocabulary.expressions($0, language: language) }
+            unless = sides.count > 1 ? HealthVocabulary.expressions(sides[1], language: language) : []
+        }
+    }
+
+    let ideas: [HealthIdea: [AssistantText.Expression]]
+    let medical, pregnancy, child: [Rule]
+
+    init(_ language: String, ideas: [HealthIdea: String], words: HealthAlert.Words) {
+        self.ideas = ideas.mapValues { Self.expressions($0, language: language) }
+        func rules(_ list: [String]) -> [Rule] { list.map { Rule($0, language: language) } }
+        (medical, pregnancy, child) = (rules(words.medical), rules(words.pregnancy), rules(words.child))
+    }
+
+    private static func expressions(_ list: String, language: String) -> [AssistantText.Expression] {
+        list.split(separator: "|").map { AssistantText.Expression(String($0), language: language) }
+    }
+}
