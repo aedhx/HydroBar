@@ -3,10 +3,12 @@
 # débogage du build Debug (voir docs/TESTFLIGHT_IOS.md, « Arguments de lancement
 # de débogage »).
 #
-#   src/marketing/capture-ios.sh [--only <langue>] [--screen <écran>] [--force]
+#   src/marketing/capture-ios.sh [--only <langue>[,<langue>…]] [--screen <écran>] [--force]
 #
 # Sortie : build/shots/ios/<langue fastlane>/<écran>.png (hors git).
-# Écrans : today drinks adapt challenges streak dashboard.
+# Écrans : today drinks adapt challenges streak dashboard, et card : la carte de
+# partage « 7 jours réguliers », rendue par l'app (-HBCards export), pas une capture.
+# « today » est en disposition Essentiel ; les autres, en Complet.
 # Barre d'état : 11:20, toujours (lisible pareil en 12 h et en 24 h). -HBDrinksAt 11:20
 # place la démo avant (dernière prise 25 min avant) et, en Debug, fige aussi l'heure
 # de l'allure dans l'app (`displayedNow` : repère de l'anneau, « Dans les temps »,
@@ -14,12 +16,13 @@
 # comme le popover de l'écran 2 (clock.txt). Lancer entre 11 h 25 et 23 h 30 : avant
 # 11 h 20, la démo et l'allure retomberaient sur l'heure réelle (rien dans le futur) ;
 # près de minuit, le jour changerait pendant l'exécution. Hors de cette fenêtre le
-# script s'arrête, sauf avec --force.
+# script s'arrête, sauf avec --force : chaque image prise ainsi laisse un témoin
+# <écran>.forced, et render.cjs refuse alors le rendu définitif.
 # --only / --screen : les autres langues ou écrans gardent leur ancienne capture.
-# La capture brute contient la barre d'état (heure, réseau, batterie) et, si le
-# simulateur la dessine, l'îlot dynamique : le gabarit peut les recadrer ou les
-# recouvrir ; le script reprend la capture quand l'îlot apparaît à contretemps.
-# (L'écran 2 « gratuit » est composé depuis la capture `today` ; l'écran 8
+# La capture brute contient la barre d'état (heure, réseau, batterie). Le simulateur
+# y dessine l'îlot dynamique une fois sur deux : le gabarit en pose un par-dessus,
+# aux mêmes cotes.
+# (L'écran 2 « gratuit » reprend la capture `today` ; l'écran 8
 # « partout » est une planche dessinée par template-ios.html, sans capture.)
 #
 # Seul le simulateur dédié « HydroBar Shots » est créé, démarré et utilisé ;
@@ -33,7 +36,7 @@ SIM_NAME="HydroBar Shots"
 APP="build/dd-sim/Build/Products/Debug-iphonesimulator/HydroBar.app"
 OUT="build/shots/ios"
 
-USAGE="Usage : $0 [--only <langue>] [--screen <écran>] [--force]"
+USAGE="Usage : $0 [--only <langue>[,<langue>…]] [--screen <écran>] [--force]"
 ONLY=""; SCREEN=""; FORCE=0
 while [ $# -gt 0 ]; do
   case "$1" in
@@ -46,12 +49,10 @@ while [ $# -gt 0 ]; do
   esac
 done
 
-SCREENS_ALL=(today drinks adapt challenges streak dashboard)
+SCREENS_ALL=(today drinks adapt challenges streak dashboard card)
 if [ -n "$SCREEN" ] && [[ ! " ${SCREENS_ALL[*]} " =~ " $SCREEN " ]]; then
   echo "Écran inconnu : $SCREEN (attendu : ${SCREENS_ALL[*]})" >&2; exit 2
 fi
-# Pillow sert à détecter l'îlot dynamique parasite : sans lui, on s'arrête.
-python3 -c 'import PIL' 2>/dev/null || { echo "Pillow manquant (python3 -m pip install --user pillow)" >&2; exit 1; }
 
 # Langue fastlane : langue de l'app, locale (src/marketing/strings.cjs, LOCALES).
 LANGS=(
@@ -59,22 +60,28 @@ LANGS=(
   "ja ja ja_JP ml" "nl-NL nl nl_NL cl" "pt-BR pt pt_BR cl" "zh-Hans zh-Hans zh_CN ml"
 )
 
-# Langue demandée : à valider avant tout (build, simulateur).
-if [ -n "$ONLY" ]; then
+# Langues demandées : à valider avant tout (build, simulateur).
+for wanted in ${ONLY//,/ }; do
   KNOWN=0
-  for entry in "${LANGS[@]}"; do [ "${entry%% *}" = "$ONLY" ] && KNOWN=1; done
+  for entry in "${LANGS[@]}"; do [ "${entry%% *}" = "$wanted" ] && KNOWN=1; done
   if [ "$KNOWN" = 0 ]; then
-    echo "Langue inconnue : $ONLY (attendu : $(for e in "${LANGS[@]}"; do printf '%s ' "${e%% *}"; done))" >&2; exit 2
+    echo "Langue inconnue : $wanted (attendu : $(for e in "${LANGS[@]}"; do printf '%s ' "${e%% *}"; done))" >&2; exit 2
   fi
-fi
+done
 
 # Heure affichée, la même pour toutes les langues, puis fenêtre de prise de vue.
 CLOCK="11:20"
 NOW_HM="$(date +%H:%M)"
 MINUTES=$((10#${NOW_HM%:*} * 60 + 10#${NOW_HM#*:}))
+OUTSIDE=0
 if [ "$MINUTES" -lt 685 ] || [ "$MINUTES" -gt 1410 ]; then
+  OUTSIDE=1
   if [ "$FORCE" = 1 ]; then
-    echo "WARN : il est $NOW_HM, hors de 11:25-23:30 (--force) : le journal et l'allure suivent l'heure réelle." >&2
+    # L'app part dans un fuseau où il est 13 h : le journal et l'allure se lisent à
+    # $CLOCK. Des images de travail quand même, jamais celles de la fiche.
+    SHIFT=$((13 - 10#$(date -u +%H)))
+    if [ "$SHIFT" -gt 0 ]; then export SIMCTL_CHILD_TZ="Etc/GMT-$SHIFT"; else export SIMCTL_CHILD_TZ="Etc/GMT+$((-SHIFT))"; fi
+    echo "WARN : il est $NOW_HM, hors de 11:25-23:30 (--force) : app lancée dans le fuseau $SIMCTL_CHILD_TZ, images de travail." >&2
   else
     echo "Il est $NOW_HM : hors de 11:25-23:30, l'app ne peut pas afficher $CLOCK (rien dans le futur). Relance dans la fenêtre, ou avec --force." >&2
     exit 3
@@ -92,12 +99,14 @@ STATUS_TIME="$(date -u -r "$(date -j -f '%Y-%m-%d %H:%M:%S' "$(date +%Y-%m-%d) $
 # Arguments communs : accueil terminé, synchro à l'arrêt, eau agitée (vivante),
 # style de cartes par défaut. -HBWaveEnergy 0.4 : vagues bien visibles sans déborder.
 # Le journal (-HBDrinks) dépend de l'écran : voir screen_args.
-COMMON=(-hasCompletedOnboarding YES -HBSync off -HBDrinksAt "$CLOCK" -HBWaveEnergy 0.4)
+# -usageReasonAsked, -supportNudgeShown : sans les plaques « Qu'est-ce qui vous amène ? »
+# et Soutien, qui passeraient sous l'anneau.
+COMMON=(-hasCompletedOnboarding YES -usageReasonAsked YES -supportNudgeShown YES -HBSync off -HBDrinksAt "$CLOCK" -HBWaveEnergy 0.4)
 
 # Arguments par écran (choisis après essais, voir le rapport de la tâche).
 screen_args() {
   case "$1" in
-    # Anneau partiel, rangée des boissons.
+    # L'anneau, la série, la ligne du journal et les touches (disposition Essentiel).
     today)      echo "-HBDrinks shots -HBScreen today";;
     # Journal du jour, formulaire d'ajout ouvert : le choix de la boisson (pastilles
     # nommées), et chaque prise avec sa part d'eau (« +25 cl · compte 20 cl »).
@@ -110,8 +119,26 @@ screen_args() {
     # Tableau de bord, un an de données (« year » règle le même objectif rond que « shots »).
     # La série calme : 14 jours réguliers, la règle (la moitié de l'objectif), la grâce, la pause.
     streak)     echo "-HBDrinks shots -HBScreen streak";;
+    # La carte de partage : l'app l'écrit dans ses Documents.
+    card)       echo "-HBDrinks shots -HBCards export";;
     dashboard)  echo "-HBDrinks year -HBPage dashboard -HBDashboard period=year";;
   esac
+}
+# La disposition d'Aujourd'hui ne passe pas par un argument de lancement (voir
+# docs/TESTFLIGHT_IOS.md) : on l'écrit dans les réglages de l'app, avant chaque
+# lancement. C'est `TodayLayout.essential.encoded()`. Sans valeur : Complet.
+ESSENTIAL='{"hidden":["bonus","challenge","drinks","log"],"order":["drinks","streak","challenge","bonus","log"]}'
+# Même chemin pour les touches suggérées (« 25 cl · Café revient souvent ») : le journal
+# de démonstration (DrinkDemo.log) en propose une, refusée ici d'avance.
+SUGGESTIONS="coffee:250,water:500,sparkling:330,tea:250,juice:330,6D1F0C2E-0000-4000-8000-000000000001:300,water:250"
+prepare() {
+  xcrun simctl terminate "$UDID" "$BUNDLE" 2>/dev/null || true
+  xcrun simctl spawn "$UDID" defaults write "$BUNDLE" dismissedPresetSuggestions -string "$SUGGESTIONS"
+  if [ "$1" = today ]; then
+    xcrun simctl spawn "$UDID" defaults write "$BUNDLE" todayLayout -string "$ESSENTIAL"
+  else
+    xcrun simctl spawn "$UDID" defaults delete "$BUNDLE" todayLayout 2>/dev/null || true
+  fi
 }
 settle() { case "$1" in dashboard) echo 8;; *) echo 5;; esac; }
 
@@ -159,32 +186,38 @@ SCREENS=("${SCREENS_ALL[@]}")
 # L'heure affichée, pour le repère d'allure du popover de l'écran 2 (render.cjs --ios).
 mkdir -p "$OUT"
 echo "$CLOCK" > "$OUT/clock.txt"
-MATCHED=0; FAILED=0
+FAILED=0
+CARDS="$(xcrun simctl get_app_container "$UDID" "$BUNDLE" data)/Documents/cards"
 for entry in "${LANGS[@]}"; do
   read -r folder lang locale unit <<<"$entry"
-  [ -n "$ONLY" ] && [ "$ONLY" != "$folder" ] && continue
-  MATCHED=1
+  [ -n "$ONLY" ] && [[ ",$ONLY," != *",$folder,"* ]] && continue
   mkdir -p "$OUT/$folder"
   for s in "${SCREENS[@]}"; do
+    prepare "$s"
+    rm -rf "$CARDS"
+    if [ "$OUTSIDE" = 1 ]; then touch "$OUT/$folder/$s.forced"; else rm -f "$OUT/$folder/$s.forced"; fi
     # shellcheck disable=SC2046
     xcrun simctl launch --terminate-running-process "$UDID" "$BUNDLE" \
       -AppleLanguages "($lang)" -AppleLocale "$locale" -selectedUnit "$unit" \
       "${COMMON[@]}" $(screen_args "$s") >/dev/null
+    if [ "$s" = card ]; then
+      # La dernière carte écrite est month-all-levels : les autres sont alors entières.
+      for _ in $(seq 1 60); do [ -f "$CARDS/month-all-levels.png" ] && break; sleep 0.5; done
+      sleep 1
+      if ! cp "$CARDS/milestone-FeltNumeral7.png" "$OUT/$folder/card.png"; then
+        echo "WARN : carte absente : $folder" >&2; FAILED=1
+      fi
+      echo "$folder/card"; continue
+    fi
     sleep "$(settle "$s")"
-    # L'îlot dynamique du simulateur s'affiche parfois par intermittence : on
-    # reprend la capture (jusqu'à 5 fois) tant qu'un îlot noir est au centre du haut.
-    island=1
-    for try in 1 2 3 4 5; do
-      status_bar
-      xcrun simctl io "$UDID" screenshot "$OUT/$folder/$s.png" >/dev/null
-      if python3 -c 'import sys; from PIL import Image; p=Image.open(sys.argv[1]).convert("RGB").getpixel((660,95)); sys.exit(1 if max(p)<14 else 0)' \
-        "$OUT/$folder/$s.png"; then island=0; break; fi
-      sleep 2
-    done
-    if [ "$island" = 1 ]; then echo "WARN : îlot dynamique encore présent : $folder/$s" >&2; FAILED=1; fi
+    status_bar
+    if ! LOG="$(xcrun simctl io "$UDID" screenshot "$OUT/$folder/$s.png" 2>&1)"; then
+      echo "WARN : capture en échec : $folder/$s : $LOG" >&2; FAILED=1
+    fi
     echo "$folder/$s"
   done
 done
 xcrun simctl terminate "$UDID" "$BUNDLE" 2>/dev/null || true
-if [ "$MATCHED" = 0 ]; then echo "Langue inconnue : $ONLY" >&2; exit 2; fi
+prepare reset
+xcrun simctl spawn "$UDID" defaults delete "$BUNDLE" dismissedPresetSuggestions 2>/dev/null || true
 exit "$FAILED"

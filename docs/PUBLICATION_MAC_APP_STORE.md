@@ -218,6 +218,7 @@ Deux chaînes, dans cet ordre (détail dans
 
 ```bash
 # iPhone (simulateur « HydroBar Shots », build Debug), entre 11 h 25 et 23 h 30
+src/marketing/store-ios.sh              # les deux lignes suivantes, en une commande
 src/marketing/capture-ios.sh            # --only <langue>, --screen <écran>
 node src/marketing/render.cjs --ios     # screenshots_ios/<langue>/iphone_<n>_<écran>.jpg
 # Mac

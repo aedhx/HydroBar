@@ -214,11 +214,9 @@ function siriPhrase(locale, key) {
 }
 
 // Planche « Partout » (écran 8) : widgets d'écran d'accueil (HydroBarWidget.swift, iosBody),
-// commande du Centre de contrôle (AddWaterControl.swift) et Siri (« Add water in HydroBar »,
-// LogPresetIntent : la première touche, puis le résumé du jour). Mêmes valeurs que les
-// captures : 75 % de l'objectif, touches 20/50/75 cl (8/16/24 oz, 200/500/750 ml), série de 14 jours.
+// commande du Centre de contrôle (AddWaterControl.swift) et la phrase Siri de
+// LogPresetIntent. Tout montre le même moment, celui des captures : 75 % de l'objectif, touches 20/50/75 cl (8/16/24 oz, 200/500/750 ml), série de 14 jours.
 function board(locale) {
-  const t = translator(locale);
   const intl = LOCALES[locale].intl;
   const fmt = (ml) => amount(locale, ml);
   const s = sample(locale);
@@ -229,7 +227,6 @@ function board(locale) {
     const date = new Date(today.getFullYear(), today.getMonth(), today.getDate() - (6 - i));
     return { initial: new Intl.DateTimeFormat(intl, { weekday: 'narrow' }).format(date).toUpperCase(), ratio };
   });
-  const after = s.current + s.presets[0];
   return {
     percent: `${Math.round((s.current / s.target) * 100)}%`,
     progress: s.current / s.target,
@@ -237,19 +234,19 @@ function board(locale) {
     streak: 14, week,
     keys: s.presets.map((p) => '+' + fmt(p)),
     control: '+' + fmt(s.presets[0]),
-    siri: {
-      ask: siriPhrase(locale, 'Add water in ${applicationName}'),
-      reply: t('Today: %@ of %@ (%lld%%).', fmt(after), fmt(s.target), Math.round((after / s.target) * 100)),
-    },
+    ask: siriPhrase(locale, 'Add water in ${applicationName}'),
   };
 }
 
-// Même contenu que le popover du Mac (écran 2), avec les légendes iPhone.
-function buildIos(locale, name, capture) {
+// Même contenu que le popover du Mac (écran 2), avec les légendes iPhone. L'écran 6
+// ajoute la carte « 7 jours réguliers » rendue par l'app (capture-ios.sh, card).
+function buildIos(locale, rank, fibres) {
+  const [name, capture] = IOS_SCREENS[rank - 1];
+  const image = (file) => `../../build/shots/ios/${locale}/${file}.png`;
   return {
     ...build(locale, 'today', { paceAt: shotClock() }),
     caption: captions[locale][`iphone_${name}`],
-    ios: { name, shot: capture ? `../../build/shots/ios/${locale}/${capture}.png` : null },
+    ios: { name, rank, fibres, shot: capture && image(capture), card: name === 'streak' ? image('card') : null },
     ...(name === 'everywhere' ? { board: board(locale) } : {}),
   };
 }

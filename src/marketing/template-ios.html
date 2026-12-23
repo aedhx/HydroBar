@@ -3,79 +3,46 @@
 <head>
 <meta charset="utf-8">
 <title>HydroBar iPhone visuals</title>
+<link rel="stylesheet" href="felt-store.css">
+<link rel="stylesheet" href="popover.css">
 <style>
-  /* Toile : 660 × 1434 points, rendus en 1320 × 2868 pixels (échelle 2). */
+  /* Toile : 660 × 1434 points, rendus en 1320 × 2868 pixels (échelle 2). Cotes de la
+     maquette validée (docs/superpowers/specs/assets/2026-12-22-fiche-feutrine/iphone.html). */
   :root {
-    --water: #0a84ff; --water-light: #64d2ff; --goal: #30d158; --goal-light: #66d4cf;
-    --ink: #f5f5f7; --ink-2: rgba(235, 235, 245, .62); --ink-3: rgba(235, 235, 245, .35);
-    --hair: rgba(255, 255, 255, .1); --surface: rgba(38, 40, 48, .78);
-    /* L'écran de l'iPhone fait 440 points de large : --u en est 1/440. */
-    --sw: 484px; --gap: 36px;
+    --water: #0a84ff; --goal: #30d158;
+    --ink: #f5f5f7; --ink-2: rgba(235, 235, 245, .62);
+    --hair: rgba(255, 255, 255, .1);
   }
-  /* Calculés sur body, après que body.free a pu changer --sw. --u : 1/440 de la largeur de l'écran ;
-     --ph : hauteur du corps de l'iPhone (le texte occupe tout ce qui reste au-dessus). */
-  body { --u: calc(var(--sw) / 440); --ph: calc(var(--sw) * 2868 / 1320 + 24px); }
   * { box-sizing: border-box; margin: 0; padding: 0; }
-  html, body { width: 660px; height: 1434px; overflow: hidden; background: #07080c; }
+  html, body { width: 660px; height: 1434px; overflow: hidden; }
   body {
-    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", Inter, "IPAPGothic", "WenQuanYi Zen Hei", sans-serif;
-    color: var(--ink); -webkit-font-smoothing: antialiased;
+    position: relative; color: var(--ink); -webkit-font-smoothing: antialiased;
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", Inter, sans-serif;
   }
-  :lang(ja) body, body:lang(ja) { font-family: -apple-system, "Hiragino Sans", "IPAPGothic", Inter, sans-serif; }
-  :lang(zh-Hans) body, body:lang(zh-Hans) { font-family: -apple-system, "PingFang SC", "WenQuanYi Zen Hei", Inter, sans-serif; }
+  body:lang(ja) { font-family: -apple-system, "Hiragino Sans", Inter, sans-serif; }
+  body:lang(zh-Hans) { font-family: -apple-system, "PingFang SC", Inter, sans-serif; }
 
-  .stage {
-    position: absolute; inset: 0;
-    background:
-      radial-gradient(620px 640px at 50% 78%, rgba(10, 132, 255, .30), transparent 70%),
-      radial-gradient(520px 380px at 8% 4%, rgba(100, 210, 255, .11), transparent 70%),
-      linear-gradient(170deg, #0d1018 0%, #07080c 62%);
-  }
+  /* La hauteur de la boîte est posée par le script : du haut de l'image au téléphone. */
+  .copy { left: 44px; right: 36px; top: 58px; }
 
-  /* Titre et sous-titre : la boîte est fixe, le corps du texte s'adapte (voir le script). */
-  .copy { position: absolute; left: 40px; right: 40px; top: 0; height: calc(1434px - var(--gap) - var(--ph) - 6px); text-align: center; display: flex; flex-direction: column; align-items: center; justify-content: center; }
-  .copy .icon { width: 60px; height: 60px; border-radius: 14px; margin-bottom: 20px; box-shadow: 0 8px 28px rgba(10, 132, 255, .35); flex: none; }
-  .copy h1 { text-wrap: balance; font-size: 48px; line-height: 1.1; font-weight: 750; letter-spacing: -.02em; }
-  .copy p { text-wrap: pretty; margin-top: 14px; font-size: 24px; line-height: 1.36; color: rgba(235, 235, 245, .72); font-weight: 450; }
-  :lang(ja) .copy h1, :lang(zh-Hans) .copy h1 { line-height: 1.25; letter-spacing: 0; font-size: 42px; }
-  :lang(ja) .copy, :lang(zh-Hans) .copy { word-break: auto-phrase; }
-
-  /* iPhone : corps arrondi (~12 % de la largeur), liseré clair, ombre. */
-  .phone {
-    position: absolute; left: calc((660px - var(--sw)) / 2 - 12px); bottom: var(--gap); z-index: 2;
-    width: calc(var(--sw) + 24px); padding: 12px; border-radius: calc(var(--sw) * .15);
-    background: #050507;
-    box-shadow: 0 0 0 1.5px rgba(255, 255, 255, .30), 0 0 0 4px rgba(255, 255, 255, .05),
-      inset 0 0 0 2px rgba(255, 255, 255, .10), 0 40px 90px rgba(0, 0, 0, .6), 0 10px 40px rgba(10, 132, 255, .18);
-  }
-  .screen { position: relative; width: var(--sw); aspect-ratio: 1320 / 2868; border-radius: calc(var(--sw) * .125); overflow: hidden; background: #000; }
+  /* iPhone 18 Pro Max : --sw est la largeur de l'écran, 440 points de l'appareil. */
+  .phone { position: absolute; z-index: 2; padding: 11px; border-radius: calc(var(--sw) * .147); background: #05060a;
+    box-shadow: 0 0 0 2px rgba(255, 255, 255, .31), 0 26px 50px rgba(var(--felt-shadow), .44); }
+  .screen { position: relative; width: var(--sw); aspect-ratio: 1320 / 2868; border-radius: calc(var(--sw) * .127); overflow: hidden; background: #000; }
   .screen img { display: block; width: 100%; height: 100%; }
-  .island { position: absolute; left: 50%; top: calc(11 * var(--u)); width: calc(126 * var(--u)); height: calc(37 * var(--u)); margin-left: calc(-63 * var(--u)); border-radius: 999px; background: #000; }
+  /* Le simulateur ne dessine pas toujours l'îlot : celui-ci tombe pile sur le sien. */
+  .island { position: absolute; left: calc(518 / 1320 * 100%); top: calc(42 / 2868 * 100%); width: calc(284 / 1320 * 100%); height: calc(110 / 2868 * 100%); border-radius: 999px; background: #000; }
 
-  /* Écran 6 : l'iPhone reculé à gauche, le popover du Mac devant, à droite. */
-  /* Côte à côte, sans rien cacher : l'iPhone à gauche, le popover réduit à droite. */
-  body.free { --sw: 392px; }
-  body.free .phone { left: 6px; }
-  body.free .copy p { font-size: 26px; }
-  body.free .mac { position: absolute; z-index: 3; right: 6px; bottom: 190px; zoom: .76; }
-  body.free .mac .popover { background: #1d1f27; backdrop-filter: none; position: relative; left: 0; box-shadow: 0 30px 80px rgba(0, 0, 0, .6), 0 0 0 1px rgba(255, 255, 255, .06); }
-  body.free .mac .popover::before { display: none; }
-  body:not(.free) .mac { display: none; }
+  /* Écran 2 : le popover du Mac devant l'iPhone. */
+  .mac { position: absolute; z-index: 3; right: 12px; zoom: .906; }
+  .mac .popover { position: relative; background: linear-gradient(170deg, #2d3b43, #252c3e 45%, #20274b); backdrop-filter: none; box-shadow: 0 0 0 1px rgba(255, 255, 255, .25), 0 22px 40px rgba(var(--felt-shadow), .56); }
+  .mac .popover::before { display: none; }
 
-  /* Écrans 3 à 7 (un seul téléphone) : l'iPhone ~15 % plus grand, posé sous le texte,
-     le bas coupé par le bord de l'image : l'interface reste lisible en vignette. */
-  body.single { --sw: 556px; }
-  body.single .copy { height: 296px; }
-  body.single .copy .icon { width: 52px; height: 52px; border-radius: 12px; margin-bottom: 16px; }
-  body.single .phone { bottom: auto; top: 304px; }
+  /* Écran 6 : la carte de partage, telle que l'app la rend. */
+  .card { position: absolute; z-index: 5; border-radius: 14px; box-shadow: 0 0 0 6px var(--felt-cream), 0 24px 40px rgba(5, 10, 48, .69); }
 
   /* Écran 8 : planche « Partout », dessinée (widgets, Centre de contrôle, Siri). */
-  body.board .phone { display: none; }
-  body.board .copy { height: 330px; }
-  body:not(.board) .scene { display: none; }
-  @font-face { font-family: "Bricolage"; src: url("../HydroBar/HydroBarBrand/Fonts/BricolageGrotesque.ttf"); font-weight: 200 800; }
-  @font-face { font-family: "Instrument"; src: url("../HydroBar/HydroBarBrand/Fonts/InstrumentSans.ttf"); font-weight: 400 700; }
-  .scene { position: absolute; left: 0; right: 0; top: 330px; bottom: 0; --k: 1.6px; }
+  .scene { position: absolute; left: 0; right: 0; top: 0; bottom: 0; z-index: 3; --k: 1.593px; }
   .scene, .scene * { font-family: "Instrument", -apple-system, "Hiragino Sans", "PingFang SC", sans-serif; }
   /* Fond d'un widget : le fond d'écran du site (WallpaperView, style origine), vitre inset de 16 pt. */
   .wdg {
@@ -84,7 +51,7 @@
       radial-gradient(circle at 10% 5%, rgba(106, 169, 143, .85), transparent 60%),
       radial-gradient(circle at 20% 85%, rgba(42, 79, 176, .8), transparent 60%),
       linear-gradient(160deg, #5c9f92 0%, #3f86a6 30%, #3060c0 65%, #22389e 100%);
-    box-shadow: 0 30px 70px rgba(0, 0, 0, .55), 0 0 0 1px rgba(255, 255, 255, .08);
+    box-shadow: 0 22px 36px rgba(var(--felt-shadow), .5);
   }
   .wdg .mat { width: 100%; height: 100%; border-radius: calc(18 * var(--k)); background: rgba(24, 26, 33, .62);
     box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .12); }
@@ -115,46 +82,26 @@
   /* Centre de contrôle, commande 2 × 1 : pastille de verre, symbole dans son disque, libellé. */
   .ctl { position: absolute; display: flex; align-items: center; gap: calc(10 * var(--k));
     height: calc(68 * var(--k)); padding: 0 calc(18 * var(--k)) 0 calc(8 * var(--k)); border-radius: calc(34 * var(--k));
-    background: rgba(60, 64, 76, .55); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .14), 0 24px 60px rgba(0, 0, 0, .5);
-    backdrop-filter: blur(20px); }
+    background: #1b2140; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .14), 0 18px 30px rgba(var(--felt-shadow), .45); }
   .ctl .glyph { width: calc(52 * var(--k)); height: calc(52 * var(--k)); border-radius: 50%; display: grid; place-items: center;
     background: rgba(255, 255, 255, .16); }
   .ctl .glyph svg { width: calc(18 * var(--k)); height: calc(23 * var(--k)); }
   .ctl b { color: #fff; font-family: -apple-system, "SF Pro Text", Inter, sans-serif; font-size: calc(17 * var(--k)); font-weight: 600; white-space: nowrap; }
-  /* Siri : la lueur en bas, la phrase dite, puis la réponse de l'app. */
-  .siri { position: absolute; z-index: 1; left: 30px; right: 30px; display: flex; flex-direction: column; align-items: center; gap: 22px; }
-  .siri .ask { font-family: -apple-system, "SF Pro Display", Inter, sans-serif; font-size: 27px; font-weight: 600; color: #fff; text-align: center; line-height: 1.25; }
-  .siri .ask::before { content: "\201C"; } .siri .ask::after { content: "\201D"; }
-  :lang(fr) .siri .ask::before { content: "\00AB\202F"; } :lang(fr) .siri .ask::after { content: "\202F\00BB"; }
-  :lang(de) .siri .ask::before { content: "\201E"; } :lang(de) .siri .ask::after { content: "\201C"; }
-  :lang(ja) .siri .ask::before, :lang(zh-Hans) .siri .ask::before { content: "\300C"; }
-  :lang(ja) .siri .ask::after, :lang(zh-Hans) .siri .ask::after { content: "\300D"; }
-  .siri .reply { position: relative; display: flex; align-items: center; gap: 14px; max-width: 100%; padding: 14px 22px 14px 14px; border-radius: 26px;
-    background: rgba(38, 40, 48, .82); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .1), 0 24px 60px rgba(0, 0, 0, .5); }
-  .siri .reply img { width: 44px; height: 44px; border-radius: 10px; flex: none; }
-  .siri .reply span { font-family: -apple-system, "SF Pro Text", Inter, sans-serif; font-size: 21px; font-weight: 500; color: rgba(245, 245, 247, .92); white-space: nowrap; }
-  /* La lueur de Siri (iOS 18) : un liseré multicolore flou autour de la réponse. */
-  .siri .reply::before, .siri .reply::after { content: ""; position: absolute; inset: -3px; border-radius: 29px; z-index: -1;
-    background: conic-gradient(from 200deg, #ff5ea8, #a259ff, #3d8bff, #35d3ff, #ffb347, #ff6f61, #ff5ea8); }
-  .siri .reply::before { filter: blur(16px); opacity: .75; }
-  .siri .reply::after { opacity: .9; }
+  /* La phrase dite à Siri, telle que l'app la déclare. */
+  .ask { position: absolute; left: 40px; right: 40px; display: flex; justify-content: center; }
+  .ask span { padding: 15px 26px; border-radius: 30px; background: var(--felt-cream); color: #14255c; font-size: 29px; font-weight: 700; line-height: 1.2;
+    white-space: nowrap; box-shadow: 0 14px 26px rgba(var(--felt-shadow), .38); }
+  .ask span::before { content: "\201C"; } .ask span::after { content: "\201D"; }
+  :lang(fr) .ask span::before { content: "\00AB\202F"; } :lang(fr) .ask span::after { content: "\202F\00BB"; }
+  :lang(de) .ask span::before { content: "\201E"; } :lang(de) .ask span::after { content: "\201C"; }
+  :lang(ja) .ask span::before { content: "\300C"; } :lang(ja) .ask span::after { content: "\300D"; }
 </style>
-<link rel="stylesheet" href="popover.css">
 </head>
 <body>
-<div class="stage"></div>
-<div class="copy fit" id="copy">
-  <img class="icon" src="../../Resources/HydroBar-icon.png" alt="">
-  <h1 id="headline"></h1>
-  <p id="subhead"></p>
-</div>
-<div class="phone">
-  <div class="screen"><img id="shot" alt=""><div class="island"></div></div>
-</div>
-<div class="mac" id="mac"></div>
-<div class="scene" id="scene"></div>
+<div class="copy fit" id="copy"><h1></h1><p></p></div>
 
 <script src="popover.js"></script>
+<script src="felt-store.js"></script>
 <script>
 // Anneau d'eau des widgets (WaterRingView, sans repère d'allure ni bulles) : trait de 0,08 d,
 // piste grise, arc dégradé eau → eau claire, trou sombre, eau à vague figée, pourcentage.
@@ -204,13 +151,12 @@ const DROP = '<svg viewBox="0 0 16 20" fill="currentColor"><path d="M8 0C8 0 1 8
 // Couleur d'un jour du widget moyen (dayColor) : vert à l'objectif, sinon l'eau claire selon le ratio.
 const dayColor = (r) => r >= 1 ? '#30d158' : `rgba(100, 210, 255, ${0.25 + 0.6 * Math.min(r, 1)})`;
 
-function drawBoard(scene, B) {
-  const k = 1.6;
+function drawBoard(B) {
+  const k = 1.593, left = 40, width = 580, small = 170 * k;
+  const scene = document.body.appendChild(h('<div class="scene"></div>'));
   const streak = `<span class="streak chk">${DROP}${B.streak}</span>`;
   const keys = (n) => `<div class="keys">${B.keys.slice(0, n).map((x) => `<span class="chk">${esc(x)}</span>`).join('')}</div>`;
-  // Widget moyen, en haut, centré.
-  const mw = 364 * k, mh = 170 * k;
-  scene.appendChild(h(`<div class="wdg medium" style="left:${(660 - mw) / 2}px; top:0">
+  scene.appendChild(h(`<div class="wdg medium" style="left:${left}px; top:330px">
     <div class="mat">
       <div class="ringbox">${waterRing(B.progress, B.percent, 118 * k, 'm')}</div>
       <div class="col">
@@ -219,79 +165,82 @@ function drawBoard(scene, B) {
         ${keys(3)}
       </div>
     </div></div>`));
-  // Petit widget à gauche ; à droite, la commande du Centre de contrôle.
-  const sw = 170 * k, top2 = mh + 76;
-  scene.appendChild(h(`<div class="wdg small" style="left:${(660 - mw) / 2}px; top:${top2}px">
+  scene.appendChild(h(`<div class="wdg small" style="left:${left}px; top:640px">
     <div class="mat">
       <div class="ringbox">${waterRing(B.progress, B.percent, 66 * k, 's', B.current)}</div>
       ${streak}
       ${keys(2)}
     </div></div>`));
-  const cc = h(`<div class="ctl"><div class="glyph">${DROP}</div><b class="chk">${esc(B.control)}</b></div>`);
-  cc.style.left = `${(660 - mw) / 2 + sw + 34}px`;
-  cc.style.width = `${mw - sw - 34}px`;
-  cc.style.top = `${top2 + (sw - 68 * k) / 2}px`;
-  cc.querySelector('.glyph').style.color = '#fff';
-  scene.appendChild(cc);
-  // Siri, sous les widgets.
-  scene.appendChild(h(`<div class="siri" style="top:${top2 + sw + 100}px">
-    <div class="ask chk">${esc(B.siri.ask)}</div>
-    <div class="reply"><img src="../../Resources/HydroBar-icon.png" alt=""><span class="chk">${esc(B.siri.reply)}</span></div>
-  </div>`));
-  // L'ensemble est centré dans la hauteur qui reste sous le titre.
-  const bottom = Math.max(...[...scene.children].map((el) => el.offsetTop + el.offsetHeight));
-  scene.style.paddingTop = '0';
-  const shift = Math.max(0, (scene.clientHeight - bottom) / 2);
-  for (const el of scene.children) el.style.top = `${el.offsetTop + shift}px`;
+  scene.appendChild(h(`<div class="ctl" style="left:${left + small + 34}px; width:${width - small - 34}px; top:${640 + (small - 68 * k) / 2}px">
+    <div class="glyph" style="color:#fff">${DROP}</div><b class="chk">${esc(B.control)}</b></div>`));
+  scene.appendChild(h(`<div class="ask" style="top:986px"><span class="chk">${esc(B.ask)}</span></div>`));
 }
 </script>
 <script>
-document.documentElement.lang = D.lang;
-document.getElementById('headline').textContent = D.caption[0];
-// Chinois et japonais : une phrase (ou un membre clos par « …… », « ： ») ne se coupe
-// qu'à l'intérieur si elle ne tient pas seule sur une ligne. Sans cela, le chinois
-// (pas de découpage par expressions dans Chromium) laissait « 于你。 » seul en bas.
-if (['ja', 'zh-Hans'].includes(D.lang)) {
-  const sub = document.getElementById('subhead');
-  for (const part of D.caption[1].match(/[^。！？：]+?(?:[。！？：]|……|$)/gu) || [D.caption[1]]) {
-    const span = document.createElement('span');
-    span.style.display = 'inline-block';
-    span.textContent = part;
-    sub.appendChild(span);
+const { name, rank, shot, card, fibres } = D.ios;
+const W = 660, H = 1434;
+// Un téléphone par image : largeur du corps, bord gauche, haut. Le bas sort de l'image,
+// sous la vague de devant. La goutte ne passe jamais devant l'interface.
+const LAYOUT = {
+  today: { phone: [500, 80, 404], drop: { x: 436, y: 122, height: 304, tilt: 9, z: 1 } },
+  free: { phone: [404, -14, 440], drop: { x: 474, y: 452, height: 214, tilt: -8, z: 3 } },
+  // Un peu plus grand : « Abandonner », au bas de la feuille, sort de l'image au lieu d'être coupé.
+  challenges: { phone: [572, 44, 330] },
+  everywhere: { bottom: 330, drop: { x: 226, y: 1072, height: 296, tilt: 6, z: 3 } },
+}[name] || { phone: [548, 56, 330] };
+const WAVES = [
+  [960, 18, 70, .6, '#9fdcf2', '#f2fbff'], [1050, 24, 84, 2.4, '#74c6ee', '#e9f9ff'],
+  [1140, 22, 96, 4.1, '#4aa9ea', '#d9f1ff'], [1230, 24, 88, 5.6, '#2b87e3', '#bfe6ff'],
+  [1310, 20, 104, 1.2, '#1c67d0', '#9fd6f7'],
+];
+const FRONT = [1398, 9, 120, 3, '#143a8c', '#8fd0f7'];
+const STARS = [[60, 30, 20], [470, 34, 20], [606, 150, 22], [560, 268, 17], [34, 318, 16]];
+
+(async () => {
+  document.documentElement.lang = D.lang;
+  if (rank === FeltStore.NIGHT) document.body.classList.add('felt-night');
+  const copy = document.getElementById('copy');
+  copy.querySelector('h1').textContent = D.caption[0];
+  copy.querySelector('p').textContent = D.caption[1];
+
+  if (LAYOUT.phone) {
+    const [width, left, top] = LAYOUT.phone;
+    const phone = document.body.appendChild(h('<div class="phone"><div class="screen"><img alt=""><div class="island"></div></div></div>'));
+    phone.style.cssText = `--sw:${width - 22}px;left:${left}px;top:${top}px`;
+    phone.querySelector('img').src = shot;
   }
-} else {
-  document.getElementById('subhead').textContent = D.caption[1];
-}
-if (D.ios.shot) document.getElementById('shot').src = D.ios.shot;
-
-// Écrans à un seul téléphone : plus grand, le bas coupé (voir body.single).
-if (['drinks', 'adapt', 'challenges', 'streak', 'dashboard'].includes(D.ios.name)) document.body.classList.add('single');
-
-if (D.ios.name === 'everywhere') {
-  document.body.classList.add('board');
-  drawBoard(document.getElementById('scene'), D.board);
-}
-
-if (D.ios.name === 'free') {
-  document.body.classList.add('free');
-  document.getElementById('mac').appendChild(popoverEl({ body: mainBody({ challenge: false, chip: false }), top: 0 }));
-}
-
-// Une langue plus bavarde ne doit ni déborder ni être tronquée : on réduit le
-// texte jusqu'à ce que titre et sous-titre tiennent dans leur boîte.
-const copy = document.getElementById('copy');
-const h1 = document.getElementById('headline'), sub = document.getElementById('subhead');
-let k = 1;
-const base = parseFloat(getComputedStyle(h1).fontSize);
-const subBase = parseFloat(getComputedStyle(sub).fontSize);
-document.fonts.ready.then(() => {
-  while (copy.scrollHeight > copy.clientHeight + 1 && k > 0.6) {
-    k -= 0.02;
-    h1.style.fontSize = `${base * k}px`;
-    sub.style.fontSize = `${subBase * k}px`;
+  if (name === 'free') {
+    const mac = document.body.appendChild(h('<div class="mac"></div>'));
+    mac.style.top = `${700 / .906}px`;
+    mac.appendChild(popoverEl({ body: mainBody({ challenge: false, chip: false }), top: 0 }));
   }
-  document.body.dataset.fit = k.toFixed(2);
-});
+  if (card) {
+    const image = document.body.appendChild(h('<img class="card" alt="">'));
+    image.src = card;
+    image.style.cssText = 'width:250px;left:382px;top:1046px;transform:rotate(6deg)';
+  }
+  if (name === 'everywhere') drawBoard(D.board);
+  const drop = LAYOUT.drop && FeltStore.drop(LAYOUT.drop);
+
+  const felt = await FeltStore.painter({ width: W, height: H, origin: (rank - 1) * W, fibres });
+  const back = felt.layer(0), front = felt.layer(4);
+  felt.sky(back, FeltStore.SKIES[rank - 1]);
+  if (rank === FeltStore.NIGHT) STARS.forEach((star, i) => felt.star(back, star, 60 + i));
+  WAVES.forEach((wave, i) => felt.wave(back, wave, 10 + i));
+  felt.wave(front, FRONT, 20);
+  window.SEA_CREST = felt.leaves(WAVES[0]);
+
+  await document.fonts.ready;
+  await Promise.all([...document.images].map((image) => image.decode()));
+  // Comme minimumScaleFactor(0.5) du widget : la quantité rétrécit, le reste garde sa taille.
+  document.querySelectorAll('.amountline').forEach((line) => {
+    const amount = line.querySelector('b'), full = parseFloat(getComputedStyle(amount).fontSize);
+    for (let size = full; line.scrollWidth > line.clientWidth && size > full / 2; size -= 0.5) amount.style.fontSize = `${size}px`;
+  });
+  copy.style.height = `${(LAYOUT.bottom || LAYOUT.phone[2]) - 58 - 12}px`;
+  FeltStore.fit(copy, { title: 66, min: 46, sub: 25, subMin: 22, avoid: drop && drop.outline });
+  document.body.dataset.ready = 'yes';
+})().catch((error) => { document.body.dataset.ready = `error: ${error.message || error}`; });
 </script>
 </body>
 </html>

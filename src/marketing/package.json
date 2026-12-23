@@ -5,6 +5,7 @@
   "scripts": {
     "screenshots": "node render.cjs",
     "screenshots:ios": "node render.cjs --ios",
+    "store:ios": "./store-ios.sh",
     "readme": "node render.cjs --readme"
   },
   "devDependencies": {

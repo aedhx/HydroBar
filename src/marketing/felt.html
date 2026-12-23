@@ -17,6 +17,8 @@ text { font-family: Bricolage; font-weight: 800; font-variation-settings: "wdth"
 // ?part=numeral&text=30&size=600   un chiffre blanc aux bords feutrés, sur fond transparent
 // ?part=ring                   l'anneau du premier jalon, même traitement
 // ?part=drop&height=560        la goutte de l'icône
+// ?part=fibres&side=480        les brins emmêlés des images de la fiche (felt-store.js), en gris
+//                              autour de 50 %, à fondre en « soft-light » sur un aplat, sans couture
 const Q = new URLSearchParams(location.search);
 const part = Q.get('part');
 const svg = (width, height, defs, body) => {
@@ -44,6 +46,39 @@ if (part === 'tile') {
   svg(1200, 800, edges, `<text x="60" y="720" font-size="${size}" fill="#fff" letter-spacing="${text.length > 2 ? -22 : -30}" filter="url(#edges)">${text}</text>`);
 } else if (part === 'ring') {
   svg(1200, 800, edges, `<circle cx="400" cy="400" r="225" fill="none" stroke="#fff" stroke-width="104" filter="url(#edges)"/>`);
+} else if (part === 'fibres') {
+  // Des brins courts et courbes, chacun avec son ombre, du fond vers le dessus. Un
+  // brin qui sort du carré rentre par le bord opposé : la trame se répète.
+  const side = Number(Q.get('side'));
+  const scale = window.devicePixelRatio;
+  document.body.innerHTML = `<canvas width="${side * scale}" height="${side * scale}" style="display:block;width:${side}px;height:${side}px"></canvas>`;
+  const pen = document.querySelector('canvas').getContext('2d');
+  pen.scale(scale, scale);
+  pen.fillStyle = '#808080';
+  pen.fillRect(0, 0, side, side);
+  pen.lineCap = 'round';
+  let state = 28;
+  const random = () => { state = (state + 0x6d2b79f5) | 0; let t = Math.imul(state ^ (state >>> 15), 1 | state); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  const strand = (x, y, angle, length, bend) => {
+    const [ex, ey] = [x + Math.cos(angle) * length, y + Math.sin(angle) * length];
+    const [cx, cy] = [(x + ex) / 2 - Math.sin(angle) * bend, (y + ey) / 2 + Math.cos(angle) * bend];
+    for (const dx of [-side, 0, side]) for (const dy of [-side, 0, side]) {
+      if (Math.max(x, ex, cx) + dx < -2 || Math.min(x, ex, cx) + dx > side + 2) continue;
+      if (Math.max(y, ey, cy) + dy < -2 || Math.min(y, ey, cy) + dy > side + 2) continue;
+      pen.beginPath(); pen.moveTo(x + dx, y + dy); pen.quadraticCurveTo(cx + dx, cy + dy, ex + dx, ey + dy); pen.stroke();
+    }
+  };
+  const count = Math.round(side * side * 0.75);
+  for (let i = 0; i < count; i += 1) {
+    const [x, y, angle] = [random() * side, random() * side, random() * Math.PI * 2];
+    const length = 3 + random() * 8;
+    const bend = (random() - 0.5) * length;
+    pen.lineWidth = 0.45 + random() * 0.5;
+    pen.strokeStyle = `rgba(0, 0, 0, ${0.08 + 0.2 * random()})`;
+    strand(x + 0.4, y + 0.6, angle, length, bend);
+    pen.strokeStyle = `rgba(255, 255, 255, ${0.08 + 0.3 * random()})`;
+    strand(x, y, angle, length, bend);
+  }
 } else {
   const height = Number(Q.get('height'));
   const width = Math.round(height * 644 / 916);

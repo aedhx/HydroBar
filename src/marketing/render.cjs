@@ -3,12 +3,17 @@
 //
 //   node src/marketing/render.cjs             → captures App Store, 9 langues
 //   node src/marketing/render.cjs --ios       → captures App Store iPhone, 9 langues (1320 × 2868)
+//   node src/marketing/render.cjs --ios --draft → les mêmes, dans build/verif/fiche/ (images de travail)
+//                                               --draft vaut aussi sans --ios : build/verif/fiche/mac/
 //   node src/marketing/render.cjs --readme    → images du README (anglais)
-//   node src/marketing/render.cjs --only fr-FR → une seule langue
+//   node src/marketing/render.cjs --only fr-FR → une seule langue (ou plusieurs : fr-FR,ja)
 //
 // Les captures App Store vont dans src/fastlane/screenshots/<langue>/, au format
 // 2880 × 1800 accepté par App Store Connect ; celles de l'iPhone (--ios, 1320 × 2868) dans
 // src/fastlane/screenshots_ios/<langue>/ : deux dossiers, pour envoyer chaque plateforme à part.
+//
+// Un texte qui déborde, une goutte sur l'interface, une image à la mauvaise taille ou une
+// mer qui ne se raccorde pas : le rendu va au bout, le dit, et sort en erreur.
 const fs = require('fs');
 const path = require('path');
 const { chromium } = require('playwright');
@@ -21,7 +26,17 @@ const REPO = path.join(ROOT, '..');
 const TEMPLATE = 'file://' + path.join(__dirname, 'template.html');
 const TEMPLATE_IOS = 'file://' + path.join(__dirname, 'template-ios.html');
 const args = process.argv.slice(2);
-const only = args.includes('--only') ? args[args.indexOf('--only') + 1] : null;
+const only = args.includes('--only') ? args[args.indexOf('--only') + 1].split(',') : null;
+const draft = args.includes('--draft');
+const locales = Object.keys(LOCALES).filter((locale) => !only || only.includes(locale));
+if (only && locales.length !== only.length) throw new Error(`Langue inconnue dans --only ${only.join(',')}`);
+
+const IOS = { width: 660, height: 1434, template: TEMPLATE_IOS, felt: true };
+const SHEETS = path.join(REPO, 'build/verif/fiche');
+// Les brins de la feutrine (felt.html, part=fibres), refaits à chaque rendu, hors git.
+const FIBRES = { side: 480, file: path.join(REPO, 'build/shots/fibres.png'), src: '../../build/shots/fibres.png' };
+
+const warn = (message) => { console.warn(`  ⚠ ${message}`); process.exitCode = 1; };
 
 async function launch() {
   // Chromium préinstallé (CI, conteneurs), sinon celui de Playwright.
@@ -29,44 +44,155 @@ async function launch() {
   return chromium.launch(executablePath ? { executablePath } : {});
 }
 
-async function shoot(browser, data, file, { width = 1440, height = 900, clip, scale = 2, template = TEMPLATE } = {}) {
+async function open(browser, data, file, { width = 1440, height = 900, scale = 2, template = TEMPLATE, felt = false } = {}) {
   const page = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: scale, colorScheme: 'dark' });
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
   await page.addInitScript((d) => { window.__DATA = d; }, data);
   await page.goto(template, { waitUntil: 'load' });
   await page.evaluate(() => document.fonts.ready);
+  // La feutrine se peint après le chargement : le gabarit dit quand il a fini.
+  if (felt) {
+    const state = await (await page.waitForFunction(() => document.body.dataset.ready)).jsonValue();
+    if (state !== 'yes') errors.push(state);
+  }
   if (errors.length) throw new Error(`${file} : ${errors.join(', ')}`);
+  return page;
+}
+
+async function shoot(browser, data, file, options = {}) {
+  const page = await open(browser, data, file, options);
   // Un texte qui déborde de son cadre se voit à peine en miniature : on le refuse.
   const overflow = await page.evaluate(() => {
     const tooWide = (el) => el.scrollWidth > el.clientWidth + 1;
     // .fit : la boîte du titre et du sous-titre de l'iPhone, aussi contrôlée en hauteur.
     const tooTall = (el) => el.classList.contains('fit') && el.scrollHeight > el.clientHeight + 1;
-    return [...document.querySelectorAll('.copy h1, .copy p, .tab span, .preset, .hold, .menu .item, .mark, .fit, .chk')]
+    return [...document.querySelectorAll('.copy h1, .copy p, .tab span, .preset, .hold, .menu .item, .mark, .fit, .chk, .ask, .amountline')]
       .filter((el) => tooWide(el) || tooTall(el)).map((el) => el.textContent);
   });
-  if (overflow.length) console.warn(`  ⚠ ${path.basename(file)} : texte trop long → ${overflow.join(' | ')}`);
+  const label = path.relative(path.dirname(path.dirname(file)), file);
+  if (overflow.length) warn(`${label} : texte trop long → ${overflow.join(' | ')}`);
+  if (options.felt) {
+    const { clash, small, covered } = await page.evaluate(() => {
+      const drop = document.querySelector('.felt-drop');
+      const layer = (el) => Number(getComputedStyle(el).zIndex) || 0;
+      const above = drop ? [...document.querySelectorAll('.phone, .mac, .card, .wdg, .ctl, .ask span')]
+        .filter((el) => layer(el.closest('.scene') || el) <= layer(drop)) : [];
+      return {
+        clash: Boolean(document.querySelector('.copy').dataset.clash),
+        small: document.querySelector('.copy').dataset.small,
+        covered: above.filter((el) => FeltStore.overlaps(drop.outline, el.getBoundingClientRect())).map((el) => el.className || el.textContent),
+      };
+    });
+    if (clash) warn(`${label} : le titre touche la goutte`);
+    if (small) warn(`${label} : titre réduit à ${small} points, illisible en vignette`);
+    if (covered.length) warn(`${label} : la goutte cache l'interface (${covered.join(', ')})`);
+  }
   fs.mkdirSync(path.dirname(file), { recursive: true });
   // JPEG : accepté par App Store Connect, et dix fois plus léger qu'un PNG ici.
   const jpeg = file.endsWith('.jpg');
-  await page.screenshot({ path: file, clip, ...(jpeg ? { type: 'jpeg', quality: 95 } : {}) });
+  await page.screenshot({ path: file, clip: options.clip, ...(jpeg ? { type: 'jpeg', quality: 95 } : {}) });
+  await page.close();
+}
+
+/** Largeur et hauteur d'un JPEG, lues dans son en-tête. */
+function jpegSize(file) {
+  const data = fs.readFileSync(file);
+  for (let at = 2; at < data.length; at += 2 + data.readUInt16BE(at + 2)) {
+    const marker = data[at + 1];
+    if (marker >= 0xc0 && marker <= 0xcf && ![0xc4, 0xc8, 0xcc].includes(marker)) return [data.readUInt16BE(at + 7), data.readUInt16BE(at + 5)];
+  }
+  throw new Error(`JPEG illisible : ${file}`);
+}
+
+/** La mer sort d'une image là où elle entre dans la suivante. La feutrine est peinte
+    `FeltStore.BLEED` points plus loin que le bord droit : cette bande doit être le début de
+    l'image suivante, de la première crête jusqu'en bas. Quelques brins lissés autrement au
+    bord de la toile sont admis ; une vague décalée d'un pixel, non. */
+async function checkSea(browser, count, dataFor, options) {
+  const { width, height } = options;
+  const strips = [];
+  for (let rank = 1; rank <= count; rank += 1) {
+    const page = await open(browser, dataFor(rank), `raccord ${rank}`, options);
+    const { bleed, crest } = await page.evaluate(() => ({ bleed: FeltStore.BLEED, crest: window.SEA_CREST }));
+    await page.addStyleTag({ content: `html, body { width: ${width + bleed}px !important; } body > :not(.felt-layer) { display: none !important; }` });
+    await page.setViewportSize({ width: width + bleed, height });
+    const cut = async (x) => (await page.screenshot({ clip: { x, y: 0, width: bleed, height } })).toString('base64');
+    strips.push({ crest, left: await cut(0), right: await cut(width) });
+    await page.close();
+  }
+  const page = await browser.newPage();
+  for (let rank = 1; rank < count; rank += 1) {
+    // `crest` : la hauteur de la première crête au bord droit. Au-dessus, le ciel change.
+    const from = Math.ceil(strips[rank - 1].crest) + 8;
+    const off = await page.evaluate(async ({ right, left, top }) => {
+      const read = async (source) => {
+        const image = new Image(); image.src = `data:image/png;base64,${source}`; await image.decode();
+        const canvas = new OffscreenCanvas(image.width, image.height), pen = canvas.getContext('2d');
+        pen.drawImage(image, 0, 0);
+        return { width: image.width, height: image.height, data: pen.getImageData(0, 0, image.width, image.height).data };
+      };
+      const [a, b] = [await read(right), await read(left)];
+      let off = 0, all = 0;
+      for (let i = top * a.width * 4; i < a.data.length; i += 4) {
+        all += 1;
+        if ([0, 1, 2].some((c) => Math.abs(a.data[i + c] - b.data[i + c]) > 6)) off += 1;
+      }
+      return off / all;
+    }, { right: strips[rank - 1].right, left: strips[rank].left, top: from * 2 });
+    if (off > 0.004) warn(`la mer ne se raccorde pas entre les images ${rank} et ${rank + 1} (${(off * 100).toFixed(1)} % des pixels du bord)`);
+  }
+  await page.close();
+  console.log(`✓ mer comparée sur ${count - 1} raccords`);
+}
+
+/** Planche contact : la taille d'une vignette de recherche, puis en grand. */
+async function contactSheet(browser, files, out) {
+  const images = files.map((file) => `data:image/jpeg;base64,${fs.readFileSync(file).toString('base64')}`);
+  const row = (width) => `<div>${images.map((src) => `<img src="${src}" width="${width}">`).join('')}</div>`;
+  const page = await browser.newPage({ viewport: { width: 1960, height: 100 } });
+  await page.setContent(`<style>body{margin:20px;background:#fff}div{display:flex;flex-wrap:wrap;gap:16px;margin-bottom:28px}img{border-radius:12px}div+div{gap:0}div+div img{border-radius:0}</style>${row(200)}${row(480)}`);
+  await page.evaluate(() => Promise.all([...document.images].map((image) => image.decode())));
+  fs.mkdirSync(path.dirname(out), { recursive: true });
+  await page.screenshot({ path: out, fullPage: true });
+  await page.close();
+}
+
+async function renderFibres(browser) {
+  const page = await browser.newPage({ viewport: { width: FIBRES.side, height: FIBRES.side }, deviceScaleFactor: 2 });
+  await page.goto(`file://${path.join(__dirname, 'felt.html')}?part=fibres&side=${FIBRES.side}`, { waitUntil: 'load' });
+  fs.mkdirSync(path.dirname(FIBRES.file), { recursive: true });
+  await page.screenshot({ path: FIBRES.file, omitBackground: true });
   await page.close();
 }
 
 (async () => {
   const browser = await launch();
   if (args.includes('--ios')) {
-    for (const locale of Object.keys(LOCALES)) {
-      if (only && locale !== only) continue;
-      for (const [index, [name, capture]] of IOS_SCREENS.entries()) {
-        // « everywhere » : planche dessinée, sans capture du simulateur.
-        const shot = capture && path.join(REPO, 'build/shots/ios', locale, `${capture}.png`);
-        if (shot && !fs.existsSync(shot)) throw new Error(`Capture absente : ${shot} (lance capture-ios.sh)`);
-        const file = path.join(ROOT, 'fastlane/screenshots_ios', locale, `iphone_${index + 1}_${name}.jpg`);
-        await shoot(browser, buildIos(locale, name, capture), file, { width: 660, height: 1434, template: TEMPLATE_IOS });
-      }
-      console.log(`✓ ${locale} : ${IOS_SCREENS.length} captures iPhone`);
+    await renderFibres(browser);
+    const fibres = { src: FIBRES.src, side: FIBRES.side };
+    for (const locale of locales) {
+      const shots = path.join(REPO, 'build/shots/ios', locale);
+      const needed = [...new Set(IOS_SCREENS.map(([, capture]) => capture).filter(Boolean)), 'card'];
+      const missing = needed.filter((name) => !fs.existsSync(path.join(shots, `${name}.png`)));
+      if (missing.length) throw new Error(`Captures absentes : ${locale}/${missing.join(', ')} (lance capture-ios.sh)`);
+      const forced = needed.filter((name) => fs.existsSync(path.join(shots, `${name}.forced`)));
+      if (forced.length && !draft) throw new Error(`Captures prises avec --force : ${locale}/${forced.join(', ')}. Refais-les entre 11 h 25 et 23 h 30, ou rends avec --draft.`);
     }
+    const files = {};
+    for (const locale of locales) {
+      const folder = draft ? path.join(SHEETS, locale) : path.join(ROOT, 'fastlane/screenshots_ios', locale);
+      files[locale] = IOS_SCREENS.map(([name], index) => path.join(folder, `iphone_${index + 1}_${name}.jpg`));
+      for (const [index, file] of files[locale].entries()) {
+        await shoot(browser, buildIos(locale, index + 1, fibres), file, IOS);
+        const size = jpegSize(file).join(' × ');
+        if (size !== '1320 × 2868') warn(`${path.relative(REPO, file)} : ${size} au lieu de 1320 × 2868`);
+      }
+      await contactSheet(browser, files[locale], path.join(SHEETS, `iphone-${locale}.png`));
+      console.log(`✓ ${locale} : ${IOS_SCREENS.length} images iPhone, planche build/verif/fiche/iphone-${locale}.png`);
+    }
+    // La mer ne dépend pas de la langue.
+    await checkSea(browser, IOS_SCREENS.length, (rank) => buildIos(locales[0], rank, fibres), IOS);
   } else if (args.includes('--readme')) {
     const out = path.join(REPO, 'Resources/v2');
     for (const screen of README_SCREENS) {
@@ -87,10 +213,10 @@ async function shoot(browser, data, file, { width = 1440, height = 900, clip, sc
       path.join(out, 'social-preview.jpg'), { width: 1280, height: 640, scale: 1 });
     console.log('✓ Resources/v2/social-preview.jpg');
   } else {
-    for (const locale of Object.keys(LOCALES)) {
-      if (only && locale !== only) continue;
+    for (const locale of locales) {
       for (const [index, screen] of SCREENS.entries()) {
-        const file = path.join(ROOT, 'fastlane/screenshots', locale, `${index + 1}_${screen}.jpg`);
+        const folder = draft ? path.join(SHEETS, 'mac', locale) : path.join(ROOT, 'fastlane/screenshots', locale);
+        const file = path.join(folder, `${index + 1}_${screen}.jpg`);
         await shoot(browser, build(locale, screen), file);
       }
       console.log(`✓ ${locale} : ${SCREENS.length} captures`);

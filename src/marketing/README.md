@@ -13,7 +13,8 @@ cd src/marketing
 npm install
 npx playwright install chromium   # une seule fois
 npm run screenshots               # captures App Store Mac (ou : node render.cjs --only fr-FR)
-npm run screenshots:ios           # captures App Store iPhone (après capture-ios.sh)
+npm run store:ios                 # images App Store iPhone, d'un bout à l'autre (captures, rendu, contrôles)
+npm run screenshots:ios           # le rendu iPhone seul (après capture-ios.sh)
 npm run readme                    # images du README
 node render-icons.cjs             # icônes iPhone, pack Soutien et Mac (icon.html)
 node render-cards.cjs             # images des cartes de partage de l'app (felt.html), après une nouvelle icône
@@ -23,8 +24,10 @@ node render-cards.cjs             # images des cartes de partage de l'app (felt.
 
 ```bash
 # iPhone (simulateur « HydroBar Shots », build Debug), entre 11 h 25 et 23 h 30
-src/marketing/capture-ios.sh            # --only <langue>, --screen <écran>, --force (hors fenêtre)
+src/marketing/store-ios.sh              # les deux étapes ; --only fr-FR,ja ; --force (hors fenêtre)
+src/marketing/capture-ios.sh            # captures seules : --only, --screen <écran>, --force
 node src/marketing/render.cjs --ios     # screenshots_ios/<langue>/iphone_<n>_<écran>.jpg, 1320 × 2868
+                                        # --draft : dans build/verif/fiche/<langue>/ à la place
 # Mac
 node src/marketing/render.cjs           # <n>_<écran>.jpg, 2880 × 1800
 ```
@@ -34,6 +37,13 @@ la barre d'état de toutes les langues (simctl n'accepte qu'une date ISO UTC : l
 convertit 11:20 locale), écrit cette heure dans `build/shots/ios/clock.txt` (le repère
 d'allure du popover de l'écran 2 la suit), et un passage partiel (`--only`, `--screen`)
 laisse aux autres langues et écrans leur ancienne capture.
+
+Avec `--force`, l'app part dans un fuseau où il est 13 h : le journal et l'allure se lisent
+quand même à 11:20. Ce sont des images de travail : chaque capture laisse un témoin
+`<écran>.forced`, et `render.cjs --ios` refuse le rendu définitif (il faut `--draft`).
+
+Les captures ne se font que sur « HydroBar Shots » : `-HBDrinks shots` et `year` y
+remplacent l'objectif et les touches enregistrés.
 
 Pourquoi cette fenêtre : la barre d'état affiche toujours 11:20 (même lecture en 12 h
 et en 24 h), le journal du jour se place avant (`-HBDrinksAt 11:20` : dernière prise
@@ -61,12 +71,12 @@ Les 14 écrans (l'ordre iPhone suit la fiche : les trois premiers décident pres
 | 4_stats.jpg | Tableau de bord (30 jours, filtres) | Vos habitudes, d'un coup d'œil. |
 | 5_challenges.jpg | Carte Défis du popover | Des défis qui restent calmes. |
 | 6_everywhere.jpg | Menu de l'icône, widget | Sur votre Mac. Et votre iPhone. |
-| iphone_1_today.jpg | Aujourd'hui : anneau, rangée des boissons | Buvez assez. Sans y penser. |
+| iphone_1_today.jpg | Aujourd'hui en disposition Essentiel | Buvez assez. Sans y penser. |
 | iphone_2_free.jpg | Capture iPhone + popover Mac | Gratuit. Sans abonnement. Sans compte. |
 | iphone_3_drinks.jpg | Journal du jour, formulaire d'ajout : choix de la boisson, part d'eau de chaque prise | Tout ce que vous buvez compte. |
 | iphone_4_adapt.jpg | Aujourd'hui avec la plaque Chaleur | Un objectif qui suit votre journée. |
 | iphone_5_challenges.jpg | Détail d'un défi en cours | Une habitude de plus, en une semaine. |
-| iphone_6_streak.jpg | Feuille Série (14 jours, règle, grâce, pause) | Une série qui pardonne. |
+| iphone_6_streak.jpg | Feuille Série, et la carte « 7 jours réguliers » rendue par l'app | Une série qui pardonne. |
 | iphone_7_dashboard.jpg | Tableau de bord (un an de données) | Vos progrès, d'un coup d'œil. |
 | iphone_8_everywhere.jpg | Planche dessinée : widgets, Centre de contrôle, Siri | Sans même ouvrir l'app. |
 
@@ -88,7 +98,10 @@ renommée dans l'app l'est donc aussi dans les captures, et une chaîne absente 
 | `data.cjs` | contenu de chaque écran : valeurs de démonstration, dates et unités de la locale |
 | `strings.cjs` | lecture du catalogue, formatage des quantités comme `AppUnit.format` |
 | `template.html` | mise en page et dessin de l'interface Mac |
-| `template-ios.html` | composition iPhone : capture du simulateur dans un cadre, titre, sous-titre |
+| `template-ios.html` | composition iPhone : capture du simulateur dans un cadre, mer, goutte |
+| `felt-store.js`, `felt-store.css` | la feutrine de la fiche, pour les deux gabarits : ciels, mer, étoiles, goutte, titres |
+| `felt.html` | la matière : trame, chiffres et goutte des cartes de l'app, brins de la fiche |
+| `store-ios.sh` | captures puis rendu iPhone, en une commande |
 | `popover.js`, `popover.css` | dessin du popover, partagé par les deux gabarits |
 | `capture-ios.sh` | captures brutes de l'iPhone au simulateur (`build/shots/ios/`, hors git) |
 | `render.cjs` | rendu avec Chromium (Playwright), et contrôle des textes qui débordent |
@@ -103,14 +116,31 @@ Les images iPhone, elles, partent de vraies captures du simulateur (le popover d
 l'écran 2 est une recréation), sauf l'écran 8 « Partout » : une planche dessinée par
 `template-ios.html` (widgets petit et moyen d'après `HydroBarWidget.swift`, commande
 `AddWaterControl.swift`, phrase Siri « Add water in HydroBar » et sa traduction tirée
-de `AppShortcuts.xcstrings`, réponse « Today: %@ of %@ (%lld%%). » du catalogue).
-Les écrans 3 à 7 montrent un seul téléphone, 15 % plus grand, coupé par le bas.
+de `AppShortcuts.xcstrings`). Tout y montre le même moment que les captures : 75 %.
 Avant de les envoyer, compare-les à l'app sur un Mac. Règle 2.3 de l'App Store
 (métadonnées exactes) : les captures doivent montrer l'app en usage. Légendes et
 popover sont donc à mettre à jour dès que l'interface change, puis les deux
 rendus à refaire. Si un écran a changé, corrige le gabarit : toutes les langues
 suivent. Sur un Mac, les polices système (SF Pro, Hiragino,
 PingFang) remplacent automatiquement Inter et les polices de secours.
+
+## La feutrine de la fiche iPhone
+
+Style validé sur maquette : [spec](../../docs/superpowers/specs/2026-12-22-fiche-app-store-feutrine-design.md).
+Un ciel par rang d'image, une mer cousue qui continue d'une image à l'autre, la goutte sur
+les images 1, 2 et 8. `felt-store.js` peint tout dans le repère de la fiche entière :
+l'image de rang n montre la bande qui commence à (n − 1) × largeur, brins compris.
+
+Les coupures de ligne d'un titre sont dans `captions.json` (`\n`) ; le titre rétrécit s'il
+ne tient pas ou touche la goutte. `render.cjs --ios` signale, et sort en erreur :
+
+- un texte qui déborde, ou un titre réduit de plus d'un cinquième ;
+- la goutte sur le titre ou devant l'interface ;
+- une image qui ne fait pas 1320 × 2868 ;
+- une mer qui ne se raccorde pas entre deux images.
+
+Une planche contact par langue (taille d'une vignette de recherche, puis en grand) :
+`build/verif/fiche/iphone-<langue>.png`. Un œil dessus avant tout envoi.
 
 ## Fond du DMG
 

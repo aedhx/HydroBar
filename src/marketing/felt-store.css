@@ -1,0 +1,22 @@
+/* Les images de la fiche App Store en feutrine : polices, titres, goutte.
+   Partagé par les gabarits iPhone et Mac ; la matière est dans felt-store.js. */
+@font-face { font-family: "Bricolage"; src: url("../HydroBar/HydroBarBrand/Fonts/BricolageGrotesque.ttf"); font-weight: 200 800; }
+@font-face { font-family: "Instrument"; src: url("../HydroBar/HydroBarBrand/Fonts/InstrumentSans.ttf"); font-weight: 400 700; }
+
+:root { --felt-ink: #14255c; --felt-cream: #fbf3e1; --felt-shadow: 10, 24, 74; }
+.felt-night { --felt-ink: #fbf3e1; }
+
+.felt-layer { position: absolute; left: 0; top: 0; pointer-events: none; }
+
+/* La boîte du texte est fixe ; FeltStore.fit réduit le titre s'il ne tient pas.
+   Les coupures du titre sont celles de captions.json : jamais une ligne de plus. */
+.copy { position: absolute; z-index: 3; color: var(--felt-ink); }
+.copy h1 { font-family: "Bricolage", sans-serif; font-weight: 800; line-height: 1; letter-spacing: -.03em; white-space: pre; }
+.copy p { font-family: "Instrument", sans-serif; font-weight: 600; line-height: 1.3; text-wrap: balance; }
+/* Bricolage et Instrument n'ont ni le japonais ni le chinois. */
+:lang(ja) .copy h1, :lang(ja) .copy p { font-family: "Hiragino Sans", sans-serif; }
+:lang(zh-Hans) .copy h1, :lang(zh-Hans) .copy p { font-family: "PingFang SC", sans-serif; }
+:lang(ja) .copy h1, :lang(zh-Hans) .copy h1 { line-height: 1.16; letter-spacing: -.01em; }
+:lang(ja) .copy p, :lang(zh-Hans) .copy p { word-break: auto-phrase; }
+
+.felt-drop { position: absolute; filter: drop-shadow(0 14px 14px rgba(var(--felt-shadow), .5)); }
