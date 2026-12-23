@@ -53,6 +53,10 @@ struct TodayLogSheet: View {
                             }
                         }
                 }
+                if let caffeine = manager.todayCaffeine {
+                    caffeineRow(caffeine)
+                        .rowStyle(separator: false)
+                }
                 PastDrinkSection(manager: manager, isAdding: $addsPastDrink)
                     .rowStyle(separator: false)
                 // En bas, comme « Reset my day » sur le Mac ; seulement s'il y a
@@ -101,6 +105,29 @@ struct TodayLogSheet: View {
             SheetDoneButton()
         }
         .padding(.horizontal, 4)
+    }
+
+    /// L'estimation du jour, qui ouvre la fiche sur la caféine. La même ligne
+    /// et la même couleur au-dessus du repère : une information, pas un reproche.
+    private func caffeineRow(_ estimate: Caffeine.DayEstimate) -> some View {
+        KnowledgeCardButton(card: .caffeineLimit) {
+            HStack(spacing: 8) {
+                Text(verbatim: CoachText.caffeine(estimate))
+                    .multilineTextAlignment(.leading)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                Image(systemName: "info.circle")
+                    .foregroundStyle(Brand.waterLight)
+                    .accessibilityHidden(true)
+            }
+            .font(BrandFonts.text(14, weight: .medium, relativeTo: .footnote))
+            .monospacedDigit()
+            .foregroundStyle(Brand.labelOnDark2)
+            .frame(minHeight: 44)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.borderless)
+        .accessibilityHint(Text(verbatim: CoachText.caffeineHint))
     }
 
     /// Discret, sous la prise oubliée : le geste est rare et se confirme.

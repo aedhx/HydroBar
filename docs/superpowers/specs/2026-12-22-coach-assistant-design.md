@@ -19,6 +19,8 @@ Une vingtaine de fiches : identifiant, titre, réponse en deux phrases au plus, 
 Chaque affirmation est vérifiée sur la page de sa source avant d'être écrite ; une source illisible, pas de fiche.
 Visibles dans Réglages › « Comprendre » (iPhone et Mac), et liées depuis l'objectif : « D'où vient ce chiffre ? ».
 
+*A2 et A3 : les « Précisions apportées à la spécification » du plan (`docs/superpowers/plans/2026-12-23-fiches-et-coach.md`) l'emportent sur ce qui suit.*
+
 ### A2. Constats (`Coach`, Core, pur)
 Entrées : prises des 28 derniers jours, règles de la journée, objectif, heure, réglages, conseils déjà refusés. Sortie : au plus un conseil. Il faut 10 jours avec des prises datées.
 

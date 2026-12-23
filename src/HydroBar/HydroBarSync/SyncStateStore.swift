@@ -27,6 +27,7 @@ final class SyncStateStore {
         static let pendingAccountID = "syncPendingAccountID"
         static let refusedRecordNames = "syncRefusedRecordNames"
         static let zoneRefused = "syncZoneRefused"
+        static let knownSettingKeys = "syncKnownSettingKeys"
     }
 
     /// Au-delà, la file d'attente n'est plus tenue fiche par fiche : un
@@ -126,6 +127,13 @@ final class SyncStateStore {
     var pendingAccountID: String? {
         get { defaults.string(forKey: Key.pendingAccountID) }
         set { defaults.set(newValue, forKey: Key.pendingAccountID) }
+    }
+
+    /// Les réglages que connaissait la version qui a lu iCloud ; `nil` : une
+    /// version antérieure à cette liste.
+    var knownSettingKeys: Set<String>? {
+        get { defaults.stringArray(forKey: Key.knownSettingKeys).map(Set.init) }
+        set { defaults.set(newValue?.sorted(), forKey: Key.knownSettingKeys) }
     }
 
     // MARK: - Champs système

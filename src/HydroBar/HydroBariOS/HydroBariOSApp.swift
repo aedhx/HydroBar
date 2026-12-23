@@ -15,6 +15,9 @@ struct HydroBariOSApp: App {
         BrandFonts.register()
         Self.applyDebugUsageReasonReset()
         Self.applyDebugSupportNudgeReset()
+        #if DEBUG
+        CoachDebug.resetIfRequested()
+        #endif
         // Avant tout rendu : TipKit doit être configuré avant la première astuce.
         TodayTips.configure()
     }

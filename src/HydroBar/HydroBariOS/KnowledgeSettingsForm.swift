@@ -9,10 +9,12 @@
 import SwiftUI
 
 struct KnowledgeSettingsForm: View {
+    @ObservedObject var manager: HydrationManager
+
     var body: some View {
         Form {
             Section {
-                KnowledgeCardRows()
+                KnowledgeCardRows(goalSuggestionsOff: manager.goalSuggestionsAreOff)
             } footer: {
                 Text(verbatim: KnowledgeCardText.disclaimer)
             }
@@ -22,5 +24,5 @@ struct KnowledgeSettingsForm: View {
 }
 
 #Preview {
-    NavigationStack { KnowledgeSettingsForm() }
+    NavigationStack { KnowledgeSettingsForm(manager: .shared) }
 }

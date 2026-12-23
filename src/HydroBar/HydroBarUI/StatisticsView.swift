@@ -28,9 +28,14 @@ import AppKit
 /// égale distance des deux bords du popover dans les deux cas.
 ///
 /// Le détail d'un jour s'ouvre ici, à la place des statistiques (spec § 6) :
-/// la navigation est interne, `ViewType` ne change pas.
+/// la navigation est interne, `ViewType` ne change pas. L'éditeur du déclic
+/// aussi (spec Coach § A3) ; en sortir ramène à « Vos habitudes ». Sa saisie
+/// est celle du popover : le fermer la garde (`HabitCueEditing`).
 struct StatisticsScrollView: View {
     @ObservedObject var manager: HydrationManager
+    @Binding var cue: HabitCueEditing
+    /// Annulé, enregistré ou retiré.
+    let onFinishCue: () -> Void
 
     @State private var openedDay: Date?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -52,22 +57,39 @@ struct StatisticsScrollView: View {
     }
 
     var body: some View {
-        ScrollView {
-            Group {
-                if let day = openedDay {
-                    DayDetailView(manager: manager, day: day) { open(nil) }
-                } else {
-                    StatisticsView(manager: manager) { open($0) }
+        ScrollViewReader { proxy in
+            ScrollView {
+                Group {
+                    if let draft = $cue.draft(in: .statistics) {
+                        HabitCueEditorMac(manager: manager, draft: draft) { closeEditor(proxy) }
+                    } else if let day = openedDay {
+                        DayDetailView(manager: manager, day: day) { open(nil) }
+                    } else {
+                        StatisticsView(manager: manager, onEditCue: edit) { open($0) }
+                    }
                 }
+                .padding(.leading, Theme.Spacing.inset)
+                .padding(.trailing, max(Theme.Spacing.inset - scrollerGutter, 0))
+                .padding(.vertical, Theme.Spacing.inset)
+                .onGeometryChange(for: CGFloat.self, of: { $0.size.width }) { contentWidth = $0 }
             }
-            .padding(.leading, Theme.Spacing.inset)
-            .padding(.trailing, max(Theme.Spacing.inset - scrollerGutter, 0))
-            .padding(.vertical, Theme.Spacing.inset)
-            .onGeometryChange(for: CGFloat.self, of: { $0.size.width }) { contentWidth = $0 }
+            // Changer de page repart du haut.
+            .id(cue.isOpen(in: .statistics) ? AnyHashable(cue.draft?.id) : AnyHashable(openedDay))
+            .onGeometryChange(for: CGFloat.self, of: { $0.size.width }) { viewportWidth = $0 }
         }
-        // Changer de page repart du haut.
-        .id(openedDay)
-        .onGeometryChange(for: CGFloat.self, of: { $0.size.width }) { viewportWidth = $0 }
+    }
+
+    private func edit(_ draft: HabitCueDraft) {
+        withAnimation(Theme.motion(Theme.Motion.snappy, reduceMotion: reduceMotion)) { cue.open(draft, in: .statistics) }
+    }
+
+    /// Les statistiques se recalculent en apparaissant : on défile juste après.
+    private func closeEditor(_ proxy: ScrollViewProxy) {
+        onFinishCue()
+        Task { @MainActor in
+            try? await Task.sleep(for: .milliseconds(50))
+            proxy.scrollTo(StatisticsView.habitsAnchor, anchor: .center)
+        }
     }
 
     private func open(_ day: Date?) {
@@ -84,6 +106,10 @@ struct StatisticsScrollView: View {
 /// Mac, page iPhone) qui la pose, une fois, pour tous les blocs.
 struct StatisticsView: View {
     @ObservedObject var manager: HydrationManager
+    #if os(macOS)
+    /// Ouvre l'éditeur du déclic à la place des statistiques.
+    let onEditCue: (HabitCueDraft) -> Void
+    #endif
     /// Ouvre le détail d'un jour : page du popover sur Mac, feuille sur iPhone.
     let onOpenDay: (Date) -> Void
 
@@ -95,6 +121,7 @@ struct StatisticsView: View {
     /// Identifiants de défilement (captures de recette, Task 6).
     static let calendarAnchor = "calendar"
     static let alwaysAnchor = "always"
+    static let habitsAnchor = "habits"
 
     var body: some View {
         VStack(alignment: .leading, spacing: Theme.Spacing.section) {
@@ -183,6 +210,17 @@ struct StatisticsView: View {
                 .equatable()
         }
 
+        // Le déclic, hors période et hors filtres, tout près du rythme de la journée.
+        if manager.showsHabits {
+            #if os(iOS)
+            HabitsSection(manager: manager)
+                .id(Self.habitsAnchor)
+            #else
+            HabitsSection(manager: manager, onEdit: onEditCue)
+                .id(Self.habitsAnchor)
+            #endif
+        }
+
         // Seulement si une autre boisson que l'eau apparaît.
         if !snapshot.drinks.isEmpty {
             StatsSection(Text("Drinks", comment: "Settings section and statistics card: drink types")) {
@@ -265,7 +303,7 @@ struct StatisticsView: View {
 
 #if os(macOS)
 #Preview {
-    StatisticsScrollView(manager: HydrationManager.shared)
+    StatisticsScrollView(manager: HydrationManager.shared, cue: .constant(HabitCueEditing()), onFinishCue: {})
         .frame(width: 320, height: 620)
         .background(Color.black)
 }

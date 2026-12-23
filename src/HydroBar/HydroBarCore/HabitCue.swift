@@ -78,11 +78,14 @@ struct HabitCue: Codable, Equatable {
 
     // MARK: Stockage
 
-    /// Texte libre sur une ligne, sans espaces autour, coupé à 60 caractères ;
-    /// `nil` s'il ne reste rien.
+    /// Texte libre sur une ligne, sans espaces ni point final, coupé à 60
+    /// caractères ; `nil` s'il ne reste rien. La phrase a sa ponctuation.
     static func cleanedText(_ raw: String?) -> String? {
         let line = (raw ?? "").components(separatedBy: .newlines).joined(separator: " ").trimmingCharacters(in: .whitespaces)
-        let text = String(line.prefix(maxTextLength)).trimmingCharacters(in: .whitespaces)
+        var text = String(line.prefix(maxTextLength)).trimmingCharacters(in: .whitespaces)
+        while text.hasSuffix(".") || text.hasSuffix("。") {
+            text = String(text.dropLast()).trimmingCharacters(in: .whitespaces)
+        }
         return text.isEmpty ? nil : text
     }
 
@@ -122,6 +125,24 @@ struct HabitCue: Codable, Equatable {
     func encodedText() -> String {
         guard let cue = validated, let text = cue.text else { return "" }
         return Self.json(LocalText(minuteOfDay: cue.minuteOfDay, startDay: cue.startDay, text: text))
+    }
+
+    /// Un déclic reçu d'un autre appareil. Retiré ou remplacé là-bas, le texte
+    /// libre d'ici ne sert plus : il s'efface avec lui. Toujours « Autre » et du
+    /// même jour de départ, c'est le même déclic : le texte suit sa nouvelle heure.
+    static func didApplyRemote(_ key: String, in defaults: UserDefaults) {
+        guard key == Self.key, let localText = defaults.string(forKey: textKey) else { return }
+        var kept = ""
+        if var cue = decode(defaults.string(forKey: key) ?? ""), cue.moment == .custom,
+           let local = try? JSONDecoder().decode(LocalText.self, from: Data(localText.utf8)), local.startDay == cue.startDay {
+            cue.text = local.text
+            kept = cue.encodedText()
+        }
+        if kept.isEmpty {
+            defaults.removeObject(forKey: textKey)
+        } else if kept != localText {
+            defaults.set(kept, forKey: textKey)
+        }
     }
 
     /// Clés triées : la synchro compare des valeurs JSON.

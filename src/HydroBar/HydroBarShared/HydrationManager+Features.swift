@@ -66,18 +66,32 @@ extension HydrationManager {
                                         dismissed: dismissedSuggestions, allowedDrinkIDs: allowedPresetDrinkIDs)
     }
 
+    /// La suggestion avec la touche qu'elle remplace. Lit 30 jours de journal :
+    /// ne pas appeler depuis un `body`.
+    func presetOffer() -> PresetOffer? {
+        guard let suggestion = presetSuggestion, quickPresets.indices.contains(suggestion.replacingIndex) else { return nil }
+        return PresetOffer(preset: suggestion.preset, replaced: quickPresets[suggestion.replacingIndex], index: suggestion.replacingIndex)
+    }
+
     func acceptPresetSuggestion() {
-        guard let suggestion = presetSuggestion else { return }
+        if let offer = presetOffer() { accept(offer) }
+    }
+
+    /// Les touches ont changé depuis l'affichage : rien n'est remplacé.
+    func accept(_ offer: PresetOffer) {
         var presets = storedQuickPresets
-        guard presets.indices.contains(suggestion.replacingIndex) else { return }
-        presets[suggestion.replacingIndex] = suggestion.preset
+        guard offer.isValid(in: quickPresets), presets.indices.contains(offer.index) else { return }
+        presets[offer.index] = offer.preset
         quickPresets = presets
     }
 
     func dismissPresetSuggestion() {
-        guard let suggestion = presetSuggestion else { return }
+        if let suggestion = presetSuggestion { dismissSuggestion(of: suggestion.preset) }
+    }
+
+    func dismissSuggestion(of preset: QuickPreset) {
         objectWillChange.send()
-        let token = PresetSuggestion.token(drinkID: suggestion.preset.drinkID, ml: suggestion.preset.ml)
+        let token = PresetSuggestion.token(drinkID: preset.drinkID, ml: preset.ml)
         dismissedSuggestionsRaw = dismissedSuggestions.union([token]).sorted().joined(separator: ",")
     }
 }

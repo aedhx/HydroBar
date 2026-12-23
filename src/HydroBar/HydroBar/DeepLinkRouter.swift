@@ -32,6 +32,8 @@ final class AppNavigation: ObservableObject {
     }
 
     @Published private(set) var pendingRequest: Request?
+    /// Hauteur libre de l'écran où le popover s'ouvre (`PopoverHeight`).
+    @Published var popoverScreenHeight: CGFloat?
     private var token = 0
     private init() {}
 

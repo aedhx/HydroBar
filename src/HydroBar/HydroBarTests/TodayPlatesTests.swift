@@ -10,10 +10,10 @@ import Testing
 @testable import HydroBar
 
 @Test func todayPlatesPriorityIsTheOrderOfTheCases() {
-    // L'objectif adaptatif est lié à l'heure ; le rappel du « pourquoi » ne
-    // vient qu'une fois ; la touche suggérée peut attendre ; la mention
+    // L'objectif adaptatif est lié à l'heure, le coach aussi, juste après lui ;
+    // le rappel du « pourquoi » ne vient qu'une fois ; la touche suggérée peut attendre ; la mention
     // Soutien passe en dernier. Une plaque nouvelle s'insère à son rang ici.
-    #expect(TodayPlate.allCases == [.goalBonus, .usageReason, .presetSuggestion, .supportNudge])
+    #expect(TodayPlate.allCases == [.goalBonus, .coach, .usageReason, .presetSuggestion, .supportNudge])
 }
 
 @Test func todayPlatesReasonAndSupportWaitTheirTurn() {
@@ -23,6 +23,15 @@ import Testing
     #expect(TodayPlates.shown(current: nil, candidates: [.presetSuggestion, .usageReason]) == .usageReason)
     #expect(TodayPlates.shown(current: nil, candidates: [.supportNudge, .presetSuggestion]) == .presetSuggestion)
     #expect(TodayPlates.shown(current: nil, candidates: [.supportNudge]) == .supportNudge)
+}
+
+@Test func todayPlatesCoachComesAfterTheBonusOnly() {
+    #expect(TodayPlates.shown(current: nil, candidates: [.coach, .goalBonus]) == .goalBonus)
+    #expect(TodayPlates.shown(current: nil, candidates: [.supportNudge, .presetSuggestion, .usageReason, .coach]) == .coach)
+    // Le conseil accepté laisse sa place à « En faire une habitude ? », pas à une autre plaque.
+    #expect(TodayPlates.shown(current: .coach, candidates: [.coach, .goalBonus]) == .coach)
+    // Une note de sécurité le fait taire.
+    #expect(TodayPlates.shown(current: .coach, candidates: [.coach], safetyNoteShown: true) == nil)
 }
 
 @Test func todayPlatesShowsTheFirstWaitingPlate() {

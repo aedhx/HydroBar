@@ -49,10 +49,10 @@ extension SyncCoordinator {
         let wasEngineFetch = engineIsFetching
         engineIsFetching = false
         guard callsInFlight == 0 else { return }
-        // Première synchro restée en plan (hors ligne) : la finir, par notre
-        // propre récupération. Le journal n'est pas encore parti, pas
+        // Première synchro, ou relecture, restée en plan (hors ligne) : la
+        // finir, par notre propre récupération. Le journal n'est pas encore parti, pas
         // « À jour » d'ici là.
-        if wasEngineFetch, !store.firstSyncDone { return finishFirstSync() }
+        if wasEngineFetch, !store.firstSyncDone || isRereadDue { return finishFirstSync() }
         if fetchIsProven { flushWaiting() }
         settle()
     }
@@ -62,7 +62,7 @@ extension SyncCoordinator {
     func settle() {
         guard driver.isRunning, callsInFlight == 0 else { return }
         if let failure = fetchFailure ?? sendFailure { return note(CKError(failure)) }
-        let allSent = store.firstSyncDone && resending.isEmpty && !store.hasPendingRecords && !hasRefusals
+        let allSent = store.firstSyncDone && !isRereadDue && resending.isEmpty && !store.hasPendingRecords && !hasRefusals
         if fetchIsProven, allSent { store.lastSync = now() }
         setState(idleState(lastSync: store.lastSync))
     }

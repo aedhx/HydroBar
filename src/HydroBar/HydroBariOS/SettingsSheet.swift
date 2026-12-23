@@ -109,7 +109,7 @@ struct SettingsSheet: View {
     @State private var opensDebugData = false
     /// Le verre caché « Cul sec ! » (spec Sensations § 6.1).
     @State private var showsGlass = false
-    /// Debug `-HBSettings health|adaptive|programs|challenges|knowledge` : ouvre la page.
+    /// Debug `-HBSettings health|adaptive|programs|challenges|coach|knowledge` : ouvre la page.
     @State private var debugSantePage: SantePage?
 
     init(manager: HydrationManager, initialDestination: SettingsDestination? = nil) {

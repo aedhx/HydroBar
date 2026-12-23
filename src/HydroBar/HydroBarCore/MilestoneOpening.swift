@@ -16,6 +16,8 @@ enum TodayCover: CaseIterable {
     case settings, log, streak, glass, keyEditor
     /// Le détail du défi, ou le choix des défis (pastille et astuce).
     case challenge
+    /// L'éditeur du déclic (« En faire une habitude ? »).
+    case habitCue
 }
 
 /// Tout ce dont dépend l'ouverture. La valeur entière identifie la tâche de

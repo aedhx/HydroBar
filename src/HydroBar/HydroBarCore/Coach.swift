@@ -46,6 +46,8 @@ enum Coach {
 
     static let historyDays = 28, minimumTrackedDays = 10, maxAmountMl = 300.0
     static let minAmountMl = 100.0, defaultAmountMl = 250.0
+    /// En dessous, deux quantités sont la même : le reste d'une conversion.
+    private static let sameAmountMl = 0.5
 
     /// Rien dans les dernières heures actives.
     static let silentLastHours = 2
@@ -64,6 +66,12 @@ enum Coach {
     static let weakDayShare = 0.7
     static let noonHour = 12
 
+    /// Le défi dont aujourd'hui est un des sept jours.
+    struct RunningChallenge {
+        let id: ChallengeID
+        let today: Challenge.DayContext
+    }
+
     struct Inputs {
         let now: Date
         let window: ActiveWindow
@@ -73,6 +81,8 @@ enum Coach {
         let events: [IntakeEvent]
         let customDrinks: [DrinkKind]
         let presets: [QuickPreset]
+        /// L'unité affichée : la quantité proposée y est simple.
+        let unit: AppUnit
         let currentMl: Double
         let goalMl: Double
         let isEnabled: Bool
@@ -82,6 +92,8 @@ enum Coach {
         let limitsCoffee: Bool
         let log: CoachLog
         let calendar: Calendar
+        /// Rien de proposé qui ferait perdre ce jour.
+        var challenge: RunningChallenge?
 
         /// `hour` heures à l'horloge d'aujourd'hui.
         fileprivate func today(at hour: Int) -> Date? {
@@ -116,10 +128,22 @@ enum Coach {
             case .weakDay: weakDay(inputs, history)
             }
             guard let detail else { continue }
-            return CoachAdvice(detail: detail,
-                               amountMl: kind == .coffee ? nil : usualAmountMl(events: history.events, presets: inputs.presets))
+            let advice = CoachAdvice(detail: detail,
+                                     amountMl: kind == .coffee ? nil : usualAmountMl(events: history.events, presets: inputs.presets,
+                                                                                     unit: inputs.unit))
+            if let challenge = inputs.challenge,
+               losesDay(of: challenge, advice, todayEvents: history.events(onDay: 0), now: inputs.now) { continue }
+            return advice
         }
         return nil
+    }
+
+    /// Le verre ou le café proposé, bu maintenant, ferait perdre le jour du
+    /// défi : trop le soir, ou un café avant « l'eau d'abord ».
+    static func losesDay(of challenge: RunningChallenge, _ advice: CoachAdvice, todayEvents: [IntakeEvent], now: Date) -> Bool {
+        let drink = IntakeEvent(date: now, amountMl: advice.amountMl ?? minAmountMl, drinkID: advice.kind == .coffee ? "coffee" : nil)
+        return Challenge.isLost(challenge.id, adding: drink, to: todayEvents.filter { !$0.isAggregate && $0.date <= now },
+                                context: challenge.today, now: now)
     }
 
     /// Dans les heures actives, avant les deux dernières.
@@ -183,8 +207,8 @@ enum Coach {
 
     /// La quantité d'eau notée le plus souvent entre 100 et 300 ml, la plus
     /// récente à égalité ; sinon la plus petite touche d'eau, ramenée dans ces
-    /// bornes ; sinon 250 ml.
-    static func usualAmountMl(events: [IntakeEvent], presets: [QuickPreset]) -> Double {
+    /// bornes ; sinon 250 ml. Puis rendue simple dans l'unité (`simpleAmountMl`).
+    static func usualAmountMl(events: [IntakeEvent], presets: [QuickPreset], unit: AppUnit) -> Double {
         let bounds = minAmountMl...maxAmountMl
         let glasses = events.filter {
             !$0.isAggregate && ($0.drinkID ?? DrinkCatalog.waterID) == DrinkCatalog.waterID && bounds.contains($0.amountMl)
@@ -193,11 +217,41 @@ enum Coach {
         let usual = Dictionary(grouping: glasses) { $0.amountMl.rounded() }.values
             .compactMap { group in group.max { ($0.date, $0.amountMl) < ($1.date, $1.amountMl) }.map { (count: group.count, last: $0) } }
             .max { ($0.count, $0.last.date, $0.last.amountMl) < ($1.count, $1.last.date, $1.last.amountMl) }
-        if let usual { return usual.last.amountMl }
-        guard let smallest = presets.filter({ $0.isWater && $0.ml.isFinite && $0.ml > 0 }).map(\.ml).min() else {
-            return defaultAmountMl
+        let keys = presets.filter { $0.isWater && $0.ml.isFinite && $0.ml > 0 }.map(\.ml)
+        let amount = usual?.last.amountMl ?? keys.min().map { min(max($0, minAmountMl), maxAmountMl) } ?? defaultAmountMl
+        return simpleAmountMl(amount, keys: keys, unit: unit)
+    }
+
+    /// Le plafond tel qu'on l'écrit : en onces, la demi-once au-dessous (« 10 oz »).
+    static func maxAmountMl(in unit: AppUnit) -> Double {
+        guard unit == .oz || unit == .ozUK else { return maxAmountMl }
+        let step = unit.toMl(0.5)
+        return (maxAmountMl / step).rounded(.down) * step
+    }
+
+    /// Une touche d'eau de la personne garde sa quantité, telle qu'elle s'affiche
+    /// (250 ml : « 8.5 oz ») : ce que le bouton annonce est ce qu'il ajoute. Une
+    /// quantité déjà ronde (10 ml, ou une demi-once) reste aussi ; le reste
+    /// s'arrondit aux 50 ml ou à l'once. Jamais au-dessus du plafond écrit.
+    private static func simpleAmountMl(_ amount: Double, keys: [Double], unit: AppUnit) -> Double {
+        let isOunce = unit == .oz || unit == .ozUK
+        let range = minAmountMl...maxAmountMl
+        if let key = keys.first(where: { abs($0 - amount) < sameAmountMl && range.contains($0) }) {
+            let parts = pow(10, Double(unit.inputFractionDigits.upperBound))
+            return unit.toMl(steps(of: unit.toMl(1 / parts), near: key, unit: unit) / parts)
         }
-        return min(max(smallest, minAmountMl), maxAmountMl)
+        let fine = isOunce ? unit.toMl(0.5) : 10
+        let round = (amount / fine).rounded() * fine
+        if abs(round - amount) < sameAmountMl, range.contains(round) { return round }
+        let step = isOunce ? unit.toMl(1) : 50
+        return steps(of: step, near: amount, unit: unit) * step
+    }
+
+    /// Combien de `step` au plus près, entre 100 ml et le plafond de l'unité.
+    private static func steps(of step: Double, near amount: Double, unit: AppUnit) -> Double {
+        // La marge n'absorbe que l'erreur de la division.
+        let lowest = (minAmountMl / step - 1e-9).rounded(.up), highest = (maxAmountMl(in: unit) / step + 1e-9).rounded(.down)
+        return min(max((amount / step).rounded(), lowest), highest)
     }
 }
 

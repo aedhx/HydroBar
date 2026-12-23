@@ -189,6 +189,9 @@ class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCenterDele
     /// des réglages dès sa création, et rien de ce qui les modifie au
     /// lancement ne lui échappe. Il démarre plus tard (`LaunchStep.sync`).
     func applicationWillFinishLaunching(_ notification: Notification) {
+        #if DEBUG
+        CoachDebug.resetIfRequested()
+        #endif
         DeepLinkRouter.shared.presenter = self
         _ = AppSync.coordinator
         // Avant tout deep link qui ouvrirait les Réglages.
@@ -526,6 +529,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCenterDele
             // Autorisation donnée depuis dans Réglages Système : effet sans
             // relancer ; jamais demandée avec des rappels synchronisés : demandée.
             HydrationManager.shared.refreshNotificationAuthorization()
+            AppNavigation.shared.popoverScreenHeight = sender.window?.screen?.visibleFrame.height
             popover.show(relativeTo: centerRect, of: sender, preferredEdge: .minY)
         }
     }

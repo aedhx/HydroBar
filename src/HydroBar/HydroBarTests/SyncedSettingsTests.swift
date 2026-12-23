@@ -171,6 +171,34 @@ private func freshDefaults() -> UserDefaults {
     #expect(store.syncedValue(forKey: HabitCue.key)?.json.contains("médicaments") == false)
 }
 
+/// Le texte libre part avec le déclic qu'il complétait : retiré ou remplacé
+/// ailleurs, il ne reste pas ici. Le même déclic reçu le garde, et à une autre
+/// heure le texte la suit.
+@Test @MainActor func theCueTextLeavesWithItsCue() throws {
+    let cue = HabitCue(moment: .custom, text: "je prends mes médicaments", minuteOfDay: 510, startDay: "2026-12-16")
+    var later = cue, restarted = cue, waking = cue
+    later.minuteOfDay = 520
+    restarted.startDay = "2026-12-20"
+    waking.moment = .wakeUp
+    let newer = #"{"minuteOfDay":510,"moment":"nap","startDay":"2026-12-16"}"#
+    let cases = [(cue.encoded(), cue.encodedText()), (later.encoded(), later.encodedText()), ("", ""),
+                 (restarted.encoded(), ""), (waking.encoded(), ""), (newer, "")]
+    for (raw, expected) in cases {
+        let defaults = freshDefaults(), source = freshDefaults()
+        defaults.set(cue.encoded(), forKey: HabitCue.key)
+        defaults.set(cue.encodedText(), forKey: HabitCue.textKey)
+        source.set(raw, forKey: HabitCue.key)
+        let json = try #require(SyncedSettings.json(forKey: HabitCue.key, in: source))
+        let store = SettingsSyncStore(defaults: defaults, now: { t0 })
+        // Un autre réglage reçu n'y touche pas.
+        store.applyRemote(.init(key: Coach.enabledKey, json: "true", modifiedAt: t0))
+        #expect(defaults.string(forKey: HabitCue.textKey) == cue.encodedText())
+        #expect(store.applyRemote(.init(key: HabitCue.key, json: json, modifiedAt: t0)))
+        #expect((defaults.string(forKey: HabitCue.textKey) ?? "") == expected, "\(raw)")
+        #expect(HabitCue.decode(raw, localText: defaults.string(forKey: HabitCue.textKey) ?? "")?.text == (expected.isEmpty ? nil : cue.text))
+    }
+}
+
 @Test @MainActor func anUnreadableCoachValueIsHarmless() {
     let defaults = freshDefaults()
     let store = SettingsSyncStore(defaults: defaults, now: { t0 })

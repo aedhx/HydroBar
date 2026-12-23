@@ -3,8 +3,8 @@
 //  HydroBariOS
 //
 //  Les pages de réglages du sous-projet Santé, dans l'ordre de leur section.
-//  Puis « Comprendre », les fiches sourcées (spec Coach et assistant § A1).
-//  `-HBSettings health|adaptive|programs|challenges|knowledge` (Debug) en ouvre une
+//  Puis « Coach » (§ A2) et « Comprendre », les fiches sourcées (spec Coach et assistant § A1).
+//  `-HBSettings health|adaptive|programs|challenges|coach|knowledge` (Debug) en ouvre une
 //  directement, pour les captures.
 //
 
@@ -15,6 +15,7 @@ enum SantePage: String, CaseIterable, Hashable, Identifiable {
     case adaptive
     case programs
     case challenges
+    case coach
     case knowledge
 
     var id: String { rawValue }
@@ -31,6 +32,8 @@ enum SantePage: String, CaseIterable, Hashable, Identifiable {
             Label { Text("Programs", comment: "Settings section: reminder programs") } icon: { Image(systemName: "alarm.fill") }
         case .challenges:
             Label { Text("Challenges", comment: "Settings section: calm challenges") } icon: { Image(systemName: "flag.fill") }
+        case .coach:
+            Label { Text("Coach", comment: "Settings section: one gentle tip at a time") } icon: { Image(systemName: "lightbulb.fill") }
         case .knowledge:
             Label { Text(verbatim: KnowledgeCardText.sectionTitle) } icon: { Image(systemName: "book.fill") }
         }
@@ -43,7 +46,8 @@ enum SantePage: String, CaseIterable, Hashable, Identifiable {
         case .adaptive: AdaptiveGoalSettingsForm(manager: manager)
         case .programs: ProgramsSettingsForm(manager: manager)
         case .challenges: ChallengesSettingsForm(manager: manager)
-        case .knowledge: KnowledgeSettingsForm()
+        case .coach: CoachSettingsForm(manager: manager)
+        case .knowledge: KnowledgeSettingsForm(manager: manager)
         }
     }
 }

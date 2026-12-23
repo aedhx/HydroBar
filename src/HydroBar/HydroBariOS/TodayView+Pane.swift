@@ -12,6 +12,13 @@ import SwiftUI
 /// La plaque « Annuler » et la vitre (spec Correctifs perso § 5), à part pour
 /// garder le corps de `TodayView` sous la limite de longueur du lint.
 extension TodayView {
+    var isHidden: Bool { !covers.isEmpty }
+
+    /// La disposition enregistrée, lue de façon tolérante (défaut si illisible).
+    var currentLayout: TodayLayout {
+        TodayLayout.decode(layoutRaw)
+    }
+
     var isGoalReached: Bool {
         GoalReach.isReached(amountMl: manager.currentMl, goalMl: manager.targetMl)
     }
@@ -119,7 +126,7 @@ extension TodayView {
             candidates.insert(.presetSuggestion)
         }
         if showsSupportNudge { candidates.insert(.supportNudge) }
-        return candidates
+        return coach.candidates(among: candidates)
     }
 
     /// Choisit la plaque montrée. Sans `fresh`, celle à l'écran garde sa place
@@ -142,6 +149,8 @@ extension TodayView {
     /// HealthKit et de la météo (spec Boissons sous l'anneau § 4).
     func returnedToToday() {
         openPlateWindow()
+        coach.opened()
+        refreshCoach()
         updateShownPlate(fresh: true)
     }
 
@@ -193,6 +202,7 @@ extension TodayView {
     /// Debug : `-HBToday undolate` propose la plaque 2 s après le lancement,
     /// sur la dernière prise, pour voir le contenu remonter avec elle.
     func debugOfferUndoLater() async {
+        await debugAcceptCoachLater()
         guard UserDefaults.standard.string(forKey: "HBToday") == "undolate",
               let event = manager.todayEvents.first else { return }
         try? await Task.sleep(for: .seconds(2))
