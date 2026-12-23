@@ -2,8 +2,9 @@
 //  OnboardingWindowTests.swift
 //  HydroBarTests
 //
-//  Fenêtre d'accueil du Mac fermée, ou app quittée, sans « Terminé » : les
-//  valeurs changées sont gardées, même celle encore en cours de frappe.
+//  Fenêtre d'accueil du Mac fermée, laissée derrière, ou app quittée, sans
+//  « Terminé » : les valeurs changées sont gardées, même celle encore en cours
+//  de frappe, et ne reviennent pas écraser un réglage plus récent.
 //
 
 import AppKit
@@ -44,25 +45,33 @@ import Testing
         window.orderFront(nil)
         defer { window.close() }
         try await Task.sleep(for: .milliseconds(300))
-        if let typed {
-            func field(in view: NSView) -> NSTextField? { (view as? NSTextField) ?? view.subviews.lazy.compactMap(field).first }
-            let input = try #require(window.contentView.flatMap(field))
-            window.makeFirstResponder(input)
-            try await Task.sleep(for: .milliseconds(200))
-            let editor = try #require(window.fieldEditor(false, for: input) as? NSTextView)
-            editor.selectAll(nil)
-            editor.insertText(typed, replacementRange: editor.selectedRange())
-            try await Task.sleep(for: .milliseconds(200))
-        }
+        if let typed { try await type(typed, in: window) }
         try await body(Scene(window: window, keeper: keeper, settings: settings))
+    }
+
+    private func type(_ text: String, in window: NSWindow) async throws {
+        func field(in view: NSView) -> NSTextField? { (view as? NSTextField) ?? view.subviews.lazy.compactMap(field).first }
+        let input = try #require(window.contentView.flatMap(field))
+        window.makeFirstResponder(input)
+        try await Task.sleep(for: .milliseconds(200))
+        let editor = try #require(window.fieldEditor(false, for: input) as? NSTextView)
+        editor.selectAll(nil)
+        editor.insertText(text, replacementRange: editor.selectedRange())
+        try await Task.sleep(for: .milliseconds(200))
+    }
+
+    /// Une autre fenêtre, une autre app ou une demande du système prend la main.
+    private func loseKey(_ window: NSWindow) {
+        NotificationCenter.default.post(name: NSWindow.didResignKeyNotification, object: window)
     }
 
     @Test func closingKeepsWhatWasBeingTyped() async throws {
         try await withWindow(typed: "2500") { scene in
             #expect(scene.settings.writes == 0)
             scene.window.close()
-            try await Task.sleep(for: .milliseconds(500))
+            // Tout de suite : rien n'est remis à plus tard.
             #expect(scene.settings.defaultTargetMl == 2500)
+            try await Task.sleep(for: .milliseconds(300))
             #expect(scene.settings.writes == 1)
         }
     }
@@ -75,13 +84,47 @@ import Testing
         }
     }
 
+    /// La fenêtre reste ouverte derrière ; l'objectif change dans les Réglages
+    /// ou sur l'iPhone. Ni la fermeture ni la sortie ne ramènent l'ancien.
+    @Test func anOldDraftNeverReplacesALaterChange() async throws {
+        try await withWindow(typed: "2500") { scene in
+            loseKey(scene.window)
+            #expect(scene.settings.defaultTargetMl == 2500)
+            scene.settings.defaultTargetMl = 3000
+            scene.settings.writes = 0
+            try await Task.sleep(for: .milliseconds(300))
+            scene.keeper.saveBeforeQuitting()
+            scene.window.close()
+            try await Task.sleep(for: .milliseconds(300))
+            #expect(scene.settings.defaultTargetMl == 3000)
+            #expect(scene.settings.writes == 0)
+        }
+    }
+
+    /// La demande d'autorisation des notifications prend aussi la main :
+    /// l'accueil reste ouvert, non fini, et la saisie reprend.
+    @Test func losingKeyDoesNotEndTheOnboarding() async throws {
+        try await withWindow(typed: "2500") { scene in
+            loseKey(scene.window)
+            loseKey(scene.window)
+            #expect(scene.settings.writes == 1)
+            #expect(scene.window.isVisible)
+            #expect(!scene.settings.defaults.bool(forKey: OnboardingGate.completedKey))
+            try await type("2700", in: scene.window)
+            #expect(scene.settings.defaultTargetMl == 2500)
+            scene.window.close()
+            #expect(scene.settings.defaultTargetMl == 2700)
+        }
+    }
+
     /// Rien touché, un objectif reçu d'iCloud entre-temps : il reste, et l'accueil n'écrit rien.
     @Test func closingUntouchedWritesNothing() async throws {
         try await withWindow(typed: nil) { scene in
             scene.settings.defaultTargetMl = 3000
             scene.settings.writes = 0
+            loseKey(scene.window)
             scene.window.close()
-            try await Task.sleep(for: .milliseconds(500))
+            try await Task.sleep(for: .milliseconds(300))
             scene.keeper.saveBeforeQuitting()
             #expect(scene.settings.writes == 0)
             #expect(scene.settings.defaultTargetMl == 3000)

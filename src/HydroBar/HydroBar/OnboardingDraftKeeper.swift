@@ -2,9 +2,9 @@
 //  OnboardingDraftKeeper.swift
 //  HydroBar
 //
-//  Sur Mac, l'app s'utilise sans finir l'accueil : fermer sa fenêtre, ou
-//  quitter l'app, garde ce que la personne a changé. Une valeur non touchée
-//  n'est jamais écrite (`OnboardingDraft`).
+//  Sur Mac, l'app s'utilise sans finir l'accueil : fermer sa fenêtre, passer
+//  à une autre ou quitter l'app garde ce que la personne a changé. Une valeur
+//  non touchée n'est jamais écrite (`OnboardingDraft`).
 //
 
 import AppKit
@@ -22,24 +22,27 @@ final class OnboardingDraftKeeper: NSObject, NSWindowDelegate {
         window.delegate = self
     }
 
+    func windowWillClose(_ notification: Notification) { save() }
+
+    /// Écrit dès que la fenêtre passe derrière : gardé jusqu'à la fermeture, le
+    /// brouillon écraserait un objectif changé depuis dans les Réglages ou sur
+    /// l'iPhone. L'accueil reste ouvert, à la même étape ; il n'est pas fini.
+    func windowDidResignKey(_ notification: Notification) { save() }
+
+    func saveBeforeQuitting() { save() }
+
+    private func save() {
+        endEditing()
+        drafting.save(to: settings)
+    }
+
     /// Un champ en cours de frappe ne valide sa valeur qu'en perdant le focus,
-    /// et SwiftUI ne la rend qu'un instant après.
-    private static let commitDelay: TimeInterval = 0.1
-
-    func windowWillClose(_ notification: Notification) {
-        window?.makeFirstResponder(nil)
-        // Forte exprès : la fenêtre et son contrôleur peuvent partir avant.
-        DispatchQueue.main.asyncAfter(deadline: .now() + Self.commitDelay) { self.save() }
+    /// et SwiftUI n'en tient compte qu'à sa mise à jour suivante : la mise en
+    /// page la fait tout de suite.
+    private func endEditing() {
+        // `NSText` : l'éditeur du champ. Un bouton choisi au clavier garde le focus.
+        guard let window, window.firstResponder is NSText, window.makeFirstResponder(nil) else { return }
+        window.contentView?.needsLayout = true
+        window.contentView?.layoutSubtreeIfNeeded()
     }
-
-    /// L'app se termine au retour : l'attente se fait ici.
-    func saveBeforeQuitting() {
-        if let window, window.isVisible {
-            window.makeFirstResponder(nil)
-            RunLoop.main.run(until: Date(timeIntervalSinceNow: Self.commitDelay))
-        }
-        save()
-    }
-
-    private func save() { drafting.save(to: settings) }
 }

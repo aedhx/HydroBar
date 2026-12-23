@@ -4,7 +4,7 @@
 //
 //  Le brouillon de l'accueil, iPhone et Mac : l'unité, l'objectif et les
 //  touches choisis, écrits à « Terminé » seulement (sur Mac, aussi quand la
-//  fenêtre se ferme ou que l'app se quitte). Écrits à leur étape, ils
+//  fenêtre passe derrière, se ferme, ou que l'app se quitte). Écrits à leur étape, ils
 //  partaient vers iCloud avec un tampon récent : un accueil abandonné après
 //  une réinstallation hors ligne écrasait les réglages de l'autre appareil.
 //
@@ -64,7 +64,7 @@ struct OnboardingDraft: Equatable {
     }
 }
 
-/// Le brouillon tenu hors de la vue : la fenêtre du Mac l'écrit quand on la ferme.
+/// Le brouillon tenu hors de la vue : la fenêtre du Mac l'écrit quand on la quitte.
 final class OnboardingDraftHolder: ObservableObject {
     @Published var draft = OnboardingDraft()
 
