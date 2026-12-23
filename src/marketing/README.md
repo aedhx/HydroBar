@@ -59,7 +59,7 @@ Toujours dans cet ordre : capture, puis `--ios`, puis Mac. Le popover est dessin
 par `popover.js` / `popover.css`, partagés par les deux gabarits (l'écran 2
 iPhone l'affiche aussi) : après toute modification du popover, refaire les deux
 rendus. Unités : onces en en-US, centilitres pour les langues européennes,
-millilitres en ja et zh-Hans.
+millilitres en pt-BR, ja et zh-Hans.
 
 Les 14 écrans (l'ordre iPhone suit la fiche : les trois premiers décident presque tout) :
 
@@ -74,14 +74,22 @@ Les 14 écrans (l'ordre iPhone suit la fiche : les trois premiers décident pres
 | iphone_1_today.jpg | Aujourd'hui en disposition Essentiel | Buvez assez. Sans y penser. |
 | iphone_2_free.jpg | Capture iPhone + popover Mac | Gratuit. Sans abonnement. Sans compte. |
 | iphone_3_drinks.jpg | Journal du jour, formulaire d'ajout : choix de la boisson, part d'eau de chaque prise | Tout ce que vous buvez compte. |
-| iphone_4_adapt.jpg | Aujourd'hui avec la plaque Chaleur | Un objectif qui suit votre journée. |
+| iphone_4_adapt.jpg | Aujourd'hui avec la plaque Sport | Un objectif qui suit votre journée. |
 | iphone_5_challenges.jpg | Détail d'un défi en cours | Une habitude de plus, en une semaine. |
 | iphone_6_streak.jpg | Feuille Série, et la carte « 7 jours réguliers » rendue par l'app | Une série qui pardonne. |
 | iphone_7_dashboard.jpg | Tableau de bord (un an de données) | Vos progrès, d'un coup d'œil. |
 | iphone_8_everywhere.jpg | Planche dessinée : widgets, Centre de contrôle, Siri | Sans même ouvrir l'app. |
 
 Titres et sous-titres des 9 langues : `captions.json` (clés `<écran>` pour le Mac,
-`iphone_<écran>` pour l'iPhone).
+`iphone_<écran>` pour l'iPhone). Une phrase n'est écrite qu'à cet endroit : pour changer
+« Gratuit. Sans abonnement. Sans compte. », une ligne par langue (`iphone_free`), puis
+`node src/marketing/render.cjs --ios`.
+
+Les huit images racontent une seule histoire. Toutes les captures partent du même journal
+(`-HBDrinks shots`) : un an de données, objectif constant, aujourd'hui à 75 %, série de
+14 jours, record 47, 335 jours réguliers. Les widgets dessinés de l'écran 8 lisent la même
+semaine (`DrinkDemo.shotsWeek`) et le même jour (`build/shots/ios/<langue>/date.txt`, écrit
+avec la feuille Série).
 
 ## Comment c'est fait
 
@@ -104,10 +112,10 @@ renommée dans l'app l'est donc aussi dans les captures, et une chaîne absente 
 | `store-ios.sh` | captures puis rendu iPhone, en une commande |
 | `popover.js`, `popover.css` | dessin du popover, partagé par les deux gabarits |
 | `capture-ios.sh` | captures brutes de l'iPhone au simulateur (`build/shots/ios/`, hors git) |
-| `render.cjs` | rendu avec Chromium (Playwright), et contrôle des textes qui débordent |
+| `render.cjs` | rendu avec Chromium (Playwright), et contrôles : textes qui débordent, titre et interface sous la goutte ou la carte, mer continue d'une image à l'autre |
 
 Les unités suivent l'usage de chaque pays : onces aux États-Unis, centilitres en Europe,
-millilitres au Japon et en Chine.
+millilitres au Brésil, au Japon et en Chine.
 
 ## Mac : recréation fidèle ; iPhone : vraies captures
 

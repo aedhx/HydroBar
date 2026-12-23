@@ -15,7 +15,7 @@ const LOCALES = {
   'it':      { app: 'it',      intl: 'it-IT', unit: 'cl' },
   'ja':      { app: 'ja',      intl: 'ja-JP', unit: 'ml' },
   'nl-NL':   { app: 'nl',      intl: 'nl-NL', unit: 'cl' },
-  'pt-BR':   { app: 'pt',      intl: 'pt-BR', unit: 'cl' },
+  'pt-BR':   { app: 'pt',      intl: 'pt-BR', unit: 'ml' },
   'zh-Hans': { app: 'zh-Hans', intl: 'zh-CN', unit: 'ml' },
 };
 

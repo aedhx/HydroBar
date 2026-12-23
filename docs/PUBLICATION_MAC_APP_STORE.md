@@ -207,7 +207,7 @@ iOS de la fiche.
 | iphone_1_today.jpg | Aujourd'hui : anneau, rangée des boissons | Buvez assez. Sans y penser. |
 | iphone_2_free.jpg | Capture iPhone + popover Mac | Gratuit. Sans abonnement. Sans compte. |
 | iphone_3_drinks.jpg | Journal du jour, formulaire d'ajout : choix de la boisson, part d'eau de chaque prise | Tout ce que vous buvez compte. |
-| iphone_4_adapt.jpg | Aujourd'hui avec la plaque Chaleur | Un objectif qui suit votre journée. |
+| iphone_4_adapt.jpg | Aujourd'hui avec la plaque Sport | Un objectif qui suit votre journée. |
 | iphone_5_challenges.jpg | Détail d'un défi en cours | Une habitude de plus, en une semaine. |
 | iphone_6_streak.jpg | Feuille Série (14 jours, règle, grâce, pause) | Une série qui pardonne. |
 | iphone_7_dashboard.jpg | Tableau de bord (un an de données) | Vos progrès, d'un coup d'œil. |
@@ -229,7 +229,7 @@ Toujours dans cet ordre : capture, puis `--ios`, puis Mac. Le popover est dessin
 par `popover.js` / `popover.css`, partagés par les deux gabarits (l'écran 2
 iPhone l'affiche aussi) : après toute modification du popover, refaire les deux
 rendus. Unités : onces en en-US, centilitres pour les langues européennes,
-millilitres en ja et zh-Hans.
+millilitres en pt-BR, ja et zh-Hans.
 
 Pourquoi cette fenêtre : la barre d'état affiche toujours 11:20 (même lecture en 12 h
 et en 24 h), le journal du jour se place avant (`-HBDrinksAt 11:20` : dernière prise

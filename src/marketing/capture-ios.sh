@@ -57,7 +57,7 @@ fi
 # Langue fastlane : langue de l'app, locale (src/marketing/strings.cjs, LOCALES).
 LANGS=(
   "en-US en en_US oz" "fr-FR fr fr_FR cl" "de-DE de de_DE cl" "es-ES es es_ES cl" "it it it_IT cl"
-  "ja ja ja_JP ml" "nl-NL nl nl_NL cl" "pt-BR pt pt_BR cl" "zh-Hans zh-Hans zh_CN ml"
+  "ja ja ja_JP ml" "nl-NL nl nl_NL cl" "pt-BR pt pt_BR ml" "zh-Hans zh-Hans zh_CN ml"
 )
 
 # Langues demandées : à valider avant tout (build, simulateur).
@@ -100,8 +100,10 @@ STATUS_TIME="$(date -u -r "$(date -j -f '%Y-%m-%d %H:%M:%S' "$(date +%Y-%m-%d) $
 # style de cartes par défaut. -HBWaveEnergy 0.4 : vagues bien visibles sans déborder.
 # Le journal (-HBDrinks) dépend de l'écran : voir screen_args.
 # -usageReasonAsked, -supportNudgeShown : sans les plaques « Qu'est-ce qui vous amène ? »
-# et Soutien, qui passeraient sous l'anneau.
-COMMON=(-hasCompletedOnboarding YES -usageReasonAsked YES -supportNudgeShown YES -HBSync off -HBDrinksAt "$CLOCK" -HBWaveEnergy 0.4)
+# et Soutien, qui passeraient sous l'anneau. -celebratedMilestones : les jalons de ce
+# journal sont déjà fêtés, sinon leur carte s'ouvrirait par-dessus Aujourd'hui.
+COMMON=(-milestonesSeeded YES -celebratedMilestones "(firstRing,days7,days30)"
+  -hasCompletedOnboarding YES -usageReasonAsked YES -supportNudgeShown YES -HBSync off -HBDrinksAt "$CLOCK" -HBWaveEnergy 0.4)
 
 # Arguments par écran (choisis après essais, voir le rapport de la tâche).
 screen_args() {
@@ -111,17 +113,18 @@ screen_args() {
     # Journal du jour, formulaire d'ajout ouvert : le choix de la boisson (pastilles
     # nommées), et chaque prise avec sa part d'eau (« +25 cl · compte 20 cl »).
     drinks)     echo "-HBDrinks shots -HBScreen log -HBLog form";;
-    # Plaque Chaleur (31 °C : +25 cl) sur Aujourd'hui. Pastille de série masquée :
-    # elle pousserait la plaque sous les touches et cacherait « Ajouter 25 cl ».
-    adapt)      echo "-HBDrinks shots -HBScreen today -HBBonus heat -showStreak NO";;
+    # Plaque Sport (séance de 45 min) sur Aujourd'hui : juste en toute saison, quand
+    # « 31 °C » jurerait avec une date d'hiver. Pastille de série masquée : elle
+    # pousserait la plaque sous les touches.
+    adapt)      echo "-HBDrinks shots -HBScreen today -HBBonus workout -showStreak NO";;
     # Défi « sans soda » au jour 4 (trois jours validés), feuille de détail en grand.
     challenges) echo "-HBDrinks shots -HBScreen today -HBChallenge noSoda:4 -HBChallengeDetail large";;
-    # Tableau de bord, un an de données (« year » règle le même objectif rond que « shots »).
     # La série calme : 14 jours réguliers, la règle (la moitié de l'objectif), la grâce, la pause.
     streak)     echo "-HBDrinks shots -HBScreen streak";;
     # La carte de partage : l'app l'écrit dans ses Documents.
     card)       echo "-HBDrinks shots -HBCards export";;
-    dashboard)  echo "-HBDrinks year -HBPage dashboard -HBDashboard period=year";;
+    # Tableau de bord sur un an : le même journal que les autres écrans.
+    dashboard)  echo "-HBDrinks shots -HBPage dashboard -HBDashboard period=year";;
   esac
 }
 # La disposition d'Aujourd'hui ne passe pas par un argument de lancement (voir
@@ -129,8 +132,9 @@ screen_args() {
 # lancement. C'est `TodayLayout.essential.encoded()`. Sans valeur : Complet.
 ESSENTIAL='{"hidden":["bonus","challenge","drinks","log"],"order":["drinks","streak","challenge","bonus","log"]}'
 # Même chemin pour les touches suggérées (« 25 cl · Café revient souvent ») : le journal
-# de démonstration (DrinkDemo.log) en propose une, refusée ici d'avance.
-SUGGESTIONS="coffee:250,water:500,sparkling:330,tea:250,juice:330,6D1F0C2E-0000-4000-8000-000000000001:300,water:250"
+# de démonstration (DrinkDemo.yearLog) en propose une, refusée ici d'avance.
+SUGGESTIONS="coffee:250,sparkling:330,tea:250,juice:250,soup:250,6D1F0C2E-0000-4000-8000-000000000001:300"
+for ml in $(seq 100 10 700); do SUGGESTIONS="$SUGGESTIONS,water:$ml"; done
 prepare() {
   xcrun simctl terminate "$UDID" "$BUNDLE" 2>/dev/null || true
   xcrun simctl spawn "$UDID" defaults write "$BUNDLE" dismissedPresetSuggestions -string "$SUGGESTIONS"
@@ -140,6 +144,14 @@ prepare() {
     xcrun simctl spawn "$UDID" defaults delete "$BUNDLE" todayLayout 2>/dev/null || true
   fi
 }
+# La capture est faite. Seulement alors : le témoin d'un ancien --force s'en va, et la
+# date de l'app est notée (les widgets dessinés de l'écran 8 suivent la feuille Série).
+captured() {
+  if [ "$OUTSIDE" = 0 ]; then rm -f "$OUT/$folder/$s.forced"; fi
+  if [ "$s" = streak ]; then app_date > "$OUT/$folder/date.txt"; fi
+  echo "$folder/$s"
+}
+app_date() { if [ -n "${SIMCTL_CHILD_TZ:-}" ]; then TZ="$SIMCTL_CHILD_TZ" date +%F; else date +%F; fi; }
 settle() { case "$1" in dashboard) echo 8;; *) echo 5;; esac; }
 
 # 1. Simulateur dédié.
@@ -195,7 +207,7 @@ for entry in "${LANGS[@]}"; do
   for s in "${SCREENS[@]}"; do
     prepare "$s"
     rm -rf "$CARDS"
-    if [ "$OUTSIDE" = 1 ]; then touch "$OUT/$folder/$s.forced"; else rm -f "$OUT/$folder/$s.forced"; fi
+    [ "$OUTSIDE" = 1 ] && touch "$OUT/$folder/$s.forced"
     # shellcheck disable=SC2046
     xcrun simctl launch --terminate-running-process "$UDID" "$BUNDLE" \
       -AppleLanguages "($lang)" -AppleLocale "$locale" -selectedUnit "$unit" \
@@ -204,17 +216,14 @@ for entry in "${LANGS[@]}"; do
       # La dernière carte écrite est month-all-levels : les autres sont alors entières.
       for _ in $(seq 1 60); do [ -f "$CARDS/month-all-levels.png" ] && break; sleep 0.5; done
       sleep 1
-      if ! cp "$CARDS/milestone-FeltNumeral7.png" "$OUT/$folder/card.png"; then
-        echo "WARN : carte absente : $folder" >&2; FAILED=1
-      fi
-      echo "$folder/card"; continue
+      if cp "$CARDS/milestone-FeltNumeral7.png" "$OUT/$folder/card.png"; then captured
+      else echo "WARN : carte absente : $folder" >&2; FAILED=1; fi
+      continue
     fi
     sleep "$(settle "$s")"
     status_bar
-    if ! LOG="$(xcrun simctl io "$UDID" screenshot "$OUT/$folder/$s.png" 2>&1)"; then
-      echo "WARN : capture en échec : $folder/$s : $LOG" >&2; FAILED=1
-    fi
-    echo "$folder/$s"
+    if LOG="$(xcrun simctl io "$UDID" screenshot "$OUT/$folder/$s.png" 2>&1)"; then captured
+    else echo "WARN : capture en échec : $folder/$s : $LOG" >&2; FAILED=1; fi
   done
 done
 xcrun simctl terminate "$UDID" "$BUNDLE" 2>/dev/null || true

@@ -158,13 +158,16 @@ const FeltStore = (() => {
 
     /** Une étoile à quatre branches, découpée dans la feutrine. `x` part du bord de l'image. */
     const star = (pen, [x, y, size], seed) => {
+      // Pointes fines et creux nets, comme sur la maquette : à cette taille, des brins
+      // longs en feraient une croix. Le bout de chaque branche est à peine arrondi.
+      const at = (angle, reach) => [origin + x + Math.cos(angle) * reach, y + Math.sin(angle) * reach];
       const outline = [];
-      for (let i = 0; i <= 96; i += 1) {
-        const angle = (i / 96) * Math.PI * 2 - Math.PI / 2;
-        const reach = size * (0.44 + 0.56 * Math.abs(Math.cos(angle * 2)) ** 2.6);
-        outline.push([origin + x + Math.cos(angle) * reach, y + Math.sin(angle) * reach]);
+      for (let branch = 0; branch < 4; branch += 1) {
+        const angle = (branch - 1) * Math.PI / 2;
+        for (const turn of [-0.07, 0, 0.07]) outline.push(at(angle + turn, size * (turn ? 0.95 : 1)));
+        outline.push(at(angle + Math.PI / 4, size * 0.42));
       }
-      piece(pen, outline, '#ffe9a8', { seed, hair: 0.5, blur: 7, lift: 3, shadow: 0.55 });
+      piece(pen, [...outline, outline[0]], '#ffe9a8', { seed, hair: 0.22, blur: 7, lift: 3, shadow: 0.55 });
     };
 
     /** La hauteur d'une vague au bord droit de l'image. */
@@ -175,6 +178,15 @@ const FeltStore = (() => {
 
   // MARK: Goutte et titres
 
+  /** Un contour donné en parts d'un cadre, dans la page, une fois le cadre penché. */
+  const tilted = (outline, { x, y, width, height, tilt }) => {
+    const turn = tilt * Math.PI / 180;
+    return outline.map(([u, v]) => {
+      const [dx, dy] = [(u - 0.5) * width, (v - 0.5) * height];
+      return [x + width / 2 + dx * Math.cos(turn) - dy * Math.sin(turn), y + height / 2 + dx * Math.sin(turn) + dy * Math.cos(turn)];
+    });
+  };
+
   /** La goutte, dans la page : le navigateur pose son ombre. */
   function drop({ x, y, height, tilt = 0, z = 1 }) {
     const image = new Image();
@@ -182,11 +194,7 @@ const FeltStore = (() => {
     image.src = 'assets/drop.png';
     image.style.cssText = `left:${x}px;top:${y}px;width:${height * DROP_RATIO}px;height:${height}px;transform:rotate(${tilt}deg);z-index:${z}`;
     document.body.appendChild(image);
-    const width = height * DROP_RATIO, turn = tilt * Math.PI / 180;
-    image.outline = DROP_OUTLINE.map(([u, v]) => {
-      const [dx, dy] = [(u - 0.5) * width, (v - 0.5) * height];
-      return [x + width / 2 + dx * Math.cos(turn) - dy * Math.sin(turn), y + height / 2 + dx * Math.sin(turn) + dy * Math.cos(turn)];
-    });
+    image.outline = tilted(DROP_OUTLINE, { x, y, width: height * DROP_RATIO, height, tilt });
     return image;
   }
 
@@ -225,5 +233,5 @@ const FeltStore = (() => {
     copy.dataset.clash = clash(h1) || clash(p) ? 'yes' : '';
   }
 
-  return { SKIES, NIGHT, BLEED, painter, drop, fit, overlaps };
+  return { SKIES, NIGHT, BLEED, painter, drop, fit, overlaps, tilted };
 })();

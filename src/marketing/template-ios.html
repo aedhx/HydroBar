@@ -33,13 +33,13 @@
   /* Le simulateur ne dessine pas toujours l'îlot : celui-ci tombe pile sur le sien. */
   .island { position: absolute; left: calc(518 / 1320 * 100%); top: calc(42 / 2868 * 100%); width: calc(284 / 1320 * 100%); height: calc(110 / 2868 * 100%); border-radius: 999px; background: #000; }
 
-  /* Écran 2 : le popover du Mac devant l'iPhone. */
+  /* Écran 2 : le popover du Mac devant l'iPhone. Ombre rentrée : elle s'éteint avant le bord. */
   .mac { position: absolute; z-index: 3; right: 12px; zoom: .906; }
-  .mac .popover { position: relative; background: linear-gradient(170deg, #2d3b43, #252c3e 45%, #20274b); backdrop-filter: none; box-shadow: 0 0 0 1px rgba(255, 255, 255, .25), 0 22px 40px rgba(var(--felt-shadow), .56); }
+  .mac .popover { position: relative; background: linear-gradient(170deg, #2d3b43, #252c3e 45%, #20274b); backdrop-filter: none; box-shadow: 0 0 0 1px rgba(255, 255, 255, .25), 0 30px 24px -16px rgba(var(--felt-shadow), .7); }
   .mac .popover::before { display: none; }
 
   /* Écran 6 : la carte de partage, telle que l'app la rend. */
-  .card { position: absolute; z-index: 5; border-radius: 14px; box-shadow: 0 0 0 6px var(--felt-cream), 0 24px 40px rgba(5, 10, 48, .69); }
+  .card { position: absolute; z-index: 5; border-radius: 14px; box-shadow: 0 0 0 6px var(--felt-cream), 0 30px 24px -14px rgba(5, 10, 48, .75); }
 
   /* Écran 8 : planche « Partout », dessinée (widgets, Centre de contrôle, Siri). */
   .scene { position: absolute; left: 0; right: 0; top: 0; bottom: 0; z-index: 3; --k: 1.593px; }
@@ -74,7 +74,7 @@
   .amountline { display: flex; align-items: baseline; gap: calc(4 * var(--k)); }
   .amountline b { font-family: "Bricolage", -apple-system, sans-serif; font-size: calc(26 * var(--k)); font-weight: 700; color: #fff; font-variant-numeric: tabular-nums; white-space: nowrap; }
   .amountline i { font-style: normal; font-size: calc(12 * var(--k)); font-weight: 500; color: #c9d6ee; white-space: nowrap; }
-  .amountline .streak { margin-left: auto; }
+  .amountline .streak { margin-left: auto; padding-left: calc(8 * var(--k)); }
   .week { display: flex; gap: calc(4 * var(--k)); }
   .week div { flex: 1; display: flex; flex-direction: column; align-items: center; gap: calc(2 * var(--k)); }
   .week em { font-style: normal; font-size: calc(9 * var(--k)); font-weight: 600; color: #c9d6ee; line-height: 1.2; }
@@ -193,8 +193,14 @@ const WAVES = [
   [1140, 22, 96, 4.1, '#4aa9ea', '#d9f1ff'], [1230, 24, 88, 5.6, '#2b87e3', '#bfe6ff'],
   [1310, 20, 104, 1.2, '#1c67d0', '#9fd6f7'],
 ];
+// Image 6 : la carte, et ce qu'elle laisse voir de la feuille Série, en parts de l'écran.
+const CARD = { x: 382, y: 1046, width: 250, tilt: 6 };
+const KEEP = [
+  { what: 'bouton de pause', right: 1, bottom: .6 },
+  { what: 'jalons 1, 7 et 30', right: .57, bottom: .75 },
+];
 const FRONT = [1398, 9, 120, 3, '#143a8c', '#8fd0f7'];
-const STARS = [[60, 30, 20], [470, 34, 20], [606, 150, 22], [560, 268, 17], [34, 318, 16]];
+const STARS = [[60, 30, 22], [470, 34, 22], [606, 150, 24], [560, 268, 21], [34, 318, 18]];
 
 (async () => {
   document.documentElement.lang = D.lang;
@@ -202,6 +208,7 @@ const STARS = [[60, 30, 20], [470, 34, 20], [606, 150, 22], [560, 268, 17], [34,
   const copy = document.getElementById('copy');
   copy.querySelector('h1').textContent = D.caption[0];
   copy.querySelector('p').textContent = D.caption[1];
+  copy.style.height = `${(LAYOUT.bottom || LAYOUT.phone[2]) - 58 - 12}px`;
 
   if (LAYOUT.phone) {
     const [width, left, top] = LAYOUT.phone;
@@ -217,7 +224,18 @@ const STARS = [[60, 30, 20], [470, 34, 20], [606, 150, 22], [560, 268, 17], [34,
   if (card) {
     const image = document.body.appendChild(h('<img class="card" alt="">'));
     image.src = card;
-    image.style.cssText = 'width:250px;left:382px;top:1046px;transform:rotate(6deg)';
+    const { x, y, width, tilt } = CARD, height = width * 1350 / 1080;
+    image.style.cssText = `width:${width}px;left:${x}px;top:${y}px;transform:rotate(${tilt}deg)`;
+    // Contrôlée par render.cjs, liseré crème compris.
+    const screen = document.querySelector('.screen').getBoundingClientRect();
+    window.CARD = {
+      outline: FeltStore.tilted([[0, 0], [1, 0], [1, 1], [0, 1]], { x: x - 6, y: y - 6, width: width + 12, height: height + 12, tilt }),
+      keep: [
+        { what: 'titre', rect: copy.getBoundingClientRect() },
+        ...KEEP.map(({ what, right, bottom }) => ({ what, rect: {
+          left: screen.left, top: screen.top, right: screen.left + screen.width * right, bottom: screen.top + screen.height * bottom } })),
+      ],
+    };
   }
   if (name === 'everywhere') drawBoard(D.board);
   const drop = LAYOUT.drop && FeltStore.drop(LAYOUT.drop);
@@ -237,7 +255,6 @@ const STARS = [[60, 30, 20], [470, 34, 20], [606, 150, 22], [560, 268, 17], [34,
     const amount = line.querySelector('b'), full = parseFloat(getComputedStyle(amount).fontSize);
     for (let size = full; line.scrollWidth > line.clientWidth && size > full / 2; size -= 0.5) amount.style.fontSize = `${size}px`;
   });
-  copy.style.height = `${(LAYOUT.bottom || LAYOUT.phone[2]) - 58 - 12}px`;
   FeltStore.fit(copy, { title: 66, min: 46, sub: 25, subMin: 22, avoid: drop && drop.outline });
   document.body.dataset.ready = 'yes';
 })().catch((error) => { document.body.dataset.ready = `error: ${error.message || error}`; });

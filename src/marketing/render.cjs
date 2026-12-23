@@ -67,13 +67,13 @@ async function shoot(browser, data, file, options = {}) {
     const tooWide = (el) => el.scrollWidth > el.clientWidth + 1;
     // .fit : la boîte du titre et du sous-titre de l'iPhone, aussi contrôlée en hauteur.
     const tooTall = (el) => el.classList.contains('fit') && el.scrollHeight > el.clientHeight + 1;
-    return [...document.querySelectorAll('.copy h1, .copy p, .tab span, .preset, .hold, .menu .item, .mark, .fit, .chk, .ask, .amountline')]
+    return [...document.querySelectorAll('.copy h1, .copy p, .tab span, .preset, .hold, .menu .item, .mark, .fit, .chk, .ask, .ctl, .amountline')]
       .filter((el) => tooWide(el) || tooTall(el)).map((el) => el.textContent);
   });
   const label = path.relative(path.dirname(path.dirname(file)), file);
   if (overflow.length) warn(`${label} : texte trop long → ${overflow.join(' | ')}`);
   if (options.felt) {
-    const { clash, small, covered } = await page.evaluate(() => {
+    const { clash, small, covered, card } = await page.evaluate(() => {
       const drop = document.querySelector('.felt-drop');
       const layer = (el) => Number(getComputedStyle(el).zIndex) || 0;
       const above = drop ? [...document.querySelectorAll('.phone, .mac, .card, .wdg, .ctl, .ask span')]
@@ -81,12 +81,19 @@ async function shoot(browser, data, file, options = {}) {
       return {
         clash: Boolean(document.querySelector('.copy').dataset.clash),
         small: document.querySelector('.copy').dataset.small,
+        // La carte de l'image 6 : entière, et jamais sur le titre ni sur ce que le gabarit
+        // déclare à garder visible (KEEP).
+        card: window.CARD ? [
+          ...(window.CARD.outline.some(([x, y]) => x < 0 || y < 0 || x > innerWidth || y > innerHeight) ? ['bord de l\'image'] : []),
+          ...window.CARD.keep.filter(({ rect }) => FeltStore.overlaps(window.CARD.outline, rect)).map(({ what }) => what),
+        ] : [],
         covered: above.filter((el) => FeltStore.overlaps(drop.outline, el.getBoundingClientRect())).map((el) => el.className || el.textContent),
       };
     });
     if (clash) warn(`${label} : le titre touche la goutte`);
     if (small) warn(`${label} : titre réduit à ${small} points, illisible en vignette`);
     if (covered.length) warn(`${label} : la goutte cache l'interface (${covered.join(', ')})`);
+    if (card.length) warn(`${label} : la carte coupe ou cache (${card.join(', ')})`);
   }
   fs.mkdirSync(path.dirname(file), { recursive: true });
   // JPEG : accepté par App Store Connect, et dix fois plus léger qu'un PNG ici.
@@ -122,6 +129,7 @@ async function checkSea(browser, count, dataFor, options) {
     await page.close();
   }
   const page = await browser.newPage();
+  let broken = 0;
   for (let rank = 1; rank < count; rank += 1) {
     // `crest` : la hauteur de la première crête au bord droit. Au-dessus, le ciel change.
     const from = Math.ceil(strips[rank - 1].crest) + 8;
@@ -140,10 +148,13 @@ async function checkSea(browser, count, dataFor, options) {
       }
       return off / all;
     }, { right: strips[rank - 1].right, left: strips[rank].left, top: from * 2 });
-    if (off > 0.004) warn(`la mer ne se raccorde pas entre les images ${rank} et ${rank + 1} (${(off * 100).toFixed(1)} % des pixels du bord)`);
+    if (off > 0.004) {
+      broken += 1;
+      warn(`la mer ne se raccorde pas entre les images ${rank} et ${rank + 1} (${(off * 100).toFixed(1)} % des pixels du bord)`);
+    }
   }
   await page.close();
-  console.log(`✓ mer comparée sur ${count - 1} raccords`);
+  if (!broken) console.log(`✓ mer continue sur ${count - 1} raccords`);
 }
 
 /** Planche contact : la taille d'une vignette de recherche, puis en grand. */

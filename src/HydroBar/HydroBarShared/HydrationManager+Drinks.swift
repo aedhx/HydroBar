@@ -147,10 +147,8 @@ extension HydrationManager {
         case "demo": demo = DrinkDemo.log(now: Date(), calendar: .current)
         case "year":
             // Même objectif rond que `shots` (64 oz en onces) : `year` seul est reproductible.
-            var year = DrinkDemo.yearLog(now: Date(), calendar: .current)
-            year.setGoal(DrinkDemo.shotsGoalMl(unit: selectedUnit), on: Date(), calendar: .current,
-                         setAt: DayGoal.unknownDate)
-            demo = year
+            demo = DrinkDemo.yearLog(now: Date(), calendar: .current,
+                                     goalMl: DrinkDemo.shotsGoalMl(unit: selectedUnit))
         case "shots":
             let now = Date()
             let anchor = DrinkDemo.anchor(arguments: UserDefaults.standard.string(forKey: "HBDrinksAt"),

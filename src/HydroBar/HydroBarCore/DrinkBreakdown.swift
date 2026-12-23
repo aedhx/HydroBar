@@ -154,13 +154,15 @@ enum DrinkDemo {
         return volumes.map(QuickPreset.water)
     }
 
-    /// `-HBDrinks shots` : journal des captures App Store. Les deux semaines
-    /// de `log`, mais aujourd'hui compte toujours le même total, 75 % de
-    /// l'objectif (150 cl / 1 500 ml, ou 48 oz sur 64 oz), en prises « rondes »
-    /// dans l'unité. `anchor` (`-HBDrinksAt HH:mm`, sinon `now`) est l'heure
-    /// affichée par la barre d'état : la dernière prise est 25 min avant, la
-    /// première à 7 h 30 au plus tôt, les autres réparties entre les deux ; rien
-    /// n'est dans le futur, et les heures ne dépendent pas de la langue.
+    /// `-HBDrinks shots` : journal des captures App Store. L'année de `yearLog`,
+    /// pour que la série, le record, les jalons, le tableau de bord et les
+    /// widgets racontent la même histoire d'une image à l'autre, mais
+    /// aujourd'hui compte toujours le même total, 75 % de l'objectif (150 cl /
+    /// 1 500 ml, ou 48 oz sur 64 oz), en prises « rondes » dans l'unité.
+    /// `anchor` (`-HBDrinksAt HH:mm`, sinon `now`) est l'heure affichée par la
+    /// barre d'état : la dernière prise est 25 min avant, la première à 7 h 30
+    /// au plus tôt, les autres réparties entre les deux ; rien n'est dans le
+    /// futur, et les heures ne dépendent pas de la langue.
     static func shotsLog(now: Date, anchor: Date, calendar: Calendar, unit: AppUnit) -> IntakeLog {
         let inOz = unit == .oz || unit == .ozUK
         let oz = unit.millilitersPerUnit
@@ -171,7 +173,7 @@ enum DrinkDemo {
             : [("coffee", 250), ("water", 500), ("tea", 300), ("soup", 200), ("juice", 250), ("water", 150)]
         let goal = shotsGoalMl(unit: unit)
         let drinks = Dictionary(uniqueKeysWithValues: DrinkCatalog.builtIns.map { ($0.id, $0) })
-        let base = Self.log(now: now, calendar: calendar)
+        let base = yearLog(now: now, calendar: calendar, goalMl: goal)
         let today = calendar.startOfDay(for: now)
         var log = IntakeLog(events: base.events.filter { $0.date < today }, dailyGoals: base.dailyGoals,
                             customDrinks: base.customDrinks)
@@ -182,7 +184,6 @@ enum DrinkDemo {
             let date = first.addingTimeInterval(span * Double(index) / Double(plan.count - 1))
             log.add(HydrationStore.makeEvent(amountMl: item.ml, date: min(date, now), drink: drink))
         }
-        log.setGoal(goal, on: today, calendar: calendar, setAt: DayGoal.unknownDate)
         return log
     }
 
@@ -204,28 +205,57 @@ enum DrinkDemo {
         return calendar.date(bySettingHour: parts[0], minute: parts[1], second: 0, of: now)
     }
 
+    /// Les six jours avant aujourd'hui, en part de l'objectif, du plus ancien au
+    /// plus récent. Lu aussi par src/marketing/data.cjs, qui dessine la même
+    /// semaine dans les widgets de la fiche : garder la liste sur une ligne.
+    static let shotsWeek: [Double] = [1.05, 0.9, 1.1, 0.7, 1.02, 1.15]
+
+    /// Les absences, en jours avant aujourd'hui : trois jours vides de suite au
+    /// moins, deux jours de grâce ne suffisent pas. La série en cours compte
+    /// donc 14 jours, le record 47.
+    private static let absences: [ClosedRange<Int>] = [
+        14...16, 64...66, 108...110, 150...153, 195...197, 240...246, 284...286, 330...333,
+    ]
+
+    /// La part de l'objectif bue ce jour-là : `nil` un jour d'absence, sinon
+    /// toujours plus de la moitié (un jour régulier).
+    private static func share(back: Int) -> Double? {
+        guard !absences.contains(where: { $0.contains(back) }) else { return nil }
+        if (1...shotsWeek.count).contains(back) { return shotsWeek[shotsWeek.count - back] }
+        let cycle = [1.05, 0.82, 1.12, 0.7, 1.02, 0.9, 1.2, 0.66, 1.04, 0.95, 1.1]
+        let month = [0, 0.03, -0.05, 0.12, -0.02]
+        return cycle[(back * 7 + back / 30) % cycle.count] + month[back / 30 % month.count]
+    }
+
     /// Un an de prises (`-HBDrinks year`), pour les captures des longues
-    /// périodes : 4 à 8 prises par jour, boissons variées, un jour sur onze
-    /// sans prise, objectif 2 L (1,8 L il y a plus de quatre mois).
-    static func yearLog(now: Date, calendar: Calendar) -> IntakeLog {
+    /// périodes : boissons variées, quelques absences, et le même objectif
+    /// toute l'année. L'eau complète chaque jour jusqu'à sa part (`share`).
+    static func yearLog(now: Date, calendar: Calendar, goalMl: Double = 2000) -> IntakeLog {
         let drinks: [String: DrinkKind] = Dictionary(uniqueKeysWithValues:
             DrinkCatalog.builtIns.map { ($0.id, $0) } + [(kombucha.id, kombucha)])
-        let rotation = ["water", "coffee", "water", "tea", "sparkling", "water", "juice", kombucha.id]
-        let amounts: [Double] = [250, 330, 500]
+        let extras: [(id: String, ml: Double)] = [
+            ("tea", 250), ("sparkling", 330), ("juice", 250), (kombucha.id, 300), ("soup", 250),
+        ]
         var log = IntakeLog(customDrinks: [kombucha])
         let today = calendar.startOfDay(for: now)
         for back in 0..<365 {
             guard let day = calendar.date(byAdding: .day, value: -back, to: today) else { continue }
-            log.setGoal(back > 120 ? 1800 : 2000, on: day, calendar: calendar, setAt: DayGoal.unknownDate)
-            guard back % 11 != 5 else { continue }
-            let count = 4 + (back * 7 + back / 30) % 5
-            for slot in 0..<count {
-                guard let date = calendar.date(byAdding: .hour, value: 7 + slot * 2, to: day), date <= now,
-                      let drink = drinks[rotation[(back + slot) % rotation.count]]
-                else { continue }
-                log.add(HydrationStore.makeEvent(amountMl: amounts[(back * 3 + slot) % amounts.count],
-                                                 date: date, drink: drink))
+            log.setGoal(goalMl, on: day, calendar: calendar, setAt: DayGoal.unknownDate)
+            guard let share = share(back: back) else { continue }
+            var rest = share * goalMl
+            func drink(_ id: String, _ ml: Double, at hour: Int) {
+                guard let kind = drinks[id] else { return }
+                rest -= ml * kind.factor
+                guard let date = calendar.date(byAdding: .hour, value: hour, to: day), date <= now else { return }
+                log.add(HydrationStore.makeEvent(amountMl: ml, date: date, drink: kind))
             }
+            drink("coffee", 250, at: 8)
+            let extra = extras[back % extras.count]
+            drink(extra.id, extra.ml, at: 15 + back % 3)
+            let glasses = max(2, Int((rest / 400).rounded(.up)))
+            let glass = rest / Double(glasses)
+            // Toutes les deux heures : même six verres finissent avant minuit, jamais le lendemain.
+            for slot in 0..<glasses { drink(DrinkCatalog.waterID, glass, at: 10 + slot * 2 + (back + slot) % 2) }
         }
         return log
     }

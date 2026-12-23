@@ -4,7 +4,8 @@
 //
 //  Le journal des captures App Store (`-HBDrinks shots`, DEBUG) : 75 % de
 //  l'objectif dans chaque unité, rien après l'heure de la barre d'état, et
-//  une heure d'ancrage invalide qui retombe sur « maintenant ».
+//  une heure d'ancrage invalide qui retombe sur « maintenant ». Et une seule
+//  histoire d'une image à l'autre : série, record, jalons, objectif de l'année.
 //
 
 import Testing
@@ -80,4 +81,56 @@ func shotsHaveNoEventAfterTheAnchor(hour: Int, minute: Int) {
     for (mode, raw) in [("demo", "11:20"), ("year", "11:20"), (nil, "11:20"), ("shots", nil), ("shots", "11h20")] as [(String?, String?)] {
         #expect(DrinkDemo.displayedNow(mode: mode, anchorArgument: raw, now: now, calendar: utc) == now)
     }
+}
+
+// MARK: - Les chiffres des images concordent
+
+private func shots(_ unit: AppUnit) -> (days: [HistoryEntry], status: StreakStatus) {
+    let now = at(14, 5)
+    let log = DrinkDemo.shotsLog(now: now, anchor: at(11, 20), calendar: utc, unit: unit)
+    let goal = DrinkDemo.shotsGoalMl(unit: unit)
+    let days = log.dailyEntries(calendar: utc, defaultGoal: 1)
+    let status = StreakEngine.status(entries: days, pauses: [], leave: nil, today: now,
+                                     todayAmountMl: log.total(on: now, calendar: utc), todayGoalMl: goal, calendar: utc)
+    return (days, status)
+}
+
+@Test(arguments: [AppUnit.cl, .ml, .oz])
+func theStreakSheetTellsAYearOfData(unit: AppUnit) {
+    let (days, status) = shots(unit)
+    #expect(status.current == 14)
+    #expect(status.best == 47)
+    #expect(status.graceBank == StreakEngine.maxGrace)
+    // Chaque jour noté est régulier : le total de la feuille Série est celui de l'année.
+    #expect(status.totalRegularDays == days.count)
+    #expect((300..<365).contains(days.count))
+    // Un jour à l'objectif est un jour régulier : jamais plus nombreux.
+    let goalDays = days.filter { GoalReach.isReached(amountMl: $0.amountMl, goalMl: $0.targetMl) }.count
+    #expect((150..<days.count).contains(goalDays))
+    #expect(Milestones.reached(best: status.best, hasClosedRing: goalDays > 0) == [.firstRing, .days7, .days30])
+}
+
+@Test(arguments: [AppUnit.cl, .oz])
+func theLastWeekIsTheOneTheWidgetsDraw(unit: AppUnit) {
+    let shares = shots(unit).days.suffix(7).map { $0.amountMl / $0.targetMl }
+    #expect(shares.count == 7)
+    for (share, expected) in zip(shares, DrinkDemo.shotsWeek + [0.75]) { #expect(abs(share - expected) < 0.000_1) }
+    // Le jalon du premier anneau est allumé : la semaine montre des jours à l'objectif.
+    #expect(shares.contains { $0 >= 1 })
+}
+
+@Test func theGoalNeverChangesDuringTheDemoYear() {
+    let goal = DrinkDemo.shotsGoalMl(unit: .oz)
+    let year = DrinkDemo.yearLog(now: at(14, 5), calendar: utc, goalMl: goal)
+    #expect(year.dailyGoals.count == 365)
+    #expect(year.dailyGoals.values.allSatisfy { $0.ml == goal })
+    #expect(year.events.allSatisfy { $0.amountMl > 0 && $0.date <= at(14, 5) })
+}
+
+/// src/marketing/data.cjs lit la semaine dans ce fichier, sur une ligne.
+@Test func theMarketingScriptCanReadTheWeek() throws {
+    let file = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+        .appendingPathComponent("HydroBarCore/DrinkBreakdown.swift")
+    let line = "static let shotsWeek: [Double] = [\(DrinkDemo.shotsWeek.map { "\($0)" }.joined(separator: ", "))]"
+    #expect(try String(contentsOf: file, encoding: .utf8).contains(line))
 }

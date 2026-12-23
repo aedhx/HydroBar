@@ -23,6 +23,24 @@ function shotClock() {
   return [11, 20];
 }
 
+// Le jour des captures (build/shots/ios/<langue>/date.txt, écrit avec la feuille Série) : la
+// semaine des widgets dessinés commence le même jour, même si le rendu se fait le lendemain.
+function shotDate(locale) {
+  const file = path.join(__dirname, '../../build/shots/ios', locale, 'date.txt');
+  const m = fs.existsSync(file) && fs.readFileSync(file, 'utf8').trim().match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (!m) throw new Error(`Date des captures absente : ${file} (lance capture-ios.sh --screen streak)`);
+  return new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+}
+
+// Les six jours avant aujourd'hui dans le journal des captures (DrinkDemo.shotsWeek).
+function shotsWeek() {
+  const swift = fs.readFileSync(path.join(__dirname, '../HydroBar/HydroBarCore/DrinkBreakdown.swift'), 'utf8');
+  const m = swift.match(/static let shotsWeek: \[Double\] = \[([\d., ]+)\]/);
+  const week = m ? m[1].split(',').map(Number) : [];
+  if (week.length !== 6 || week.some(Number.isNaN)) throw new Error('DrinkDemo.shotsWeek introuvable dans DrinkBreakdown.swift');
+  return week;
+}
+
 const SCREENS = ['today', 'notification', 'days', 'stats', 'challenges', 'everywhere'];
 // Images du README : « bottle » y reste (mode gourde), « challenges » n'y est pas.
 const README_SCREENS = ['today', 'notification', 'days', 'stats', 'bottle', 'everywhere'];
@@ -220,9 +238,9 @@ function board(locale) {
   const intl = LOCALES[locale].intl;
   const fmt = (ml) => amount(locale, ml);
   const s = sample(locale);
-  const today = new Date();
-  // Les 7 derniers jours, en ratio de l'objectif (tous au-dessus de la moitié : série de 14 jours).
-  const ratios = [1.05, 0.9, 1.1, 0.7, 1.0, 1.15, s.current / s.target];
+  const today = shotDate(locale);
+  // Les 7 derniers jours, en part de l'objectif : ceux du journal des captures.
+  const ratios = [...shotsWeek(), s.current / s.target];
   const week = ratios.map((ratio, i) => {
     const date = new Date(today.getFullYear(), today.getMonth(), today.getDate() - (6 - i));
     return { initial: new Intl.DateTimeFormat(intl, { weekday: 'narrow' }).format(date).toUpperCase(), ratio };
