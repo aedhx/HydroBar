@@ -1,1 +1,1 @@
-beber,hidratación,recordatorio,barra,menús,hábito,botella,objetivo,vaso,h2o,diario,registro,widget
+beber,hidratación,recordatorio,barra,menús,hábito,botella,objetivo,vaso,diario,registro,widget

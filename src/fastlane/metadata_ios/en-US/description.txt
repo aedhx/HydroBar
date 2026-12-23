@@ -27,8 +27,8 @@ ON YOUR IPHONE, AND YOUR MAC
 HydroBar is also on the Mac, in the menu bar. A glass logged on one shows up on the other. You can turn off reminders on just one of them.
 
 YOUR DATA
-HydroBar has no server and no account, and it doesn't track you. With sync, your data goes through your own iCloud account. You can turn sync off in Settings, and everything then stays on each device. Export to CSV or back up to JSON whenever you want.
-If you turn it on, HydroBar writes the water you drink to the Health app. It reads your workouts only if you ask it to. Nothing from Health goes to iCloud.
+HydroBar has no server and no account, and it doesn't track you. With sync, your data goes through your own iCloud account. If you turn sync off in Settings, new data stays on each device, and what is already in iCloud stays there. Export to CSV or back up to JSON whenever you want.
+If you turn it on, HydroBar writes the water you drink to the Health app. It reads your workouts only if you ask it to. No data read from Health goes to iCloud; only the goal you accept is synced.
 If you turn on "Heat", your approximate location is sent to Apple Weather, at most once a day. HydroBar doesn't store it.
 
 FREE

@@ -1,1 +1,1 @@
-wasser,hydration,menüleiste,gewohnheit,flasche,ziel,glas,tracker,h2o,täglich,protokoll,widget,durst
+wasser,hydration,menüleiste,gewohnheit,flasche,ziel,glas,tracker,täglich,protokoll,widget,durst

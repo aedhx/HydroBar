@@ -1,1 +1,1 @@
-beber,hidratação,hábito,garrafa,objetivo,meta,copo,h2o,diário,registro,widget,sede,desafio,café,chá
+beber,hidratação,hábito,garrafa,meta,copo,h2o,diário,registro,widget,sede,desafio,café,chá

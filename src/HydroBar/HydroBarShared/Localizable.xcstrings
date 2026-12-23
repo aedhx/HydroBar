@@ -37038,6 +37038,60 @@
           }
         }
       }
+    },
+    "HydroBar is free, with no ads or subscription. The support pack helps pay for the Apple membership and the tools, and unlocks colours and menu bar icons." : {
+      "comment" : "Support page on the Mac: why the pack exists",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "HydroBar ist kostenlos, ohne Werbung und ohne Abo. Das Supportpaket hilft, die Apple-Mitgliedschaft und die Werkzeuge zu bezahlen, und schaltet Farben und Menüleistensymbole frei."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "HydroBar es gratis, sin anuncios ni suscripción. El pack Soporte ayuda a pagar la cuota de Apple y las herramientas, y desbloquea colores e iconos de la barra de menús."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "HydroBar est gratuit, sans pub ni abonnement. Le pack Soutien aide à payer l'adhésion Apple et les outils, et débloque des couleurs et des icônes de la barre des menus."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "HydroBar è gratuito, senza pubblicità né abbonamento. Il pacchetto Sostegno aiuta a pagare l'iscrizione ad Apple e gli strumenti, e sblocca colori e icone della barra dei menu."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "HydroBarは無料で、広告もサブスクリプションもありません。サポートパックはAppleの年会費と開発ツールの費用に充てられ、カラーとメニューバーのアイコンが使えるようになります。"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "HydroBar is gratis, zonder advertenties of abonnement. Het steunpakket helpt het Apple-lidmaatschap en de tools te betalen en ontgrendelt kleuren en menubalksymbolen."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O HydroBar é gratuito, sem anúncios nem assinatura. O pacote Apoio ajuda a pagar a anuidade da Apple e as ferramentas, e desbloqueia cores e ícones da barra de menus."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "HydroBar 免费，无广告，也无需订阅。支持包用于支付 Apple 会员费和开发工具，并解锁颜色和菜单栏图标。"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

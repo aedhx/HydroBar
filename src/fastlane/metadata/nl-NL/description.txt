@@ -6,7 +6,7 @@ De ring laat zien hoe je ervoor staat. Herinneringen komen minder vaak als je ni
 De herinnering vertelt hoe je ervoor staat, bijvoorbeeld: ‘150 cl van 200 cl · nog 50 cl vóór 22:00’. Voeg een glas toe of typ een hoeveelheid, direct in de melding. Tijdens een telefoongesprek of videovergadering wachten de herinneringen. Heb je je doel bereikt, dan stoppen ze.
 
 WERKDAGEN, VRIJE DAGEN
-Vrije dagen hebben eigen actieve uren, eigen herinneringen en een eigen doel. Vul je vakantie in met twee datums, of laat een focus het soort dag kiezen.
+Vrije dagen kunnen eigen actieve uren, eigen herinneringen en een eigen doel hebben. Vul je vakantie in met twee datums, of laat een focus het soort dag kiezen.
 
 ALLES WAT JE DRINKT TELT MEE
 Koffie, thee, soep: elk drankje telt mee voor zijn deel water. Een koffie van 25 cl voegt 20 cl toe aan je dag. Maak je eigen dranken en stel hun deel in. Drink je uit een fles? Geef aan hoeveel er op is en HydroBar noteert het verschil.
@@ -24,10 +24,10 @@ OP JE MAC, EN JE IPHONE
 Een glas dat je op je iPhone noteert, verschijnt op je Mac, en andersom. Je kunt de herinneringen op één van de twee uitzetten. Accepteer je op je iPhone een iets hoger doel, na het sporten of op een warme dag, dan gaat je Mac mee.
 
 JE GEGEVENS
-HydroBar heeft geen server en geen accounts, en volgt je niet. Met synchronisatie gaan je gegevens via je eigen iCloud-account. Je kunt dat uitzetten in Instellingen: dan blijft alles op elk apparaat zelf. Exporteer naar CSV of maak een reservekopie in JSON wanneer je wilt.
+HydroBar heeft geen server en geen accounts, en volgt je niet. Met synchronisatie gaan je gegevens via je eigen iCloud-account. Zet je dat uit in Instellingen, dan blijven nieuwe gegevens op elk apparaat zelf, en wat al in iCloud staat, blijft daar. Exporteer naar CSV of maak een reservekopie in JSON wanneer je wilt.
 
 GRATIS
-Alle functies zijn gratis, zonder advertenties. Vind je de app fijn, dan ontgrendelt een optioneel steunpakket kleuren, achtergronden en pictogrammen. Je koopt het één keer.
+Alle functies zijn gratis, zonder advertenties. Vind je de app fijn, dan ontgrendelt een optioneel steunpakket kleuren en menubalksymbolen. Je koopt het één keer, en het werkt ook op je iPhone, met achtergronden erbij.
 
 HydroBar is er in het Nederlands, Engels, Frans, Duits, Spaans, Italiaans, Japans, Portugees en vereenvoudigd Chinees.
 

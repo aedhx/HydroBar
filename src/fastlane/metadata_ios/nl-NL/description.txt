@@ -27,8 +27,8 @@ OP JE IPHONE, EN JE MAC
 HydroBar is er ook voor de Mac, in de menubalk. Een glas dat je op de een noteert, verschijnt op de ander. Je kunt de herinneringen op één van de twee uitzetten.
 
 JE GEGEVENS
-HydroBar heeft geen server en geen accounts, en volgt je niet. Met synchronisatie gaan je gegevens via je eigen iCloud-account. Je kunt dat uitzetten in Instellingen: dan blijft alles op elk apparaat zelf. Exporteer naar CSV of maak een reservekopie in JSON wanneer je wilt.
-Als je het aanzet, schrijft HydroBar het water dat je drinkt naar de Gezondheid-app. Je work-outs leest het alleen als je daarom vraagt. Niets uit Gezondheid gaat naar iCloud.
+HydroBar heeft geen server en geen accounts, en volgt je niet. Met synchronisatie gaan je gegevens via je eigen iCloud-account. Zet je dat uit in Instellingen, dan blijven nieuwe gegevens op elk apparaat zelf, en wat al in iCloud staat, blijft daar. Exporteer naar CSV of maak een reservekopie in JSON wanneer je wilt.
+Als je het aanzet, schrijft HydroBar het water dat je drinkt naar de Gezondheid-app. Je work-outs leest het alleen als je daarom vraagt. Wat HydroBar uit Gezondheid leest, gaat niet naar iCloud; alleen het doel dat je accepteert, wordt gesynchroniseerd.
 Zet je ‘Hitte’ aan, dan gaat je locatie bij benadering naar Apple Weer, hooguit één keer per dag. HydroBar bewaart die niet.
 
 GRATIS
