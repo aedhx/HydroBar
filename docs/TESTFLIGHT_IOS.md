@@ -907,14 +907,13 @@ le simulateur, le Mac, puis VoiceOver et les grands textes.
 3. Regardez les sept vagues → elles suivent vos sept derniers jours, le plus ancien en haut,
    aujourd'hui en bas.
 4. ★ Touchez « Partager », puis « Enregistrer l'image » → Photos contient la carte vue à l'écran,
-   sans quantité ni phrase sur votre raison. Si l'app se ferme ou si le choix manque, notez-le :
-   c'est un doute relevé à la relecture.
+   sans quantité ni phrase sur votre raison. La première fois, iOS demande l'accès à Photos.
 5. Touchez « Fermer » → vous revenez à la feuille Série.
 6. Rouvrez la carte, puis touchez le fond sombre → elle se ferme aussi.
 7. Touchez un médaillon grisé → rien ne se passe.
 8. Touchez deux fois très vite un médaillon obtenu → une seule carte, et « Fermer » répond.
-9. Carte ouverte, balayez vers le bas → notez ce qui se ferme : la carte seule, ou toute la feuille
-   (attendu d'après le code).
+9. Carte ouverte, balayez vers le bas → la carte seule se ferme, la feuille Série reste. Un petit
+   glissé lent → la carte revient à sa place.
 10. Le jour d'un vrai jalon, atteignez-le puis ouvrez aussitôt le journal → la carte attend. Fermez
     le journal → elle s'ouvre environ une seconde après, avec rebond, gerbe et vibration.
 
@@ -1012,8 +1011,8 @@ raison que « Je veux juste voir ce que je bois » : elle masque la série
 47. En « Complet », `-HBBonus heat -HBSuggestion on` → la plaque Chaleur est visible. Maintenez
     jusqu'à 1,1 L → « Doucement » reste seule, plaques et astuces partent.
 48. Touchez le × → la plaque Chaleur revient.
-49. App effacée, sans argument : mettez l'objectif à 50 cl (Réglages › Hydratation), puis ajoutez
-    80 cl → « Objectif largement dépassé ».
+49. App effacée, sans argument : terminez l'accueil, mettez l'objectif à 50 cl (Réglages ›
+    Hydratation), puis maintenez jusqu'à 80 cl en un seul appui → « Objectif largement dépassé ».
 50. Ajoutez encore 30 cl → « Doucement » prend sa place. Touchez le × → aucune des deux ne revient
     de la journée.
 

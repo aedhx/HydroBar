@@ -30,7 +30,7 @@ Une vague par jour, les 7 derniers jours clos ou en cours, du plus ancien au plu
 La raison d'usage reste absente de l'image partagée (règle du 13 décembre, inchangée).
 
 ### 1.4 Bilan du mois
-Fond jaune, nom du mois, calendrier de gouttes aligné sur le premier jour de semaine de l'utilisateur : orange quand l'objectif est atteint, bleue et remplie à la part atteinte sinon, claire et vide sans prise. Les jours à venir ne sont pas dessinés. En bas : moyenne par jour, « Objectif atteint X jours sur Y », ligne des boissons, série si elle est affichée. « Meilleur jour » disparaît de la carte : il reste dans les statistiques.
+Fond jaune, nom du mois, calendrier de gouttes aligné sur le premier jour de semaine de l'utilisateur : orange quand l'objectif est atteint, bleue et remplie à la part atteinte sinon, claire et vide sans prise. Les jours à venir ne sont pas dessinés. En bas : moyenne par jour, « Objectif atteint X jours sur Y » (ligne absente si aucun jour n'est atteint), ligne des boissons, série si elle est affichée. « Meilleur jour » disparaît de la carte : il reste dans les statistiques.
 
 La carte vaut pour l'iPhone et le Mac, avec les règles de partage actuelles de chacun (Mac : Partager et Copier l'image). L'aperçu affiché dans le tableau de bord est la même carte. Avec six semaines, les gouttes rapetissent : rien n'est rogné.
 
@@ -41,7 +41,7 @@ La carte vaut pour l'iPhone et le Mac, avec les règles de partage actuelles de 
 - La goutte vient de l'icône actuelle. Si l'icône est redessinée, le script régénère l'image.
 
 ### 1.6 Félicitations
-`MilestoneOverlay` montre la carte elle-même, qui entre avec un léger rebond, puis Partager et Fermer dessous. Avec « Réduire les animations » : fondu seul. La phrase de rappel de la raison d'usage reste à l'écran, hors de la carte.
+`MilestoneOverlay` montre la carte elle-même, qui entre avec un léger rebond, puis Partager et Fermer dessous. Avec « Réduire les animations » : fondu seul. Un glissé vers le bas la ferme comme « Fermer », sans fermer la feuille Série. La phrase de rappel de la raison d'usage reste à l'écran, hors de la carte.
 
 **Bug corrigé :** le voile s'arrête au bord de la page et laisse le haut et le bas de l'écran visibles. Il est présenté au-dessus du pager, sur tout l'écran, zones de sécurité comprises.
 
@@ -64,18 +64,18 @@ Quatrième sur six, après les touches et avant les rappels. Titre : « Votre é
 - Dessous, les interrupteurs Série, Pastille du défi, Plaques de bonus et Aperçu du journal. Ils changent la miniature en direct. Une combinaison libre ne coche aucun des deux choix et se montre dans la miniature du dernier choisi.
 - Quand les interrupteurs affichés sont tous dans l'état d'un des deux choix, il est repris en entier, boissons du jour comprises : tout allumer depuis Essentiel coche Complet. Jamais si l'ordre des blocs ou « Maintenir pour ajouter » ont été changés, ni au simple affichage d'une disposition enregistrée.
 - L'interrupteur Série suit le réglage de la série : si la raison choisie masque la série, il n'est pas proposé.
-- Rien n'est écrit avant « Terminé », comme pour la raison d'usage.
+- Rien n'est écrit avant « Terminé », comme pour la raison d'usage. Seule exception de l'accueil : l'interrupteur des rappels, écrit tout de suite, car il demande l'autorisation du système.
 
 L'accueil du Mac garde ses cinq étapes.
 
 ### 2.3 Un bloc qu'on active réapparaît
-Lancer un défi réaffiche la pastille du défi ; activer l'objectif adaptatif réaffiche les plaques de bonus ; allumer « Afficher la série et les jalons » dans les réglages réaffiche la série. Seul le geste de l'utilisateur sur cet iPhone compte, pas une valeur reçue par iCloud. Masquer le bloc ensuite reste possible.
+Lancer un défi, ou allumer la suggestion de défi, réaffiche la pastille du défi ; activer l'objectif adaptatif réaffiche les plaques de bonus ; allumer « Afficher la série et les jalons » dans les réglages réaffiche la série. Seul le geste de l'utilisateur sur cet iPhone compte, pas une valeur reçue par iCloud. Masquer le bloc ensuite reste possible.
 
 ### 2.4 Mode Modifier
 « Rétablir la disposition par défaut » laisse place à deux boutons, Essentiel et Complet. Celui qui est en vigueur est coché.
 
 ### 2.5 Une seule plaque à la fois, note de sécurité comprise
-Quand « Doucement » ou « Objectif bien dépassé » est à l'écran, les plaques ponctuelles et les astuces attendent. Elles reviennent quand la note est fermée. La plaque « Annuler » garde sa place, au plus près du pouce. Cela amende la spec Boissons sous l'anneau § 4, qui laissait la note hors arbitrage.
+Quand « Doucement » ou « Objectif largement dépassé » est à l'écran, les plaques ponctuelles et les astuces attendent. Elles reviennent quand la note est fermée. La plaque « Annuler » garde sa place, au plus près du pouce. Cela amende la spec Boissons sous l'anneau § 4, qui laissait la note hors arbitrage.
 
 ## 3. Textes
 Toutes les chaînes nouvelles en 9 langues, vouvoiement en français, U+202F avant ; : ? ! %. Les noms de mois et les nombres passent par les formats de la langue. Un titre long rétrécit ou passe à la ligne, il n'est jamais coupé.
