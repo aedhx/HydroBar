@@ -142,7 +142,7 @@ extension HydrationManager {
     /// (deux semaines, ou un an pour le tableau de bord). Il n'est pas écrit
     /// tout de suite, mais la prochaine prise l'écrira : simulateur seulement.
     func applyDrinkDemoIfRequested() {
-        let demo: IntakeLog
+        var demo: IntakeLog
         switch UserDefaults.standard.string(forKey: "HBDrinks") {
         case "demo": demo = DrinkDemo.log(now: Date(), calendar: .current)
         case "year":
@@ -163,6 +163,7 @@ extension HydrationManager {
             defaultTargetMl = DrinkDemo.shotsGoalMl(unit: selectedUnit)
             quickPresets = DrinkDemo.shotsPresets(unit: selectedUnit)
         }
+        CoachDebug.addCoffees(to: &demo, now: Date())
         journal.replaceLog(demo, persist: false)
         publishJournal()
     }

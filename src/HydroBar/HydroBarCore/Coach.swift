@@ -46,6 +46,8 @@ enum Coach {
 
     static let historyDays = 28, minimumTrackedDays = 10, maxAmountMl = 300.0
     static let minAmountMl = 100.0, defaultAmountMl = 250.0
+    /// En dessous, deux quantités sont la même : le reste d'une conversion.
+    private static let sameAmountMl = 0.5
 
     /// Rien dans les dernières heures actives.
     static let silentLastHours = 2
@@ -73,6 +75,8 @@ enum Coach {
         let events: [IntakeEvent]
         let customDrinks: [DrinkKind]
         let presets: [QuickPreset]
+        /// L'unité affichée : la quantité proposée y est simple.
+        let unit: AppUnit
         let currentMl: Double
         let goalMl: Double
         let isEnabled: Bool
@@ -117,7 +121,8 @@ enum Coach {
             }
             guard let detail else { continue }
             return CoachAdvice(detail: detail,
-                               amountMl: kind == .coffee ? nil : usualAmountMl(events: history.events, presets: inputs.presets))
+                               amountMl: kind == .coffee ? nil : usualAmountMl(events: history.events, presets: inputs.presets,
+                                                                               unit: inputs.unit))
         }
         return nil
     }
@@ -183,8 +188,8 @@ enum Coach {
 
     /// La quantité d'eau notée le plus souvent entre 100 et 300 ml, la plus
     /// récente à égalité ; sinon la plus petite touche d'eau, ramenée dans ces
-    /// bornes ; sinon 250 ml.
-    static func usualAmountMl(events: [IntakeEvent], presets: [QuickPreset]) -> Double {
+    /// bornes ; sinon 250 ml. Puis rendue simple dans l'unité (`simpleAmountMl`).
+    static func usualAmountMl(events: [IntakeEvent], presets: [QuickPreset], unit: AppUnit) -> Double {
         let bounds = minAmountMl...maxAmountMl
         let glasses = events.filter {
             !$0.isAggregate && ($0.drinkID ?? DrinkCatalog.waterID) == DrinkCatalog.waterID && bounds.contains($0.amountMl)
@@ -193,11 +198,24 @@ enum Coach {
         let usual = Dictionary(grouping: glasses) { $0.amountMl.rounded() }.values
             .compactMap { group in group.max { ($0.date, $0.amountMl) < ($1.date, $1.amountMl) }.map { (count: group.count, last: $0) } }
             .max { ($0.count, $0.last.date, $0.last.amountMl) < ($1.count, $1.last.date, $1.last.amountMl) }
-        if let usual { return usual.last.amountMl }
-        guard let smallest = presets.filter({ $0.isWater && $0.ml.isFinite && $0.ml > 0 }).map(\.ml).min() else {
-            return defaultAmountMl
-        }
-        return min(max(smallest, minAmountMl), maxAmountMl)
+        let keys = presets.filter { $0.isWater && $0.ml.isFinite && $0.ml > 0 }.map(\.ml)
+        let amount = usual?.last.amountMl ?? keys.min().map { min(max($0, minAmountMl), maxAmountMl) } ?? defaultAmountMl
+        return simpleAmountMl(amount, keys: keys, unit: unit)
+    }
+
+    /// Une touche d'eau de la personne reste telle quelle, comme une quantité
+    /// déjà ronde (10 ml, ou une demi-once) ; le reste s'arrondit aux 50 ml ou à
+    /// l'once, sans sortir de la plage. Le résultat s'affiche donc sans reste.
+    private static func simpleAmountMl(_ amount: Double, keys: [Double], unit: AppUnit) -> Double {
+        let isOunce = unit == .oz || unit == .ozUK
+        let range = minAmountMl...maxAmountMl
+        if let key = keys.first(where: { abs($0 - amount) < sameAmountMl && range.contains($0) }) { return key }
+        let fine = isOunce ? unit.toMl(0.5) : 10
+        let round = (amount / fine).rounded() * fine
+        if abs(round - amount) < sameAmountMl, range.contains(round) { return round }
+        let step = isOunce ? unit.toMl(1) : 50
+        let steps = min(max((amount / step).rounded(), (minAmountMl / step).rounded(.up)), (maxAmountMl / step).rounded(.down))
+        return steps * step
     }
 }
 

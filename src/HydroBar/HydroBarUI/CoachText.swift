@@ -84,6 +84,11 @@ enum CoachText {
 
     private static func whole(_ value: Double) -> String { value.formatted(.number.precision(.fractionLength(0))) }
 
+    /// Ce que VoiceOver dit de la ligne de caféine.
+    static var caffeineHint: String {
+        String(localized: "Opens the card about caffeine.", comment: "VoiceOver hint of the caffeine line in today's log")
+    }
+
     // MARK: - Le déclic
 
     /// « Quand je me lève, je bois un verre. ». Sans son texte (« Autre » venu

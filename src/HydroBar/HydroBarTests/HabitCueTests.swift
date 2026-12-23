@@ -171,6 +171,14 @@ private func cue(_ hour: Int, _ minute: Int = 0, since startDay: String = "2026-
         #expect(HabitCue(moment: .dinner, text: "reste", minuteOfDay: 600, startDay: "2026-12-16").encodedText().isEmpty)
     }
 
+    /// La phrase met déjà sa ponctuation.
+    @Test func theFinalPeriodIsDropped() {
+        #expect(HabitCue.cleanedText(" je nourris le chat . ") == "je nourris le chat")
+        #expect(HabitCue.cleanedText("je prends le n° 4.5.") == "je prends le n° 4.5")
+        #expect(HabitCue.cleanedText("猫にごはんをあげる。") == "猫にごはんをあげる")
+        #expect(HabitCue.cleanedText(" . ") == nil)
+    }
+
     @Test func freeTextIsTrimmedAndNeverEmpty() {
         func saved(_ text: String?, _ moment: HabitCue.Moment = .custom) -> HabitCue? {
             let cue = HabitCue(moment: moment, text: text, minuteOfDay: 600, startDay: "2026-12-16")

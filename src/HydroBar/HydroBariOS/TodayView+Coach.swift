@@ -18,12 +18,7 @@ extension TodayView {
         if shownPlate == .coach, let content = coach.content {
             CoachPlate(content: content, format: manager.displayValue(for:),
                        onAccept: acceptCoach, onDismiss: dismissCoach,
-                       onChooseMoment: {
-                           let draft = manager.habitCueDraft(near: manager.displayedNow)
-                           closeCueOffer()
-                           cueDraft = draft
-                       },
-                       onDeclineMoment: closeCueOffer)
+                       onChooseMoment: chooseMoment, onDeclineMoment: closeCueOffer)
                 .transition(.opacity)
                 .id(Self.coachAnchor)
         }
@@ -35,7 +30,7 @@ extension TodayView {
         #if DEBUG
         // `-HBCoach cue` : la dernière prise du jour tient lieu de creux accepté.
         if CoachDebug.mode == "cue", !animated, let event = manager.todayEvents.first {
-            coach.accepted(CoachAdvice(detail: .dip(startHour: 14, endHour: 17), amountMl: 250), event: event, canOfferCue: true)
+            coach.accepted(CoachAdvice(detail: .dip(startHour: 14, endHour: 17), amountMl: 250), event: event, canOfferCue: true, at: .distantPast)
         }
         #endif
         changeCoach(animated: animated) {
@@ -47,17 +42,23 @@ extension TodayView {
     private func acceptCoach(_ advice: CoachAdvice) {
         closePlateWindow()
         let event = manager.acceptCoachAdvice(advice, now: manager.displayedNow)
-        changeCoach { $0.accepted(advice, event: event, canOfferCue: manager.canOfferHabitCue) }
+        // Rien noté : le conseil n'est plus permis, l'écran se met à jour.
+        guard event != nil || advice.amountMl == nil else { return refreshCoach() }
+        changeCoach { $0.accepted(advice, event: event, canOfferCue: manager.canOfferHabitCue, at: Date()) }
         // « Annuler », le versement haptique : comme un ajout par une touche.
         if let event { didAdd(event) }
     }
 
     #if DEBUG
-    /// Debug `-HBCoach accept` : accepte le creux 2 s après le lancement, par le même chemin que le bouton.
+    /// Debug `-HBCoach accept|open` : accepte le creux 2 s après le lancement, puis
+    /// (`open`) ouvre l'éditeur, par le même chemin que les boutons.
     func debugAcceptCoachLater() async {
-        guard CoachDebug.mode == "accept" else { return }
+        guard ["accept", "open"].contains(CoachDebug.mode) else { return }
         try? await Task.sleep(for: .seconds(2))
         if case .advice(let advice)? = coach.content { acceptCoach(advice) }
+        guard CoachDebug.mode == "open" else { return }
+        try? await Task.sleep(for: .seconds(1.5))
+        chooseMoment()
     }
     #endif
 
@@ -65,6 +66,14 @@ extension TodayView {
         closePlateWindow()
         manager.dismissCoachAdvice(advice, now: manager.displayedNow)
         refreshCoach()
+    }
+
+    /// L'éditeur part de l'heure du verre accepté.
+    private func chooseMoment() {
+        guard coach.acceptsCueTap(at: Date()) else { return }
+        let draft = manager.habitCueDraft(near: coach.offeredDrinkDate)
+        closeCueOffer()
+        cueDraft = draft
     }
 
     private func closeCueOffer() {

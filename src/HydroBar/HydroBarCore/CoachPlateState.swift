@@ -17,28 +17,47 @@ struct CoachPlateState: Equatable {
     }
 
     private var advice: CoachAdvice?
-    /// La prise du creux accepté : annulée ou d'un autre jour, la proposition tombe.
-    private var offeredFor: UUID?
+    private struct Offer: Equatable {
+        /// La prise du creux accepté : annulée ou d'un autre jour, la proposition tombe.
+        let drinkID: UUID
+        let drinkDate: Date
+        let shownAt: Date
+    }
+
+    /// Le second toucher d'un double toucher sur « Boire » tombe sur « Choisir un moment ».
+    static let doubleTapDelay: TimeInterval = 0.6
+    private var offer: Offer?
 
     init() {}
 
     /// La proposition passe d'abord : elle suit un geste que la personne vient de faire.
     var content: Content? {
-        offeredFor != nil ? .cueOffer : advice.map(Content.advice)
+        offer != nil ? .cueOffer : advice.map(Content.advice)
     }
 
     /// Au retour sur l'écran, à chaque changement du journal, à chaque minute.
     mutating func update(advice: CoachAdvice?, todayEvents: [IntakeEvent], canOfferCue: Bool) {
         self.advice = advice
-        if !canOfferCue || !todayEvents.contains(where: { $0.id == offeredFor }) { offeredFor = nil }
+        if !canOfferCue || !todayEvents.contains(where: { $0.id == offer?.drinkID }) { offer = nil }
     }
 
     /// `event` : la prise notée. `nil` pour le café, ou si le journal l'a refusée.
-    mutating func accepted(_ advice: CoachAdvice, event: IntakeEvent?, canOfferCue: Bool) {
+    mutating func accepted(_ advice: CoachAdvice, event: IntakeEvent?, canOfferCue: Bool, at now: Date) {
         self.advice = nil
-        if advice.kind == .dip, canOfferCue, let event { offeredFor = event.id }
+        if advice.kind == .dip, canOfferCue, let event {
+            offer = Offer(drinkID: event.id, drinkDate: event.date, shownAt: now)
+        }
+    }
+
+    /// L'heure du verre accepté : l'éditeur du déclic en part.
+    var offeredDrinkDate: Date? { offer?.drinkDate }
+
+    /// Faux un court instant après l'apparition de la proposition.
+    func acceptsCueTap(at now: Date) -> Bool {
+        guard let offer else { return false }
+        return !(0..<Self.doubleTapDelay).contains(now.timeIntervalSince(offer.shownAt))
     }
 
     /// Refusée ou ouverte : la proposition ne revient pas.
-    mutating func closeCueOffer() { offeredFor = nil }
+    mutating func closeCueOffer() { offer = nil }
 }

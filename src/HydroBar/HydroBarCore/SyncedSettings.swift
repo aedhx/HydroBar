@@ -284,6 +284,7 @@ final class SettingsSyncStore: NSObject {
         defer { isDatedByCaller = false }
         guard SyncedSettings.write(json: update.json, forKey: update.key, to: defaults) else { return false }
         HealthAnswers.didApplyRemote(update.key, in: defaults)
+        HabitCue.didApplyRemote(update.key, in: defaults)
         lastJSON[update.key] = SyncedSettings.json(forKey: update.key, in: defaults)
         setStamp(update.modifiedAt, forKey: update.key)
         return true

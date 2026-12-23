@@ -16,32 +16,40 @@ struct HabitCueDraft: Identifiable {
     private(set) var moment: HabitCue.Moment
     var text: String
     var minuteOfDay: Int
+    /// Ouvert après un verre accepté : son heure reste, quel que soit le moment.
+    private let keepsMinute: Bool
     private let startHour: Int
     private let endHour: Int
 
-    /// - Parameter near: sans déclic, le moment dont l'heure en est la plus proche ; sinon le réveil.
+    /// - Parameter near: le verre accepté depuis la plaque du coach. Sans déclic, son
+    ///   heure au quart d'heure, et le moment dont l'heure habituelle en est la plus proche.
     init(original: HabitCue?, near: Date? = nil, startHour: Int, endHour: Int, calendar: Calendar) {
         func suggested(_ moment: HabitCue.Moment) -> Int {
             Self.suggestedMinute(for: moment, startHour: startHour, endHour: endHour)
         }
-        let nearest = near.flatMap { date -> HabitCue.Moment? in
+        let glass = original != nil ? nil : near.map { date in
             let clock = calendar.dateComponents([.hour, .minute], from: date)
-            let minute = (clock.hour ?? 0) * 60 + (clock.minute ?? 0)
-            return HabitCue.Moment.allCases.filter { $0 != .custom }.min { abs(suggested($0) - minute) < abs(suggested($1) - minute) }
+            let quarters = (Double((clock.hour ?? 0) * 60 + (clock.minute ?? 0)) / 15).rounded()
+            return min(Int(quarters) * 15, 1440 - 15)
+        }
+        let nearest = glass.flatMap { minute in
+            HabitCue.Moment.allCases.filter { $0 != .custom }.min { abs(suggested($0) - minute) < abs(suggested($1) - minute) }
         }
         let moment = original?.moment ?? nearest ?? .wakeUp
         self.original = original
         self.moment = moment
         text = original?.text ?? ""
-        minuteOfDay = original?.minuteOfDay ?? suggested(moment)
+        minuteOfDay = original?.minuteOfDay ?? glass ?? suggested(moment)
+        keepsMinute = glass != nil
         self.startHour = startHour
         self.endHour = endHour
     }
 
-    /// Choisir un autre moment propose son heure.
+    /// Choisir un autre moment propose son heure, sauf après un verre accepté.
     mutating func choose(_ moment: HabitCue.Moment) {
         guard moment != self.moment else { return }
         self.moment = moment
+        guard !keepsMinute else { return }
         minuteOfDay = Self.suggestedMinute(for: moment, startHour: startHour, endHour: endHour)
     }
 
@@ -68,12 +76,13 @@ struct HabitCueDraft: Identifiable {
     }
 
     /// Le déclic à enregistrer ; `nil` tant qu'« Autre » n'a pas de texte. Le
-    /// compte continue si ni le moment ni l'heure ne changent ; sinon il part
+    /// compte continue si le moment reste et que l'heure bouge d'une heure au
+    /// plus (la tolérance d'un jour tenu) ; sinon il part
     /// d'aujourd'hui, ou de demain une fois l'heure et sa tolérance passées :
     /// un jour déjà perdu ne s'affiche pas.
     func cue(now: Date, calendar: Calendar) -> HabitCue? {
         var cue = HabitCue(moment: moment, text: text, minuteOfDay: minuteOfDay, startDay: DayKey.string(for: now, calendar: calendar))
-        if let original, original.moment == moment, original.minuteOfDay == minuteOfDay {
+        if let original, original.moment == moment, abs(original.minuteOfDay - minuteOfDay) <= HabitCue.toleranceMinutes {
             cue.startDay = original.startDay
         } else if let target = calendar.date(bySettingHour: minuteOfDay / 60, minute: minuteOfDay % 60, second: 0, of: now),
                   now >= target.addingTimeInterval(TimeInterval(HabitCue.toleranceMinutes * 60)),

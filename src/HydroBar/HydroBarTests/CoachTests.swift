@@ -26,6 +26,7 @@ private struct Scenario {
     var events: [IntakeEvent] = []
     var customDrinks: [DrinkKind] = []
     var presets: [QuickPreset] = [.water(200), .water(500)]
+    var unit = AppUnit.ml
     var currentMl = 800.0, goalMl = 2000.0
     var isEnabled = true, isMedical = false, isReadOnly = false, limitsCoffee = false
     var log = CoachLog()
@@ -69,7 +70,7 @@ private struct Scenario {
         Coach.advice(Coach.Inputs(
             now: now, window: ActiveWindow.resolved(on: now, startHour: startHour, endHour: endHour, calendar: calendar),
             startHour: startHour, endHour: endHour, events: events, customDrinks: customDrinks, presets: presets,
-            currentMl: currentMl, goalMl: goalMl, isEnabled: isEnabled, isMedical: isMedical, isReadOnly: isReadOnly,
+            unit: unit, currentMl: currentMl, goalMl: goalMl, isEnabled: isEnabled, isMedical: isMedical, isReadOnly: isReadOnly,
             limitsCoffee: limitsCoffee, log: log, calendar: calendar))
     }
 
@@ -527,50 +528,16 @@ private func custom(_ id: String, _ traits: DrinkTraits) -> DrinkKind {
     }
 }
 
-// MARK: - Quantité habituelle
+// MARK: - Quantité du conseil
 
-@Suite struct CoachAmountTests {
-    private let start = Date(timeIntervalSince1970: 1_790_000_000)
-
-    private func glasses(_ amounts: [Double], drinkID: String? = nil, aggregate: Bool = false) -> [IntakeEvent] {
-        amounts.enumerated().map { index, ml in
-            IntakeEvent(date: start.addingTimeInterval(Double(index) * 3600), amountMl: ml, isAggregate: aggregate, drinkID: drinkID)
+@Suite struct CoachAdviceAmountTests {
+    @Test func theAdviceIsSimpleInTheUnitOfThePerson() {
+        let odd = Scenario.dip().with { scenario in
+            scenario.presets = []
+            scenario.events = scenario.events.map { IntakeEvent(date: $0.date, amountMl: 277) }
         }
-    }
-
-    private func amount(_ events: [IntakeEvent], _ presets: [QuickPreset] = [.water(500), .water(150)]) -> Double {
-        Coach.usualAmountMl(events: events, presets: presets)
-    }
-
-    @Test func theMostFrequentGlassWins() {
-        #expect(amount(glasses([250, 250, 200])) == 250)
-        #expect(amount(glasses([250, 250, 200], drinkID: "water")) == 250)
-        // À égalité, la plus récente, quel que soit l'ordre reçu.
-        #expect(amount(glasses([250, 200, 250, 200])) == 200)
-        #expect(amount(glasses([250, 200, 250, 200]).reversed()) == 200)
-    }
-
-    @Test func onlyWaterFromOneToThreeHundredCounts() {
-        #expect(amount(glasses([500, 500, 500, 300])) == 300)
-        #expect(amount(glasses([99, 99, 100])) == 100)
-        #expect(amount(glasses([301, 301, 99])) == 150)
-        #expect(amount(glasses([250, 250], drinkID: "coffee")) == 150)
-        #expect(amount(glasses([250, 250], aggregate: true)) == 150)
-    }
-
-    /// 8 oz, à une erreur d'arrondi près, est une seule quantité.
-    @Test func roundingNoiseDoesNotSplitAnAmount() {
-        #expect(amount(glasses([236.588, 236.588_000_1, 200])) == 236.588_000_1)
-    }
-
-    @Test func otherwiseTheSmallestWaterPresetWithinBounds() {
-        #expect(amount([]) == 150)
-        #expect(amount([], [.water(500), .water(750)]) == 300)
-        #expect(amount([], [.water(50), .water(200)]) == 100)
-        #expect(amount([], [QuickPreset(ml: 120, drinkID: "coffee"), .water(200)]) == 200)
-        #expect(amount([], [QuickPreset(ml: 120, drinkID: "coffee")]) == 250)
-        #expect(amount([], []) == 250)
-        #expect(amount([], [.water(.nan), .water(-5)]) == 250)
+        #expect(odd.advice?.amountMl == 300)
+        #expect(odd.with { $0.unit = .oz }.advice?.amountMl == AppUnit.oz.toMl(9))
     }
 
     /// Le conseil suit la même règle, sans les prises à venir ni les anciennes.

@@ -127,6 +127,7 @@ struct TodayLogSheet: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.borderless)
+        .accessibilityHint(Text(verbatim: CoachText.caffeineHint))
     }
 
     /// Discret, sous la prise oubliée : le geste est rare et se confirme.

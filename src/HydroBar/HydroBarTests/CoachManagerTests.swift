@@ -34,7 +34,7 @@ private func dipLog() -> IntakeLog {
 private func withCoach(_ log: IntakeLog = dipLog(), _ body: (HydrationManager, UserDefaults) throws -> Void) rethrows {
     precondition(TestIsolation.home != nil, "Écrirait dans les vrais réglages")
     let manager = HydrationManager.shared, defaults = UserDefaults.standard
-    let keys = [Coach.enabledKey, CoachLog.key, HabitCue.key, HabitCue.textKey, ActiveChallenge.key, GoalBonusState.key,
+    let keys = [Coach.enabledKey, CoachLog.key, HabitCue.key, HabitCue.textKey, ActiveChallenge.key, GoalBonusState.key, HydrationManager.safetyDismissedKey,
                 UsageReasonStore.reasonKey, UsageReasonStore.suggestionsOffKey, DeviceOnlyKeys.usageReasonMedical]
     let saved = keys.map { ($0, defaults.object(forKey: $0)) }
     let savedLog = manager.journal.log
@@ -120,6 +120,31 @@ private let now = at(0, 14, 30)
             #expect(manager.coachAdvice(now: now) == nil)
             #expect(manager.acceptCoachAdvice(advice, now: now) == nil)
             #expect(defaults.string(forKey: CoachLog.key) == nil)
+        }
+    }
+
+    /// Entre l'affichage et le toucher, tout peut changer : rien ne s'ajoute.
+    @Test func acceptingChecksAgainThatTheCoachMaySpeak() throws {
+        func refuses(_ log: IntakeLog = dipLog(), _ change: (HydrationManager, UserDefaults) -> Void) {
+            withCoach(log) { manager, defaults in
+                let advice = CoachAdvice(detail: .dip(startHour: 14, endHour: 17), amountMl: 200)
+                change(manager, defaults)
+                let before = manager.log.events.count
+                #expect(manager.acceptCoachAdvice(advice, now: now) == nil)
+                #expect(manager.log.events.count == before)
+                #expect(defaults.string(forKey: CoachLog.key) == nil)
+            }
+        }
+        refuses { manager, _ in manager.setCoachEnabled(false) }
+        refuses { _, defaults in defaults.set(true, forKey: UsageReasonStore.suggestionsOffKey) }
+        // Objectif atteint entre-temps.
+        refuses { manager, _ in manager.storedTargetMl = 600 }
+        // La note de sécurité du jour réel.
+        var fast = dipLog()
+        for _ in 0..<8 { fast.add(IntakeEvent(date: Date(), amountMl: 500)) }
+        refuses(fast) { manager, defaults in
+            defaults.removeObject(forKey: HydrationManager.safetyDismissedKey)
+            #expect(manager.safetyNote != nil)
         }
     }
 

@@ -37,27 +37,27 @@ extension HydrationManager {
         let oldest = DayMath.day(-Coach.historyDays, after: now, calendar: calendar) ?? now
         return Coach.Inputs(now: now, window: todayActiveWindow(now), startHour: rules.startHour, endHour: rules.endHour,
                             events: log.events.filter { $0.date >= oldest }, customDrinks: customDrinks, presets: quickPresets,
-                            currentMl: log.total(on: now, calendar: calendar), goalMl: clampedGoal(plannedGoal(on: now)),
+                            unit: selectedUnit, currentMl: log.total(on: now, calendar: calendar), goalMl: clampedGoal(plannedGoal(on: now)),
                             isEnabled: coachEnabled, isMedical: goalSuggestionsAreOff, isReadOnly: isLogReadOnly,
                             limitsCoffee: isCoffeeChallengeRunning(now: now), log: coachLog, calendar: calendar)
     }
 
     func coachAdvice(now: Date = Date()) -> CoachAdvice? {
         #if DEBUG
-        if let forced = CoachDebug.advice(presets: quickPresets, events: log.events) {
+        if let forced = CoachDebug.advice(presets: quickPresets, events: log.events, unit: selectedUnit) {
             return coachLog.allows(forced.kind, on: now, calendar: .current) ? forced : nil
         }
         #endif
         return coachInputs(now: now).flatMap(Coach.advice)
     }
 
-    /// Note la quantité proposée (eau) et l'acceptation. Un conseil déjà
-    /// accepté aujourd'hui (deux touchers) ou une prise refusée par le journal
-    /// ne note rien.
+    /// Note la quantité proposée (eau) et l'acceptation. Un conseil qui n'est
+    /// plus permis (déjà accepté, coach coupé, note de sécurité, objectif
+    /// atteint entre-temps) ou une prise refusée par le journal ne note rien.
     /// - Returns: la prise, pour la plaque « Annuler ».
     @discardableResult
     func acceptCoachAdvice(_ advice: CoachAdvice, now: Date = Date()) -> IntakeEvent? {
-        guard coachLog.allows(advice.kind, on: now, calendar: .current) else { return nil }
+        guard stillAllows(advice, now: now) else { return nil }
         var event: IntakeEvent?
         if let amount = advice.amountMl {
             event = addWater(amount: amount)
@@ -65,6 +65,13 @@ extension HydrationManager {
         }
         updateCoachLog { $0.noteAccepted(advice.kind, day: DayKey.string(for: now, calendar: .current)) }
         return event
+    }
+
+    private func stillAllows(_ advice: CoachAdvice, now: Date) -> Bool {
+        guard coachMaySpeak, !isLogReadOnly, safetyNote == nil,
+              coachLog.allows(advice.kind, on: now, calendar: .current) else { return false }
+        return advice.amountMl == nil
+            || !GoalReach.isReached(amountMl: log.total(on: now, calendar: .current), goalMl: clampedGoal(plannedGoal(on: now)))
     }
 
     func dismissCoachAdvice(_ advice: CoachAdvice, now: Date = Date()) {
@@ -127,7 +134,7 @@ extension HydrationManager {
         defaults.set(raw, forKey: HabitCue.key)
     }
 
-    /// - Parameter near: l'heure du creux accepté, pour proposer le moment le plus proche.
+    /// - Parameter near: le verre accepté depuis la plaque du coach (`HabitCueDraft`).
     func habitCueDraft(near: Date? = nil) -> HabitCueDraft {
         HabitCueDraft(original: habitCue, near: near, startHour: activeHoursStart, endHour: activeHoursEnd, calendar: .current)
     }
@@ -141,20 +148,30 @@ extension HydrationManager {
 
 #if DEBUG
 /// `-HBCoach dip|weak|coffee` : le conseil imposé, à toute heure, jusqu'au
-/// geste ; `accept` : le creux, accepté 2 s plus tard ; `cue` : « En faire une habitude ? » ; `editor` : l'éditeur du
-/// déclic (captures et recette). Rien en Release.
+/// geste ; `accept` : le creux, accepté 2 s plus tard ; `open` : puis l'éditeur
+/// ouvert depuis la plaque ; `cue` : « En faire une habitude ? » ; `editor` :
+/// l'éditeur du déclic. `coffees` : six cafés aujourd'hui (captures et recette).
+/// Rien en Release.
 enum CoachDebug {
     static var mode: String? { UserDefaults.standard.string(forKey: "HBCoach") }
 
-    static func advice(presets: [QuickPreset], events: [IntakeEvent]) -> CoachAdvice? {
+    static func advice(presets: [QuickPreset], events: [IntakeEvent], unit: AppUnit) -> CoachAdvice? {
         let detail: CoachAdvice.Detail
         switch mode {
-        case "dip", "accept": detail = .dip(startHour: 14, endHour: 17)
+        case "dip", "accept", "open": detail = .dip(startHour: 14, endHour: 17)
         case "weak": detail = .weakDay(weekday: Calendar.current.component(.weekday, from: Date()))
         case "coffee": return CoachAdvice(detail: .coffee, amountMl: nil)
         default: return nil
         }
-        return CoachAdvice(detail: detail, amountMl: Coach.usualAmountMl(events: events, presets: presets))
+        return CoachAdvice(detail: detail, amountMl: Coach.usualAmountMl(events: events, presets: presets, unit: unit))
+    }
+
+    static func addCoffees(to log: inout IntakeLog, now: Date) {
+        guard mode == "coffees" else { return }
+        guard let coffee = DrinkCatalog.builtIns.first(where: { $0.id == "coffee" }) else { return }
+        for index in 1...6 {
+            log.add(HydrationStore.makeEvent(amountMl: 200, date: now.addingTimeInterval(Double(-index * 600)), drink: coffee))
+        }
     }
 
     /// Un geste d'une capture précédente ne cache pas la suivante.

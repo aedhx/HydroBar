@@ -125,6 +125,8 @@ struct HabitCueEditor: View {
             }
             .font(BrandFonts.text(17, relativeTo: .body))
             .foregroundStyle(Brand.labelOnDark)
+            // La suite de « Quand… » : pas de majuscule.
+            .textInputAutocapitalization(.never)
             .submitLabel(.done)
             .focused($isWriting)
             .padding(.horizontal, 12)

@@ -171,6 +171,29 @@ private func freshDefaults() -> UserDefaults {
     #expect(store.syncedValue(forKey: HabitCue.key)?.json.contains("médicaments") == false)
 }
 
+/// Le texte libre part avec le déclic qu'il complétait : retiré ou remplacé
+/// ailleurs, il ne reste pas ici. Le même déclic reçu n'efface rien.
+@Test @MainActor func theCueTextLeavesWithItsCue() throws {
+    let cue = HabitCue(moment: .custom, text: "je prends mes médicaments", minuteOfDay: 510, startDay: "2026-12-16")
+    var later = cue, waking = cue
+    later.minuteOfDay = 520
+    waking.moment = .wakeUp
+    let newer = #"{"minuteOfDay":510,"moment":"nap","startDay":"2026-12-16"}"#
+    for (raw, isKept) in [(cue.encoded(), true), ("", false), (later.encoded(), false), (waking.encoded(), false), (newer, false)] {
+        let defaults = freshDefaults(), source = freshDefaults()
+        defaults.set(cue.encoded(), forKey: HabitCue.key)
+        defaults.set(cue.encodedText(), forKey: HabitCue.textKey)
+        source.set(raw, forKey: HabitCue.key)
+        let json = try #require(SyncedSettings.json(forKey: HabitCue.key, in: source))
+        let store = SettingsSyncStore(defaults: defaults, now: { t0 })
+        // Un autre réglage reçu n'y touche pas.
+        store.applyRemote(.init(key: Coach.enabledKey, json: "true", modifiedAt: t0))
+        #expect(defaults.string(forKey: HabitCue.textKey) == cue.encodedText())
+        #expect(store.applyRemote(.init(key: HabitCue.key, json: json, modifiedAt: t0)))
+        #expect((defaults.string(forKey: HabitCue.textKey) ?? "") == (isKept ? cue.encodedText() : ""), "\(raw)")
+    }
+}
+
 @Test @MainActor func anUnreadableCoachValueIsHarmless() {
     let defaults = freshDefaults()
     let store = SettingsSyncStore(defaults: defaults, now: { t0 })

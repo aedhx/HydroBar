@@ -16,7 +16,8 @@ HydroBar keeps the following on your devices, in its own storage, and, with iClo
 - the custom drinks you create;
 - your settings: goal, presets, unit, reminders, active hours, days off, challenges;
 - your streak pauses and, if you answered it, why you use HydroBar (one answer is never synced, see below);
-- your daily goals, so past days are judged against the goal they had.
+- your daily goals, so past days are judged against the goal they had;
+- the coach's memory: which tips you accepted or declined, and on which day, and the moment you chose for a daily glass, if any, with its time.
 
 The widgets read a copy of today's total, your goal, your presets, your recent days and your streak through a storage space shared only between HydroBar and its widgets. Drinks you add from a widget wait there until HydroBar records them.
 
@@ -27,6 +28,8 @@ Nothing is sent to us. The App Store versions of HydroBar connect to the interne
 If you are signed in to iCloud, HydroBar syncs your drinks, daily goals, custom drinks and shared settings between your iPhone and your Mac. The data goes to your private iCloud database, managed by Apple under your Apple Account. We have no access to it and no server of our own. Before the first sync on a device, HydroBar writes a backup of your data on that device.
 
 The shared settings include your streak pauses (their dates; HydroBar does not ask why) and, if you answered it, why you use HydroBar. One answer is never synced: **I follow medical advice** stays on the device where you chose it, and in that device's own backups. Your other devices only receive an empty answer and a setting that turns goal suggestions off, without the reason.
+
+The shared settings also include whether the coach is on, the kinds of tips you accepted or declined, with their dates, and the moment you chose for a daily glass (such as “Breakfast”) with its time. If you wrote that moment in your own words, those words stay on the device where you wrote them, and in that device's own backups; your other devices only receive the time.
 
 You can turn sync off in Settings › Data on iPhone, or Settings › General on Mac. Your data then stays on each device, and what is already in iCloud stays there until you delete it from your iCloud settings.
 
