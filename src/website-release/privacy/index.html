@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Privacy Policy · HydroBar</title>
+<meta name="description" content="HydroBar collects no data. No account, no analytics, no advertising, no tracking: everything you log stays on your devices and, with iCloud sync, in your own private iCloud.">
+<link rel="canonical" href="https://hydrobar.adx.cool/privacy/">
+<meta name="theme-color" content="#14255c">
+<link rel="icon" type="image/png" href="../assets/favicon-64.png">
+<!-- Le texte vient de PRIVACY.md, à la racine du dépôt : les deux se mettent à jour ensemble. -->
+<style>
+  @font-face { font-family: "Bricolage Grotesque"; src: url(../assets/fonts/bricolage-latin.woff2) format("woff2"); font-weight: 200 800; font-display: swap; }
+  @font-face { font-family: "Instrument Sans"; src: url(../assets/fonts/instrument-latin.woff2) format("woff2"); font-weight: 400 700; font-display: swap; }
+  /* La même feutrine que la page d'accueil (src/website/index.html). */
+  :root { --felt: url(../assets/felt/felt.webp) 0 0 / 384px; --navy: #14255c; --cream: #fbf3e1; --thread: #2b87e3; --ink-2: #1c2a5e; color-scheme: light; }
+  * { box-sizing: border-box; }
+  html { background: #143a8c; -webkit-text-size-adjust: 100%; }
+  body { margin: 0; color: var(--navy); font: 400 18px/1.6 "Instrument Sans", system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+  header { position: sticky; top: 0; z-index: 2; height: 52px; display: flex; align-items: center; padding: 0 max(22px, calc((100vw - 1640px) / 2)) 6px; background: var(--felt), var(--navy); color: var(--cream); font-weight: 600; font-size: 15px; box-shadow: 0 4px 12px rgba(5, 13, 41, .4); }
+  header::after { content: ""; position: absolute; inset: auto 0 4px; height: 2px; background: repeating-linear-gradient(90deg, #8fd0f7 0 11px, transparent 11px 19px); opacity: .75; pointer-events: none; }
+  header a { color: inherit; text-decoration: none; }
+  header .brand { display: flex; align-items: center; gap: 9px; font: 760 17px "Bricolage Grotesque", system-ui, sans-serif; }
+  header .brand img { width: auto; height: 27px; }
+  header .back { margin-left: auto; }
+  header .back:hover { text-decoration: underline; text-underline-offset: .22em; }
+  main { padding: clamp(56px, 8vw, 110px) clamp(20px, 4vw, 56px) clamp(200px, 20vw, 260px); background: var(--felt), var(--cream); }
+  article { max-width: 44em; margin-inline: auto; }
+  h1, h2 { font-family: "Bricolage Grotesque", system-ui, sans-serif; letter-spacing: -.03em; line-height: 1.02; margin: 0; text-wrap: balance; }
+  h1 { font-size: clamp(38px, 5.4vw, 72px); font-weight: 800; }
+  h2 { font-size: 26px; font-weight: 700; letter-spacing: -.01em; margin-top: 44px; padding-top: 28px; border-top: 2px dashed rgba(20, 37, 92, .42); }
+  p, ul { margin: 14px 0 0; color: var(--ink-2); text-wrap: pretty; }
+  ul { padding-left: 1.2em; }
+  li + li { margin-top: 6px; }
+  strong { color: var(--navy); font-weight: 650; }
+  code { font: 500 .88em ui-monospace, "SF Mono", Menlo, monospace; color: var(--navy); overflow-wrap: anywhere; }
+  .date { font-size: 15px; font-weight: 600; margin-top: 18px; }
+  a { color: inherit; text-underline-offset: .22em; overflow-wrap: break-word; }
+  :focus-visible { outline: 3px solid currentColor; outline-offset: 4px; border-radius: 8px; }
+  /* La mer au bas de la page, avec la goutte posée dessus. */
+  .pane { position: relative; height: 46px; background: var(--felt), var(--c); }
+  .pane:last-child { height: 60px; }
+  .edge { position: absolute; inset: -119px 0 auto; height: 120px; --e: url(../assets/felt/edge-a.webp); --st: url(../assets/felt/stitch-a.webp); background: url(../assets/felt/shade-a.webp) var(--ex) 0 / 1600px 120px repeat-x; }
+  .edge.b { --e: url(../assets/felt/edge-b.webp); --st: url(../assets/felt/stitch-b.webp); background-image: url(../assets/felt/shade-b.webp); }
+  /* Le clip : sans lui, Safari laisse un fil d'un demi-pixel en haut des masques répétés. */
+  .edge::before, .edge::after { content: ""; position: absolute; inset: 0; clip-path: inset(2px 0 0); }
+  .edge::before { background: var(--felt), var(--c); -webkit-mask: var(--e) var(--ex) 0 / 1600px 120px repeat-x; mask: var(--e) var(--ex) 0 / 1600px 120px repeat-x; }
+  .edge::after { background: var(--s); -webkit-mask: var(--st) var(--ex) 0 / 1600px 120px repeat-x; mask: var(--st) var(--ex) 0 / 1600px 120px repeat-x; }
+  .buoy { position: absolute; left: 62%; top: -176px; width: 92px; height: auto; rotate: 5deg; filter: drop-shadow(0 8px 8px rgba(5, 13, 41, .4)); }
+</style>
+</head>
+<body>
+<header>
+  <a class="brand" href="../"><img src="../assets/felt/drop.webp" alt="" width="19" height="27">HydroBar</a>
+  <a class="back" href="../">Back to HydroBar</a>
+</header>
+<main>
+  <article>
+      <h1>HydroBar Privacy Policy</h1>
+      <p class="date">Last updated: December 23, 2026</p>
+      <p>HydroBar is a hydration tracker for iPhone and for the Mac menu bar, made by Antoine Deshoux.</p>
+      <h2>The short version</h2>
+      <p>HydroBar collects no data. (If you turn on Heat on iPhone, your approximate location goes to Apple Weather, not to us.) It has no account, no analytics, no advertising and no tracking. Everything you log stays on your devices and, if you use iCloud sync, in your own private iCloud database.</p>
+      <h2>What HydroBar stores, and where</h2>
+      <p>HydroBar keeps the following on your devices, in its own storage, and, with iCloud sync, in your private iCloud database:</p>
+      <ul><li>the drinks you log: amount, date and time;</li><li>the custom drinks you create;</li><li>your settings: goal, presets, unit, reminders, active hours, days off, challenges;</li><li>your streak pauses and, if you answered it, why you use HydroBar (one answer is never synced, see below);</li><li>your daily goals, so past days are judged against the goal they had.</li></ul>
+      <p>The widgets read a copy of today's total, your goal, your presets, your recent days and your streak through a storage space shared only between HydroBar and its widgets. Drinks you add from a widget wait there until HydroBar records them.</p>
+      <p>Nothing is sent to us. The App Store versions of HydroBar connect to the internet only for iCloud sync, for the App Store (the optional support pack) and, on iPhone, for Apple Weather if you turn on Heat (see below). The direct download contacts GitHub only when you check for updates, to read the latest version number; it sends nothing about you.</p>
+      <h2>iCloud sync</h2>
+      <p>If you are signed in to iCloud, HydroBar syncs your drinks, daily goals, custom drinks and shared settings between your iPhone and your Mac. The data goes to your private iCloud database, managed by Apple under your Apple Account. We have no access to it and no server of our own. Before the first sync on a device, HydroBar writes a backup of your data on that device.</p>
+      <p>The shared settings include your streak pauses (their dates; HydroBar does not ask why) and, if you answered it, why you use HydroBar. One answer is never synced: <strong>I follow medical advice</strong> stays on the device where you chose it, and in that device's own backups. Your other devices only receive an empty answer and a setting that turns goal suggestions off, without the reason.</p>
+      <p>You can turn sync off in Settings › Data on iPhone, or Settings › General on Mac. Your data then stays on each device, and what is already in iCloud stays there until you delete it from your iCloud settings.</p>
+      <h2>Apple Health (iPhone)</h2>
+      <p>If you turn on <strong>Write water to Health</strong> in Settings › Health, HydroBar writes the water you log to Apple Health, on your iPhone. It writes only the water part of each drink and only drinks logged after you turned it on. <strong>Remove</strong> deletes everything HydroBar wrote to Health.</p>
+      <p>If you turn on <strong>Exercise</strong> in Settings › Adaptive Goal, or <strong>After a workout</strong> in Settings › Programs, HydroBar reads your workouts from Health to suggest a higher goal or to remind you to drink. It keeps, on your iPhone only, a list of up to 50 workout identifiers it has already seen, so it never reacts twice to the same workout. A workout's kind (walking or another) and its length in minutes are used only while the app is running and are never stored.</p>
+      <p>Health data never leaves your iPhone through HydroBar: it is not synced to iCloud, not sent to your Mac, not sent to us. Only the goal bonus you accept (an amount, like +40 cl today) is synced, like your goal.</p>
+      <h2>Weather and location (iPhone)</h2>
+      <p>If you turn on <strong>Heat</strong> in Settings › Adaptive Goal, HydroBar asks for your approximate location, at most once a day (again if you turn Heat off and on), to get today's highest temperature from Apple Weather. Your location is sent to Apple's weather service for that request only. HydroBar keeps only today's temperature, on your iPhone, and never your location. Weather data is provided by Apple Weather.</p>
+      <h2>Weight</h2>
+      <p>During setup, HydroBar can suggest a daily goal from your weight. The weight is used for this calculation on your device and is never saved.</p>
+      <h2>Microphone and camera</h2>
+      <p>With <strong>Hold during calls</strong> turned on, HydroBar checks whether any app is currently using your microphone or camera, so that reminders wait until your call ends. HydroBar never turns them on, never receives any sound or image, and stores nothing about your calls.</p>
+      <h2>Focus</h2>
+      <p>If you add HydroBar's filter to a Focus, macOS tells HydroBar when that Focus starts and ends. HydroBar uses this only to change how reminders appear and which day type applies.</p>
+      <h2>Exports and backups</h2>
+      <p>When you export to CSV or back up to JSON, HydroBar writes the file where you choose. What happens to that file afterwards is up to you.</p>
+      <h2>Deleting your data</h2>
+      <p>You can use <strong>Reset my day</strong>, or delete individual drinks from today's log.</p>
+      <ul><li><strong>On iPhone</strong>, deleting HydroBar deletes the data it keeps on the iPhone.</li><li><strong>On Mac</strong>, moving HydroBar to the Trash leaves its data in your Library folder. To delete it too, with the Mac App Store version, remove the folders whose names contain <code>com.adxcool.HydroBar</code> in <code>~/Library/Containers</code> and <code>~/Library/Group Containers</code>; the Finder may show them simply as “HydroBar”. With the direct download, remove the <code>HydroBar</code> folder in <code>~/Library/Application Support</code> and the files whose names contain <code>com.adxcool.HydroBar</code> in <code>~/Library/Preferences</code>.</li><li><strong>In iCloud</strong>, your data stays until you delete it from your iCloud settings.</li><li><strong>In Apple Health</strong>, the water HydroBar wrote stays until you delete it: use <strong>Remove HydroBar Data from Health</strong> in Settings › Health before deleting the app, or the Health app afterwards.</li></ul>
+      <h2>Children</h2>
+      <p>HydroBar collects no data from anyone, including children.</p>
+      <h2>Changes</h2>
+      <p>If this policy changes, the new version will be published here with a new date.</p>
+      <h2>Contact</h2>
+      <p>Questions: open an issue at <a href="https://github.com/aedhx/HydroBar/issues">https://github.com/<wbr>aedhx/HydroBar/<wbr>issues</a>.</p>
+  </article>
+</main>
+<div aria-hidden="true">
+  <div class="pane" style="--c: #9fdcf2; --s: #f2fbff; --ex: -250px"><div class="edge"></div><img class="buoy" src="../assets/felt/drop.webp" alt="" width="104" height="148"></div>
+  <div class="pane" style="--c: #74c6ee; --s: #e9f9ff; --ex: -900px"><div class="edge b"></div></div>
+  <div class="pane" style="--c: #2b87e3; --s: #bfe6ff; --ex: -1240px"><div class="edge"></div></div>
+  <div class="pane" style="--c: #143a8c; --s: #8fd0f7; --ex: -400px"><div class="edge b"></div></div>
+</div>
+</body>
+</html>

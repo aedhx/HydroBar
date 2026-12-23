@@ -33,6 +33,7 @@
   ul { padding-left: 1.2em; }
   li + li { margin-top: 6px; }
   strong { color: var(--navy); font-weight: 650; }
+  code { font: 500 .88em ui-monospace, "SF Mono", Menlo, monospace; color: var(--navy); overflow-wrap: anywhere; }
   .date { font-size: 15px; font-weight: 600; margin-top: 18px; }
   a { color: inherit; text-underline-offset: .22em; overflow-wrap: break-word; }
   :focus-visible { outline: 3px solid currentColor; outline-offset: 4px; border-radius: 8px; }
@@ -56,14 +57,14 @@
 <main>
   <article>
       <h1>HydroBar Privacy Policy</h1>
-      <p class="date">Last updated: October 13, 2026</p>
+      <p class="date">Last updated: December 23, 2026</p>
       <p>HydroBar is a hydration tracker for the Mac menu bar, made by Antoine Deshoux.</p>
       <h2>The short version</h2>
       <p>HydroBar collects no data. It has no account, no analytics, no advertising and no tracking. Everything you log stays on your Mac.</p>
       <h2>What HydroBar stores, and where</h2>
       <p>HydroBar keeps the following on your Mac only, in its own storage:</p>
       <ul><li>the drinks you log: amount, date and time;</li><li>your settings: goal, presets, unit, reminders, active hours, days off;</li><li>your daily goals, so past days are judged against the goal they had.</li></ul>
-      <p>The desktop widget reads a copy of today's total and your presets through a storage space shared only between HydroBar and its widget.</p>
+      <p>The desktop widget reads a copy of today's total, your goal, your presets and your last seven days through a storage space shared only between HydroBar and its widget. Drinks you add from the widget wait there until HydroBar records them.</p>
       <p>Nothing is sent to us or to anyone else. The Mac App Store version of HydroBar does not connect to the internet. The direct download contacts GitHub only when you check for updates, to read the latest version number; it sends nothing about you.</p>
       <h2>Weight</h2>
       <p>During setup, HydroBar can suggest a daily goal from your weight. The weight is used for this calculation on your Mac and is never saved.</p>
@@ -74,7 +75,9 @@
       <h2>Exports and backups</h2>
       <p>When you export to CSV or back up to JSON, HydroBar writes the file where you choose. What happens to that file afterwards is up to you.</p>
       <h2>Deleting your data</h2>
-      <p>Uninstalling HydroBar deletes its data. You can also use <strong>Reset my day</strong>, or delete individual drinks from today's log.</p>
+      <p>You can use <strong>Reset my day</strong>, or delete individual drinks from today's log.</p>
+      <p>Moving HydroBar to the Trash leaves its data in your Library folder. To delete it too:</p>
+      <ul><li>with the Mac App Store version, remove the folders whose names contain <code>com.adxcool.HydroBar</code> in <code>~/Library/Containers</code> and <code>~/Library/Group Containers</code>; the Finder may show them simply as “HydroBar”;</li><li>with the direct download, remove the <code>HydroBar</code> folder in <code>~/Library/Application Support</code> and the files whose names contain <code>com.adxcool.HydroBar</code> in <code>~/Library/Preferences</code>.</li></ul>
       <h2>Children</h2>
       <p>HydroBar collects no data from anyone, including children.</p>
       <h2>Changes</h2>

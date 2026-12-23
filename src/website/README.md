@@ -29,6 +29,13 @@ Les écrans de `assets/iphone/` sont pris au simulateur, build Debug, comme ceux
 À la sortie de l'app iPhone : passer au présent la section « Coming in the next update » (`#next`),
 les étiquettes « Coming soon », la question « Is there an iPhone version? » et les prix.
 
+Le même jour, la politique de confidentialité : celle en ligne décrit la version Mac publique, sans
+synchro ni iPhone. Celle de la sortie attend dans `src/website-release/privacy/`, hors du dossier
+que le script publie. La copier sur `src/website/privacy/index.html`, y mettre la date du jour, et
+vérifier qu'elle dit toujours la même chose que `PRIVACY.md`. Dans la section `#privacy` de
+l'accueil, trois phrases deviennent fausses : « can't even connect to the internet », « Everything
+stays on your Mac » et « One permission ». Dans la FAQ, relire aussi la synchro et Santé.
+
 ## Héberger sur hydrobar.adx.cool
 
 Le sous-domaine pointe sur le VPS (enregistrement A vers 185.97.144.4), servi par nginx.
