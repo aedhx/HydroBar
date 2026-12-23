@@ -132,7 +132,7 @@ extension WatchLedger {
     }
 }
 
-private extension HydrationSnapshot {
+extension HydrationSnapshot {
     /// Le même instantané avec un autre total du jour ; la case du jour le suit.
     func withTotal(_ total: Double, on date: Date, calendar: Calendar) -> HydrationSnapshot {
         var week = weekHistory.filter { !calendar.isDate($0.date, inSameDayAs: date) }

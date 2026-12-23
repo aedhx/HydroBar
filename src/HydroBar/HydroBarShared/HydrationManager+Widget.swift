@@ -18,7 +18,7 @@ extension HydrationManager {
     func writeWidgetSnapshot() {
         guard isJournalAvailable else { return }
         let previous = AppGroupStore.read()
-        let snapshot = journalSnapshot(now: Date())
+        let snapshot = shownSnapshot(now: Date())
         let waiting = isLogReadOnly ? [] : AppGroupStore.pendingDrinks.waiting
         AppGroupStore.write(snapshot.counting(waiting, now: snapshot.lastUpdated))
         WidgetCenter.shared.reloadTimelines(ofKind: WidgetKeys.widgetKind)
@@ -32,8 +32,9 @@ extension HydrationManager {
         NotificationCenter.default.post(name: .hydrationSnapshotWritten, object: nil)
     }
 
-    /// L'instantané du journal, sans les prises qui attendent dans la file.
-    func journalSnapshot(now: Date) -> HydrationSnapshot {
+    /// Ce que l'app affiche, appui long en cours compris, sans les prises qui
+    /// attendent dans la file.
+    func shownSnapshot(now: Date) -> HydrationSnapshot {
         let presets = quickPresets
         return HydrationSnapshot(
             currentMl: currentMl,
@@ -103,17 +104,28 @@ extension HydrationManager {
         )
     }
 
-    /// Applique les prises notées par `AddWaterIntent` (widget, Centre de
-    /// contrôle), chacune à l'heure de son tap : sur iPhone, l'app ne les lit
-    /// qu'au retour au premier plan ou au rafraîchissement de fond suivant.
+    /// Applique les prises notées par `AddWaterIntent` (widget, Centre de contrôle).
+    /// - Returns: comme `applyPendingDrinks()`.
+    @discardableResult
+    func applyPendingWidgetDrinks() -> Bool {
+        guard applyPendingDrinks() else { return false }
+        #if os(iOS)
+        // Widget ou Centre de contrôle : les astuces correspondantes n'ont plus lieu d'être.
+        TipLedger.noteQuickAdd()
+        #endif
+        return true
+    }
+
+    /// Applique les prises de la file, du widget ou de la montre, chacune à
+    /// l'heure de son tap : sur iPhone, l'app ne lit celles du widget qu'au
+    /// retour au premier plan ou au rafraîchissement de fond suivant.
     /// Une prise du jour compte comme un ajout (pastille, rappels affichés,
     /// célébration) ; une prise d'un jour passé, comme une prise oubliée, sans
     /// notification d'objectif pour ce jour-là. Une boisson perso qu'iCloud
     /// n'a pas encore rendue attend dans la file, relue chaque minute.
     /// - Returns: `true` si au moins une prise a été appliquée ; les rappels
     ///   sont alors déjà reprogrammés.
-    @discardableResult
-    func applyPendingWidgetDrinks() -> Bool {
+    func applyPendingDrinks() -> Bool {
         let recovering = JournalRecovery.mayReturnDrinks(in: .standard, syncAllowed: AppSync.gate.allowsSync)
         let drinks = journal.consumePendingDrinks(from: AppGroupStore.pendingDrinks, recovering: recovering)
         guard !drinks.isEmpty else { return false }
@@ -129,10 +141,6 @@ extension HydrationManager {
             latestTap = max(latestTap ?? event.date, event.date)
         }
         guard let latestTap else { return false }
-        #if os(iOS)
-        // Widget ou Centre de contrôle : les astuces correspondantes n'ont plus lieu d'être.
-        TipLedger.noteQuickAdd()
-        #endif
         publishJournal()
         // Les rappels partent de la dernière prise : l'heure du tap, pas celle de la lecture.
         if previousLastDrink.map({ latestTap > $0 }) ?? true {

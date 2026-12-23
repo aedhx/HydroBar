@@ -14,4 +14,7 @@ extension Notification.Name {
 
 extension HydrationManager: WatchHost {
     var watchDefaults: UserDefaults { .standard }
+    var hasPendingWrites: Bool { pendingPersist != nil }
+
+    func applyPendingWatchDrinks() -> Bool { applyPendingDrinks() }
 }

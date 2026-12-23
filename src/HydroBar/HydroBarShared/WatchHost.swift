@@ -15,14 +15,19 @@ enum WatchLinkKeys {
     static let acknowledged = "watch.acknowledged"
     /// Date du dernier état construit, pour tous les envois.
     static let lastSentAt = "watch.lastSentAt"
-    /// Dernière valeur envoyée à la complication (`WatchState.complicationMark`).
+    /// Ce que la complication montre déjà (`WatchComplicationMark`).
     static let complicationMark = "watch.complicationMark"
 }
 
 protocol WatchHost: JournalHost {
     var watchDefaults: UserDefaults { get }
-    /// L'instantané du journal, sans les prises qui attendent dans la file.
-    func journalSnapshot(now: Date) -> HydrationSnapshot
+    /// Ce que l'iPhone affiche, appui long en cours compris, sans les prises
+    /// qui attendent dans la file.
+    func shownSnapshot(now: Date) -> HydrationSnapshot
+    /// Une écriture différée de l'instantané attend son délai.
+    var hasPendingWrites: Bool { get }
+    /// Comme `applyPendingWidgetDrinks()`, pour des prises venues de la montre.
+    @discardableResult func applyPendingWatchDrinks() -> Bool
     func removeEvent(id: UUID)
     func flushPendingWrites()
 }
@@ -42,8 +47,10 @@ extension WatchHost {
                                    known: Set(journal.log.events.map(\.id)).union(queue.waiting.compactMap(\.id)),
                                    deleted: Set(journal.log.deletedIDs.keys.compactMap(UUID.init)),
                                    acknowledged: Set(acknowledged))
-        plan.adds.forEach(queue.enqueue)
-        applyPendingWidgetDrinks()
+        if !plan.adds.isEmpty {
+            plan.adds.forEach(queue.enqueue)
+            applyPendingWatchDrinks()
+        }
         for id in plan.removes where !queue.remove(id: id) { removeEvent(id: id) }
 
         // Un verre seulement en mémoire (disque plein) ne se confirme pas : la
@@ -53,7 +60,8 @@ extension WatchHost {
         // Une file plus longue que la limite reste confirmée en entier.
         let confirmed = WatchInbox.remember(plan.acknowledged, in: acknowledged, limit: max(200, plan.acknowledged.count))
         watchDefaults.set(confirmed.map(\.uuidString), forKey: WatchLinkKeys.acknowledged)
-        flushPendingWrites()
+        // Une file vide ou répétée ne recharge pas les widgets pour rien.
+        if !plan.adds.isEmpty || !plan.removes.isEmpty || hasPendingWrites { flushPendingWrites() }
         return watchState(now: now)
     }
 
@@ -66,7 +74,10 @@ extension WatchHost {
         let calendar = journal.calendar
         // Journal en lecture seule : comme pour le widget, la file ne compte pas.
         let waiting = journal.isReadOnly ? [] : pendingDrinks.waiting
-        let snapshot = journalSnapshot(now: now).counting(waiting, now: now, calendar: calendar)
+        // Le total du journal : un appui long en cours n'est pas encore une prise.
+        let snapshot = shownSnapshot(now: now)
+            .withTotal(journal.log.total(on: now, calendar: calendar), on: now, calendar: calendar)
+            .counting(waiting, now: now, calendar: calendar)
         let logged = journal.log.events(on: now, calendar: calendar).map { watchDrink($0) }
         let queued = waiting.compactMap { countedDrink($0, in: snapshot, now: now, calendar: calendar) }
 
@@ -90,12 +101,5 @@ extension WatchHost {
         let date = min(drink.date, now)
         guard drink.bottle == nil, WatchInbox.isValid(ml: drink.amountMl), calendar.isDate(date, inSameDayAs: now) else { return nil }
         return WatchDrink(waiting: PendingDrink(date: date, amountMl: drink.amountMl, drinkID: drink.drinkID, id: drink.id), in: snapshot)
-    }
-}
-
-extension WatchState {
-    /// Change quand la complication doit se redessiner : autre pourcentage, ou autre jour.
-    func complicationMark(calendar: Calendar) -> String {
-        "\(IntakeLog.dayKey(for: snapshot.lastUpdated, calendar: calendar))|\(ProgressPercent.whole(snapshot.rawProgress))"
     }
 }

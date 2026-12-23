@@ -21,7 +21,9 @@ final class WatchBridge: NSObject {
     private static let sendDelay: TimeInterval = 0.5
     nonisolated private static let logger = Logger(subsystem: "com.adxcool.HydroBar", category: "watch")
 
-    private var snapshotSubscription: AnyCancellable?
+    private let complicationMark = WatchComplicationMark(defaults: .standard)
+    private var subscriptions: Set<AnyCancellable> = []
+    private var didActivationFail = false
     private var isSendPending = false
     private var backgroundTask = UIBackgroundTaskIdentifier.invalid
 
@@ -35,11 +37,29 @@ final class WatchBridge: NSObject {
     /// Pendant le lancement, en arrière-plan compris : le système livre
     /// ensuite ce qui a réveillé l'app. Sans effet sur un iPad.
     func activate() {
-        guard WCSession.isSupported(), snapshotSubscription == nil else { return }
-        snapshotSubscription = NotificationCenter.default.publisher(for: .hydrationSnapshotWritten)
+        guard WCSession.isSupported(), subscriptions.isEmpty else { return }
+        NotificationCenter.default.publisher(for: .hydrationSnapshotWritten)
             .sink { [weak self] _ in MainActor.assumeIsolated { self?.scheduleSend() } }
+            .store(in: &subscriptions)
+        NotificationCenter.default.publisher(for: UIApplication.didBecomeActiveNotification)
+            .sink { [weak self] _ in MainActor.assumeIsolated { self?.retryActivation() } }
+            .store(in: &subscriptions)
         session.delegate = self
         session.activate()
+    }
+
+    /// Seulement après un échec : au lancement, la première activation est
+    /// encore en route quand l'app devient active, et un changement de montre
+    /// se termine par `sessionDidDeactivate`.
+    private func retryActivation() {
+        guard didActivationFail, session.activationState != .activated else { return }
+        didActivationFail = false
+        session.activate()
+    }
+
+    private func activationCompleted(_ state: WCSessionActivationState) {
+        didActivationFail = state != .activated
+        scheduleSend()
     }
 
     // MARK: - Envoyer l'état
@@ -77,28 +97,39 @@ final class WatchBridge: NSObject {
         } catch {
             Self.logger.error("État non transmis à la montre: \(error.localizedDescription, privacy: .public)")
         }
-        updateComplication(with: message, mark: state.complicationMark(calendar: .current))
+        updateComplication(with: message, state: state)
     }
 
     /// Le contexte attend le bon vouloir du système ; ce canal-ci réveille la
     /// montre, un nombre limité de fois par jour. D'où un envoi seulement
     /// quand la complication change.
-    private func updateComplication(with message: [String: Any], mark: String) {
-        let defaults = UserDefaults.standard
+    private func updateComplication(with message: [String: Any], state: WatchState) {
         guard session.isComplicationEnabled, session.remainingComplicationUserInfoTransfers > 0,
-              defaults.string(forKey: WatchLinkKeys.complicationMark) != mark else { return }
+              complicationMark.isNews(state) else { return }
         // Seul le dernier état compte : ceux qui attendent encore ne servent plus.
         session.outstandingUserInfoTransfers.forEach { $0.cancel() }
         session.transferCurrentComplicationUserInfo(message)
-        defaults.set(mark, forKey: WatchLinkKeys.complicationMark)
+        complicationMark.noteShown(state)
     }
 
     // MARK: - Recevoir la file
 
     /// - Returns: le message à répondre, vide si rien n'est confirmé.
-    ///   L'instantané écrit au passage fait aussi partir l'état par le contexte.
-    private func apply(_ outbox: WatchOutbox) -> [String: Any] {
-        HydrationManager.shared.applyWatchOutbox(outbox).map(WatchPayload.encode) ?? [:]
+    private func reply(to outbox: WatchOutbox) -> [String: Any] {
+        guard let state = HydrationManager.shared.applyWatchOutbox(outbox) else { return [:] }
+        let message = WatchPayload.encode(state)
+        // L'app de la montre redessine sa complication : l'envoi groupé qui
+        // suit l'écriture n'a plus rien à lui apprendre.
+        if !message.isEmpty { complicationMark.noteShown(state) }
+        return message
+    }
+
+    /// File remise par le système, sans réponse possible : l'état la confirme,
+    /// même quand elle n'avait rien de neuf. Rien de confirmé, rien n'est
+    /// envoyé : la montre renverrait sa file à chaque état, sans fin.
+    private func receive(_ outbox: WatchOutbox) {
+        guard HydrationManager.shared.applyWatchOutbox(outbox) != nil else { return }
+        scheduleSend()
     }
 }
 
@@ -112,7 +143,7 @@ extension WatchBridge: WCSessionDelegate {
         if let error {
             Self.logger.error("Session de la montre non activée: \(error.localizedDescription, privacy: .public)")
         }
-        DispatchQueue.main.async { self.scheduleSend() }
+        DispatchQueue.main.async { self.activationCompleted(activationState) }
     }
 
     nonisolated func sessionDidBecomeInactive(_ session: WCSession) {}
@@ -121,14 +152,18 @@ extension WatchBridge: WCSessionDelegate {
     /// complication n'a encore rien reçu.
     nonisolated func sessionDidDeactivate(_ session: WCSession) {
         DispatchQueue.main.async {
-            UserDefaults.standard.removeObject(forKey: WatchLinkKeys.complicationMark)
+            self.complicationMark.forget()
             self.session.activate()
         }
     }
 
     /// App de la montre installée, complication posée : l'état part tout de suite.
     nonisolated func sessionWatchStateDidChange(_ session: WCSession) {
-        DispatchQueue.main.async { self.scheduleSend() }
+        DispatchQueue.main.async {
+            self.complicationMark.watchStateChanged(isAppInstalled: self.session.isWatchAppInstalled,
+                                                    isComplicationEnabled: self.session.isComplicationEnabled)
+            self.scheduleSend()
+        }
     }
 
     /// Toujours une réponse, même vide, et sans attendre : la montre
@@ -136,11 +171,11 @@ extension WatchBridge: WCSessionDelegate {
     nonisolated func session(_ session: WCSession, didReceiveMessage message: [String: Any],
                              replyHandler: @escaping ([String: Any]) -> Void) {
         guard let outbox = WatchPayload.outbox(from: message) else { return replyHandler([:]) }
-        DispatchQueue.main.async { replyHandler(self.apply(outbox)) }
+        DispatchQueue.main.async { replyHandler(self.reply(to: outbox)) }
     }
 
     nonisolated func session(_ session: WCSession, didReceiveUserInfo userInfo: [String: Any] = [:]) {
         guard let outbox = WatchPayload.outbox(from: userInfo) else { return }
-        DispatchQueue.main.async { _ = self.apply(outbox) }
+        DispatchQueue.main.async { self.receive(outbox) }
     }
 }

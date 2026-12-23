@@ -35,6 +35,12 @@ private final class FakeWatchHost: WatchHost {
     var recovering = false
     /// Gestes déjà confirmés sur l'appareil à chaque écriture de l'instantané.
     private(set) var confirmedAtFlush: [[String]] = []
+    /// Une écriture différée attend, comme `pendingPersist`.
+    var hasPendingWrites = false
+    /// Appui long en cours : l'anneau de l'iPhone le compte déjà.
+    var holdMl = 0.0
+    /// Prises appliquées comme venues d'un widget, dont l'astuce s'efface alors.
+    private(set) var widgetDrinks = 0
 
     let quickPresets: [QuickPreset] = [.water(250)]
     let currentBottle = 1
@@ -80,16 +86,30 @@ private final class FakeWatchHost: WatchHost {
         try? FileManager.default.setAttributes([.posixPermissions: permissions], ofItemAtPath: url.path)
     }
 
-    func journalSnapshot(now: Date) -> HydrationSnapshot {
-        HydrationSnapshot(currentMl: journal.todayTotal, targetMl: 2000, unit: "cl", lastUpdated: now, weekHistory: [],
-                          drinks: [SnapshotDrink(id: "coffee", name: "Coffee", symbol: "mug.fill", tintHex: 0xa9744f, factor: 0.8)])
+    var targetMl = 2000.0
+    var unit = "cl"
+    var streak: StreakSnapshot?
+
+    func shownSnapshot(now: Date) -> HydrationSnapshot {
+        let shownMl = journal.todayTotal + holdMl
+        return HydrationSnapshot(currentMl: shownMl, targetMl: targetMl, unit: unit, lastUpdated: now,
+                          weekHistory: [HistoryEntrySnapshot(date: utc.startOfDay(for: now), amountMl: shownMl, targetMl: targetMl)],
+                          drinks: [SnapshotDrink(id: "coffee", name: "Coffee", symbol: "mug.fill", tintHex: 0xa9744f, factor: 0.8)],
+                          streak: streak)
     }
 
     func flushPendingWrites() {
+        hasPendingWrites = false
         confirmedAtFlush.append(watchDefaults.stringArray(forKey: WatchLinkKeys.acknowledged) ?? [])
     }
 
     func applyPendingWidgetDrinks() -> Bool {
+        let before = journal.log.events.count
+        defer { widgetDrinks += journal.log.events.count - before }
+        return applyPendingWatchDrinks()
+    }
+
+    func applyPendingWatchDrinks() -> Bool {
         !journal.applyPending(journal.consumePendingDrinks(from: pendingDrinks, recovering: recovering), goalOn: { _ in 2000 }).isEmpty
     }
 
@@ -173,6 +193,51 @@ private final class FakeWatchHost: WatchHost {
     @Test func anEmptyOutboxAsksForTheState() throws {
         let host = try FakeWatchHost(events: [IntakeEvent(id: glass, date: at(15, 9), amountMl: 250)])
         #expect(host.receive(.init(commands: []))?.drinks.map(\.id) == [glass])
+    }
+
+    /// Écrire l'instantané recharge les widgets, un nombre limité de fois par
+    /// jour : une demande d'état ou un doublon n'y touche pas.
+    @Test func nothingNewWritesNothing() throws {
+        let host = try FakeWatchHost(events: [IntakeEvent(date: at(15, 8), amountMl: 500)])
+        #expect(host.receive(.init(commands: [])) != nil)
+        #expect(host.confirmedAtFlush.isEmpty)
+        let outbox = WatchOutbox(commands: [add(glass)])
+        #expect(host.receive(outbox) != nil)
+        #expect(host.confirmedAtFlush.count == 1)
+        #expect(host.receive(outbox)?.acknowledged == [glass])
+        #expect(host.confirmedAtFlush.count == 1)
+        #expect(host.receive(.init(commands: [.remove(id: UUID(), drink: glass)])) != nil)
+        #expect(host.confirmedAtFlush.count == 2)
+    }
+
+    /// Une bascule de jour ou une touche du widget vient de demander une
+    /// écriture : l'app peut se rendormir avant son délai.
+    @Test func aWriteAlreadyWaitingIsDoneAtOnce() throws {
+        let host = try FakeWatchHost()
+        host.hasPendingWrites = true
+        #expect(host.receive(.init(commands: [])) != nil)
+        #expect(host.confirmedAtFlush.count == 1)
+    }
+
+    /// L'appui long en cours n'est pas encore une prise : la montre recevrait
+    /// un total que sa liste n'explique pas, puis le verre une seconde fois.
+    @Test func theHoldInProgressIsLeftOut() throws {
+        let host = try FakeWatchHost(events: [IntakeEvent(id: glass, date: at(15, 9), amountMl: 250)])
+        host.holdMl = 100
+        #expect(host.shownSnapshot(now: at(15, 12)).currentMl == 350)
+        let state = try #require(host.watchState(now: at(15, 12)))
+        #expect(state.snapshot.currentMl == 250)
+        #expect(state.snapshot.weekHistory.map(\.amountMl) == [250])
+        #expect(counted(state) == 250)
+    }
+
+    /// Un verre noté au poignet n'apprend rien sur les widgets de l'iPhone.
+    @Test func aWatchDrinkDoesNotCountAsAWidgetTap() throws {
+        let host = try FakeWatchHost()
+        host.pendingDrinks.enqueue(PendingDrink(date: at(15, 10), amountMl: 200, id: UUID()))
+        #expect(host.receive(.init(commands: [add(glass)])) != nil)
+        #expect(host.journal.log.events.count == 2)
+        #expect(host.widgetDrinks == 1)
     }
 
     // MARK: - Boisson perso pas encore rendue par iCloud
@@ -345,19 +410,76 @@ private final class FakeWatchHost: WatchHost {
         #expect(data.count < 40_000)
     }
 
-    /// La complication ne se réveille que si son pourcentage change ; un
+    private func complication(of host: FakeWatchHost) -> WatchComplicationMark {
+        WatchComplicationMark(defaults: host.watchDefaults, calendar: utc)
+    }
+
+    private func state(of host: FakeWatchHost, at date: Date = at(15, 12)) throws -> WatchState {
+        host.clock.now = date
+        return try #require(host.watchState(now: date))
+    }
+
+    /// La complication ne se réveille que si ce qu'elle montre change ; un
     /// nouveau jour compte comme un changement.
-    @Test func theComplicationMarkFollowsThePercentageAndTheDay() throws {
+    @Test func theComplicationIsSentOnlyWhatItDoesNotShow() throws {
         let host = try FakeWatchHost(events: [IntakeEvent(date: at(15, 9), amountMl: 500)])
-        func mark(_ date: Date) throws -> String {
-            host.clock.now = date
-            return try #require(host.watchState(now: date)).complicationMark(calendar: utc)
+        let mark = complication(of: host)
+        func isNews(_ date: Date = at(15, 12)) throws -> Bool {
+            let state = try state(of: host, at: date)
+            defer { mark.noteShown(state) }
+            return mark.isNews(state)
         }
-        let morning = try mark(at(15, 10))
-        #expect(try mark(at(15, 11)) == morning)
+        #expect(try isNews())
+        #expect(try !isNews(at(15, 13)))
         host.journal.add(amountMl: 250, goalMl: 2000)
-        let noon = try mark(at(15, 12))
-        #expect(noon != morning)
-        #expect(try mark(at(16, 9)) != mark(at(17, 9)))
+        #expect(try isNews())
+        // Même pourcentage, autre objectif : le total écrit à côté change.
+        host.journal.add(amountMl: 750, goalMl: 2000)
+        host.targetMl = 4000
+        #expect(try isNews())
+        host.unit = "oz"
+        #expect(try isNews())
+        host.streak = StreakSnapshot(current: 3, todayRegular: false, paused: false, computedOn: at(15, 9))
+        #expect(try isNews())
+        // Recalculée, la même série ne se voit pas.
+        host.streak?.computedOn = at(15, 12)
+        #expect(try !isNews())
+        host.streak = StreakSnapshot(current: 3, todayRegular: true, paused: false)
+        #expect(try isNews())
+        #expect(try isNews(at(16, 9)))
+        #expect(try isNews(at(17, 9)))
+        #expect(try !isNews(at(17, 10)))
+    }
+
+    @Test func theGoalAloneIsNews() throws {
+        let host = try FakeWatchHost()
+        let mark = complication(of: host)
+        mark.noteShown(try state(of: host))
+        host.targetMl = 2500
+        // 0 % avant comme après.
+        #expect(mark.isNews(try state(of: host)))
+    }
+
+    /// Un verre noté au poignet : la réponse a déjà mis la montre à jour,
+    /// l'envoi groupé qui suit ne dépense rien.
+    @Test func whatTheWatchGotAsAReplyIsNotSentToItsComplication() throws {
+        let host = try FakeWatchHost()
+        let mark = complication(of: host)
+        mark.noteShown(try state(of: host))
+        let reply = try #require(host.receive(.init(commands: [add(glass)])))
+        #expect(mark.isNews(reply))
+        mark.noteShown(reply)
+        #expect(mark.isNews(try state(of: host, at: at(15, 12, 0, 1))) == false)
+    }
+
+    /// App de la montre ou complication retirée puis remise : elle est vide.
+    @Test(arguments: [(true, true, false), (false, true, true), (true, false, true)])
+    func aMissingComplicationForgetsWhatItShowed(isInstalled: Bool, isEnabled: Bool, forgets: Bool) throws {
+        let host = try FakeWatchHost()
+        let mark = complication(of: host)
+        let state = try state(of: host)
+        mark.noteShown(state)
+        mark.watchStateChanged(isAppInstalled: isInstalled, isComplicationEnabled: isEnabled)
+        #expect(mark.isNews(state) == forgets)
     }
 }
