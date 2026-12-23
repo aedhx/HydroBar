@@ -11,6 +11,8 @@ import SwiftUI
 
 @main
 struct HydroBarWatchApp: App {
+    @WKApplicationDelegateAdaptor private var delegate: WatchAppDelegate
+
     init() {
         BrandFonts.register()
     }

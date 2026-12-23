@@ -1,0 +1,168 @@
+//
+//  PhoneLink.swift
+//  HydroBarWatch
+//
+//  La liaison avec l'iPhone (spec Apple Watch § 3). Mince : `WatchCourier`
+//  décide quand et par où envoyer, `WatchLedger` ce que devient la file.
+//
+
+import os
+import WatchConnectivity
+import WatchKit
+
+@MainActor
+final class PhoneLink: NSObject {
+    static let shared = PhoneLink()
+
+    nonisolated private static let logger = Logger(subsystem: "com.adxcool.HydroBar", category: "watch")
+
+    private var courier = WatchCourier()
+    private var isOnScreen = false
+    private var contentPending: NSKeyValueObservation?
+    /// Gardées tant que la session a quelque chose à livrer : l'app pourrait
+    /// s'endormir avant de l'avoir enregistré.
+    private var backgroundTasks: [WKRefreshBackgroundTask] = []
+
+    private var session: WCSession { .default }
+    private var store: WatchStore { .shared }
+
+    private var link: WatchCourier.Link {
+        WatchCourier.Link(isActivated: session.activationState == .activated, isReachable: session.isReachable, isOnScreen: isOnScreen,
+                          transfers: session.outstandingUserInfoTransfers.compactMap { WatchPayload.outbox(from: $0.userInfo) })
+    }
+
+    /// Au lancement, en arrière-plan compris : la session livre ensuite ce qui
+    /// a réveillé l'app.
+    func activate() {
+        guard session.delegate == nil else { return }
+        session.delegate = self
+        contentPending = session.observe(\.hasContentPending) { @Sendable [weak self] _, _ in
+            DispatchQueue.main.async { self?.finishBackgroundTasks() }
+        }
+        session.activate()
+    }
+
+    func appOpened() {
+        isOnScreen = true
+        readLatestContext()
+        store.refresh()
+        send(.opened)
+    }
+
+    func appLeaving() {
+        isOnScreen = false
+        send(.leaving)
+    }
+
+    // MARK: - Envoyer la file
+
+    func send(_ trigger: WatchCourier.Trigger) {
+        let sending = courier.plan(trigger, ledger: store.ledger, link: link, now: Date(), calendar: .current)
+        let message = WatchPayload.encode(store.ledger.outbox)
+        if let number = sending.message { post(message, number: number) }
+        if sending.transfer { transfer(message) }
+    }
+
+    /// Les réponses arrivent sur une file de WatchConnectivity, d'où
+    /// `nonisolated`.
+    nonisolated private func post(_ message: [String: Any], number: Int) {
+        WCSession.default.sendMessage(message, replyHandler: { reply in
+            let state = WatchPayload.state(from: reply)
+            DispatchQueue.main.async {
+                self.courier.answered(number)
+                if let state { self.store.receive(state) }
+            }
+        }, errorHandler: { error in
+            Self.logger.error("Message sans réponse de l'iPhone: \(error.localizedDescription, privacy: .public)")
+            DispatchQueue.main.async { self.messageFailed(number) }
+        })
+    }
+
+    private func messageFailed(_ number: Int) {
+        guard courier.failed(number, ledger: store.ledger, link: link, now: Date(), calendar: .current) else { return }
+        transfer(WatchPayload.encode(store.ledger.outbox))
+    }
+
+    /// Le système la remet à l'iPhone même app fermée. Les précédentes ne
+    /// servent plus : celle-ci porte toute la file.
+    private func transfer(_ message: [String: Any]) {
+        session.outstandingUserInfoTransfers.forEach { $0.cancel() }
+        session.transferUserInfo(message)
+    }
+
+    // MARK: - Recevoir l'état
+
+    /// Le dernier contexte reçu reste lisible : il rattrape un état arrivé
+    /// quand la montre ne pouvait pas encore l'enregistrer.
+    private func readLatestContext() {
+        guard session.activationState == .activated,
+              let state = WatchPayload.state(from: session.receivedApplicationContext) else { return }
+        store.receive(state)
+    }
+
+    nonisolated private func deliver(_ message: [String: Any]) {
+        let state = WatchPayload.state(from: message)
+        DispatchQueue.main.async {
+            if let state {
+                self.store.receive(state)
+                self.send(.stateDelivered)
+            }
+            self.finishBackgroundTasks()
+        }
+    }
+
+    // MARK: - Tâches de fond
+
+    func hold(_ task: WKWatchConnectivityRefreshBackgroundTask) {
+        backgroundTasks.append(task)
+        // Le temps accordé s'achève : une tâche jamais terminée ferait fermer l'app.
+        task.expirationHandler = { @Sendable [weak self] in
+            DispatchQueue.main.async { self?.finishBackgroundTasks(evenIfPending: true) }
+        }
+        finishBackgroundTasks()
+    }
+
+    private func finishBackgroundTasks(evenIfPending: Bool = false) {
+        guard evenIfPending || (session.activationState == .activated && !session.hasContentPending) else { return }
+        backgroundTasks.forEach { $0.setTaskCompletedWithSnapshot(false) }
+        backgroundTasks = []
+    }
+}
+
+// MARK: - Rappels de la session
+
+/// Appelés sur une file série de WatchConnectivity : le message se lit là, le
+/// reste se fait sur le fil principal.
+extension PhoneLink: WCSessionDelegate {
+    nonisolated func session(_ session: WCSession, activationDidCompleteWith activationState: WCSessionActivationState,
+                             error: (any Error)?) {
+        if let error {
+            Self.logger.error("Session de l'iPhone non activée: \(error.localizedDescription, privacy: .public)")
+        }
+        DispatchQueue.main.async {
+            self.readLatestContext()
+            self.send(.activated)
+            // Sans session, rien ne sera livré.
+            self.finishBackgroundTasks(evenIfPending: activationState != .activated)
+        }
+    }
+
+    nonisolated func sessionReachabilityDidChange(_ session: WCSession) {
+        guard session.isReachable else { return }
+        DispatchQueue.main.async { self.send(.reachable) }
+    }
+
+    nonisolated func session(_ session: WCSession, didReceiveApplicationContext applicationContext: [String: Any]) {
+        deliver(applicationContext)
+    }
+
+    /// L'état envoyé pour la complication.
+    nonisolated func session(_ session: WCSession, didReceiveUserInfo userInfo: [String: Any] = [:]) {
+        deliver(userInfo)
+    }
+
+    nonisolated func session(_ session: WCSession, didFinish userInfoTransfer: WCSessionUserInfoTransfer, error: (any Error)?) {
+        guard let error else { return }
+        Self.logger.error("File non remise à l'iPhone: \(error.localizedDescription, privacy: .public)")
+    }
+}

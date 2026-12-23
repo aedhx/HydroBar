@@ -1,0 +1,114 @@
+//
+//  WatchCourier.swift
+//  HydroBarCore
+//
+//  Quand la montre envoie sa file à l'iPhone, et par quel canal (spec Apple
+//  Watch § 3). Chaque envoi porte toute la file : un doublon ne change rien,
+//  un envoi de trop réveille l'iPhone pour rien. Pur : `PhoneLink` exécute.
+//
+
+import Foundation
+
+struct WatchCourier {
+    enum Trigger: CaseIterable {
+        /// Ajout ou retrait au poignet.
+        case gesture
+        /// L'app est à l'écran.
+        case opened
+        case activated
+        case reachable
+        /// L'app quitte l'écran : elle peut s'endormir d'un instant à l'autre.
+        case leaving
+        /// État arrivé autrement que par la réponse à un message.
+        case stateDelivered
+    }
+
+    /// La session au moment de décider.
+    struct Link {
+        let isActivated: Bool
+        let isReachable: Bool
+        let isOnScreen: Bool
+        /// Les files confiées au système, pas encore remises à l'iPhone.
+        let transfers: [WatchOutbox]
+    }
+
+    struct Sending: Equatable {
+        static let nothing = Sending(message: nil, transfer: false)
+
+        /// Numéro à rendre à `answered` ou `failed`.
+        var message: Int?
+        /// Remplace les transferts en attente.
+        var transfer: Bool
+    }
+
+    /// Messages sans réponse ni erreur pour l'instant, et leurs gestes.
+    private var messages: [Int: Set<UUID>] = [:]
+    private var lastNumber = 0
+    /// Une demande d'état par passage à l'écran : lever de poignet, activation
+    /// et iPhone joignable arrivent presque ensemble.
+    private var hasAskedForState = false
+    /// L'état qui a déjà fait repartir la file : il arrive souvent par deux canaux.
+    private var relaunchedBy: Date?
+
+    mutating func plan(_ trigger: Trigger, ledger: WatchLedger, link: Link, now: Date, calendar: Calendar) -> Sending {
+        if trigger == .leaving { hasAskedForState = false }
+        guard link.isActivated else { return .nothing }
+        guard !ledger.outbox.commands.isEmpty else { return askForState(trigger, ledger: ledger, link: link, now: now, calendar: calendar) }
+
+        let gestures = ledger.outbox.ids
+        let isMessaged = messages.values.contains { $0.isSuperset(of: gestures) }
+        let isHandedOver = link.transfers.contains { $0.ids.isSuperset(of: gestures) }
+        if trigger == .stateDelivered {
+            guard !isMessaged, !isHandedOver, relaunchedBy != ledger.state?.sentAt else { return .nothing }
+            relaunchedBy = ledger.state?.sentAt
+        }
+        // Un message se perd si l'app s'endort avant qu'il parte ; un
+        // transfert continue sans elle.
+        let mayFallAsleep = trigger == .leaving || !link.isOnScreen
+        let sendsMessage = link.isReachable && trigger != .leaving && !isMessaged
+        return Sending(message: sendsMessage ? register(gestures) : nil,
+                       transfer: (mayFallAsleep || !link.isReachable) && !isHandedOver)
+    }
+
+    /// Réponse reçue, vide ou non. Vide : l'iPhone n'a rien confirmé, la file
+    /// reste et attend le prochain déclencheur ; insister ne servirait à rien.
+    mutating func answered(_ number: Int) {
+        messages[number] = nil
+    }
+
+    /// Le message a pu arriver malgré l'erreur : le renvoyer est sans effet.
+    /// - Returns: `true` : confier la file au système.
+    mutating func failed(_ number: Int, ledger: WatchLedger, link: Link, now: Date, calendar: Calendar) -> Bool {
+        messages[number] = nil
+        let gestures = ledger.outbox.ids
+        guard link.isActivated, !gestures.isEmpty || needsState(ledger, now: now, calendar: calendar) else { return false }
+        return !(Array(messages.values) + link.transfers.map(\.ids)).contains { $0.isSuperset(of: gestures) }
+    }
+
+    // MARK: - Demander l'état
+
+    /// Une file vide demande l'état, par message seulement : l'iPhone hors de
+    /// portée enverra le sien de lui-même à sa prochaine écriture.
+    private mutating func askForState(_ trigger: Trigger, ledger: WatchLedger, link: Link, now: Date, calendar: Calendar) -> Sending {
+        guard trigger != .leaving, trigger != .stateDelivered, link.isReachable, link.isOnScreen, !hasAskedForState,
+              needsState(ledger, now: now, calendar: calendar) else { return .nothing }
+        hasAskedForState = true
+        return Sending(message: register([]), transfer: false)
+    }
+
+    /// Aucun état, ou celui d'un autre jour : l'objectif a pu changer depuis.
+    private func needsState(_ ledger: WatchLedger, now: Date, calendar: Calendar) -> Bool {
+        guard let state = ledger.state else { return true }
+        return !calendar.isDate(state.snapshot.lastUpdated, inSameDayAs: now)
+    }
+
+    private mutating func register(_ gestures: Set<UUID>) -> Int {
+        lastNumber += 1
+        messages[lastNumber] = gestures
+        return lastNumber
+    }
+}
+
+private extension WatchOutbox {
+    var ids: Set<UUID> { Set(commands.map(\.id)) }
+}

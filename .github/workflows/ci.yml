@@ -32,7 +32,7 @@ jobs:
       - name: Core has no UI imports
         run: src/scripts/check-core-imports.sh
 
-      - name: Core compiles standalone (macOS + iOS)
+      - name: Core compiles standalone (macOS + iOS + watchOS)
         run: src/scripts/check-core-standalone.sh
 
       # SwiftLint : les erreurs bloquent, les avertissements sont résumés

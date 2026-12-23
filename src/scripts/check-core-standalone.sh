@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# HydroBarCore doit compiler seul, sans le reste de l'app, pour macOS et pour
-# iOS : c'est ce qui le rend partageable avec l'app iPhone.
+# HydroBarCore doit compiler seul, sans le reste de l'app, pour macOS, iOS et
+# watchOS : c'est ce qui le rend partageable avec l'iPhone et la montre.
 # Usage : check-core-standalone.sh [dossier]   (défaut : src/HydroBar/HydroBarCore)
 set -euo pipefail
 
@@ -28,3 +28,9 @@ xcrun --sdk macosx swiftc -typecheck -swift-version 5 \
 echo "Core seul — iOS 18.0 simulateur"
 xcrun --sdk iphonesimulator swiftc -typecheck -swift-version 5 \
   -target arm64-apple-ios18.0-simulator "${files[@]}"
+
+# Les montres d'avant la Series 9 : `Int` et `CGFloat` y font 32 bits. Le
+# simulateur, en 64 bits, ne le montre pas.
+echo "Core seul — watchOS 11.0, 32 bits"
+xcrun --sdk watchos swiftc -typecheck -swift-version 5 \
+  -target arm64_32-apple-watchos11.0 "${files[@]}"
