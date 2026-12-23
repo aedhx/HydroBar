@@ -19,6 +19,13 @@
 - **« Rattraper » ne se dit jamais.** Le conseil « creux » ne parle ni de retard ni de quantité manquante.
 - **Thé et infusions** partagent une boisson : la caféine d'un jour avec du thé s'écrit « jusqu'à environ 120 mg », sinon « environ 120 mg ».
 - **Le rythme de la journée** a déjà sa carte (« Quand je bois ») : « Vos habitudes » n'ajoute que le déclic, juste après elle.
+- **Après relecture du moteur (l'emporte sur les tableaux ci-dessous et sur la spécification A2–A3)** :
+  - creux : rien si le créneau dépasse 6 h (saisie en une fois le soir, travail de nuit) ;
+  - café : rien si la limite tombe avant midi, si un café date de moins d'une heure, si la caféine du jour + 80 mg dépasse 400 mg, ou si un défi limite le café (`Inputs.limitsCoffee`) ; attente de 7 jours aussi après « Compris » ;
+  - jour faible : rien si une prise date de moins de 60 min ;
+  - un refus fait taire tout le coach jusqu'au lendemain ; « Rallumer » lève aussi l'attente de 7 jours ;
+  - le texte libre du déclic reste sur l'appareil (`habitCueText`, clé locale) : l'autre appareil n'affiche que l'heure ;
+  - avant la Task 3, fusionner `aedhx/ios-integration` : « médical » n'y est plus synchronisé, `isMedical` se nourrit aussi de `goalSuggestionsOff`.
 - **Mots-clés des fiches** : reportés au plan de l'assistant, seul à s'en servir.
 
 ## Global Constraints
