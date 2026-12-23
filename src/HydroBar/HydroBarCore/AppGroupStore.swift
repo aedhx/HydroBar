@@ -185,6 +185,9 @@ struct HydrationSnapshot: Codable {
     var drinks: [SnapshotDrink]?
     /// Série calme. Optionnelle : les instantanés plus anciens n'en ont pas.
     var streak: StreakSnapshot?
+    /// Objectifs prévus des 7 jours suivants, sans bonus, par jour (`yyyy-MM-dd`,
+    /// comme `DayKey`). Absent des anciens instantanés.
+    var goalsAhead: [String: Double]?
     /// Thème de l'anneau effectif (`RingTheme.rawValue`). Optionnel : absent des
     /// anciens instantanés ; nil veut dire Océan.
     var ringTheme: String?
@@ -222,18 +225,17 @@ struct HydrationSnapshot: Codable {
     func asOf(_ date: Date, calendar: Calendar = .current) -> HydrationSnapshot {
         guard !calendar.isDate(lastUpdated, inSameDayAs: date) else { return self }
         return HydrationSnapshot(
-            currentMl: 0,
-            targetMl: targetMl,
-            unit: unit,
-            lastUpdated: lastUpdated,
-            weekHistory: weekHistory,
-            presetsMl: presetsMl,
-            presets: presets,
-            drinks: drinks,
+            currentMl: 0, targetMl: goal(on: date, calendar: calendar), unit: unit, lastUpdated: lastUpdated,
+            weekHistory: weekHistory, presetsMl: presetsMl, presets: presets, drinks: drinks,
             // Hier régulier reste dans la série ; aujourd'hui recommence en cours.
             streak: streak.map { StreakSnapshot(current: $0.current, todayRegular: false, paused: $0.paused, computedOn: $0.computedOn) },
-            ringTheme: ringTheme
+            goalsAhead: goalsAhead, ringTheme: ringTheme
         )
+    }
+
+    /// L'objectif d'un jour où l'app n'a pas encore tourné ; non prévu, le dernier connu.
+    private func goal(on date: Date, calendar: Calendar) -> Double {
+        goalsAhead?[date.formatted(Date.ISO8601FormatStyle(timeZone: calendar.timeZone).year().month().day())] ?? targetMl
     }
 
     /// Même borne que l'app (`HydrationLimits.single`), que le widget ne
@@ -253,12 +255,12 @@ struct HydrationSnapshot: Codable {
         let total = base.currentMl + ml * (factor ?? 1)
         let estimated = (base.estimatedMl ?? 0) + (factor == nil ? ml : 0)
         var week = weekHistory.filter { !calendar.isDate($0.date, inSameDayAs: now) }
-        week.append(HistoryEntrySnapshot(date: calendar.startOfDay(for: now), amountMl: total, targetMl: targetMl))
-        return HydrationSnapshot(currentMl: total, targetMl: targetMl, unit: unit, lastUpdated: now,
+        week.append(HistoryEntrySnapshot(date: calendar.startOfDay(for: now), amountMl: total, targetMl: base.targetMl))
+        return HydrationSnapshot(currentMl: total, targetMl: base.targetMl, unit: unit, lastUpdated: now,
                                  weekHistory: Array(week.suffix(7)), presetsMl: presetsMl, presets: presets,
                                  drinks: drinks,
-                                 streak: base.streak?.afterTap(totalMl: total - estimated, goalMl: targetMl, now: now, calendar: calendar),
-                                 ringTheme: ringTheme, estimatedMl: estimated > 0 ? estimated : nil)
+                                 streak: base.streak?.afterTap(totalMl: total - estimated, goalMl: base.targetMl, now: now, calendar: calendar),
+                                 goalsAhead: goalsAhead, ringTheme: ringTheme, estimatedMl: estimated > 0 ? estimated : nil)
     }
 
     /// L'instantané de l'app, avec les touches du jour qui sont encore dans la
