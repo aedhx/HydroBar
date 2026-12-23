@@ -12,6 +12,10 @@ import Combine
 
 @main
 struct HydroBarApp: App {
+    #if DEBUG
+    // En premier : les propriétés s'initialisent dans l'ordre, et la suivante lit des réglages.
+    private let testIsolation: Void = TestIsolation.startIfHostingTests()
+    #endif
     @NSApplicationDelegateAdaptor(AppDelegate.self) var appDelegate
     
     init() {
