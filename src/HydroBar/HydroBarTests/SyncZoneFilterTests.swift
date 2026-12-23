@@ -90,6 +90,27 @@ import Testing
         #expect(SyncEngineEvent.sent(saved: [record("a", in: Self.otherZone)], failed: [failure("b", in: Self.otherZone)]) == nil)
     }
 
+    /// Reçus d'une version plus récente, avec l'état du moteur : ils attendent
+    /// son retour. Le même nom de fiche existe aussi chez nous.
+    @Test func pendingSavesOfAnotherZoneAreNotOurs() {
+        let ours = Self.ourZones.map { CKRecord.ID(recordName: "a", zoneID: $0) }
+        let other = CKRecord.ID(recordName: "a", zoneID: Self.otherZone)
+        let pending: [CKSyncEngine.PendingRecordZoneChange] =
+            [.saveRecord(other), .saveRecord(ours[0]), .deleteRecord(ours[0]), .saveRecord(ours[1])]
+        #expect(CloudSyncEngine.savesToSend(pending, scope: .all) == ours)
+        #expect(CloudSyncEngine.savesToSend(pending, scope: .recordIDs([other, ours[1]])) == [ours[1]])
+        #expect(CloudSyncEngine.savesToSend([.saveRecord(other)], scope: .all).isEmpty)
+    }
+
+    // MARK: - La zone elle-même
+
+    /// Supprimée, récupérée, créée : elle se reconnaît partout de même.
+    @Test func aZoneIsRecognizedByItsNameAlone() {
+        #expect(Self.ourZones.allSatisfy(RecordCodec.isOurZone))
+        #expect(!RecordCodec.isOurZone(Self.otherZone))
+        #expect(!RecordCodec.isOurZone(.default))
+    }
+
     // MARK: - État affiché
 
     /// Le moteur ne livre que l'autre zone : aucune fiche ne passe, l'état du

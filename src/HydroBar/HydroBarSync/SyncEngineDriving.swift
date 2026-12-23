@@ -147,6 +147,17 @@ final class CloudSyncEngine: SyncEngineDriving {
         engine?.state.add(pendingRecordZoneChanges: ids.map { .saveRecord($0) })
     }
 
+    /// Les fiches à construire pour cet envoi. Celles d'une autre zone,
+    /// notées par une version plus récente, restent dans l'état du moteur :
+    /// les retirer les perdrait, et une fiche à nous peut porter le même nom.
+    nonisolated static func savesToSend(_ pending: [CKSyncEngine.PendingRecordZoneChange],
+                                        scope: CKSyncEngine.SendChangesOptions.Scope) -> [CKRecord.ID] {
+        pending.compactMap { change in
+            guard scope.contains(change), case .saveRecord(let id) = change, RecordCodec.isInOurZone(id) else { return nil }
+            return id
+        }
+    }
+
     func reduceBatchSize() -> Bool {
         guard let smaller = BatchSize.halved(batchSize) else { return false }
         batchSize = smaller
@@ -182,11 +193,7 @@ private final class EngineBridge: CKSyncEngineDelegate, @unchecked Sendable {
 
     func nextRecordZoneChangeBatch(_ context: CKSyncEngine.SendChangesContext,
                                    syncEngine: CKSyncEngine) async -> CKSyncEngine.RecordZoneChangeBatch? {
-        let scope = context.options.scope
-        let ids: [CKRecord.ID] = syncEngine.state.pendingRecordZoneChanges.compactMap { change in
-            guard scope.contains(change), case .saveRecord(let id) = change else { return nil }
-            return id
-        }
+        let ids = CloudSyncEngine.savesToSend(syncEngine.state.pendingRecordZoneChanges, scope: context.options.scope)
         guard !ids.isEmpty else { return nil }
         let owner = self.owner
         // Les fiches se construisent sur le fil principal, d'un coup.
@@ -216,10 +223,10 @@ private final class EngineBridge: CKSyncEngineDelegate, @unchecked Sendable {
     }
 
     private static func zoneSave(in sent: CKSyncEngine.Event.SentDatabaseChanges) -> SyncEngineEvent? {
-        if let failure = sent.failedZoneSaves.first(where: { $0.zone.zoneID == RecordCodec.zoneID }) {
+        if let failure = sent.failedZoneSaves.first(where: { RecordCodec.isOurZone($0.zone.zoneID) }) {
             return .zoneSaveFailed(failure.error.code)
         }
-        return sent.savedZones.contains { $0.zoneID == RecordCodec.zoneID } ? .zoneSaved : nil
+        return sent.savedZones.contains { RecordCodec.isOurZone($0.zoneID) } ? .zoneSaved : nil
     }
 
     private static func translate(_ event: CKSyncEngine.Event) -> SyncEngineEvent? {
@@ -235,7 +242,7 @@ private final class EngineBridge: CKSyncEngineDelegate, @unchecked Sendable {
             @unknown default: return nil
             }
         case .fetchedDatabaseChanges(let changes):
-            guard let deletion = changes.deletions.first(where: { $0.zoneID == RecordCodec.zoneID }) else { return nil }
+            guard let deletion = changes.deletions.first(where: { RecordCodec.isOurZone($0.zoneID) }) else { return nil }
             switch deletion.reason {
             case .deleted: return .zoneDeleted(.deleted)
             case .purged: return .zoneDeleted(.purged)
@@ -255,7 +262,7 @@ private final class EngineBridge: CKSyncEngineDelegate, @unchecked Sendable {
         case .willSendChanges: return .willSend
         case .didSendChanges: return .didSend
         case .didFetchRecordZoneChanges(let result):
-            guard result.zoneID == RecordCodec.zoneID else { return nil }
+            guard RecordCodec.isOurZone(result.zoneID) else { return nil }
             return result.error.map { .zoneFetchFailed($0.code) } ?? .zoneFetched
         case .sentDatabaseChanges(let sent):
             return zoneSave(in: sent)

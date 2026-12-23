@@ -15,9 +15,11 @@ enum RecordCodec {
     /// appartient à l'utilisateur. Le propriétaire peut s'écrire
     /// `CKCurrentUserDefaultName` ou par son identifiant : comparer les deux
     /// risquerait d'écarter nos propres fiches.
-    static func isInOurZone(_ id: CKRecord.ID) -> Bool {
-        id.zoneID.zoneName == zoneID.zoneName
+    static func isOurZone(_ id: CKRecordZone.ID) -> Bool {
+        id.zoneName == zoneID.zoneName
     }
+
+    static func isInOurZone(_ id: CKRecord.ID) -> Bool { isOurZone(id.zoneID) }
 
     static func recordID(for ref: SyncRecordRef) -> CKRecord.ID {
         CKRecord.ID(recordName: ref.recordName, zoneID: zoneID)
