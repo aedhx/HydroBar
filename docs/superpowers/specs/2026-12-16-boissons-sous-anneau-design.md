@@ -87,13 +87,15 @@ La ligne devient le bloc **« Boissons du jour »** (`TodayBlock.drinks`) de `To
 4. *(note de fusion)* Le rappel du « pourquoi » : une seule fois, sans échéance.
 5. **Touche suggérée.** Elle peut attendre des jours sans rien perdre.
 
+**Note de sécurité** (amendé le 22 décembre 2026, spec Cartes en feutrine § 2.5) : « Doucement » et « Objectif largement dépassé » restent dans leur emplacement au-dessus des touches, mais tant que l'une d'elles est à l'écran, plaques ponctuelles et astuces attendent. Elles reviennent, par priorité, quand la note est fermée. « Annuler » n'est pas concernée. Aux tailles de texte d'accessibilité, la note passe en haut de la partie qui défile. Pendant « Maintenir pour ajouter », elle attend le relâchement.
+
 **Stabilité.** Une plaque à l'écran ne cède jamais sa place à une plus prioritaire tant qu'elle attend encore : rien ne saute sous le doigt. La priorité est réappliquée au retour sur l'écran (app au premier plan, feuille refermée, retour du tableau de bord). Ainsi la plaque de bonus ne reste jamais bloquée derrière une suggestion ignorée.
 
 **Bloc masqué.** Si le bloc « Plaques de bonus » est masqué, la proposition de bonus n'est pas candidate. Elle ne retient donc pas la suggestion.
 
 **Places.** Elles ne changent pas : la plaque de bonus à la place de son bloc, la suggestion en fin de vitre, au-dessus de « Modifier Aujourd'hui ».
 
-**Logique (Core, pure).** `TodayPlate` (un cas par plaque, l'ordre des cas est la priorité) et `TodayPlates.shown(current:candidates:)` (nouveau, `HydroBarCore/TodayPlates.swift`). `TodayView` calcule les candidates, garde la plaque montrée en état et la met à jour à chaque changement des candidates (la courbe `plateCurve`, rien avec « Réduire les animations »), puis de zéro au retour sur l'écran.
+**Logique (Core, pure).** `TodayPlate` (un cas par plaque, l'ordre des cas est la priorité) et `TodayPlates.shown(current:candidates:awaitingFresh:safetyNoteShown:)` (nouveau, `HydroBarCore/TodayPlates.swift`). `TodayView` calcule les candidates, garde la plaque montrée en état et la met à jour à chaque changement des candidates (la courbe `plateCurve`, rien avec « Réduire les animations »), puis de zéro au retour sur l'écran.
 
 ## 5. Debug
 

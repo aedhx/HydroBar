@@ -159,8 +159,8 @@ Le simulateur ne couvre pas tout ; à contrôler sur l'appareil :
 - **DMG Developer ID** : même vérification de synchro avec la version notarisée.
 - **Série calme** : la puce passe à « régulier » avec un tic haptique au franchissement
   de 50 % de l'objectif.
-- **Médaillon de jalon** : il apparaît après la gerbe de l'anneau, et le partage
-  produit une image nette.
+- **Carte de jalon** : elle s'ouvre en plein écran après la gerbe de l'anneau, et le
+  partage produit une image nette (détail au § 19).
 - **Pause de série** : une pause « Hier » couvre un jour manqué.
 - **Widget** : il montre la série et redevient neutre après minuit.
 - **Note de sécurité** : elle apparaît après 1,1 L en moins d'une heure, et ne revient
@@ -179,7 +179,7 @@ Le simulateur ne couvre pas tout ; à contrôler sur l'appareil :
   de lancement masque les lectures pour tout le processus). Pour vérifier que « Plus
   tard » et un tap sur une raison font disparaître la carte, relancer ensuite l'app
   SANS aucun argument qui remplace la raison.
-- **Médaillon** : la phrase de rappel s'affiche sous le titre, mais pas sur l'image
+- **Carte de jalon** : la phrase de rappel s'affiche sous la carte, mais pas sur l'image
   partagée.
 
 ## 8. Santé, Météo et défis (sous-projet 4)
@@ -320,7 +320,7 @@ manuelle côté Apple. À contrôler sur l'iPhone et le Mac :
   rend tout, partout (elle peut afficher « · 0 cl » si la journée ne comptait rien).
 - **Mode Modifier** : « Modifier Aujourd'hui » en bas de la vitre ; masquer, montrer,
   monter et descendre chaque bloc ; journal masqué : la ligne « Journal du jour »
-  reste ; « Rétablir la disposition par défaut » ; « Terminé », ou glisser vers le
+  reste ; « Disposition » : « Essentiel » ou « Complet » ; « Terminé », ou glisser vers le
   tableau de bord, ferme le mode. L'appui long sur une touche n'ouvre aucun menu en
   mode Modifier, et ouvre toujours le menu des boissons en dehors.
 - **VoiceOver en mode Modifier** : activer une touche ouvre son éditeur et n'ajoute
@@ -522,7 +522,7 @@ après « Non merci » ne se contrôlent que **sur l'appareil**.
   où vous buvez autre chose que de l'eau. ») s'affichent bien **en dessous de la
   liste**. La masquer retire
   la ligne de l'écran sans laisser de vide ; la descendre sous l'aperçu du
-  journal la déplace ; « Rétablir la disposition par défaut » la remet en tête.
+  journal la déplace ; « Complet », sous « Disposition », la remet en tête.
   Une disposition enregistrée avant cette version garde ses choix et reçoit la
   ligne **tout en haut**, sous l'anneau, quelle que soit sa disposition.
 - **Une plaque à la fois** : lancer
@@ -691,16 +691,18 @@ gardent le détail de chaque fonction) :
   et se déplace en mode Modifier ; un agencement déjà enregistré le reçoit avant le
   défi. La question « Pourquoi » et le rappel Soutien sont des plaques : une seule à
   la fois (ordre : bonus d'objectif, raison, suggestion de touche, Soutien), jamais
-  en mode Modifier. La note de sécurité s'affiche au-dessus de la capsule « Annuler ».
-- **Médaillon** : il attend que le tableau de bord, les réglages, le journal, le verre
-  et la feuille Série soient fermés ; la capsule « Annuler » ne se montre pas tant
-  qu'il est à l'écran.
+  en mode Modifier. La note de sécurité s'affiche au-dessus de la capsule « Annuler » (en
+  haut de la partie qui défile aux plus grandes tailles de texte) ; tant qu'elle est là,
+  les plaques attendent.
+- **Carte de jalon** : elle attend que le tableau de bord, les réglages, le journal, le
+  verre, la feuille Série, l'éditeur de touche et les feuilles de défi soient fermés ; la
+  capsule « Annuler » ne se montre pas tant qu'elle est à l'écran.
 - **Tableau de bord** : « Toujours » n'apparaît que s'il y a un récapitulatif mensuel
   ou si la série est affichée ; la carte Série vient dessous.
 - **Réglages iPhone** : une seule ligne Apparence (styles de cartes d'abord, puis
   couleur de l'anneau, fond, icône), puis Soutenir HydroBar ; Vibrations et
   « Cul sec ! » restent en place. Couper les vibrations coupe aussi celles de la
-  série, du médaillon et du choix de la raison.
+  série, de la carte de jalon et du choix de la raison.
 - **Couleurs du pack** : l'eau du verre « Cul sec ! », les anneaux du détail d'un jour
   et le widget suivent la couleur choisie ; le fond choisi s'applique au pager, au
   journal, au détail d'un jour et au verre.
@@ -727,30 +729,31 @@ gardent le détail de chaque fonction) :
    touche, Soutien.
 5. Série synchronisée (iPhone et Mac, même compte iCloud) : déclarer une pause sur l'iPhone →
    elle apparaît sur le Mac après synchro ; « Reprendre » sur un appareil → la pause se
-   raccourcit ou disparaît sur l'autre (elle ne revient pas). Un médaillon fêté sur un appareil
+   raccourcit ou disparaît sur l'autre (elle ne revient pas). Un jalon fêté sur un appareil
    ne se rejoue pas sur l'autre.
 6. Haptique : un jour où la même prise valide le jour du défi et débloque un jalon de série (par
-   exemple le premier anneau fermé, défi en cours) → le médaillon s'ouvre, aucune double tape
-   pendant qu'il est affiché ; la double tape du défi vient après sa fermeture (environ 0,6 s),
-   jamais en même temps. Sans jalon, la double tape suit le versement comme avant.
+   exemple le premier anneau fermé, défi en cours) → la carte de jalon s'ouvre, aucune double
+   tape pendant qu'elle est affichée ; la double tape du défi vient après sa fermeture (environ
+   0,6 s), jamais en même temps. Sans jalon, la double tape suit le versement comme avant.
 
 **Page « Et aussi »**
 
-7. iPhone (`-HBScreen onboarding`) : 5 étapes ; l'étape des rappels dit « Étape 4 sur 5 » et
-   « Suivant » ; la page « Et aussi » porte « Terminé ». `-HBOnboardingStep 5` ouvre directement
-   la page. Aucun réglage n'est écrit par la page (Retour puis Terminé : rien ne change).
+7. iPhone (`-HBScreen onboarding`) : 6 étapes ; l'étape des rappels dit « Étape 5 sur 6 » et
+   « Suivant » ; la page « Et aussi » porte « Terminé ». `-HBOnboardingStep 6` ouvre directement
+   la page. La page n'a aucun réglage à elle ; « Terminé » enregistre les choix des étapes d'avant,
+   dont l'écran Aujourd'hui.
 8. Très grand texte (Réglages › Accessibilité › Affichage et taille du texte › Police plus grande,
    au maximum) : les cartes défilent, le pied de page reste en place, rien n'est tronqué.
 9. « Envoyer le lien » ouvre la feuille de partage avec `https://apps.apple.com/app/id6822246305`.
-10. « Voir les défis » (étape 5 de l'accueil, puis l'astuce Défis sur Aujourd'hui) : depuis
+10. « Voir les défis » (dernière étape de l'accueil, puis l'astuce Défis sur Aujourd'hui) : depuis
     l'accueil, l'anneau s'envole, l'accueil se ferme et le choix des défis s'ouvre ; depuis
     l'astuce, Aujourd'hui reste en place et le choix s'ouvre ; aucun défi n'est lancé ;
     « Terminé » ferme la feuille.
 11. Synchro : `-HBSync off` → la carte « L'autre appareil » ne parle plus de synchro ; sans
     compte iCloud (ou `-HBSyncState noaccount`) → « Connectez-vous à iCloud dans Réglages pour
     synchroniser. »
-12. Mac (premier lancement, ou `-HBOnboardingStep 5` sur un build Debug avec l'accueil affiché) :
-    la page tient dans la fenêtre 440 × 400 (zone défilante), aussi en allemand
+12. Mac (5 étapes ; premier lancement, ou `-HBOnboardingStep 5` sur un build Debug avec l'accueil
+    affiché) : la page tient dans la fenêtre 440 × 400 (zone défilante), aussi en allemand
     (`-AppleLanguages "(de)"`) ; le code QR, scanné avec l'appareil photo de l'iPhone, ouvre la
     fiche App Store ; « Ouvrir dans l'App Store » l'ouvre aussi. VoiceOver ignore le code QR.
 13. Siri en français : « Dis Siri, ajoute de l'eau dans HydroBar » ajoute un verre (phrase
@@ -761,8 +764,9 @@ gardent le détail de chaque fonction) :
 14. `-HBTips show` : les trois astuces sous l'anneau, en français puis en anglais
     (`-AppleLanguages "(en)"`) ; « Voir les défis » ouvre la feuille Défis.
 15. Sans argument, après `-HBTips reset` une fois : au plus une astuce par jour ; jamais avec une
-    plaque, une feuille, le mode Modifier, la capsule « Annuler », le médaillon, ni dans la minute
-    qui suit la fête de l'objectif ; jamais le jour de la demande d'avis ou de la mention Soutien.
+    plaque, une feuille, le mode Modifier, la capsule « Annuler », une carte de jalon, une note
+    de sécurité, ni dans la minute qui suit la fête de l'objectif ; jamais le jour de la demande
+    d'avis ou de la mention Soutien.
 16. × ferme une astuce pour de bon (vérifier sans `-HBTips show`, qui remontre les astuces fermées).
 17. Ajouter un verre depuis le widget, le Centre de contrôle ou Siri → les astuces Widget et
     « Sans ouvrir l'app » ne reviennent plus ; en particulier, un ajout depuis le Centre de
@@ -884,6 +888,197 @@ seulement en partie.
     fois l'objectif atteint.
 32. Sur le Mac, « Dis Siri, ajoute de l'eau dans HydroBar » → un verre est ajouté.
 
+## 19. Cartes en feutrine et écran « Essentiel » (spec 2026-12-22)
+
+**Avant d'installer : exportez une sauvegarde JSON sur chaque appareil** (« Sauvegarder (JSON)… » :
+iPhone, Réglages › Données ; Mac, Réglages › Général).
+
+**Faites d'abord les 12 essais marqués ★.** Les autres peuvent attendre. L'ordre : l'iPhone en main,
+le simulateur, le Mac, puis VoiceOver et les grands textes.
+
+### Sur votre iPhone, sans rien d'autre
+
+**Cartes de jalon**
+
+1. ★ Installez cette version par-dessus la précédente, puis ouvrez-la → Aujourd'hui a les mêmes
+   blocs, dans le même ordre, et vos prises sont là.
+2. ★ Touchez la puce de la série sous l'anneau, puis un médaillon obtenu dans « Jalons » → sa carte
+   s'ouvre en plein écran, sans gerbe ni vibration.
+3. Regardez les sept vagues → elles suivent vos sept derniers jours, le plus ancien en haut,
+   aujourd'hui en bas.
+4. ★ Touchez « Partager », puis « Enregistrer l'image » → Photos contient la carte vue à l'écran,
+   sans quantité ni phrase sur votre raison. Si l'app se ferme ou si le choix manque, notez-le :
+   c'est un doute relevé à la relecture.
+5. Touchez « Fermer » → vous revenez à la feuille Série.
+6. Rouvrez la carte, puis touchez le fond sombre → elle se ferme aussi.
+7. Touchez un médaillon grisé → rien ne se passe.
+8. Touchez deux fois très vite un médaillon obtenu → une seule carte, et « Fermer » répond.
+9. Carte ouverte, balayez vers le bas → notez ce qui se ferme : la carte seule, ou toute la feuille
+   (attendu d'après le code).
+10. Le jour d'un vrai jalon, atteignez-le puis ouvrez aussitôt le journal → la carte attend. Fermez
+    le journal → elle s'ouvre environ une seconde après, avec rebond, gerbe et vibration.
+
+**Bilan du mois**
+
+11. ★ Balayez vers le tableau de bord, descendez à « Toujours », puis « Ce mois-ci » → une goutte
+    par jour écoulé, sous son jour de la semaine : orange si l'objectif est atteint, bleue remplie à
+    la part bue, claire sans prise. Aucun jour à venir.
+12. Regardez sous la carte → « Meilleur jour », puis « Partager ». Le meilleur jour n'est pas dans
+    l'image.
+13. Ajoutez une prise, revenez au bilan et touchez aussitôt « Partager » → le bouton est grisé un
+    court instant, puis l'image partagée compte la prise.
+14. Maintenez « Maintenir pour ajouter », relâchez, puis balayez vers le tableau de bord → pas
+    d'à-coup, et la carte est à jour.
+
+**Écran Aujourd'hui** (notez votre disposition avant : ces essais la changent)
+
+15. ★ Touchez « Modifier Aujourd'hui », puis « Essentiel » sous « Disposition », puis « Terminé » →
+    il reste l'anneau, la série, la ligne du journal, les touches, « Maintenir pour ajouter » et
+    « Modifier Aujourd'hui ».
+16. Rouvrez « Modifier Aujourd'hui » → « Essentiel » est coché. Déplacez un bloc → plus rien n'est
+    coché.
+17. Touchez « Complet » → dans la liste, tous les blocs sont allumés, « Boissons du jour » en tête.
+    Remettez « Essentiel ».
+18. ★ Sans défi en cours, commencez-en un (Réglages › Défis) → sa pastille apparaît sur Aujourd'hui.
+19. Touchez la pastille pour ouvrir le détail du défi. Sur le Mac, dépliez la carte du défi dans le
+    popover, puis « Abandonner » → la feuille de l'iPhone se ferme seule après la synchro.
+20. Remettez « Essentiel » sur l'iPhone, puis commencez un défi sur le Mac → l'écran de l'iPhone ne
+    change pas. Abandonnez ce défi ensuite.
+21. Toujours en « Essentiel », allumez Chaleur ou Sport (Réglages › Objectif adaptatif ; éteignez-le
+    d'abord s'il est allumé) → dans « Modifier Aujourd'hui », « Plaques de bonus » est montré.
+22. Masquez le bloc « Série », puis éteignez et rallumez « Afficher la série et les jalons »
+    (Réglages › Série) → la série revient sur Aujourd'hui.
+23. Masquez de nouveau l'un de ces blocs, fermez et rouvrez l'app → il reste masqué.
+24. Remettez votre disposition et vos réglages.
+
+**Note de sécurité** (vraies prises : supprimez-les du journal après)
+
+25. ★ Maintenez « Maintenir pour ajouter » jusqu'à 1,1 L (environ 6 secondes) → rien ne s'affiche
+    pendant l'appui. Relâchez → « Doucement » apparaît au-dessus des touches.
+26. Regardez dessous → « Annuler » est là, à sa place, pendant 5 secondes.
+27. Touchez le × de la note, puis ajoutez un verre → elle ne revient pas de la journée.
+
+**Widgets**
+
+28. ★ Fermez l'app (balayez-la hors du sélecteur d'apps). Touchez deux fois une touche du widget,
+    attendez quelques minutes, ouvrez l'app → deux prises, à l'heure où vous avez touché le widget.
+29. Supprimez l'une des deux, fermez l'app, rouvrez-la → la prise supprimée ne revient pas.
+30. ★ Un jour où une plaque de sport ou de chaleur s'affiche, touchez « Ajouter », puis fermez
+    l'app → le widget moyen montre l'objectif augmenté. Après minuit, sans ouvrir l'app → il montre
+    l'objectif normal.
+31. Donnez au samedi et au dimanche un objectif plus bas (Réglages › Hydratation › « Objectif par
+    jour de la semaine »). Le lundi matin, sans ouvrir l'app → le widget moyen montre l'objectif du
+    lundi. Remettez vos objectifs.
+
+### Au simulateur ou depuis Xcode
+
+**Accueil, sans argument.** Effacez l'app du simulateur avant chaque essai. Ne le faites pas sur
+votre iPhone : supprimer l'app y effacerait ses réglages locaux.
+
+32. ★ Ouvrez l'app → six étapes. La quatrième, « Votre écran Aujourd'hui », coche « Essentiel ».
+    Allez jusqu'à « Terminé » → Aujourd'hui est en « Essentiel ».
+33. À l'étape 4, changez les interrupteurs → la miniature change en direct, et tout tient sans
+    défiler sur un iPhone de 6,1 pouces.
+34. Allumez tout → « Complet » se coche. Revenez au départ → « Essentiel » se coche.
+35. Depuis « Essentiel », allumez seulement « Aperçu du journal » → rien n'est coché, et la
+    miniature du dernier choix touché montre votre combinaison.
+36. À l'étape 1, choisissez « Je veux juste voir ce que je bois » → l'étape 4 ne propose pas
+    « Série ». Avec une autre raison, elle est là.
+37. Fermez l'app à l'étape 3, rouvrez-la → l'accueil revient à l'étape 1.
+38. Allez jusqu'à « Terminé », fermez l'app, rouvrez-la → l'accueil ne revient pas.
+39. Fermez l'app à l'étape 3, notez un verre depuis le widget, rouvrez → l'accueil ne revient pas.
+40. Facultatif, sur un iPhone d'essai relié à votre compte iCloud : fermez l'app à l'étape 3 avant
+    l'arrivée des données du Mac, attendez la synchro, rouvrez → l'accueil ne revient pas.
+
+**Avec un argument de lancement** (liste plus bas). Terminez d'abord l'accueil, avec une autre
+raison que « Je veux juste voir ce que je bois » : elle masque la série, donc les cartes de jalon.
+
+> `-HBMilestone` et `-HBScreen onboarding` : **simulateur seulement**. Sur votre iPhone, « Fermer »
+> marquerait le jalon comme obtenu sur tous vos appareils, et « Terminé » pourrait changer votre
+> écran Aujourd'hui.
+
+41. `-HBMilestone firstRing`, puis `days7`, `days30`, `days100`, `days365` → le fond couvre tout
+    l'écran, la carte rebondit, la gerbe part. Le chiffre (ou l'anneau) et le sourire de la goutte
+    sont entiers. « Partager » et « Fermer » sont dessous.
+42. `-HBMilestone days7` sur le plus petit iPhone proposé → la carte garde une marge de chaque côté,
+    les deux boutons sont entiers.
+43. `-HBMilestone days7` avec `-HBDrinks demo` → les vagues ont des hauteurs différentes. App
+    effacée, sans `-HBDrinks` → elles sont presque plates.
+44. Réduire les animations activé, `-HBMilestone days7` → un simple fondu, ni rebond ni gerbe.
+45. `-HBDrinks demo`, puis le bilan du mois → aucun jour n'atteint l'objectif : la ligne « Objectif
+    atteint … » est absente, sans trou à sa place.
+46. `-HBCards export` avec `-HBDrinks demo` → la console donne un dossier `cards`. Ouvrez-y les
+    images : cinq jalons, une semaine vide, le mois, et un mois avec toutes les couleurs de gouttes.
+47. En « Complet », `-HBBonus heat -HBSuggestion on` → la plaque Chaleur est visible. Maintenez
+    jusqu'à 1,1 L → « Doucement » reste seule, plaques et astuces partent.
+48. Touchez le × → la plaque Chaleur revient.
+49. App effacée, sans argument : mettez l'objectif à 50 cl (Réglages › Hydratation), puis ajoutez
+    80 cl → « Objectif largement dépassé ».
+50. Ajoutez encore 30 cl → « Doucement » prend sa place. Touchez le × → aucune des deux ne revient
+    de la journée.
+
+### Sur le Mac
+
+Utilisez la version installée, jamais celle lancée depuis Xcode : elles partagent les mêmes données.
+
+51. ★ Ouvrez le popover, cliquez sur « Statistiques », puis « Ce mois-ci » → la même carte que sur
+    l'iPhone : mêmes gouttes, mêmes chiffres une fois la synchro faite, même police.
+52. Cliquez sur « Copier l'image », puis dans Aperçu, Fichier › Nouveau à partir du presse-papiers →
+    la carte, en 1 080 × 1 350 pixels.
+53. Un bonus accepté la veille sur l'iPhone et arrivé sur le Mac, HydroBar quitté : après minuit,
+    touchez +50 cl dans le widget → le pourcentage se calcule sur l'objectif normal (25 % pour 2 L).
+54. Objectif de 2 L, 1 L le week-end, HydroBar quitté : le lundi matin, touchez +50 cl dans le
+    widget → 25 %, et non 50 %.
+
+**Accueil du Mac.** Il ne s'affiche que sans prise ni objectif enregistrés. Créez une session macOS
+d'essai, sans compte iCloud, et ouvrez-y HydroBar. Pour repartir de zéro, créez une autre session.
+
+55. Ouvrez HydroBar, puis fermez la fenêtre sans rien changer. Quittez, relancez → l'accueil
+    revient.
+56. À l'étape des rappels (la quatrième), activez « Activer les rappels » → macOS demande
+    l'autorisation, et l'accueil reste à cette étape.
+57. Commencez à taper un objectif, cliquez dans une autre app, revenez → l'accueil est toujours là
+    et la saisie peut reprendre.
+58. ★ Tapez un objectif, puis fermez par le bouton rouge → l'objectif est gardé (Réglages ›
+    Hydratation), et l'accueil ne revient pas au lancement suivant.
+59. Dans une session neuve, tapez un objectif, puis quittez par ⌘Q → l'objectif est gardé.
+60. Dans une session neuve, tapez un objectif et laissez l'accueil ouvert derrière. Changez
+    l'objectif dans les Réglages, puis quittez → la valeur des Réglages reste.
+
+### VoiceOver et grands textes, sur l'iPhone
+
+Une note de sécurité fermée par × ne revient que le lendemain : faites les essais 65 à 67 et 71 un
+autre jour que l'essai 27. Entre deux essais, supprimez les prises sans toucher au ×.
+
+**VoiceOver**
+
+61. Ouvrez une carte depuis la feuille Série → VoiceOver se place sur la carte et lit d'un bloc le
+    titre et la phrase. Ensuite viennent « Partager » et « Fermer », rien de ce qui est dessous.
+62. Faites le geste d'échappement (un Z à deux doigts) → seule la carte se ferme, et VoiceOver
+    revient sur le médaillon.
+63. Allez sur le bilan du mois → VoiceOver lit le mois, la moyenne et, s'il y en a, les jours à
+    l'objectif.
+64. Ouvrez « Modifier Aujourd'hui » → « Essentiel » et « Complet » sont lus, celui en vigueur avec
+    « sélectionné ».
+65. Sur Aujourd'hui, ajoutez assez pour dépasser 1 L en une heure → VoiceOver lit « Ajouté : … »,
+    puis la note en entier.
+66. Dans le journal, « Ajouter une boisson oubliée… », 1,1 L à l'heure actuelle, puis fermez le
+    journal → la note est lue une fois, en entier.
+67. Buvez 90 cl, ouvrez « Cul sec ! » (Réglages), videz le verre par « Boire une gorgée », touchez
+    « Ajouter », puis fermez → même résultat.
+68. En allemand, dans « Modifier Aujourd'hui » → « Protokollvorschau » est lu comme un seul mot.
+
+**Texte au maximum** (Réglages de l'iPhone › Accessibilité › Affichage et taille du texte)
+
+69. Ouvrez une carte de jalon → la phrase et les deux boutons restent visibles.
+70. Au simulateur, étape 4 de l'accueil → les deux choix passent l'un sous l'autre, rien n'est
+    coupé.
+71. Dépassez 1 L en une heure avec les touches de l'app → la note s'affiche en haut de la partie qui
+    défile, et l'écran remonte jusqu'à elle.
+72. Descendez en bas d'Aujourd'hui, puis faites naître la note par une prise ajoutée sur le Mac →
+    l'écran ne remonte pas seul. Notez si le journal bouge sous vos yeux.
+73. Regardez « Maintenir pour ajouter » et « Annuler » → « Annuler » n'est jamais coupé.
+
 ## Arguments de lancement de débogage
 
 Pour les captures de QA au simulateur, le build Debug (`#if DEBUG`, absent de Release)
@@ -898,7 +1093,8 @@ accepte ces arguments de `xcrun simctl launch` :
   `all|weekdays|weekend` ou des numéros, 1 = dimanche) ;
 - `-HBDayDetail -N` : ouvre le détail du jour d'il y a N jours ;
 - `-HBTilt <radians>` : fixe l'inclinaison de l'eau, sans gyroscope ;
-- `-HBOnboardingStep N` : ouvre l'accueil à l'étape N (1 à 5, 5 = « Et aussi » ; iPhone et Mac) ;
+- `-HBOnboardingStep N` : ouvre l'accueil à l'étape N (iPhone : 1 à 6, 4 = « Votre écran
+  Aujourd'hui » ; Mac : 1 à 5 ; la dernière est « Et aussi ») ;
 - `-HBTips show|reset` : `show` affiche les trois astuces d'Aujourd'hui ensemble, hors règles et
   hors fréquence (TipKit remontre alors aussi les astuces fermées) ; `reset` efface la mémoire de
   TipKit au lancement (astuces vues, fermées, fréquence) ;
@@ -906,7 +1102,11 @@ accepte ces arguments de `xcrun simctl launch` :
   dans l'accueil ;
 - `-HBResetUsageReason YES` : efface la raison et `usageReasonAsked` enregistrées au
   lancement, pour rejouer la carte ;
-- `-HBMilestone days30` : affiche directement le médaillon de jalon ;
+- `-HBMilestone firstRing|days7|days30|days100|days365` : affiche directement la carte du jalon,
+  en plein écran. Simulateur seulement : « Fermer » marque le jalon comme obtenu, et cela se
+  synchronise ;
+- `-HBCards export` : écrit les cartes de partage en PNG dans `Documents/cards` de l'app et donne
+  le dossier dans la console (§ 19) ;
 - `-HBLog form|undo|reset` : dans le journal, ouvre le formulaire de boisson oubliée,
   montre la plaque d'annulation ou la confirmation de « Réinitialiser ma journée » ;
 - `-HBToday undo|undolate|edit|editkey` : sur Aujourd'hui, `undo` montre la plaque « Annuler »
