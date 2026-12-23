@@ -53,10 +53,10 @@ Full details in the [release notes](docs/releases/RELEASE_NOTES_v2.0.md); the la
 
 <img src="Resources/v2/notification.jpg" alt="A HydroBar notification with its actions: your presets, Other Amount and Snooze 1 Hour" width="560" align="right">
 
-- They tell you where you are: *"40 oz of 64 oz · 24 oz to go by 10:00 PM"*. When you're behind, they say where you'd ideally be.
+- On the Mac, they tell you where you are: *"40 oz of 64 oz · 24 oz to go by 10:00 PM"*. When you're behind, they say where you'd ideally be.
 - Log a preset, or **type any amount**, right from the notification.
 - Only during your **active hours**, and they stop once your goal is reached.
-- A bit more often when you're **behind your pace**, never more than every 15 minutes.
+- A bit sooner when you're **behind your pace**, and **further apart when you don't respond**.
 - They **wait while you're on a call** or in a video meeting, and while your screen is asleep.
 - A **last call** comes an hour before your day ends, and a single notification celebrates your goal.
 - **Pause** them for an hour, until this evening or until tomorrow.

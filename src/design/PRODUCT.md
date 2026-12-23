@@ -18,7 +18,7 @@ HydroBar lives in the menu bar: one click logs a glass, a ring shows where the d
 
 ## Positioning
 
-Reminders planned from the user's actual day rather than a fixed timer: they start from the last glass, stay within active hours, stop once the goal is reached, wait during calls, come more often when the user is behind pace, and say where the user stands. Days off have their own hours, cadence and goal. All of it with no account and no data leaving the Mac.
+Reminders planned from the user's actual day rather than a fixed timer: they start from the last glass, stay within active hours, stop once the goal is reached, wait during calls, come a bit sooner when the user is behind pace, space out when they get no response, and, on the Mac, say where the user stands. Days off have their own hours, cadence and goal. All of it with no account and no data leaving the Mac.
 
 ## Operating Context
 

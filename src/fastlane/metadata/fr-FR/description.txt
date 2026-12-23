@@ -10,7 +10,7 @@ AJOUTER EN UNE SECONDE
 
 DES RAPPELS QUI RESPECTENT VOTRE JOURNÉE
 • Seulement pendant votre plage active, et ils s'arrêtent une fois l'objectif atteint
-• Un peu plus fréquents quand vous êtes en retard sur votre allure
+• Un peu plus tôt quand vous êtes en retard sur votre allure, plus espacés quand vous n'y répondez pas
 • Ils disent où vous en êtes : « 1,2 L sur 2 L · encore 800 ml d'ici 22 h »
 • Ajoutez un verre, ou tapez une quantité, directement depuis la notification
 • Ils attendent la fin de vos appels et de vos visios
