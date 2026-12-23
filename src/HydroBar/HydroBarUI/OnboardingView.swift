@@ -182,6 +182,9 @@ struct OnboardingView: View {
                 .font(Theme.Font.caption)
                 .foregroundColor(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
+            GoalOriginButton()
+                .buttonStyle(.link)
+                .font(Theme.Font.caption)
         }
     }
     #endif

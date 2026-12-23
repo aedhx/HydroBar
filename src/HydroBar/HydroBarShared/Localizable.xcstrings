@@ -37038,6 +37038,2706 @@
           }
         }
       }
+    },
+    "How much water a day?" : {
+      "comment" : "Knowledge card “needs”, question",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wie viel Wasser am Tag?"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Cuánta agua al día?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Combien d'eau par jour ?"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quanta acqua al giorno?"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1日にどれくらいの水が必要？"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hoeveel water per dag?"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quanta água por dia?"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "一天需要多少水？"
+          }
+        }
+      }
+    },
+    "European reference values, including the water in food: about 2 L a day for women and 2.5 L for men, in mild weather with moderate activity. Drinks alone make up less than that, and needs vary from person to person." : {
+      "comment" : "Knowledge card “needs”, answer (260 characters at most; keep every figure)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Europäische Richtwerte, das Wasser im Essen eingerechnet: etwa 2 L am Tag für Frauen und 2,5 L für Männer, bei mildem Wetter und mäßiger Bewegung. Getränke allein machen also weniger aus, und der Bedarf ist bei jedem Menschen anders."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Referencias europeas, con el agua de los alimentos incluida: unos 2 L al día para una mujer y 2,5 L para un hombre, con tiempo suave y actividad moderada. Las bebidas solas suponen menos, y las necesidades varían de una persona a otra."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Repères européens, eau des aliments comprise : environ 2 L par jour pour une femme et 2,5 L pour un homme, par temps doux et avec une activité modérée. Les boissons seules représentent donc moins, et les besoins varient d'une personne à l'autre."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Valori di riferimento europei, compresa l'acqua degli alimenti: circa 2 L al giorno per una donna e 2,5 L per un uomo, con clima mite e attività moderata. Le bevande da sole sono quindi meno, e il fabbisogno varia da persona a persona."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ヨーロッパの目安は、食べ物に含まれる水分も合わせて、女性で1日約2L、男性で約2.5Lです（穏やかな気候で、適度に体を動かす場合）。飲み物だけならこれより少なく、必要な量には個人差があります。"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Europese richtwaarden, inclusief het water in je eten: ongeveer 2 L per dag voor vrouwen en 2,5 L voor mannen, bij zacht weer en matige activiteit. Drankjes alleen zijn dus minder, en de behoefte verschilt van persoon tot persoon."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Valores de referência europeus, incluindo a água dos alimentos: cerca de 2 L por dia para mulheres e 2,5 L para homens, com clima ameno e atividade moderada. Só as bebidas representam menos, e as necessidades variam de pessoa para pessoa."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "欧洲的参考值包含食物中的水分：在气候温和、活动量适中的情况下，女性每天约 2 升，男性约 2.5 升。单算饮品会比这少，而且每个人的需要各不相同。"
+          }
+        }
+      }
+    },
+    "Pregnant or breastfeeding?" : {
+      "comment" : "Knowledge card “pregnancy”, question",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schwanger oder stillend?"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Embarazo o lactancia?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enceinte ou allaitante ?"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In gravidanza o allattamento?"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "妊娠中・授乳中は？"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zwanger of borstvoeding?"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Grávida ou amamentando?"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "怀孕或哺乳期呢？"
+          }
+        }
+      }
+    },
+    "European reference values, including the water in food: about 2.3 L a day during pregnancy and 2.7 L while breastfeeding. Your doctor or midwife can give you a figure that suits you better." : {
+      "comment" : "Knowledge card “pregnancy”, answer (260 characters at most; keep every figure)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Europäische Richtwerte, das Wasser im Essen eingerechnet: etwa 2,3 L am Tag in der Schwangerschaft und 2,7 L in der Stillzeit. Deine Ärztin, dein Arzt oder deine Hebamme kann dir einen passenderen Wert nennen."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Referencias europeas, con el agua de los alimentos incluida: unos 2,3 L al día durante el embarazo y 2,7 L durante la lactancia. Tu médico o tu matrona puede darte una cifra más adecuada para ti."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Repères européens, eau des aliments comprise : environ 2,3 L par jour pendant la grossesse et 2,7 L pendant l'allaitement. Votre médecin ou votre sage-femme peut vous donner un repère plus adapté."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Valori di riferimento europei, compresa l'acqua degli alimenti: circa 2,3 L al giorno in gravidanza e 2,7 L durante l'allattamento. Il tuo medico o la tua ostetrica può darti un valore più adatto a te."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ヨーロッパの目安は、食べ物に含まれる水分も合わせて、妊娠中は1日約2.3L、授乳中は約2.7Lです。ご自身に合った量は、医師や助産師にご相談ください。"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Europese richtwaarden, inclusief het water in je eten: ongeveer 2,3 L per dag tijdens de zwangerschap en 2,7 L als je borstvoeding geeft. Je arts of verloskundige kan je een waarde geven die beter bij je past."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Valores de referência europeus, incluindo a água dos alimentos: cerca de 2,3 L por dia na gravidez e 2,7 L durante a amamentação. Seu médico ou sua parteira pode indicar um valor mais adequado para você."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "欧洲的参考值包含食物中的水分：怀孕期间每天约 2.3 升，哺乳期约 2.7 升。医生或助产士可以给你更合适的建议。"
+          }
+        }
+      }
+    },
+    "Does food count?" : {
+      "comment" : "Knowledge card “foodShare”, question",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zählt auch das Essen?"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Cuentan los alimentos?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les aliments comptent-ils ?"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gli alimenti contano?"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "食べ物の水分も数える？"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Telt eten ook mee?"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A comida conta?"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "食物里的水分算吗？"
+          }
+        }
+      }
+    },
+    "Yes: according to a US report, about 20% of the day's water comes from food and 80% from drinks. HydroBar only counts what you log." : {
+      "comment" : "Knowledge card “foodShare”, answer (260 characters at most; keep every figure)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ja: Laut einem Bericht aus den USA stammen etwa 20 % des Wassers eines Tages aus dem Essen und 80 % aus Getränken. HydroBar zählt nur, was du einträgst."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sí: según un informe estadounidense, cerca del 20 % del agua del día viene de los alimentos y el 80 % de las bebidas. HydroBar solo cuenta lo que anotas."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oui : selon un rapport américain, environ 20 % de l'eau d'une journée vient des aliments et 80 % des boissons. HydroBar ne compte que ce que vous notez."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sì: secondo un rapporto statunitense, circa il 20% dell'acqua di una giornata viene dagli alimenti e l'80% dalle bevande. HydroBar conta solo ciò che registri."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "はい、アメリカの報告書によると、1日の水分の約20%は食べ物から、80%は飲み物からとっています。HydroBarが数えるのは、記録した飲み物だけです。"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ja: volgens een Amerikaans rapport komt ongeveer 20% van het water op een dag uit eten en 80% uit drankjes. HydroBar telt alleen wat je noteert."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sim: segundo um relatório dos EUA, cerca de 20% da água do dia vem dos alimentos e 80% das bebidas. O HydroBar só conta o que você registra."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "算，美国的一份报告指出，一天的水分约有 20% 来自食物，80% 来自饮品。HydroBar 只计算你记录的饮品。"
+          }
+        }
+      }
+    },
+    "Do coffee and tea count?" : {
+      "comment" : "Knowledge card “coffeeTea”, question",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zählen Kaffee und Tee?"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Cuentan el café y el té?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le café et le thé comptent-ils ?"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Caffè e tè contano?"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "コーヒーやお茶も数える？"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tellen koffie en thee mee?"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Café e chá contam?"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "咖啡和茶算吗？"
+          }
+        }
+      }
+    },
+    "Yes, they are part of the day's drinks. In a single trial of 72 men, coffee and tea led to no more urine than water over 4 hours." : {
+      "comment" : "Knowledge card “coffeeTea”, answer (260 characters at most; keep every figure)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ja, sie gehören zu den Getränken des Tages. In einer einzigen Studie mit 72 Männern führten Kaffee und Tee in 4 Stunden nicht zu mehr Urin als Wasser."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sí, forman parte de las bebidas del día. En un único ensayo con 72 hombres, el café y el té no hicieron orinar más que el agua durante 4 horas."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oui, ils font partie des boissons de la journée. Dans un seul essai, mené chez 72 hommes, le café et le thé n'ont pas fait uriner plus que l'eau en 4 heures."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sì, fanno parte delle bevande della giornata. In un unico studio su 72 uomini, caffè e tè non hanno fatto urinare più dell'acqua nell'arco di 4 ore."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "はい、1日の飲み物に含まれます。男性72人を対象にした1件だけの試験では、飲んでから4時間の尿の量は、コーヒーやお茶でも水と変わりませんでした。"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ja, ze horen bij wat je op een dag drinkt. In één onderzoek met 72 mannen gaven koffie en thee in 4 uur niet meer urine dan water."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sim, fazem parte das bebidas do dia. Em um único estudo com 72 homens, café e chá não fizeram urinar mais do que a água ao longo de 4 horas."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "算，它们也是一天饮品的一部分。仅有的一项针对 72 名男性的试验显示，在 4 小时内，喝咖啡和茶后的尿量并不比喝水多。"
+          }
+        }
+      }
+    },
+    "How much caffeine a day?" : {
+      "comment" : "Knowledge card “caffeineLimit”, question",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wie viel Koffein am Tag?"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Cuánta cafeína al día?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Combien de caféine par jour ?"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quanta caffeina al giorno?"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "カフェインは1日どれくらいまで？"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hoeveel cafeïne per dag?"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quanta cafeína por dia?"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "一天可以摄入多少咖啡因？"
+          }
+        }
+      }
+    },
+    "For healthy adults, up to 400 mg spread over the day raises no safety concern, according to the European Food Safety Authority. When pregnant or breastfeeding, the reference is 200 mg a day." : {
+      "comment" : "Knowledge card “caffeineLimit”, answer (260 characters at most; keep every figure)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Für gesunde Erwachsene sind laut der Europäischen Behörde für Lebensmittelsicherheit bis zu 400 mg, über den Tag verteilt, unbedenklich. In Schwangerschaft und Stillzeit liegt der Richtwert bei 200 mg am Tag."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En adultos sanos, hasta 400 mg repartidos a lo largo del día no plantean problemas de seguridad, según la Autoridad Europea de Seguridad Alimentaria. Durante el embarazo o la lactancia, la referencia es de 200 mg al día."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chez un adulte en bonne santé, jusqu'à 400 mg répartis dans la journée ne posent pas de problème de sécurité, selon l'Autorité européenne de sécurité des aliments. Pendant la grossesse ou l'allaitement, le repère est de 200 mg par jour."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Per gli adulti sani, fino a 400 mg distribuiti nella giornata non destano preoccupazioni, secondo l'Autorità europea per la sicurezza alimentare. In gravidanza o durante l'allattamento il riferimento è di 200 mg al giorno."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "健康な成人なら、1日の中で分けてとる場合、400mgまでは安全上の懸念はないと欧州食品安全機関は述べています。妊娠中・授乳中の目安は1日200mgです。"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Voor gezonde volwassenen is tot 400 mg, verspreid over de dag, geen reden tot zorg, volgens de Europese Autoriteit voor voedselveiligheid. Tijdens zwangerschap of borstvoeding is de richtwaarde 200 mg per dag."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Para adultos saudáveis, até 400 mg distribuídos ao longo do dia não levantam preocupações, segundo a Autoridade Europeia para a Segurança dos Alimentos. Na gravidez ou na amamentação, a referência é de 200 mg por dia."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "欧洲食品安全局认为，健康成年人每天分次摄入不超过 400 毫克，没有安全方面的顾虑。怀孕或哺乳期间的参考值是每天 200 毫克。"
+          }
+        }
+      }
+    },
+    "Does late coffee affect sleep?" : {
+      "comment" : "Knowledge card “coffeeSleep”, question",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stört später Kaffee den Schlaf?"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿El café de la tarde afecta al sueño?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le café du soir gêne-t-il le sommeil ?"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il caffè la sera disturba il sonno?"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "遅い時間のコーヒーは眠りに影響する？"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verstoort late koffie je slaap?"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Café tarde atrapalha o sono?"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "晚些喝咖啡会影响睡眠吗？"
+          }
+        }
+      }
+    },
+    "It can, in some adults, especially close to bedtime. An analysis of 24 studies puts the last coffee about 9 hours before bed: an estimate, not a rule." : {
+      "comment" : "Knowledge card “coffeeSleep”, answer (260 characters at most; keep every figure)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bei manchen Erwachsenen ja, vor allem kurz vor dem Schlafengehen. Eine Auswertung von 24 Studien legt den letzten Kaffee etwa 9 Stunden vor das Zubettgehen: eine Schätzung, keine Regel."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Puede hacerlo en algunos adultos, sobre todo cerca de la hora de dormir. Un análisis de 24 estudios sitúa el último café unas 9 horas antes de acostarse: es una estimación, no una regla."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "C'est possible chez certains adultes, surtout près du coucher. Une analyse de 24 études place le dernier café environ 9 heures avant le coucher : c'est une estimation, pas une règle."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Può succedere ad alcuni adulti, soprattutto poco prima di dormire. Un'analisi di 24 studi colloca l'ultimo caffè circa 9 ore prima di andare a letto: è una stima, non una regola."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "人によっては影響することがあり、特に寝る直前は注意が必要です。24件の研究をまとめた分析では、最後のコーヒーは寝る約9時間前までとされていますが、これは推定値で、決まりではありません。"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bij sommige volwassenen wel, vooral vlak voor het slapengaan. Een analyse van 24 studies legt de laatste koffie ongeveer 9 uur voor bedtijd: een schatting, geen regel."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pode atrapalhar alguns adultos, principalmente perto da hora de dormir. Uma análise de 24 estudos coloca o último café cerca de 9 horas antes de deitar: é uma estimativa, não uma regra."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "对一些成年人会有影响，尤其是临睡前喝。一项汇总 24 项研究的分析认为，最后一杯咖啡宜在睡前约 9 小时喝完；这只是估算，不是规定。"
+          }
+        }
+      }
+    },
+    "What about sugary drinks?" : {
+      "comment" : "Knowledge card “sugaryDrinks”, question",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Und zuckerhaltige Getränke?"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Y las bebidas azucaradas?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Et les boissons sucrées ?"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "E le bevande zuccherate?"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "甘い飲み物は？"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En suikerhoudende drankjes?"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "E as bebidas açucaradas?"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "含糖饮料呢？"
+          }
+        }
+      }
+    },
+    "They bring water, but sugar too: the World Health Organization advises keeping added sugars and those in juice under 10% of the day's energy. The British health service suggests at most one small glass of juice a day, 150 ml." : {
+      "comment" : "Knowledge card “sugaryDrinks”, answer (260 characters at most; keep every figure)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sie liefern Wasser, aber auch Zucker: Die Weltgesundheitsorganisation rät, zugesetzten Zucker und den aus Saft unter 10 % der Tagesenergie zu halten. Der britische Gesundheitsdienst empfiehlt höchstens ein kleines Glas Saft am Tag, 150 ml."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aportan agua, pero también azúcar: la Organización Mundial de la Salud aconseja que los azúcares añadidos y los del zumo no lleguen al 10 % de la energía del día. El servicio de salud británico sugiere como mucho un vaso pequeño de zumo al día, 150 ml."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elles apportent de l'eau, mais aussi du sucre : l'OMS conseille de garder les sucres ajoutés et ceux des jus sous 10 % de l'énergie de la journée. Le service de santé britannique conseille au plus un petit verre de jus par jour, soit 150 ml."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apportano acqua, ma anche zucchero: l'OMS consiglia di tenere gli zuccheri aggiunti e quelli dei succhi sotto il 10% dell'energia della giornata. Il servizio sanitario britannico suggerisce al massimo un bicchiere piccolo di succo al giorno, 150 ml."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "水分はとれますが、糖分も含まれます。世界保健機関は、加えられた糖とジュースの糖を合わせて1日のエネルギーの10%未満に、英国の保健サービスはジュースを1日小さなコップ1杯（150ml）までに、とすすめています。"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ze leveren water, maar ook suiker: de Wereldgezondheidsorganisatie raadt aan toegevoegde suikers en die uit sap onder 10% van de dagelijkse energie te houden. De Britse gezondheidsdienst adviseert hooguit één klein glas sap per dag, 150 ml."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elas fornecem água, mas também açúcar: a OMS aconselha manter os açúcares adicionados e os dos sucos abaixo de 10% da energia do dia. O serviço de saúde britânico sugere no máximo um copo pequeno de suco por dia, 150 ml."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "它们能补充水分，但也带来糖：世界卫生组织建议，添加糖和果汁中的糖合计应低于全天能量的 10%。英国国家医疗服务体系建议每天最多喝一小杯果汁，即 150 毫升。"
+          }
+        }
+      }
+    },
+    "Does alcohol hydrate?" : {
+      "comment" : "Knowledge card “alcohol”, question",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Versorgt Alkohol mit Wasser?"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿El alcohol hidrata?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L'alcool hydrate-t-il ?"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L'alcol idrata?"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "お酒で水分はとれる？"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hydrateert alcohol?"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Álcool hidrata?"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "酒能补水吗？"
+          }
+        }
+      }
+    },
+    "Better not to count on it: alcohol can cause dehydration. In a single trial of older men, wine and spirits led to more urine over 4 hours than drinks without alcohol; beer did not." : {
+      "comment" : "Knowledge card “alcohol”, answer (260 characters at most; keep every figure)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Darauf solltest du nicht setzen: Alkohol kann den Körper austrocknen. In einer einzigen Studie mit älteren Männern führten Wein und Spirituosen in 4 Stunden zu mehr Urin als Getränke ohne Alkohol, Bier dagegen nicht."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mejor no contar con ello: el alcohol puede deshidratar. En un único ensayo con hombres mayores, el vino y los licores hicieron orinar más durante 4 horas que las bebidas sin alcohol; la cerveza, no."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mieux vaut ne pas compter dessus : l'alcool peut déshydrater. Dans un seul essai, chez des hommes âgés, le vin et les spiritueux ont fait uriner davantage en 4 heures que des boissons sans alcool ; la bière, non."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Meglio non farci conto: l'alcol può disidratare. In un unico studio su uomini anziani, vino e superalcolici hanno fatto urinare di più nell'arco di 4 ore rispetto a bevande senza alcol; la birra no."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "あてにしないほうがよいでしょう。アルコールは脱水の原因になることがあり、高齢の男性を対象にした1件だけの試験では、ワインと蒸留酒は4時間の尿の量がノンアルコールの飲み物より多く、ビールでは差がありませんでした。"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reken er liever niet op: alcohol kan je uitdrogen. In één onderzoek met oudere mannen gaven wijn en sterkedrank in 4 uur meer urine dan drankjes zonder alcohol; bier niet."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Melhor não contar com isso: o álcool pode desidratar. Em um único estudo com homens idosos, vinho e destilados fizeram urinar mais ao longo de 4 horas do que bebidas sem álcool; a cerveja, não."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最好别指望它：酒精可能导致脱水。仅有的一项针对老年男性的试验显示，在 4 小时内，葡萄酒和烈酒带来的尿量多于无酒精饮品，啤酒则没有差别。"
+          }
+        }
+      }
+    },
+    "Does milk hydrate?" : {
+      "comment" : "Knowledge card “milk”, question",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Versorgt Milch mit Wasser?"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿La leche hidrata?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le lait hydrate-t-il ?"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il latte idrata?"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "牛乳で水分はとれる？"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hydrateert melk?"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Leite hidrata?"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "牛奶能补水吗？"
+          }
+        }
+      }
+    },
+    "Yes, and lower-fat milk counts among the day's drinks. In a single trial of 72 men, the body held on to milk better than water over 2 hours." : {
+      "comment" : "Knowledge card “milk”, answer (260 characters at most; keep every figure)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ja, und fettarme Milch zählt zu den Getränken des Tages. In einer einzigen Studie mit 72 Männern behielt der Körper Milch über 2 Stunden besser als Wasser."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sí, y la leche baja en grasa cuenta entre las bebidas del día. En un único ensayo con 72 hombres, el cuerpo retuvo mejor la leche que el agua durante 2 horas."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oui, et le lait peu gras compte dans les boissons de la journée. Dans un seul essai, mené chez 72 hommes, le corps a mieux retenu le lait que l'eau pendant 2 heures."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sì, e il latte a basso contenuto di grassi conta tra le bevande della giornata. In un unico studio su 72 uomini, il corpo ha trattenuto il latte meglio dell'acqua per 2 ore."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "はい、低脂肪の牛乳は1日の飲み物に数えられます。男性72人を対象にした1件だけの試験では、飲んでから2時間、牛乳のほうが水よりも体にとどまりました。"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ja, en magere of halfvolle melk telt mee als drankje van de dag. In één onderzoek met 72 mannen hield het lichaam melk 2 uur lang beter vast dan water."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sim, e o leite com menos gordura conta entre as bebidas do dia. Em um único estudo com 72 homens, o corpo reteve o leite melhor do que a água durante 2 horas."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "能，低脂奶也算作一天的饮品。仅有的一项针对 72 名男性的试验显示，在 2 小时内，身体留住牛奶的效果比水更好。"
+          }
+        }
+      }
+    },
+    "Does sparkling water count?" : {
+      "comment" : "Knowledge card “sparkling”, question",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zählt Sprudelwasser?"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Cuenta el agua con gas?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L'eau gazeuse compte-t-elle ?"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L'acqua frizzante conta?"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "炭酸水も数える？"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Telt bruiswater mee?"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Água com gás conta?"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "气泡水算吗？"
+          }
+        }
+      }
+    },
+    "Yes, like still water: in a single trial of 72 men, it led to no more urine over 4 hours. The French health insurance advises choosing one that is low in sodium." : {
+      "comment" : "Knowledge card “sparkling”, answer (260 characters at most; keep every figure)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ja, genau wie stilles Wasser: In einer einzigen Studie mit 72 Männern führte es in 4 Stunden nicht zu mehr Urin. Die französische Krankenversicherung rät zu einer Sorte mit wenig Natrium."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sí, igual que el agua sin gas: en un único ensayo con 72 hombres, no hizo orinar más durante 4 horas. El seguro de salud francés aconseja elegir una baja en sodio."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oui, comme l'eau plate : dans un seul essai, mené chez 72 hommes, elle n'a pas fait uriner davantage en 4 heures. L'Assurance maladie conseille de la choisir pauvre en sodium."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sì, come quella naturale: in un unico studio su 72 uomini, non ha fatto urinare di più nell'arco di 4 ore. L'assicurazione sanitaria francese consiglia di sceglierne una povera di sodio."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "はい、普通の水と同じです。男性72人を対象にした1件だけの試験では、飲んでから4時間の尿の量は水と変わらず、フランスの健康保険はナトリウムの少ないものを選ぶようすすめています。"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ja, net als plat water: in één onderzoek met 72 mannen gaf het in 4 uur niet meer urine. De Franse zorgverzekering raadt aan er een met weinig natrium te kiezen."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sim, como a água sem gás: em um único estudo com 72 homens, ela não fez urinar mais ao longo de 4 horas. O seguro de saúde francês aconselha escolher uma com pouco sódio."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "算，和普通水一样：仅有的一项针对 72 名男性的试验显示，4 小时内的尿量并没有更多。法国医疗保险机构建议选择低钠的气泡水。"
+          }
+        }
+      }
+    },
+    "How much to drink during exercise?" : {
+      "comment" : "Knowledge card “sport”, question",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wie viel trinken beim Sport?"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Cuánto beber al hacer deporte?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Combien boire pendant le sport ?"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quanto bere durante lo sport?"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "運動中はどれくらい飲む？"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hoeveel drinken bij het sporten?"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quanto beber no exercício?"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "运动时喝多少？"
+          }
+        }
+      }
+    },
+    "It depends on you: sweating varies a lot from person to person. Weighing yourself before and after gives an idea; the aim is to lose no more than 2% of your weight, and not to gain any." : {
+      "comment" : "Knowledge card “sport”, answer (260 characters at most; keep every figure)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das hängt von dir ab: Wie stark jemand schwitzt, ist sehr verschieden. Wiegen vor und nach dem Training gibt einen Anhaltspunkt; Ziel ist, höchstens 2 % des Gewichts zu verlieren und keines zuzunehmen."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Depende de ti: el sudor varía mucho de una persona a otra. Pesarte antes y después da una idea; el objetivo es no perder más del 2 % de tu peso, y tampoco ganarlo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cela dépend de vous : la transpiration varie beaucoup d'une personne à l'autre. Se peser avant et après en donne une idée ; le but est de ne pas perdre plus de 2 % de son poids, et de ne pas en prendre."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dipende da te: la sudorazione varia molto da persona a persona. Pesarsi prima e dopo dà un'idea; lo scopo è non perdere più del 2% del peso, e non aumentarlo."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "汗の量は人によって大きく違うため、一概には言えません。運動の前後に体重を量ると目安がわかり、減る量を体重の2%以内に抑え、増えないようにするのが目標です。"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dat hangt van jou af: hoeveel iemand zweet, verschilt sterk. Jezelf voor en na het sporten wegen geeft een idee; het doel is niet meer dan 2% van je gewicht te verliezen, en ook niet aan te komen."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Depende de você: a transpiração varia muito de pessoa para pessoa. Pesar-se antes e depois dá uma ideia; o objetivo é não perder mais de 2% do peso, nem ganhar."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "因人而异：每个人的出汗量差别很大。运动前后各称一次体重可以作参考，目标是体重下降不超过 2%，也不要增加。"
+          }
+        }
+      }
+    },
+    "Drink more when it's hot?" : {
+      "comment" : "Knowledge card “heat”, question",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bei Hitze mehr trinken?"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Beber más cuando hace calor?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Boire plus quand il fait chaud ?"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bere di più quando fa caldo?"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "暑い日は多めに飲む？"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Meer drinken als het warm is?"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Beber mais no calor?"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "天热时要多喝吗？"
+          }
+        }
+      }
+    },
+    "Yes, you may need more, especially if you sweat. A little at a time and often works better than a lot at once, according to US advice for people who work in the heat." : {
+      "comment" : "Knowledge card “heat”, answer (260 characters at most; keep every figure)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ja, du brauchst womöglich mehr, vor allem wenn du schwitzt. Öfter kleine Mengen wirken besser als viel auf einmal, so ein US-Ratgeber für Menschen, die bei Hitze arbeiten."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sí, puedes necesitar más, sobre todo si sudas. Poco a poco y a menudo funciona mejor que mucho de golpe, según una guía estadounidense para quienes trabajan con calor."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oui, vos besoins peuvent augmenter, surtout si vous transpirez. Peu à la fois et souvent vaut mieux que beaucoup d'un coup, selon un conseil américain destiné aux personnes qui travaillent à la chaleur."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sì, potresti averne più bisogno, soprattutto se sudi. Poco alla volta e spesso funziona meglio che tanto in un colpo solo, secondo i consigli statunitensi per chi lavora al caldo."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "はい、特に汗をかくときは、必要な量が増えることがあります。暑い場所で働く人に向けたアメリカの資料では、一度にたくさん飲むより、少しずつこまめに飲むほうが効果的とされています。"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ja, je hebt misschien meer nodig, vooral als je zweet. Vaak een beetje werkt beter dan veel in één keer, volgens Amerikaans advies voor mensen die in de hitte werken."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sim, você pode precisar de mais, principalmente se suar. Pouco de cada vez e com frequência funciona melhor do que muito de uma vez, segundo orientações dos EUA para quem trabalha no calor."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "是的，你可能需要更多水分，尤其是出汗的时候。美国面向高温作业人员的建议指出，少量多次比一次喝很多更有效。"
+          }
+        }
+      }
+    },
+    "Can you drink too much?" : {
+      "comment" : "Knowledge card “tooMuch”, question",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kann man zu viel trinken?"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Se puede beber demasiado?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Peut-on trop boire ?"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Si può bere troppo?"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "飲みすぎることはある？"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kun je te veel drinken?"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dá para beber água demais?"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "会喝太多吗？"
+          }
+        }
+      }
+    },
+    "Yes, though it is rare: the kidneys clear at most 0.7 to 1 L an hour, and drinking much more than that in a short time can be dangerous. No daily maximum fits everyone." : {
+      "comment" : "Knowledge card “tooMuch”, answer (260 characters at most; keep every figure)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ja, auch wenn es selten ist: Die Nieren scheiden höchstens 0,7 bis 1 L pro Stunde aus, und in kurzer Zeit viel mehr zu trinken kann gefährlich sein. Eine Tageshöchstmenge, die für alle gilt, gibt es nicht."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sí, aunque es raro: los riñones eliminan como mucho de 0,7 a 1 L por hora, y beber mucho más en poco tiempo puede ser peligroso. No hay un máximo diario válido para todos."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oui, même si c'est rare : les reins éliminent au plus 0,7 à 1 L par heure, et boire bien davantage en peu de temps peut être dangereux. Aucun maximum par jour ne vaut pour tout le monde."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sì, anche se è raro: i reni eliminano al massimo da 0,7 a 1 L all'ora, e bere molto di più in poco tempo può essere pericoloso. Non esiste un massimo giornaliero valido per tutti."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "まれですが、あります。腎臓が排出できるのは1時間に最大0.7〜1Lほどで、短時間にそれを大きく超えて飲むと危険なことがあり、すべての人に当てはまる1日の上限はありません。"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ja, al is het zeldzaam: de nieren verwerken hooguit 0,7 tot 1 L per uur, en veel meer drinken in korte tijd kan gevaarlijk zijn. Er is geen dagelijks maximum dat voor iedereen geldt."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sim, embora seja raro: os rins eliminam no máximo de 0,7 a 1 L por hora, e beber muito mais do que isso em pouco tempo pode ser perigoso. Não existe um máximo diário que sirva para todos."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "会，虽然很少见：肾脏每小时最多排出 0.7 到 1 升，短时间内喝得远超这个量可能有危险。没有适用于所有人的每日上限。"
+          }
+        }
+      }
+    },
+    "What if I drank little today?" : {
+      "comment" : "Knowledge card “noCatchUp”, question",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Heute wenig getrunken?"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Y si hoy he bebido poco?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Et si j'ai peu bu aujourd'hui ?"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "E se oggi ho bevuto poco?"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "今日あまり飲めなかったら？"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vandaag weinig gedronken?"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "E se bebi pouco hoje?"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "今天喝得少怎么办？"
+          }
+        }
+      }
+    },
+    "Simply return to your usual pace, without drinking a lot at once: the kidneys clear at most 0.7 to 1 L an hour. Prefer small amounts, spread out; tomorrow is another day." : {
+      "comment" : "Knowledge card “noCatchUp”, answer (260 characters at most; keep every figure)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kehr einfach zu deinem gewohnten Rhythmus zurück, ohne viel auf einmal zu trinken: Die Nieren scheiden höchstens 0,7 bis 1 L pro Stunde aus. Trink lieber kleine Mengen, über die Zeit verteilt; morgen ist ein neuer Tag."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vuelve simplemente a tu ritmo habitual, sin beber mucho de golpe: los riñones eliminan como mucho de 0,7 a 1 L por hora. Mejor pequeñas cantidades, espaciadas; mañana será otro día."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reprenez simplement votre rythme habituel, sans boire beaucoup d'un coup : les reins éliminent au plus 0,7 à 1 L par heure. Préférez de petites quantités, espacées ; demain est un autre jour."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Riprendi semplicemente il tuo ritmo abituale, senza bere tanto in un colpo solo: i reni eliminano al massimo da 0,7 a 1 L all'ora. Meglio piccole quantità, distanziate; domani è un altro giorno."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "一度にたくさん飲まず、いつものペースに戻すだけで大丈夫です。腎臓が排出できるのは1時間に最大0.7〜1Lほどなので、少しずつ間をあけて飲み、また明日から続けましょう。"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ga gewoon terug naar je normale tempo, zonder veel in één keer te drinken: de nieren verwerken hooguit 0,7 tot 1 L per uur. Neem liever kleine beetjes, verspreid; morgen is er weer een dag."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Volte simplesmente ao seu ritmo habitual, sem beber muito de uma vez: os rins eliminam no máximo de 0,7 a 1 L por hora. Prefira pequenas quantidades, espaçadas; amanhã é outro dia."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "恢复平时的节奏就好，不要一次喝很多：肾脏每小时最多排出 0.7 到 1 升。少量、分开喝更合适，明天又是新的一天。"
+          }
+        }
+      }
+    },
+    "Drinking before bed?" : {
+      "comment" : "Knowledge card “beforeBed”, question",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vor dem Schlafen trinken?"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Beber antes de dormir?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Boire avant de dormir ?"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bere prima di dormire?"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "寝る前に飲んでもいい？"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Drinken voor het slapengaan?"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Beber antes de dormir?"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "睡前可以喝水吗？"
+          }
+        }
+      }
+    },
+    "If you get up at night to pee, drink less in the evening, especially in the 2 hours before bed. Your total for the day can stay the same." : {
+      "comment" : "Knowledge card “beforeBed”, answer (260 characters at most; keep every figure)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wenn du nachts zur Toilette musst, trink abends weniger, vor allem in den 2 Stunden vor dem Schlafengehen. Deine Tagesmenge kann gleich bleiben."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Si te levantas por la noche para orinar, bebe menos por la tarde-noche, sobre todo en las 2 horas antes de acostarte. El total del día puede seguir igual."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Si vous vous levez la nuit pour uriner, buvez moins le soir, surtout dans les 2 heures avant le coucher. Votre total de la journée peut rester le même."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se di notte ti alzi per urinare, bevi meno la sera, soprattutto nelle 2 ore prima di dormire. Il totale della giornata può restare lo stesso."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "夜中にトイレで起きる場合は、夕方以降、特に寝る前の2時間は控えめにしましょう。1日の合計は変えなくてかまいません。"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Als je 's nachts moet plassen, drink dan 's avonds minder, vooral in de 2 uur voor het slapengaan. Je totaal voor de dag kan gelijk blijven."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se você se levanta à noite para urinar, beba menos à noite, principalmente nas 2 horas antes de deitar. O total do dia pode continuar o mesmo."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "如果夜里会起来上厕所，晚上就少喝一些，尤其是睡前 2 小时。全天的总量可以保持不变。"
+          }
+        }
+      }
+    },
+    "Is thirst enough?" : {
+      "comment" : "Knowledge card “thirst”, question",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reicht der Durst als Zeichen?"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Basta con la sed?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La soif suffit-elle ?"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Basta la sete?"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "のどの渇きを目安にしていい？"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Is dorst genoeg?"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A sede basta?"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "口渴了再喝够吗？"
+          }
+        }
+      }
+    },
+    "For most healthy people, yes: day to day, it is a good guide. It can weaken with age, and the French health insurance advises people over 55 to make sure they drink enough." : {
+      "comment" : "Knowledge card “thirst”, answer (260 characters at most; keep every figure)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Für die meisten gesunden Menschen ja: Im Alltag ist er ein guter Wegweiser. Er kann mit dem Alter nachlassen, und die französische Krankenversicherung rät Menschen über 55, auf ausreichendes Trinken zu achten."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Para la mayoría de las personas sanas, sí: en el día a día es una buena guía. Puede disminuir con la edad, y el seguro de salud francés aconseja a los mayores de 55 años que procuren beber lo suficiente."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pour la plupart des personnes en bonne santé, oui : au quotidien, c'est un bon guide. Elle peut diminuer avec l'âge, et l'Assurance maladie conseille après 55 ans de veiller à boire suffisamment."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Per la maggior parte delle persone sane, sì: ogni giorno è una buona guida. Può diminuire con l'età, e l'assicurazione sanitaria francese consiglia a chi ha più di 55 anni di assicurarsi di bere abbastanza."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "健康な人の多くにとって、ふだんはよい目安になります。年齢とともに渇きを感じにくくなることがあり、フランスの健康保険は55歳を過ぎたら十分に飲むよう気をつけることをすすめています。"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Voor de meeste gezonde mensen wel: van dag tot dag is het een goede gids. Dorst kan met de jaren afnemen, en de Franse zorgverzekering raadt mensen boven de 55 aan erop te letten dat ze genoeg drinken."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Para a maioria das pessoas saudáveis, sim: no dia a dia, é um bom guia. Ela pode diminuir com a idade, e o seguro de saúde francês aconselha quem tem mais de 55 anos a cuidar para beber o suficiente."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "对大多数健康的人来说够了：日常生活中，口渴是不错的信号。口渴感可能随年龄减弱，法国医疗保险机构建议 55 岁以上的人留意喝够水。"
+          }
+        }
+      }
+    },
+    "What does urine colour tell you?" : {
+      "comment" : "Knowledge card “urine”, question",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Was verrät die Urinfarbe?"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Qué dice el color de la orina?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Que dit la couleur des urines ?"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cosa dice il colore dell'urina?"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "尿の色で何がわかる？"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wat zegt de kleur van je urine?"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O que diz a cor da urina?"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "尿液颜色说明什么？"
+          }
+        }
+      }
+    },
+    "For most adults, clear pale yellow is a good everyday sign. This guide does not hold after 65, when a study found it too inaccurate, and it is never a diagnosis." : {
+      "comment" : "Knowledge card “urine”, answer (260 characters at most; keep every figure)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Für die meisten Erwachsenen ist klares Hellgelb im Alltag ein gutes Zeichen. Ab 65 gilt dieser Anhaltspunkt nicht mehr, weil er laut einer Studie zu ungenau ist, und eine Diagnose ist er nie."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Para la mayoría de los adultos, un amarillo claro y transparente es buena señal en el día a día. Esta referencia no vale después de los 65 años, porque un estudio la considera demasiado imprecisa, y nunca es un diagnóstico."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chez la plupart des adultes, un jaune pâle et clair est un bon signe au quotidien. Ce repère ne vaut pas après 65 ans, une étude le jugeant trop imprécis, et ce n'est jamais un diagnostic."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Per la maggior parte degli adulti, un giallo chiaro e limpido è un buon segno nella vita di tutti i giorni. Questo riferimento non vale dopo i 65 anni, perché uno studio lo giudica troppo impreciso, e non è mai una diagnosi."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "多くの成人では、澄んだ薄い黄色がふだんのよいサインです。65歳を過ぎると、精度が低すぎるという研究があるためこの目安は当てはまらず、診断に使えるものでもありません。"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Voor de meeste volwassenen is helder lichtgeel een goed teken in het dagelijks leven. Na je 65e geldt deze richtlijn niet, omdat ze volgens een studie te onnauwkeurig is, en een diagnose is het nooit."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Para a maioria dos adultos, um amarelo claro e límpido é um bom sinal no dia a dia. Essa referência não vale depois dos 65 anos, pois um estudo a considerou imprecisa demais, e ela nunca é um diagnóstico."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "对大多数成年人来说，清澈的淡黄色是日常的好迹象。65 岁以后这个参考不适用，因为有研究认为它不够准确；它也不能当作诊断。"
+          }
+        }
+      }
+    },
+    "Does drinking water help you lose weight?" : {
+      "comment" : "Knowledge card “weight”, question",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hilft Wasser beim Abnehmen?"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Beber agua ayuda a adelgazar?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Boire de l'eau fait-il maigrir ?"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bere acqua fa dimagrire?"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "水を飲むとやせる？"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Val je af van water drinken?"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Beber água emagrece?"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "喝水能减肥吗？"
+          }
+        }
+      }
+    },
+    "No one can promise that. In a few trials, adults with excess weight who drank more water lost a little more; a trial in teenagers found no effect." : {
+      "comment" : "Knowledge card “weight”, answer (260 characters at most; keep every figure)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Versprechen kann das niemand. In einigen Studien nahmen Erwachsene mit Übergewicht, die mehr Wasser tranken, etwas mehr ab; eine Studie mit Jugendlichen fand keine Wirkung."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nadie puede prometerlo. En unos pocos ensayos, los adultos con sobrepeso que bebieron más agua perdieron un poco más; un ensayo con adolescentes no encontró ningún efecto."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Personne ne peut le promettre. Dans quelques essais, des adultes en surpoids qui buvaient plus d'eau ont perdu un peu plus de poids ; un essai chez des adolescents n'a montré aucun effet."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nessuno può prometterlo. In alcuni studi, adulti in sovrappeso che bevevano più acqua hanno perso un po' più di peso; uno studio su adolescenti non ha trovato alcun effetto."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "それを約束できる人はいません。いくつかの試験では、体重が多めの成人が水を多く飲むと減り方が少し大きくなりましたが、思春期の子どもを対象にした試験では効果が見られませんでした。"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Niemand kan dat beloven. In enkele onderzoeken vielen volwassenen met overgewicht die meer water dronken iets meer af; een onderzoek bij tieners vond geen effect."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ninguém pode prometer isso. Em alguns estudos, adultos com excesso de peso que beberam mais água perderam um pouco mais; um estudo com adolescentes não encontrou efeito."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "没有人能保证。在少数几项试验中，体重超标的成年人多喝水后减得略多一些；一项针对青少年的试验则没有发现效果。"
+          }
+        }
+      }
+    },
+    "Skin, detox: what do we know?" : {
+      "comment" : "Knowledge card “skinDetox”, question",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Haut, Detox: was weiß man?"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Piel, détox: ¿qué se sabe?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Peau, détox : que sait-on ?"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pelle, detox: cosa si sa?"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "肌やデトックスには効く？"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Huid, detox: wat weten we?"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pele, detox: o que se sabe?"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "皮肤、排毒：目前知道什么？"
+          }
+        }
+      }
+    },
+    "We don't know whether drinking more really changes the skin: studies are few and weak. As for “detox” diets, there is not enough evidence that they clear toxins." : {
+      "comment" : "Knowledge card “skinDetox”, answer (260 characters at most; keep every figure)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Man weiß nicht, ob mehr Trinken die Haut wirklich verändert: Es gibt wenige und schwache Studien. Und für „Detox“-Kuren fehlen ausreichende Belege, dass sie Giftstoffe ausleiten."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se sabe si beber más cambia de verdad la piel: los estudios son pocos y débiles. En cuanto a las dietas «detox», no hay pruebas suficientes de que eliminen toxinas."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "On ne sait pas si boire plus change vraiment la peau : les études sont peu nombreuses et fragiles. Quant aux cures « détox », rien ne prouve assez qu'elles éliminent des toxines."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Non si sa se bere di più cambi davvero la pelle: gli studi sono pochi e deboli. Quanto alle diete «detox», non ci sono prove sufficienti che eliminino le tossine."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "多く飲むと肌が本当に変わるかどうかは、研究が少なく質も十分でないため、わかっていません。「デトックス」と呼ばれる食事法も、毒素を出すという十分な証拠はありません。"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "We weten niet of meer drinken de huid echt verandert: er zijn weinig studies en ze zijn zwak. En voor ‘detoxkuren’ is er niet genoeg bewijs dat ze gifstoffen afvoeren."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Não se sabe se beber mais muda mesmo a pele: os estudos são poucos e frágeis. Quanto às dietas “detox”, não há provas suficientes de que eliminem toxinas."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "多喝水是否真的能改变皮肤，目前并不清楚：研究很少，质量也不高。至于“排毒”饮食，没有足够证据表明它们能清除毒素。"
+          }
+        }
+      }
+    },
+    "Headaches and focus?" : {
+      "comment" : "Knowledge card “headacheFocus”, question",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kopfschmerzen, Konzentration?"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Dolor de cabeza, atención?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Maux de tête, concentration ?"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mal di testa, concentrazione?"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "頭痛や集中力には？"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hoofdpijn en concentratie?"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dor de cabeça, concentração?"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "头痛和专注力呢？"
+          }
+        }
+      }
+    },
+    "Lacking water can slightly reduce attention, but that does not prove that drinking more helps. For headaches, a trial of 102 adults noted slightly better daily comfort, without a clear drop in the number of days." : {
+      "comment" : "Knowledge card “headacheFocus”, answer (260 characters at most; keep every figure)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wassermangel kann die Aufmerksamkeit leicht senken, doch das beweist nicht, dass mehr Trinken hilft. Bei Kopfschmerzen fand eine Studie mit 102 Erwachsenen etwas mehr Wohlbefinden im Alltag, aber nicht klar weniger Schmerztage."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La falta de agua puede reducir un poco la atención, pero eso no prueba que beber más ayude. Para el dolor de cabeza, un ensayo con 102 adultos observó algo más de bienestar diario, sin una bajada clara del número de días."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Manquer d'eau peut réduire un peu l'attention, mais cela ne prouve pas que boire plus aide. Pour les maux de tête, un essai sur 102 adultes a noté un quotidien un peu plus confortable, sans baisse nette du nombre de jours."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La mancanza d'acqua può ridurre un po' l'attenzione, ma questo non prova che bere di più aiuti. Per il mal di testa, uno studio su 102 adulti ha notato un po' più di benessere quotidiano, senza un calo netto del numero di giorni."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "水分が足りないと注意力が少し下がることがありますが、多く飲めばよくなるという証明にはなりません。頭痛については、成人102人の試験で日々の過ごしやすさが少し上がったものの、頭痛の日数ははっきり減りませんでした。"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Te weinig water kan je aandacht iets verminderen, maar dat bewijst niet dat meer drinken helpt. Bij hoofdpijn zag een onderzoek met 102 volwassenen iets meer comfort in het dagelijks leven, zonder duidelijk minder hoofdpijndagen."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A falta de água pode reduzir um pouco a atenção, mas isso não prova que beber mais ajude. Para a dor de cabeça, um estudo com 102 adultos notou um pouco mais de conforto no dia a dia, sem queda clara no número de dias."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "缺水会让注意力略微下降，但这并不能证明多喝水就有帮助。关于头痛，一项 102 名成年人参加的试验发现日常感受略有改善，头痛天数却没有明显减少。"
+          }
+        }
+      }
+    },
+    "How long does a habit take?" : {
+      "comment" : "Knowledge card “habitTime”, question",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wie lange dauert eine Gewohnheit?"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Cuánto tarda un hábito?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Combien de temps pour une habitude ?"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quanto ci vuole per un'abitudine?"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "習慣になるまでどれくらい？"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hoelang duurt een gewoonte?"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quanto tempo leva um hábito?"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "养成习惯要多久？"
+          }
+        }
+      }
+    },
+    "Often about 2 months, not 21 days: studies find medians of 59 to 66 days. It varies widely, from 4 to 335 days, and the studies are still few." : {
+      "comment" : "Knowledge card “habitTime”, answer (260 characters at most; keep every figure)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oft etwa 2 Monate, nicht 21 Tage: Studien finden Medianwerte von 59 bis 66 Tagen. Die Spanne ist groß, von 4 bis 335 Tagen, und es gibt noch wenige Studien."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A menudo unos 2 meses, no 21 días: los estudios dan medianas de 59 a 66 días. Varía mucho, de 4 a 335 días, y los estudios aún son pocos."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Souvent 2 mois environ, et non 21 jours : les études trouvent des médianes de 59 à 66 jours. L'écart est grand, de 4 à 335 jours, et les études sont encore peu nombreuses."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spesso circa 2 mesi, non 21 giorni: gli studi trovano mediane da 59 a 66 giorni. Varia molto, da 4 a 335 giorni, e gli studi sono ancora pochi."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "21日ではなく、2か月ほどかかることが多いようです。研究での中央値は59〜66日ですが、4日から335日までと個人差が大きく、研究の数もまだ多くありません。"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vaak ongeveer 2 maanden, geen 21 dagen: studies vinden medianen van 59 tot 66 dagen. Het loopt sterk uiteen, van 4 tot 335 dagen, en er zijn nog weinig studies."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Muitas vezes cerca de 2 meses, e não 21 dias: os estudos encontram medianas de 59 a 66 dias. Varia muito, de 4 a 335 dias, e os estudos ainda são poucos."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "通常约 2 个月，而不是 21 天：研究得出的中位数为 59 到 66 天。个体差异很大，从 4 天到 335 天不等，而且相关研究还不多。"
+          }
+        }
+      }
+    },
+    "Where does my goal come from?" : {
+      "comment" : "Knowledge card “goalMethod”, question",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Woher kommt mein Ziel?"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿De dónde sale mi objetivo?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "D'où vient mon objectif ?"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Da dove viene il mio obiettivo?"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "目標はどう決まる？"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Waar komt mijn doel vandaan?"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De onde vem o meu objetivo?"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "我的目标是怎么来的？"
+          }
+        }
+      }
+    },
+    "You choose it; at first, it is 2 L. HydroBar can suggest one from your weight: 30 ml per kilo, plus 500 ml if you exercise or it's hot, rounded to 50 ml, as a starting point and not medical advice." : {
+      "comment" : "Knowledge card “goalMethod”, answer (260 characters at most; keep every figure)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Du legst es fest; am Anfang sind es 2 L. HydroBar kann dir eins anhand deines Gewichts vorschlagen: 30 ml pro Kilo, plus 500 ml bei Sport oder Hitze, auf 50 ml gerundet, als Ausgangspunkt und nicht als medizinischer Rat."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lo eliges tú; al principio es de 2 L. HydroBar puede sugerirte uno según tu peso: 30 ml por kilo, más 500 ml si haces deporte o hace calor, redondeado a 50 ml, como punto de partida y no como consejo médico."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vous le choisissez ; au départ, il est de 2 L. HydroBar peut en proposer un d'après votre poids : 30 ml par kilo, plus 500 ml si vous faites du sport ou s'il fait chaud, arrondi à 50 ml, comme point de départ et non comme avis médical."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lo scegli tu; all'inizio è di 2 L. HydroBar può suggerirtene uno in base al peso: 30 ml per chilo, più 500 ml se fai sport o fa caldo, arrotondato a 50 ml, come punto di partenza e non come consiglio medico."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "目標は自分で決められ、最初は2Lです。HydroBarは体重から目安を提案でき、体重1kgあたり30mlに、運動する・暑い場合は500mlを足し、50ml単位に丸めますが、これは出発点で医学的なアドバイスではありません。"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Je kiest het zelf; in het begin is het 2 L. HydroBar kan er een voorstellen op basis van je gewicht: 30 ml per kilo, plus 500 ml als je sport of het warm is, afgerond op 50 ml, als vertrekpunt en niet als medisch advies."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Você escolhe; no início, são 2 L. O HydroBar pode sugerir um a partir do seu peso: 30 ml por quilo, mais 500 ml se você faz exercício ou está calor, arredondado para 50 ml, como ponto de partida e não como conselho médico."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "目标由你决定，最初是 2 升。HydroBar 可以根据体重给出建议：每公斤 30 毫升，如果你运动或天气炎热再加 500 毫升，并按 50 毫升取整；这只是参考，并非医疗建议。"
+          }
+        }
+      }
+    },
+    "How is a drink counted?" : {
+      "comment" : "Knowledge card “drinkShare”, question",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wie wird ein Getränk gezählt?"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Cómo se cuenta una bebida?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Comment une boisson est-elle comptée ?"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Come viene contata una bevanda?"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "飲み物はどう数える？"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hoe telt een drankje mee?"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Como uma bebida é contada?"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "饮品是怎么计算的？"
+          }
+        }
+      }
+    },
+    "Each drink counts for a share of its volume: water 100%, tea, milk and soup 90%, coffee and juice 80%, soda 60%. These are HydroBar's choices, not measurements; for your own drinks, you set the share." : {
+      "comment" : "Knowledge card “drinkShare”, answer (260 characters at most; keep every figure)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jedes Getränk zählt mit einem Teil seiner Menge: Wasser 100 %, Tee, Milch und Suppe 90 %, Kaffee und Saft 80 %, Limonade 60 %. Das hat HydroBar so festgelegt, nicht gemessen; bei eigenen Getränken bestimmst du den Anteil."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cada bebida cuenta por una parte de su volumen: agua 100 %, té, leche y sopa 90 %, café y zumo 80 %, refresco 60 %. Son decisiones de HydroBar, no mediciones; en tus propias bebidas, la parte la eliges tú."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chaque boisson compte pour une part de son volume : eau 100 %, thé, lait et soupe 90 %, café et jus 80 %, soda 60 %. Ce sont des choix de HydroBar, pas des mesures ; pour vos propres boissons, vous réglez cette part."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ogni bevanda conta per una parte del suo volume: acqua 100%, tè, latte e zuppa 90%, caffè e succo 80%, bibita gassata 60%. Sono scelte di HydroBar, non misurazioni; per le tue bevande, la parte la decidi tu."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "飲み物ごとに、量の一定の割合を数えます。水は100%、お茶・牛乳・スープは90%、コーヒーとジュースは80%、炭酸飲料は60%で、これは測定値ではなくHydroBarが決めたもの、自分で追加した飲み物の割合は自由に設定できます。"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elk drankje telt voor een deel van zijn volume: water 100%, thee, melk en soep 90%, koffie en sap 80%, frisdrank 60%. Dat zijn keuzes van HydroBar, geen metingen; voor je eigen drankjes stel je het deel zelf in."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cada bebida conta por uma parte do seu volume: água 100%, chá, leite e sopa 90%, café e suco 80%, refrigerante 60%. São escolhas do HydroBar, não medições; nas suas próprias bebidas, você define essa parte."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "每种饮品按其容量的一定比例计算：水 100%，茶、牛奶和汤 90%，咖啡和果汁 80%，汽水 60%。这是 HydroBar 的设定，不是测量结果；你自己添加的饮品，比例由你决定。"
+          }
+        }
+      }
+    },
+    "Good to Know" : {
+      "comment" : "Settings section: short sourced answers about hydration",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gut zu wissen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conviene saber"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Comprendre"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Buono a sapersi"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "知っておきたいこと"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Goed om te weten"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bom saber"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "饮水小知识"
+          }
+        }
+      }
+    },
+    "Where does this number come from?" : {
+      "comment" : "Link under the daily goal: opens the card that explains it",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Woher kommt diese Zahl?"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿De dónde sale esta cifra?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "D'où vient ce chiffre ?"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Da dove viene questo numero?"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "この数値の根拠は？"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Waar komt dit getal vandaan?"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De onde vem este número?"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这个数字从何而来？"
+          }
+        }
+      }
+    },
+    "Source: %@" : {
+      "comment" : "Under a knowledge card, link to its source; %@ is an organisation and a year",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quelle: %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fuente: %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Source : %@"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fonte: %@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "出典：%@"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bron: %@"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fonte: %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "来源：%@"
+          }
+        }
+      }
+    },
+    "These cards inform. They do not replace medical advice." : {
+      "comment" : "Footer of the knowledge cards",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diese Karten informieren. Sie ersetzen keinen ärztlichen Rat."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Estas fichas informan. No sustituyen el consejo médico."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ces fiches informent. Elles ne remplacent pas un avis médical."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Queste schede informano. Non sostituiscono il parere del medico."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "これらのカードは情報提供を目的としたもので、医師の助言に代わるものではありません。"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deze kaarten informeren. Ze vervangen geen medisch advies."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Estas fichas informam. Não substituem a orientação médica."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这些卡片仅供参考，不能代替医生的建议。"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

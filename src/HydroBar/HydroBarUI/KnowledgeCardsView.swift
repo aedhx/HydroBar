@@ -1,0 +1,209 @@
+//
+//  KnowledgeCardsView.swift
+//  HydroBar
+//
+//  Les fiches « Comprendre » (spec Coach et assistant § A1), communes aux
+//  réglages de l'iPhone et du Mac : une ligne par fiche, la réponse et sa
+//  source dépliées au toucher. Et le lien « D'où vient ce chiffre ? », posé
+//  là où l'objectif se choisit.
+//
+
+import SwiftUI
+
+/// Les fiches, une ligne chacune, toutes repliées. À poser dans une
+/// `Section` (iPhone) ou une colonne (Mac).
+struct KnowledgeCardRows: View {
+    @State private var expanded: Set<KnowledgeCard.ID> = KnowledgeDebug.expanded
+
+    var body: some View {
+        ForEach(KnowledgeCard.all) { card in
+            KnowledgeCardRow(card: card, isExpanded: Binding(
+                get: { expanded.contains(card.id) },
+                set: { isOpen in
+                    if isOpen { expanded.insert(card.id) } else { expanded.remove(card.id) }
+                }))
+        }
+    }
+}
+
+private struct KnowledgeCardRow: View {
+    let card: KnowledgeCard
+    @Binding var isExpanded: Bool
+    #if os(macOS)
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    #endif
+
+    var body: some View {
+        DisclosureGroup(isExpanded: $isExpanded) {
+            KnowledgeCardAnswer(card: card)
+                #if os(macOS)
+                .padding(.top, 4)
+                .padding(.bottom, 6)
+                .padding(.leading, 12)
+                #endif
+        } label: {
+            Text(verbatim: card.title)
+                .multilineTextAlignment(.leading)
+                .fixedSize(horizontal: false, vertical: true)
+                #if os(macOS)
+                // Sur Mac, seul le chevron déplie : la question aussi, ici.
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .contentShape(Rectangle())
+                .onTapGesture {
+                    withAnimation(Theme.motion(Theme.Motion.quick, reduceMotion: reduceMotion)) { isExpanded.toggle() }
+                }
+                #endif
+        }
+    }
+}
+
+/// La réponse, puis ses sources : un lien chacune.
+struct KnowledgeCardAnswer: View {
+    let card: KnowledgeCard
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text(verbatim: card.answer)
+                .fixedSize(horizontal: false, vertical: true)
+                .textSelection(.enabled)
+            ForEach(card.sources, id: \.url) { source in
+                Link(destination: source.url) {
+                    Text(verbatim: KnowledgeCardText.source(source))
+                        .font(.footnote)
+                        .multilineTextAlignment(.leading)
+                        .fixedSize(horizontal: false, vertical: true)
+                        #if os(iOS)
+                        .frame(minHeight: 32)
+                        .contentShape(Rectangle())
+                        #endif
+                }
+                // Dans une ligne de formulaire, chaque lien garde son propre toucher.
+                #if os(iOS)
+                .buttonStyle(.borderless)
+                #else
+                .buttonStyle(.link)
+                #endif
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .multilineTextAlignment(.leading)
+    }
+}
+
+/// « D'où vient ce chiffre ? » : la fiche sur le calcul de l'objectif, dans
+/// une feuille (iPhone) ou une bulle (Mac, jamais une nouvelle fenêtre).
+/// La police, la couleur et le style du bouton viennent de l'écran.
+struct GoalOriginButton: View {
+    @State private var isShown = KnowledgeDebug.showsGoalOrigin
+
+    var body: some View {
+        if let card = KnowledgeCard.card(.goalMethod) {
+            Button { isShown = true } label: {
+                Text(verbatim: KnowledgeCardText.goalOrigin)
+                    .multilineTextAlignment(.leading)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            #if os(macOS)
+            .popover(isPresented: $isShown, arrowEdge: .bottom) {
+                KnowledgeCardPage(card: card)
+                    .padding(16)
+                    .frame(width: 320)
+            }
+            #else
+            .sheet(isPresented: $isShown) { KnowledgeCardSheet(card: card) }
+            #endif
+        }
+    }
+}
+
+/// Une fiche seule : question, réponse, mention.
+private struct KnowledgeCardPage: View {
+    let card: KnowledgeCard
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text(verbatim: card.title)
+                .font(.title3.weight(.semibold))
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityAddTraits(.isHeader)
+            KnowledgeCardAnswer(card: card)
+            Text(verbatim: KnowledgeCardText.disclaimer)
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        // La feuille et la bulle héritent du style donné au bouton : on repart
+        // du texte ordinaire.
+        .font(.body)
+        .foregroundStyle(Color.primary)
+        .multilineTextAlignment(.leading)
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
+#if os(iOS)
+private struct KnowledgeCardSheet: View {
+    let card: KnowledgeCard
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                KnowledgeCardPage(card: card)
+                    .padding(.horizontal, 20)
+                    .padding(.bottom, 20)
+            }
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) {
+                    Button(String(localized: "Done", comment: "Onboarding navigation")) { dismiss() }
+                }
+            }
+        }
+        .presentationDetents([.medium, .large])
+    }
+}
+#endif
+
+enum KnowledgeCardText {
+    static var sectionTitle: String {
+        String(localized: "Good to Know", comment: "Settings section: short sourced answers about hydration")
+    }
+
+    static var goalOrigin: String {
+        String(localized: "Where does this number come from?",
+               comment: "Link under the daily goal: opens the card that explains it")
+    }
+
+    static var disclaimer: String {
+        String(localized: "These cards inform. They do not replace medical advice.",
+               comment: "Footer of the knowledge cards")
+    }
+
+    /// « Source : EFSA, 2017 ».
+    static func source(_ source: KnowledgeCard.Source) -> String {
+        let name = source.year.map { "\(source.organisation), \($0)" } ?? source.organisation
+        return String(format: String(localized: "Source: %@",
+                                     comment: "Under a knowledge card, link to its source; %@ is an organisation and a year"),
+                      name)
+    }
+}
+
+/// Debug `-HBKnowledge all|<fiches séparées par des virgules>` : fiches
+/// dépliées ; `-HBKnowledge goal` : ouvre « D'où vient ce chiffre ? ».
+/// Rien en Release.
+private enum KnowledgeDebug {
+    static var expanded: Set<KnowledgeCard.ID> {
+        if value == "all" { return Set(KnowledgeCard.ID.allCases) }
+        return Set((value ?? "").split(separator: ",").compactMap { KnowledgeCard.ID(rawValue: String($0)) })
+    }
+
+    static var showsGoalOrigin: Bool { value == "goal" }
+
+    private static var value: String? {
+        #if DEBUG
+        UserDefaults.standard.string(forKey: "HBKnowledge")
+        #else
+        nil
+        #endif
+    }
+}

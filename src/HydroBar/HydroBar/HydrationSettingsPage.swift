@@ -28,6 +28,7 @@ struct HydrationSettingsPage: View {
             weekdayGoalsCard
             bottleCard
             ChallengesSettingsCard(manager: manager)
+            KnowledgeSettingsCard()
         }
     }
 
@@ -62,6 +63,9 @@ struct HydrationSettingsPage: View {
                             .font(.system(size: 20, weight: .medium, design: .rounded))
                             .foregroundStyle(.secondary)
                     }
+                    GoalOriginButton()
+                        .buttonStyle(.link)
+                        .font(.subheadline)
                 }
 
                 Spacer(minLength: 0)

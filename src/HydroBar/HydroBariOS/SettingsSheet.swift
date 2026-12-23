@@ -93,7 +93,7 @@ private struct SystemStyleObserver: UIViewRepresentable {
 
 /// Pages des Réglages qu'on peut ouvrir directement (captures de recette).
 enum SettingsDestination: Hashable {
-    case appearance, support
+    case appearance, support, hydration
 }
 
 struct SettingsSheet: View {
@@ -109,7 +109,7 @@ struct SettingsSheet: View {
     @State private var opensDebugData = false
     /// Le verre caché « Cul sec ! » (spec Sensations § 6.1).
     @State private var showsGlass = false
-    /// Debug `-HBSettings health|adaptive|programs|challenges` : ouvre la page.
+    /// Debug `-HBSettings health|adaptive|programs|challenges|knowledge` : ouvre la page.
     @State private var debugSantePage: SantePage?
 
     init(manager: HydrationManager, initialDestination: SettingsDestination? = nil) {
@@ -121,6 +121,8 @@ struct SettingsSheet: View {
         _opensDebugData = State(initialValue: debug == "data")
         // `-HBSettings appearance` : ouvre Réglages › Apparence.
         if debug == "appearance" { destination = destination ?? .appearance }
+        // `-HBSettings hydration` : ouvre Réglages › Hydratation.
+        if debug == "hydration" { destination = destination ?? .hydration }
         _debugSantePage = State(initialValue: debug.flatMap(SantePage.init(rawValue:)))
         #endif
         _path = State(initialValue: destination.map { [$0] } ?? [])
@@ -130,7 +132,7 @@ struct SettingsSheet: View {
         NavigationStack(path: $path) {
             Form {
                 Section {
-                    NavigationLink { HydrationSettingsForm(manager: manager) } label: {
+                    NavigationLink(value: SettingsDestination.hydration) {
                         Label { Text("Hydration", comment: "Settings tab") } icon: { Image(systemName: "drop.fill") }
                     }
                     NavigationLink { DrinksSettingsForm(manager: manager) } label: {
@@ -196,6 +198,7 @@ struct SettingsSheet: View {
                 switch destination {
                 case .appearance: AppearanceSettingsForm(manager: manager)
                 case .support: SupportSettingsForm(manager: manager)
+                case .hydration: HydrationSettingsForm(manager: manager)
                 }
             }
             .navigationTitle(Text("Settings", comment: "Title for settings view"))
