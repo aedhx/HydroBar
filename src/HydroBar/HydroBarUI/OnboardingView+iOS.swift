@@ -40,16 +40,16 @@ struct PhoneOnboardingView: View {
     @State private var isFinishing = false
     /// Champs de preset refusés : les bornes s'affichent une fois sous les
     /// touches, trop étroites pour les porter.
-    @State private var rejectedPresets: Set<Int> = []
+    @State var rejectedPresets: Set<Int> = []
     @Namespace private var unitSelection
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.accessibilityReduceMotion) var reduceMotion
     @ScaledMetric(relativeTo: .body) private var weightFieldWidth: CGFloat = 96
     /// Hauteur visible du défilement : chaque étape la remplit au moins, pour
     /// poser son bloc au milieu de la vitre.
-    @State private var stepViewportHeight: CGFloat = 0
+    @State var stepViewportHeight: CGFloat = 0
     /// Preset qui alimente l'anneau d'aperçu de l'étape 2 : le dernier touché
     /// ou modifié, celui du milieu au départ.
-    @State private var previewPreset = 1
+    @State var previewPreset = 1
     /// Étape 4 : le dernier préréglage choisi. Une combinaison libre se montre
     /// dans sa miniature.
     @State var basePreset: TodayPreset
@@ -139,8 +139,6 @@ struct PhoneOnboardingView: View {
 }
 
 extension PhoneOnboardingView {
-    private static let stepInsets = (top: CGFloat(18), bottom: CGFloat(20))
-
     private var stepTransition: AnyTransition {
         reduceMotion ? .identity
             : .asymmetric(insertion: .opacity.combined(with: .offset(y: 14)), removal: .opacity)
@@ -399,126 +397,7 @@ extension PhoneOnboardingView {
         .buttonStyle(PressableStyle())
     }
 
-    // MARK: Étape 3 — presets
-
-    private var iosPresetsStep: some View {
-        stepLayout(title: String(localized: "Your usual glasses", comment: "Onboarding step title"),
-                   subtitle: presetsSubtitle) {
-            // Le plateau des presets du site : une plaque qui porte les touches.
-            HStack(alignment: .top, spacing: 10) {
-                ForEach(Array(manager.presetVolumesMl.enumerated()), id: \.offset) { index, preset in
-                    VStack(spacing: 10) {
-                        presetKey(index: index, preset: preset)
-                            // Toucher une touche (ou son champ) choisit le
-                            // preset de l'aperçu.
-                            .simultaneousGesture(TapGesture().onEnded { selectPreview(index) })
-                        Text(String(format: String(localized: "Preset %lld", comment: "Preset label with index"), index + 1))
-                            .font(BrandFonts.text(13, weight: .medium, relativeTo: .footnote))
-                            .foregroundStyle(Brand.labelOnDark2)
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.8)
-                    }
-                }
-            }
-            .padding(14)
-            .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(Brand.inset))
-
-            presetPreview
-
-            // Les touches sont trop étroites pour les bornes : elles
-            // s'affichent une fois, en dessous.
-            if !rejectedPresets.isEmpty {
-                Text(ValidatedNumberField.boundsHint(range: displayRange(HydrationLimits.single), format: formatForInput))
-                    .font(BrandFonts.text(14, weight: .medium, relativeTo: .footnote))
-                    .foregroundStyle(Theme.warning)
-            }
-        }
-    }
-
-    /// Une touche du site (`waterTint`, filet blanc à 14 %) qui porte le
-    /// champ du preset.
-    private func presetKey(index: Int, preset: Double) -> some View {
-        let shape = RoundedRectangle(cornerRadius: 14, style: .continuous)
-        return VStack(spacing: 2) {
-            ValidatedNumberField(
-                value: manager.selectedUnit.fromMl(preset),
-                range: displayRange(HydrationLimits.single),
-                format: formatForInput,
-                alignment: .center,
-                unit: manager.selectedUnit,
-                isBordered: false,
-                rejection: Binding(
-                    get: { rejectedPresets.contains(index) },
-                    set: { rejected in
-                        if rejected { rejectedPresets.insert(index) } else { rejectedPresets.remove(index) }
-                    }),
-                onCommit: {
-                    updatePreset(index, $0)
-                    selectPreview(index)
-                }
-            )
-            .font(BrandFonts.display(30, weight: .bold, relativeTo: .title))
-            .monospacedDigit()
-            Text(verbatim: manager.selectedUnit.symbol)
-                .font(BrandFonts.text(14, weight: .semibold, relativeTo: .footnote))
-                .foregroundStyle(Brand.labelOnDark2)
-        }
-        .padding(.horizontal, 6)
-        .padding(.vertical, 16)
-        .frame(maxWidth: .infinity)
-        .background(shape.fill(Brand.waterTint))
-        .overlay {
-            // Le preset de l'aperçu porte un liseré d'eau claire.
-            if index == shownPreviewPreset {
-                shape.strokeBorder(Brand.waterLight.opacity(0.85), lineWidth: 2)
-            } else {
-                shape.strokeBorder(Brand.keyRim, lineWidth: 1)
-            }
-        }
-        .contentShape(shape)
-        .animation(reduceMotion ? nil : Brand.uiCurve(0.25), value: shownPreviewPreset)
-    }
-
-    /// L'index de l'aperçu, ramené dans les bornes si la liste raccourcit.
-    private var shownPreviewPreset: Int {
-        min(max(previewPreset, 0), max(manager.presetVolumesMl.count - 1, 0))
-    }
-
-    private func selectPreview(_ index: Int) {
-        withAnimation(reduceMotion ? nil : Brand.uiCurve(0.6)) { previewPreset = index }
-    }
-
-    /// Ce qu'un verre représente dans la journée : l'anneau d'eau rempli de
-    /// preset / objectif, et « 25 cl / 200 cl » dessous. Décoratif.
-    private var presetPreview: some View {
-        let presets = manager.presetVolumesMl
-        let goal = manager.defaultTargetMl
-        let amount = presets.indices.contains(shownPreviewPreset) ? presets[shownPreviewPreset] : 0
-        let progress = goal > 0 ? min(amount / goal, 1) : 0
-        return VStack(spacing: 12) {
-            WaterRingView(state: WaterRingState(progress: progress,
-                                                paceFraction: nil,
-                                                tiltRadians: 0,
-                                                wavePhase: 0.9,
-                                                isGoalReached: false,
-                                                bubbles: false),
-                          // Même mise en forme que l'anneau d'Aujourd'hui.
-                          percentText: "\(ProgressPercent.whole(progress))%",
-                          accessibilityLabel: "")
-                .aspectRatio(1, contentMode: .fit)
-                .containerRelativeFrame(.horizontal) { width, _ in width * 0.52 }
-                .animation(reduceMotion ? nil : Brand.uiCurve(0.6), value: progress)
-            Text("\(manager.displayValue(for: amount)) / \(manager.displayValue(for: goal))")
-                .font(BrandFonts.text(15, weight: .medium, relativeTo: .subheadline))
-                .foregroundStyle(Brand.labelOnDark2)
-                .monospacedDigit()
-                .contentTransition(.numericText(value: amount))
-        }
-        .frame(maxWidth: .infinity)
-        .accessibilityHidden(true)
-    }
-
-    // MARK: Étape 5 — rappels (l'étape 4 est dans OnboardingLayoutStep+iOS.swift)
+    // MARK: Étape 5 — rappels (les étapes 3 et 4 sont dans leurs fichiers)
 
     private var iosRemindersStep: some View {
         stepLayout(title: String(localized: "Reminders", comment: "Onboarding step title"),
@@ -643,51 +522,6 @@ extension PhoneOnboardingView {
     }
 
     // MARK: Utilitaires iPhone
-
-    /// Mise en page commune aux six étapes : le titre en haut, au même
-    /// endroit d'une étape à l'autre, et le bloc interactif au milieu de la
-    /// place qui reste. Quand le contenu dépasse (Dynamic Type, clavier), les
-    /// marges tombent à leur minimum et l'étape défile.
-    /// `isDense` : une étape haute, aux marges et au titre un peu plus serrés
-    /// pour tenir sans défiler.
-    func stepLayout<Content: View>(title: String, subtitle: String, isDense: Bool = false,
-                                   @ViewBuilder content: () -> Content) -> some View {
-        VStack(alignment: .leading, spacing: 0) {
-            iosHeader(title: title, subtitle: subtitle, isDense: isDense)
-            Spacer(minLength: isDense ? 12 : 24)
-            VStack(alignment: .leading, spacing: 22) {
-                content()
-            }
-            Spacer(minLength: isDense ? 0 : 24)
-        }
-        .frame(minHeight: max(stepViewportHeight - Self.stepInsets.top - Self.stepInsets.bottom, 0),
-               alignment: .topLeading)
-    }
-
-    private func iosHeader(title: String, subtitle: String, isDense: Bool) -> some View {
-        let wrapped = Text(title)
-            .font(BrandFonts.display(30, relativeTo: .largeTitle))
-            .fixedSize(horizontal: false, vertical: true)
-        return VStack(alignment: .leading, spacing: 8) {
-            Group {
-                if isDense {
-                    // Une ligne à 27 points plutôt que deux à 30.
-                    ViewThatFits(in: .horizontal) {
-                        Text(title).font(BrandFonts.display(30, relativeTo: .largeTitle)).lineLimit(1)
-                        Text(title).font(BrandFonts.display(27, relativeTo: .largeTitle)).lineLimit(1)
-                        wrapped
-                    }
-                } else {
-                    wrapped
-                }
-            }
-            .accessibilityAddTraits(.isHeader)
-            Text(subtitle)
-                .font(BrandFonts.text(17, relativeTo: .body))
-                .foregroundStyle(Brand.labelOnDark2)
-                .fixedSize(horizontal: false, vertical: true)
-        }
-    }
 
     private func go(to newStep: Int) {
         // La perte du focus valide le champ en cours avant qu'il ne parte.

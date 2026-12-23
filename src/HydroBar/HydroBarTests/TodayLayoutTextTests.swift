@@ -35,6 +35,18 @@ import Testing
         #expect(SourceCatalog.value(strings, key: "Complete", language: "pt") == "Completa")
     }
 
+    /// L'interrupteur et le résumé disent le même mot, qui peut se couper
+    /// (trait d'union conditionnel) dans la colonne étroite du résumé.
+    @Test(.enabled(if: SourceCatalog.isReadable))
+    func theGermanLogPreviewIsOneWord() {
+        let strings = SourceCatalog.strings(SourceCatalog.localizable)
+        let block = SourceCatalog.value(strings, key: "Log Preview", language: "de")
+        #expect(block == "Protokoll\u{AD}vorschau")
+        let summary = SourceCatalog.value(
+            strings, key: "With today's drinks, the challenge, the goal bonuses and the log preview.", language: "de")
+        #expect(summary?.hasSuffix(" und Protokoll\u{AD}vorschau.") == true)
+    }
+
     @Test func aHiddenStreakIsNotMentioned() {
         #expect(TodayLayoutText.summary(.essential, showsStreak: true) != TodayLayoutText.summary(.essential, showsStreak: false))
         #expect(TodayLayoutText.summary(.complete, showsStreak: true) == TodayLayoutText.summary(.complete, showsStreak: false))

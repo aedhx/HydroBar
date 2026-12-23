@@ -6,6 +6,7 @@
 //  utilisateur qui a déjà réglé l'app.
 //
 
+import Foundation
 import Testing
 @testable import HydroBar
 
@@ -21,4 +22,71 @@ import Testing
     #expect(!OnboardingGate.isNeeded(completed: false, hasEvents: true, hasStoredGoal: false, hasStoredPresets: false))
     #expect(!OnboardingGate.isNeeded(completed: false, hasEvents: false, hasStoredGoal: true, hasStoredPresets: false))
     #expect(!OnboardingGate.isNeeded(completed: false, hasEvents: false, hasStoredGoal: false, hasStoredPresets: true))
+}
+
+/// L'accueil interrompu (spec Cartes en feutrine § 2.2) : l'objectif et les
+/// touches s'écrivent à leur étape, avant « Terminé ».
+@Suite struct InterruptedOnboardingTests {
+    private func withDefaults(_ body: (UserDefaults) -> Void) throws {
+        let name = "InterruptedOnboardingTests.\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: name))
+        defer { defaults.removePersistentDomain(forName: name) }
+        body(defaults)
+    }
+
+    @Test func itComesBackUntilItIsFinished() throws {
+        try withDefaults { defaults in
+            #expect(OnboardingGate.isNeeded(in: defaults, hasEvents: false))
+            OnboardingGate.noteStarted(in: defaults)
+            // Étapes 2 et 3, puis l'app est fermée.
+            defaults.set(2500.0, forKey: "targetMl")
+            defaults.set(QuickPresetStorage.encode(QuickPresetStorage.defaults), forKey: QuickPresetStorage.key)
+            #expect(OnboardingGate.isNeeded(in: defaults, hasEvents: false))
+            OnboardingGate.noteFinished(in: defaults)
+            #expect(!OnboardingGate.isNeeded(in: defaults, hasEvents: false))
+        }
+    }
+
+    @Test func aFirstDrinkSettlesIt() throws {
+        try withDefaults { defaults in
+            OnboardingGate.noteStarted(in: defaults)
+            defaults.set(2500.0, forKey: "targetMl")
+            // Une prise venue d'un widget, de Siri ou d'iCloud.
+            #expect(!OnboardingGate.isNeeded(in: defaults, hasEvents: true))
+            // L'accueil sauté au lancement : un journal vidé plus tard ne le ramène pas.
+            OnboardingGate.forgetStart(in: defaults)
+            #expect(!OnboardingGate.isNeeded(in: defaults, hasEvents: false))
+        }
+    }
+
+    /// Des réglages reçus d'iCloud, sans prise : ceux d'une app déjà réglée.
+    @Test func receivedSettingsSettleIt() throws {
+        try withDefaults { defaults in
+            OnboardingGate.noteStarted(in: defaults)
+            defaults.set(1800.0, forKey: "targetMl")
+            OnboardingGate.forgetStart(in: defaults)
+            #expect(!OnboardingGate.isNeeded(in: defaults, hasEvents: false))
+        }
+    }
+
+    /// Un objectif enregistré par une version d'avant : personne n'a commencé d'accueil ici.
+    @Test func aGoalStoredWithoutAnOnboardingStillSkipsIt() throws {
+        try withDefaults { defaults in
+            defaults.set(2000.0, forKey: "targetMl")
+            #expect(!OnboardingGate.isNeeded(in: defaults, hasEvents: false))
+        }
+    }
+
+    /// Propre à l'appareil : l'accueil interrompu ici ne concerne pas l'autre.
+    @Test func theStartIsNotSynced() {
+        #expect(SyncedSettings.registry[OnboardingGate.startedKey] == nil)
+    }
+
+    /// Le branchement que les tests ne peuvent pas jouer : une réception
+    /// oublie l'accueil commencé.
+    @Test(.enabled(if: SourceCatalog.isReadable))
+    func aReceptionForgetsTheStart() {
+        let source = SourceCatalog.source("HydroBarShared/HydrationManager+Sync.swift")
+        #expect(source.contains("OnboardingGate.forgetStart(in: .standard)"))
+    }
 }

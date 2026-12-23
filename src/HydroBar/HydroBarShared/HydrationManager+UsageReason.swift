@@ -45,11 +45,6 @@ extension HydrationManager {
     /// réglée (OnboardingGate). Sur iPhone, `hasCompletedOnboarding` reste
     /// faux dans ce second cas : le drapeau seul ne suffit pas.
     var onboardingIsSettled: Bool {
-        let defaults = UserDefaults.standard
-        return !OnboardingGate.isNeeded(
-            completed: defaults.bool(forKey: OnboardingGate.completedKey),
-            hasEvents: !log.events.isEmpty,
-            hasStoredGoal: defaults.object(forKey: "targetMl") != nil,
-            hasStoredPresets: QuickPresetStorage.hasStored(in: defaults))
+        !OnboardingGate.isNeeded(in: .standard, hasEvents: !log.events.isEmpty)
     }
 }

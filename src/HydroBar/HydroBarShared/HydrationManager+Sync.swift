@@ -34,6 +34,8 @@ extension HydrationManager: SyncHost {
     func remoteSettingsDidChange() {
         dispatchPrecondition(condition: .onQueue(.main))
         objectWillChange.send()
+        // Un autre appareil a déjà réglé l'app : l'accueil commencé ici ne revient pas.
+        OnboardingGate.forgetStart(in: .standard)
         reloadSyncedStorage()
         dayPlanCache = nil
         // Unité et touches : les boutons des notifications les affichent.

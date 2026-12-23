@@ -130,7 +130,7 @@ struct RootView: View {
             .modifier(LaunchVeil(isShown: showsLaunchVeil))
             .fullScreenCover(isPresented: $showsOnboarding, onDismiss: openChallengesIfAsked) {
                 OnboardingView(manager: manager, onFinish: {
-                    UserDefaults.standard.set(true, forKey: OnboardingGate.completedKey)
+                    OnboardingGate.noteFinished(in: .standard)
                     showsOnboarding = false
                 }, onShowChallenges: { opensChallengesAfterOnboarding = true })
                 .preferredColorScheme(.dark)
@@ -210,6 +210,7 @@ struct RootView: View {
 
     /// Pose l'accueil (sous le voile, s'il est encore là) puis lève le voile.
     private func showOnboardingIfNeeded(_ needsOnboarding: Bool) {
+        noteOnboardingStart(needsOnboarding)
         if needsOnboarding && showsLaunchVeil {
             // Sous le voile, l'accueil est déjà là quand il s'efface,
             // au lieu de monter par-dessus l'écran Aujourd'hui.
@@ -223,6 +224,17 @@ struct RootView: View {
             if !needsOnboarding { manager.refreshNotificationAuthorization() }
         }
         liftLaunchVeil()
+    }
+
+    /// Interrompu (app fermée avant « Terminé »), l'accueil revient au
+    /// lancement suivant ; devenu inutile, il ne revient plus.
+    private func noteOnboardingStart(_ needsOnboarding: Bool) {
+        guard Self.debugScreen != "onboarding" else { return }
+        if needsOnboarding {
+            OnboardingGate.noteStarted(in: .standard)
+        } else {
+            OnboardingGate.forgetStart(in: .standard)
+        }
     }
 
     /// Après « Voir les défis » : la feuille des défis, l'accueil fermé.
