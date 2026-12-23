@@ -2375,7 +2375,7 @@
       }
     },
     "Adapt to my pace" : {
-      "comment" : "Toggle: remind more often when behind schedule",
+      "comment" : "Toggle: reminders adapt to pace and to missed reminders",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -14178,59 +14178,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "以标记显示提醒"
-          }
-        }
-      }
-    },
-    "Reminders follow your active hours, stop once your goal is reached, and come a bit more often when you're behind." : {
-      "comment" : "Explanation of how reminders are scheduled",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Erinnerungen folgen deinen aktiven Stunden, enden, sobald dein Ziel erreicht ist, und kommen etwas häufiger, wenn du im Rückstand bist."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Los recordatorios siguen tus horas activas, se detienen al alcanzar tu objetivo y llegan algo más a menudo cuando vas con retraso."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Les rappels suivent votre plage active, s'arrêtent une fois l'objectif atteint, et arrivent un peu plus souvent quand vous êtes en retard."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "I promemoria seguono le tue ore attive, si fermano quando raggiungi l'obiettivo e arrivano un po' più spesso quando sei indietro."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "リマインダーはアクティブな時間帯に従い、目標を達成すると止まり、遅れているときは少し頻繁になります。"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Herinneringen volgen je actieve uren, stoppen zodra je doel is bereikt en komen iets vaker als je achterloopt."
-          }
-        },
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Os lembretes seguem suas horas ativas, param quando você atinge o objetivo e chegam um pouco mais vezes quando você está atrasado."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "提醒会遵循你的活跃时段，达成目标后停止，进度落后时会更频繁一些。"
           }
         }
       }
@@ -36596,6 +36543,60 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "从简单开始，之后可以用“%@”更改一切。"
+          }
+        }
+      }
+    },
+    "Reminders stop once your goal is reached, come a bit sooner when you're behind, and space out when you don't respond." : {
+      "comment" : "Explanation of how reminders are scheduled",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Erinnerungen enden, sobald dein Ziel erreicht ist, kommen etwas früher, wenn du im Rückstand bist, und werden seltener, wenn du nicht reagierst."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Los recordatorios se detienen al alcanzar tu objetivo, llegan un poco antes cuando vas con retraso y se espacian cuando no respondes."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les rappels s'arrêtent une fois l'objectif atteint, viennent un peu plus tôt si vous êtes en retard, et s'espacent quand vous n'y répondez pas."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "I promemoria si fermano quando raggiungi l'obiettivo, arrivano un po' prima quando sei indietro e si diradano quando non rispondi."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "リマインダーは目標を達成すると止まり、遅れているときは少し早めに届き、反応がないと間隔が広がります。"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Herinneringen stoppen zodra je doel is bereikt, komen iets eerder als je achterloopt en komen minder vaak als je niet reageert."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Os lembretes param quando você atinge o objetivo, chegam um pouco antes quando você está atrasado e ficam mais espaçados quando você não responde."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "提醒会在达成目标后停止，进度落后时会稍早一些，未回应时间隔会逐渐拉长。"
           }
         }
       }

@@ -388,6 +388,11 @@ extension HydrationManager {
             : nil
     }
 
+    /// Fin de la dernière pause, même passée : les rappels se comptent d'elle.
+    private var lastSnoozeEnd: Date? {
+        snoozedUntilTimestamp > 0 ? Date(timeIntervalSince1970: snoozedUntilTimestamp) : nil
+    }
+
     func snoozeReminders(_ option: SnoozeOption) {
         objectWillChange.send()
         snoozedUntilTimestamp = option.endDate(from: Date(),
@@ -397,9 +402,11 @@ extension HydrationManager {
         scheduleNotifications()
     }
 
+    /// « Reprendre » : la pause finit maintenant, sa fin reste connue.
     func resumeReminders() {
         objectWillChange.send()
-        snoozedUntilTimestamp = 0
+        snoozedUntilTimestamp = Date().timeIntervalSince1970
+        handledSnoozeEnd = snoozedUntilTimestamp
         scheduleNotifications()
     }
 
@@ -440,20 +447,23 @@ extension HydrationManager {
     func reminderContext(now: Date) -> ReminderPlanner.Context {
         let calendar = Calendar.current
         let today = log.total(on: now, calendar: calendar)
-        let behind = HydrationPace.deficitMl(currentMl: today,
-                                             targetMl: targetMl,
-                                             expectedFraction: expectedProgress) != nil
+        let lastDrink = ReminderPlanner.lastDrink(stored: getLastWaterAddedDate(), events: log.events, now: now) ?? now
+        let rules = dayRules(on: now)
+        let behind = ReminderPlanner.isBehindAtTightened(lastDrink: lastDrink, intervalMinutes: rules.intervalMinutes,
+                                                         currentMl: today, targetMl: targetMl,
+                                                         startHour: rules.startHour, endHour: rules.endHour, calendar: calendar)
         return ReminderPlanner.Context(
             now: now,
-            lastDrink: ReminderPlanner.lastDrink(stored: getLastWaterAddedDate(), events: log.events, now: now) ?? now,
+            lastDrink: lastDrink,
             intervalMinutes: reminderIntervalMinutes,
             activeStartHour: activeHoursStart,
             activeEndHour: activeHoursEnd,
             goalReachedToday: GoalReach.isReached(amountMl: today, goalMl: targetMl),
             behindPace: adaptiveReminders && behind,
-            notBefore: remindersSnoozedUntil,
+            notBefore: lastSnoozeEnd,
             calendar: calendar,
-            dayRules: dayRulesProvider(now: now)
+            dayRules: dayRulesProvider(now: now),
+            spacesOut: adaptiveReminders
         )
     }
 

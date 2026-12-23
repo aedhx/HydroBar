@@ -119,9 +119,9 @@ private func plannerContext(now: Date, plan: DayPlan) -> ReminderPlanner.Context
     plan.offStartHour = 10
     plan.offIntervalMinutes = 120
     // Vendredi 19 h 30 : le rappel de 20 h 30 tombe hors plage, et samedi
-    // commence à 10 h, avec un rappel toutes les deux heures.
+    // commence à 10 h, avec ses deux heures d'intervalle (puis 1,5 fois plus).
     let dates = ReminderPlanner.upcoming(plannerContext(now: at(day: 18, 19, 30), plan: plan), limit: 2)
-    #expect(dates == [at(day: 19, 10), at(day: 19, 12)])
+    #expect(dates == [at(day: 19, 10), at(day: 19, 13)])
 }
 
 @Test func noRemindersOnDaysOffSkipsTheWeekend() {
@@ -129,6 +129,18 @@ private func plannerContext(now: Date, plan: DayPlan) -> ReminderPlanner.Context
     plan.offRemindersEnabled = false
     let dates = ReminderPlanner.upcoming(plannerContext(now: at(day: 18, 19, 30), plan: plan), limit: 1)
     #expect(dates == [at(day: 21, 8)])
+}
+
+@Test func theCountStartsAgainAfterAWeekendWithoutReminders() {
+    var plan = enabledPlan()
+    plan.offRemindersEnabled = false
+    // Rien depuis vendredi 15 h : lundi repart à 1,5 fois l'intervalle après 8 h,
+    // que la suite soit calculée vendredi ou lundi.
+    var context = plannerContext(now: at(day: 18, 19), plan: plan)
+    context.lastDrink = at(day: 18, 15)
+    #expect(ReminderPlanner.upcoming(context, limit: 4) == [at(day: 18, 19, 30), at(day: 21, 8), at(day: 21, 9, 30), at(day: 21, 11, 30)])
+    context.now = at(day: 21, 9)
+    #expect(ReminderPlanner.upcoming(context, limit: 2) == [at(day: 21, 9, 30), at(day: 21, 11, 30)])
 }
 
 @Test func noAllowedMomentMeansNoReminder() {

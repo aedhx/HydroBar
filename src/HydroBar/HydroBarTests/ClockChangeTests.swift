@@ -56,7 +56,26 @@ import UserNotifications
         let paris = calendar("Europe/Paris")
         let now = date(paris, 3, 28, 0, 30)
         let planned = ReminderPlanner.upcoming(makeContext(now: now, paris, start: 2), limit: 3)
-        #expect(planned == [date(paris, 3, 28, 3), date(paris, 3, 28, 4), date(paris, 3, 28, 5)])
+        #expect(planned == [date(paris, 3, 28, 3), date(paris, 3, 28, 4, 30), date(paris, 3, 28, 6, 30)])
+    }
+
+    /// Une nuit de 23 ou 25 h ne décale pas le lendemain : 8 h, puis 9 h 30.
+    @Test(arguments: [(3, 28), (10, 31)])
+    func theCountStartsAgainAfterTheNightOfTheChange(_ month: Int, _ day: Int) {
+        let paris = calendar("Europe/Paris")
+        var context = makeContext(now: date(paris, month, day - 1, 21, 30), paris)
+        context.lastDrink = date(paris, month, day - 1, 18)
+        let morning = [date(paris, month, day, 8), date(paris, month, day, 9, 30), date(paris, month, day, 11, 30)]
+        #expect(ReminderPlanner.upcoming(context, limit: 3) == morning)
+        context.now = date(paris, month, day, 0, 30)
+        #expect(ReminderPlanner.upcoming(context, limit: 3) == morning)
+    }
+
+    /// Une attente est une durée : 1 h après 1 h 30, il est 3 h 30.
+    @Test func aGapAcrossTheChangeKeepsItsLength() {
+        let paris = calendar("Europe/Paris")
+        let context = makeContext(now: date(paris, 3, 28, 1, 30), paris, start: 0, end: 24)
+        #expect(ReminderPlanner.upcoming(context, limit: 2) == [date(paris, 3, 28, 3, 30), date(paris, 3, 28, 5)])
     }
 
     /// Le Caire : le 30 avril 2027 commence à 1 h.

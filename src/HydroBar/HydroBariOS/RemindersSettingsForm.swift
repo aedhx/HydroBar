@@ -114,8 +114,8 @@ struct RemindersSettingsForm: View {
             if manager.remindersActive {
                 Section {
                     Toggle(isOn: Binding(get: { manager.adaptiveReminders }, set: { manager.adaptiveReminders = $0 })) {
-                        Text("Adapt to my pace", comment: "Toggle: remind more often when behind schedule")
-                        Text("Reminders follow your active hours, stop once your goal is reached, and come a bit more often when you're behind.",
+                        Text("Adapt to my pace", comment: "Toggle: reminders adapt to pace and to missed reminders")
+                        Text("Reminders stop once your goal is reached, come a bit sooner when you're behind, and space out when you don't respond.",
                              comment: "Explanation of how reminders are scheduled")
                     }
                     Toggle(isOn: Binding(get: { manager.lastCallEnabled }, set: { manager.lastCallEnabled = $0 })) {

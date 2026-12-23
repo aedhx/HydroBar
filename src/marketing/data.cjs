@@ -121,7 +121,7 @@ function build(locale, screen, { paceAt = [15, 20] } = {}) {
         enableReminders: t('Enable reminders'), cadence: minutes(45),
         activeHours: t('Active hours'), from: time(at(8)), to: t('to'), until: time(at(22)),
         adapt: t('Adapt to my pace'),
-        adaptHelp: t("Reminders follow your active hours, stop once your goal is reached, and come a bit more often when you're behind."),
+        adaptHelp: t("Reminders stop once your goal is reached, come a bit sooner when you're behind, and space out when you don't respond."),
         lastCall: t('Last call'), lastCallHelp: t("One hour before your day ends, if your goal isn't reached yet."),
         calls: t('Hold during calls'), weekly: t('Weekly summary'),
         pause: t('Pause reminders'), pauseMenu: t('Pause…'),

@@ -34,8 +34,10 @@ private func context(now: Date, goalReached: Bool = false, notBefore: Date? = ni
                             calendar: paris, dayRules: rules)
 }
 
-private func input(now: Date, programs: ReminderPrograms) -> ReminderSchedule.Input {
-    ReminderSchedule.Input(context: context(now: now),
+private func input(now: Date, programs: ReminderPrograms, spacesOut: Bool = true) -> ReminderSchedule.Input {
+    var context = context(now: now)
+    context.spacesOut = spacesOut
+    return ReminderSchedule.Input(context: context,
                            day: ReminderContent.Day(currentMl: 500, targetMl: 2_000, startHour: 8, endHour: 22),
                            lastCallEnabled: true, remindersEnabledToday: true, snoozedUntil: nil,
                            maxPlanned: 24, programs: programs)
@@ -85,7 +87,7 @@ private func isRegular(_ reminder: PlannedReminder) -> Bool {
 }
 
 @Test func programBedtimeReplacesTheLastRemindersAndTheLastCall() {
-    let plan = ReminderSchedule.plan(input(now: at(12), programs: ReminderPrograms(bedtime: true)), format: format)
+    let plan = ReminderSchedule.plan(input(now: at(12), programs: ReminderPrograms(bedtime: true), spacesOut: false), format: format)
     let bedtime = plan.first { $0.kind == .bedtime }
     #expect(bedtime?.date == at(21, 15))
     #expect(bedtime?.identifier == "HYDRATION_REMINDER_BEDTIME")

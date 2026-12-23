@@ -24,12 +24,12 @@ private func ml(_ value: Double) -> String { "\(Int(value)) ml" }
 
 private func input(now: Date, lastDrink: Date, currentMl: Double = 500, targetMl: Double = 2000,
                    interval: Int = 60, lastCall: Bool = true, remindersToday: Bool = true,
-                   snoozedUntil: Date? = nil) -> ReminderSchedule.Input {
+                   snoozedUntil: Date? = nil, spacesOut: Bool = true) -> ReminderSchedule.Input {
     ReminderSchedule.Input(
         context: ReminderPlanner.Context(now: now, lastDrink: lastDrink, intervalMinutes: interval,
                                          activeStartHour: 8, activeEndHour: 22,
                                          goalReachedToday: currentMl >= targetMl, behindPace: false,
-                                         notBefore: snoozedUntil, calendar: utc),
+                                         notBefore: snoozedUntil, calendar: utc, spacesOut: spacesOut),
         day: ReminderContent.Day(currentMl: currentMl, targetMl: targetMl, startHour: 8, endHour: 22),
         lastCallEnabled: lastCall,
         remindersEnabledToday: remindersToday,
@@ -53,8 +53,9 @@ private func input(now: Date, lastDrink: Date, currentMl: Double = 500, targetMl
 
 @Test func dropsRegularRemindersTooCloseToTheLastCall() {
     // Rappels horaires de 16 h à 21 h : celui de 21 h tombe sur le dernier appel.
-    let planned = ReminderSchedule.plan(input(now: at(15), lastDrink: at(15)), format: ml)
+    let planned = ReminderSchedule.plan(input(now: at(15), lastDrink: at(15), spacesOut: false), format: ml)
     let regular = planned.filter { $0.kind != .lastCall }
+    #expect(regular.contains { $0.date == at(20) })
     #expect(!regular.contains { abs($0.date.timeIntervalSince(at(21))) < ReminderSchedule.lastCallSpacing })
 }
 
@@ -95,6 +96,40 @@ private func input(now: Date, lastDrink: Date, currentMl: Double = 500, targetMl
     let planned = ReminderSchedule.plan(long, format: ml)
     #expect(planned.count == 24)
     #expect(planned.first?.date == at(8, 30))
+    // Espacés, ils couvrent plus de deux jours sans rouvrir l'app.
+    #expect(planned.last.map { $0.date > at(day: 17, 8) } == true)
+}
+
+/// iOS ne garde que 64 notifications en attente ; au-delà, il en jette.
+@Test(arguments: [5, 15, 30, 120, 480], [true, false])
+func theIPhoneStaysFarBelowThePendingLimit(_ interval: Int, _ spacesOut: Bool) {
+    var full = input(now: at(9), lastDrink: at(9), interval: interval, spacesOut: spacesOut)
+    full.maxPlanned = 24
+    full.programs = ReminderPrograms(wake: true, bedtime: true)
+    let planned = ReminderSchedule.plan(full, format: ml)
+    #expect(planned.count <= 24 + 3)
+    #expect(Set(planned.map(\.identifier)).count == planned.count)
+}
+
+/// Réveil, coucher et dernier appel ont leur heure à eux : ni l'espacement, ni
+/// le retard, ni une prise ancienne, ni une pause finie ne les déplacent.
+@Test(arguments: [true, false], [true, false])
+func theSpacingNeverMovesTheOneADayReminders(_ spacesOut: Bool, _ behind: Bool) {
+    for lastDrink in [at(day: 10, 9), at(day: 14, 20), at(9), at(12)] {
+        for snoozeEnd in [nil, at(11)] {
+            var evening = input(now: at(12), lastDrink: lastDrink, spacesOut: spacesOut)
+            evening.context.behindPace = behind
+            evening.context.notBefore = snoozeEnd
+            evening.programs = ReminderPrograms(wake: true)
+            func date(_ kind: PlannedReminder.Kind, _ input: ReminderSchedule.Input) -> Date? {
+                ReminderSchedule.plan(input, format: ml).first { $0.kind == kind }?.date
+            }
+            #expect(date(.wake, evening) == at(day: 16, 8))
+            #expect(date(.lastCall, evening) == at(21))
+            evening.programs = ReminderPrograms(wake: true, bedtime: true)
+            #expect(date(.bedtime, evening) == at(21, 15))
+        }
+    }
 }
 
 // MARK: - Journal indisponible

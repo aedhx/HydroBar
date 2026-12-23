@@ -170,7 +170,7 @@ class HydrationManager: ObservableObject {
 
     // MARK: - Pause des rappels (F19)
 
-    /// Fin de la pause, en secondes depuis 1970 ; 0 sans pause.
+    /// Fin de la dernière pause, même passée, en secondes depuis 1970 ; 0 sans pause.
     @AppStorage("remindersSnoozedUntil") var snoozedUntilTimestamp: Double = 0
 
     /// Fin de pause déjà traitée ici (`resumeRemindersIfSnoozeEnded`).
@@ -526,8 +526,8 @@ class HydrationManager: ObservableObject {
 
     // MARK: - Rappels intelligents (F6)
 
-    /// Cadence adaptative : resserrer les rappels quand l'utilisateur est en
-    /// retard sur son allure. Activée par défaut.
+    /// « S'adapter à mon rythme » : premier rappel plus tôt en cas de retard,
+    /// les suivants espacés tant qu'on n'y répond pas. Activé par défaut.
     @AppStorage("adaptiveReminders") var adaptiveReminders: Bool = true {
         willSet { objectWillChange.send() }
         didSet { scheduleNotifications() }
