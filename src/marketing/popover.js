@@ -1,31 +1,37 @@
-// Dessin du popover HydroBar, partagé par template.html (Mac) et template-ios.html (écran 6).
-// Dépend de window.__DATA (D) et de popover.css.
+// Dessin du popover HydroBar, partagé par template.html (Mac) et template-ios.html (image 2).
+// Dépend de window.__DATA (D, dont les symboles SF rendus par symbols.swift) et de popover.css.
 const D = window.__DATA;
 const h = (html) => { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstElementChild; };
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
-// Icônes : formes simples, à la manière des SF Symbols.
-const POPICON = {
-  chart: '<svg viewBox="0 0 16 16" fill="currentColor"><rect x="1" y="8" width="3.5" height="7" rx="1"/><rect x="6.25" y="4" width="3.5" height="11" rx="1"/><rect x="11.5" y="1" width="3.5" height="14" rx="1"/></svg>',
-  gear: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M19.4 13a7.6 7.6 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.4 7.4 0 0 0-1.7-1L15 3h-4l-.4 2.9a7.4 7.4 0 0 0-1.7 1l-2.5-1-2 3.5L6.5 11a7.6 7.6 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1c.5.4 1.1.7 1.7 1L11 21h4l.4-2.9c.6-.3 1.2-.6 1.7-1l2.5 1 2-3.5zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z"/></svg>',
-  briefcase: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M20 7h-4V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2H4a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2zM10 5h4v2h-4z"/></svg>',
-  chevron: '<svg viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3.5 1.5 7 5l-3.5 3.5"/></svg>',
-  chevronDown: '<svg viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M1.5 3.5 5 7l3.5-3.5"/></svg>',
-  chevronUp: '<svg viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M1.5 6.5 5 3l3.5 3.5"/></svg>',
-  reset: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M3 8a5 5 0 1 0 1.5-3.6"/><path d="M3 2v3h3"/></svg>',
-};
+/** Un symbole SF au corps `size` (points), de la couleur du texte. */
+function sf(name, size, color) {
+  const symbol = D.symbols[name];
+  if (!symbol) throw new Error(`Symbole absent de SYMBOLS (data.cjs) : ${name}`);
+  return `<i class="sf" style="width:${symbol.width * size}px;height:${symbol.height * size}px;-webkit-mask-image:url(${symbol.src})${color ? `;color:${color}` : ''}"></i>`;
+}
 
+// ProgressRingView : 180 pt, trait de 12, dégradé angulaire du bleu au cyan. Il part de la
+// gauche, un quart de tour avant l'arc, comme dans l'app (le dégradé tourne avec l'anneau).
 function ring(progress, pace) {
-  const size = 180, lw = 12, r = (size - lw) / 2, c = 2 * Math.PI * r;
-  const angle = pace * 360 - 90, rad = angle * Math.PI / 180;
-  const px = size / 2 + r * Math.cos(rad), py = size / 2 + r * Math.sin(rad);
+  const size = 180, lw = 12, r = (size - lw) / 2, c = size / 2;
+  const point = (turn) => [c + r * Math.sin(turn * 2 * Math.PI), c - r * Math.cos(turn * 2 * Math.PI)];
+  const color = (turn) => {
+    const at = Math.min(turn + 0.25, 1), mix = (a, b) => Math.round(a + (b - a) * at);
+    return `rgb(${mix(0, 60)},${mix(145, 211)},${mix(255, 254)})`;
+  };
+  const steps = Math.ceil(progress * 180);
+  const arc = Array.from({ length: steps }, (_, i) => {
+    const [from, to] = [progress * i / steps, Math.min(progress * (i + 1.4) / steps, progress)];
+    const [[ax, ay], [bx, by]] = [point(from), point(to)];
+    return `<path d="M${ax} ${ay}A${r} ${r} 0 0 1 ${bx} ${by}" stroke="${color(from)}"/>`;
+  }).join('');
+  const cap = (turn) => { const [x, y] = point(turn); return `<circle cx="${x}" cy="${y}" r="${lw / 2}" fill="${color(turn)}"/>`; };
   return `<div class="ring">
-    <svg width="${size}" height="${size}">
-      <defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0a84ff"/><stop offset="1" stop-color="#64d2ff"/></linearGradient></defs>
-      <circle cx="90" cy="90" r="${r}" fill="none" stroke="rgba(142,142,147,.3)" stroke-width="${lw}"/>
-      <circle cx="90" cy="90" r="${r}" fill="none" stroke="url(#g)" stroke-width="${lw}" stroke-linecap="round"
-        stroke-dasharray="${c * progress} ${c}" transform="rotate(-90 90 90)"/>
-      <rect x="${px - 1.5}" y="${py - 10}" width="3" height="20" rx="1.5" fill="rgba(245,245,247,.55)" transform="rotate(${angle + 90} ${px} ${py})"/>
+    <svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}">
+      <circle cx="${c}" cy="${c}" r="${r}" fill="none" stroke="rgba(152,152,157,.3)" stroke-width="${lw}"/>
+      ${cap(0)}<g fill="none" stroke-width="${lw}">${arc}</g>${cap(progress)}
+      <rect x="${c - 1.5}" y="${lw / 2 - 10}" width="3" height="${lw + 8}" rx="1.5" fill="rgba(255,255,255,.5)" transform="rotate(${pace * 360} ${c} ${c})"/>
     </svg>
     <div class="center">
       <div class="value">${esc(D.popover.percent)}</div>
@@ -38,27 +44,27 @@ function ring(progress, pace) {
 function popoverEl({ body, title = D.popover.title, statsOn = false, top = 38 }) {
   return h(`<div class="popover" style="top:${top}px">
     <div class="pop-head">
-      <span style="color:${statsOn ? 'var(--water)' : 'var(--ink-2)'}">${POPICON.chart}</span>
+      <span style="color:${statsOn ? 'var(--water)' : 'var(--ink-2)'}">${sf('chart.bar.fill', 14)}</span>
       <span class="title">${esc(title)}</span>
-      <span>${POPICON.gear}</span>
+      <span>${sf('gearshape.fill', 14)}</span>
     </div>
     <div class="pop-body">${body}</div></div>`);
 }
 
-// Comme MainContentView : l'anneau, la carte du défi (ChallengeCardMac), la pastille du
-// type de journée, puis les touches. `expanded` : la carte dépliée, comme après un clic.
-// `challenge: false`, `chip: false` : sans la carte du défi ni la pastille du type de journée
-// (écran 6 de l'iPhone, dont l'Aujourd'hui n'a ni l'une ni l'autre).
-function mainBody({ bottle = false, expanded = false, challenge = true, chip = true } = {}) {
+// MainContentView, de haut en bas : l'anneau, la carte du défi (`challenge` : false, 'closed'
+// ou 'open'), la pastille du type de journée quand les jours off sont réglés (`chip`), la série,
+// la gourde, les touches, l'ajout maintenu, le journal, « Réinitialiser ma journée ».
+function mainBody({ bottle = false, challenge = false, chip = false } = {}) {
   const P = D.popover;
   return `${ring(P.progress, P.pace)}
-    ${challenge ? challengeCard(expanded) : ''}
-    ${chip ? `<div class="chip">${POPICON.briefcase}<span>${esc(P.chip)}</span></div>` : ''}
+    ${challenge ? challengeCard(challenge === 'open') : ''}
+    ${chip ? `<div class="chip">${sf('briefcase', 11)}<span>${esc(P.chip)}</span></div>` : ''}
+    <div class="streakline">${sf('drop.fill@medium', 11, 'var(--water)')}<span>${esc(P.streak)}</span></div>
     ${bottle ? `<div class="pad">${bottleRow()}</div>` : ''}
     <div class="pad"><div class="presets">${P.presets.map((p) => `<div class="preset">${esc(p)}</div>`).join('')}</div></div>
     <div class="pad"><div class="hold">${esc(P.hold)}</div></div>
-    <div class="pad"><div class="log">${POPICON.chevron}<span>${esc(P.log)}</span></div></div>
-    <div class="reset">${POPICON.reset}<span>${esc(P.reset)}</span></div>`;
+    <div class="pad"><div class="log">${sf('chevron.right@semibold', 10)}<span>${esc(P.log)}</span></div></div>
+    <div class="reset">${sf('arrow.counterclockwise', 11)}<span>${esc(P.reset)}</span></div>`;
 }
 
 // ChallengeCardMac : nom et sept pastilles, le statut à droite, un chevron ; dépliée, la règle,
@@ -68,12 +74,12 @@ function challengeCard(expanded) {
   const detail = expanded
     ? `<div class="cc-detail"><p>${esc(C.rule)}</p><p>${esc(C.margin)}</p><span class="cc-btn">${esc(C.giveUp)}</span></div>`
     : '';
-  return `<div class="pad"><div class="cc">
+  return `<div class="pad"><div class="cc glass">
     <div class="cc-head">
       <div class="cc-main"><div class="cc-name">${esc(C.name)}</div>
         <div class="cc-dots">${C.days.map((d) => `<i class="${d}"></i>`).join('')}</div></div>
       <span class="cc-status">${esc(C.status)}</span>
-      <span class="cc-chev">${expanded ? POPICON.chevronUp : POPICON.chevronDown}</span>
+      <span class="cc-chev">${sf(expanded ? 'chevron.up' : 'chevron.down', 11)}</span>
     </div>${detail}</div></div>`;
 }
 
@@ -84,7 +90,7 @@ function bottleRow() {
     <svg width="34" height="64" viewBox="0 0 34 64">
       <defs>
         <clipPath id="bc"><rect x="9.9" y="0" width="14.3" height="11.5" rx="3"/><rect x="0" y="9.5" width="34" height="54.5" rx="10"/></clipPath>
-        <linearGradient id="bw" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#64d2ff"/><stop offset="1" stop-color="#0a84ff"/></linearGradient>
+        <linearGradient id="bw" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3cd3fe"/><stop offset="1" stop-color="#0091ff"/></linearGradient>
       </defs>
       <g clip-path="url(#bc)"><rect width="34" height="64" fill="rgba(255,255,255,.06)"/><rect y="${64 - water}" width="34" height="${water}" fill="url(#bw)"/></g>
       <rect x="9.9" y=".75" width="14.3" height="11.5" rx="3" fill="none" stroke="rgba(255,255,255,.35)" stroke-width="1.5"/>

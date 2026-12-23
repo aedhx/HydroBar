@@ -176,6 +176,19 @@ const FeltStore = (() => {
     return { layer, piece, stitch, sky, wave, star, leaves };
   }
 
+  /** Le contour d'un rectangle aux coins ronds, dans le sens des aiguilles d'une montre, fermé. */
+  const rounded = ({ x, y, width, height, radius }) => {
+    const points = [];
+    [[x + width - radius, y + radius, -90], [x + width - radius, y + height - radius, 0],
+      [x + radius, y + height - radius, 90], [x + radius, y + radius, 180]].forEach(([cx, cy, from]) => {
+      for (let turn = 0; turn <= 90; turn += 6) {
+        const angle = (from + turn) * Math.PI / 180;
+        points.push([cx + Math.cos(angle) * radius, cy + Math.sin(angle) * radius]);
+      }
+    });
+    return [...points, points[0]];
+  };
+
   // MARK: Goutte et titres
 
   /** Un contour donné en parts d'un cadre, dans la page, une fois le cadre penché. */
@@ -217,8 +230,8 @@ const FeltStore = (() => {
   }
 
   /** Réduit le titre, puis le sous-titre, jusqu'à tenir dans la boîte sans toucher la
-      goutte. Un titre réduit de plus d'un cinquième ou un texte qui ne tient pas : render.cjs le signale. */
-  function fit(copy, { title, min, sub, subMin, avoid }) {
+      goutte. Un titre sous `floor` points ou un texte qui ne tient pas : render.cjs le signale. */
+  function fit(copy, { title, min, floor, sub, subMin, avoid }) {
     const h1 = copy.querySelector('h1'), p = copy.querySelector('p');
     const clash = (element) => avoid && hits(element, avoid);
     const tall = () => copy.scrollHeight > copy.clientHeight + 1;
@@ -227,11 +240,10 @@ const FeltStore = (() => {
     apply();
     while (small > subMin && clash(p)) { small -= 0.5; apply(); }
     while (size > min && (h1.scrollWidth > h1.clientWidth + 1 || tall() || clash(h1) || clash(p))) { size -= 1; apply(); }
-    // À 200 px de large, une image de 660 points réduit tout par 3,3.
-    copy.dataset.small = size < title * 0.8 ? size : '';
+    copy.dataset.small = size < floor ? size : '';
     copy.dataset.size = `${size}/${small}`;
     copy.dataset.clash = clash(h1) || clash(p) ? 'yes' : '';
   }
 
-  return { SKIES, NIGHT, BLEED, painter, drop, fit, overlaps, tilted };
+  return { SKIES, NIGHT, BLEED, painter, rounded, drop, fit, overlaps, tilted };
 })();

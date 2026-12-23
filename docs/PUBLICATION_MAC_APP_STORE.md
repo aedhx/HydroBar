@@ -170,7 +170,7 @@ version en préparation.
 
 ## 4. Captures d'écran
 
-**Déjà générées** : 14 écrans (6 Mac, 8 iPhone) × 9 langues, dans **deux dossiers** (une seule fiche
+**Générées par `src/marketing/`** : 15 écrans (7 Mac, 8 iPhone) × 9 langues, dans **deux dossiers** (une seule fiche
 App Store, `com.adxcool.HydroBar`, mais deux plateformes à envoyer séparément) :
 
 - Mac, 2880 × 1800 : `src/fastlane/screenshots/<langue>/<n>_<écran>.jpg`, le dossier
@@ -199,11 +199,12 @@ iOS de la fiche.
 | Fichier | Écran | Titre (fr) |
 |---|---|---|
 | 1_today.jpg | Popover du jour | Buvez assez. Sans y penser. |
-| 2_notification.jpg | Notification et ses actions | Un rappel, un clic, c'est noté. |
-| 3_days.jpg | Réglages › Rappels, jours off | Jours de travail. Jours off. |
-| 4_stats.jpg | Tableau de bord (30 jours, filtres) | Vos habitudes, d'un coup d'œil. |
-| 5_challenges.jpg | Carte Défis du popover | Des défis qui restent calmes. |
-| 6_everywhere.jpg | Menu de l'icône, widget | Sur votre Mac. Et votre iPhone. |
+| 2_free.jpg | Réglages › Boissons | Gratuit. Sans abonnement. Sans compte. |
+| 3_notification.jpg | Notification et ses actions | Un rappel, un clic, c'est noté. |
+| 4_days.jpg | Réglages › Rappels : jours de travail et jours off | Jours de travail. Jours off. |
+| 5_stats.jpg | Tableau de bord (30 jours), et la carte du mois rendue par l'app | Vos habitudes, d'un coup d'œil. |
+| 6_challenges.jpg | Popover, carte du défi dépliée | Des défis qui restent calmes. |
+| 7_everywhere.jpg | Menu de l'icône, widget, et une capture de l'iPhone | Sur votre Mac. Et votre iPhone. |
 | iphone_1_today.jpg | Aujourd'hui : anneau, rangée des boissons | Buvez assez. Sans y penser. |
 | iphone_2_free.jpg | Capture iPhone + popover Mac | Gratuit. Sans abonnement. Sans compte. |
 | iphone_3_drinks.jpg | Journal du jour, formulaire d'ajout : choix de la boisson, part d'eau de chaque prise | Tout ce que vous buvez compte. |
@@ -225,7 +226,8 @@ node src/marketing/render.cjs --ios     # screenshots_ios/<langue>/iphone_<n>_<�
 node src/marketing/render.cjs           # <n>_<écran>.jpg, 2880 × 1800
 ```
 
-Toujours dans cet ordre : capture, puis `--ios`, puis Mac. Le popover est dessiné
+Toujours dans cet ordre : capture, puis `--ios`, puis Mac (dont les images 5 et 7 montrent
+une capture de l'iPhone). Le popover est dessiné
 par `popover.js` / `popover.css`, partagés par les deux gabarits (l'écran 2
 iPhone l'affiche aussi) : après toute modification du popover, refaire les deux
 rendus. Unités : onces en en-US, centilitres pour les langues européennes,

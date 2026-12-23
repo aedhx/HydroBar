@@ -1,40 +1,40 @@
 {
   "en-US": {
+    "free": [
+      "Free.\nNo subscription.\nNo account.",
+      "On iPhone and Mac, synced with iCloud."
+    ],
     "today": [
-      "Drink enough. Without thinking about it.",
-      "One click in your menu bar. The ring shows where you are, and where you should be by now."
+      "Drink enough.\nWithout thinking\nabout it.",
+      "One click in the menu bar, and it's logged."
     ],
     "notification": [
-      "One reminder, one click, logged.",
-      "See what's left, log a glass or type any amount, right from the notification."
+      "One reminder,\none click,\nlogged.",
+      "Add a glass right from the notification."
     ],
     "days": [
-      "Work days. Days off.",
-      "Each with its own hours, reminders and goal. Your Work Focus can switch for you."
+      "Work days.\nDays off.",
+      "Each with its own hours, reminders and goal."
     ],
     "stats": [
-      "Your habits, at a glance.",
-      "From 7 days to a year: average, volume and calendar. Filter by drink or by day."
+      "Your habits,\nat a glance.",
+      "From 7 days to a year, by drink or by day."
     ],
     "challenges": [
-      "Challenges that stay calm.",
-      "A week without soda, steady days… Five days out of seven is enough."
+      "Challenges\nthat stay\ncalm.",
+      "Five days out of seven is enough."
+    ],
+    "everywhere": [
+      "On your Mac.\nAnd your\niPhone.",
+      "iCloud sync, no account, no tracking."
     ],
     "bottle": [
       "Bottle mode",
       "Drinking from a bottle? Just say how much is gone."
     ],
-    "everywhere": [
-      "On your Mac. And your iPhone.",
-      "Widget, Control Center, Shortcuts and Siri. iCloud sync, no account, no tracking."
-    ],
     "iphone_today": [
       "Drink enough.\nWithout thinking\nabout it.",
       "One tap to add a glass."
-    ],
-    "iphone_free": [
-      "Free.\nNo subscription.\nNo account.",
-      "On iPhone and Mac, synced with iCloud."
     ],
     "iphone_drinks": [
       "Everything you\ndrink counts.",
@@ -62,41 +62,41 @@
     ]
   },
   "fr-FR": {
+    "free": [
+      "Gratuit.\nSans abonnement.\nSans compte.",
+      "Sur iPhone et sur Mac, synchronisés par iCloud."
+    ],
     "today": [
-      "Buvez assez. Sans y penser.",
-      "Un clic dans la barre des menus. L'anneau montre où vous en êtes, et où vous devriez être."
+      "Buvez assez.\nSans y penser.",
+      "Un clic dans la barre des menus, et c'est noté."
     ],
     "notification": [
-      "Un rappel, un clic, c'est noté.",
-      "Voyez ce qu'il reste, ajoutez un verre ou tapez une quantité, depuis la notification."
+      "Un rappel,\nun clic,\nc'est noté.",
+      "Ajoutez un verre depuis la notification."
     ],
     "days": [
-      "Jours de travail. Jours off.",
-      "Chacun avec sa plage, ses rappels et son objectif. Votre concentration Travail peut basculer pour vous."
+      "Jours de\ntravail.\nJours off.",
+      "Chacun son rythme, ses rappels et son objectif."
     ],
     "stats": [
-      "Vos habitudes, d'un coup d'œil.",
-      "De 7 jours à un an : moyenne, volume et calendrier. Filtrez par boisson ou par jour."
+      "Vos habitudes,\nd'un coup d'œil.",
+      "De 7 jours à un an, par boisson ou par jour."
     ],
     "challenges": [
-      "Des défis qui restent calmes.",
-      "Une semaine sans soda, des jours réguliers… Cinq jours sur sept suffisent."
+      "Des défis\nqui restent\ncalmes.",
+      "Cinq jours sur sept suffisent."
+    ],
+    "everywhere": [
+      "Sur votre Mac.\nEt votre\niPhone.",
+      "Synchro iCloud, sans compte ni pistage."
     ],
     "bottle": [
       "Mode gourde",
       "Vous buvez à la gourde ? Dites simplement où elle en est."
     ],
-    "everywhere": [
-      "Sur votre Mac. Et votre iPhone.",
-      "Widget, Centre de contrôle, Raccourcis et Siri. Synchro iCloud, sans compte ni pistage."
-    ],
     "iphone_today": [
       "Buvez assez.\nSans y\npenser.",
       "Un geste pour ajouter un verre."
-    ],
-    "iphone_free": [
-      "Gratuit.\nSans abonnement.\nSans compte.",
-      "Sur iPhone et sur Mac, synchronisés par iCloud."
     ],
     "iphone_drinks": [
       "Tout ce que vous\nbuvez compte.",
@@ -124,41 +124,41 @@
     ]
   },
   "de-DE": {
+    "free": [
+      "Kostenlos.\nOhne Abo.\nOhne Konto.",
+      "Auf iPhone und Mac, mit iCloud synchronisiert."
+    ],
     "today": [
-      "Genug trinken. Ganz nebenbei.",
-      "Ein Klick in der Menüleiste. Der Ring zeigt, wo du stehst – und wo du jetzt sein solltest."
+      "Genug trinken.\nGanz nebenbei.",
+      "Ein Klick in der Menüleiste, schon notiert."
     ],
     "notification": [
-      "Eine Erinnerung, ein Klick, notiert.",
-      "Sieh, was noch fehlt, und trag ein Glas oder eine beliebige Menge direkt in der Mitteilung ein."
+      "Eine Erinnerung,\nein Klick,\nnotiert.",
+      "Trag ein Glas direkt in der Mitteilung ein."
     ],
     "days": [
-      "Arbeitstage. Freie Tage.",
-      "Jeweils mit eigenen Zeiten, Erinnerungen und Ziel. Dein Arbeitsfokus kann für dich umschalten."
+      "Arbeitstage.\nFreie Tage.",
+      "Jeweils mit eigenen Zeiten, Erinnerungen und Ziel."
     ],
     "stats": [
-      "Deine Gewohnheiten auf einen Blick.",
-      "Von 7 Tagen bis zu einem Jahr: Durchschnitt, Volumen und Kalender. Filtere nach Getränk oder Wochentag."
+      "Deine\nGewohnheiten\nauf einen Blick.",
+      "Von 7 Tagen bis zu einem Jahr, nach Getränk oder Wochentag."
     ],
     "challenges": [
-      "Challenges, die entspannt bleiben.",
-      "Eine Woche ohne Limo, regelmäßige Tage … Fünf von sieben Tagen reichen."
+      "Challenges,\ndie entspannt\nbleiben.",
+      "Fünf von sieben Tagen reichen."
+    ],
+    "everywhere": [
+      "Auf deinem Mac.\nUnd deinem\niPhone.",
+      "iCloud-Sync, kein Konto, kein Tracking."
     ],
     "bottle": [
       "Flaschenmodus",
       "Du trinkst aus einer Flasche? Sag einfach, wie viel schon weg ist."
     ],
-    "everywhere": [
-      "Auf deinem Mac. Und deinem iPhone.",
-      "Widget, Kontrollzentrum, Kurzbefehle und Siri. iCloud-Sync, kein Konto, kein Tracking."
-    ],
     "iphone_today": [
       "Genug trinken.\nGanz nebenbei.",
       "Einmal tippen, Glas notiert."
-    ],
-    "iphone_free": [
-      "Kostenlos.\nOhne Abo.\nOhne Konto.",
-      "Auf iPhone und Mac, mit iCloud synchronisiert."
     ],
     "iphone_drinks": [
       "Alles, was du\ntrinkst, zählt.",
@@ -186,41 +186,41 @@
     ]
   },
   "es-ES": {
+    "free": [
+      "Gratis.\nSin suscripción.\nSin cuenta.",
+      "En iPhone y en Mac, sincronizados con iCloud."
+    ],
     "today": [
-      "Bebe lo suficiente. Sin pensarlo.",
-      "Un clic en la barra de menús. El anillo muestra cómo vas y dónde deberías estar."
+      "Bebe lo\nsuficiente.\nSin pensarlo.",
+      "Un clic en la barra de menús, y queda anotado."
     ],
     "notification": [
-      "Un recordatorio, un clic, anotado.",
-      "Mira lo que te queda, registra un vaso o escribe una cantidad desde la notificación."
+      "Un recordatorio,\nun clic,\nanotado.",
+      "Añade un vaso desde la notificación."
     ],
     "days": [
-      "Días laborables. Días libres.",
-      "Cada uno con sus horas, recordatorios y objetivo. Tu modo Trabajo puede cambiarlo por ti."
+      "Días\nlaborables.\nDías libres.",
+      "Cada uno con sus horas, recordatorios y objetivo."
     ],
     "stats": [
-      "Tus hábitos, de un vistazo.",
-      "De 7 días a un año: promedio, volumen y calendario. Filtra por bebida o por día."
+      "Tus hábitos,\nde un vistazo.",
+      "De 7 días a un año, por bebida o por día."
     ],
     "challenges": [
-      "Retos que siguen en calma.",
-      "Una semana sin refrescos, días regulares… Cinco días de siete bastan."
+      "Retos que\nsiguen\nen calma.",
+      "Cinco días de siete bastan."
+    ],
+    "everywhere": [
+      "En tu Mac.\nY en tu\niPhone.",
+      "Sincronización con iCloud, sin cuenta ni rastreo."
     ],
     "bottle": [
       "Modo botella",
       "¿Bebes de una botella? Solo indica cuánto llevas."
     ],
-    "everywhere": [
-      "En tu Mac. Y en tu iPhone.",
-      "Widget, Centro de control, Atajos y Siri. Sincronización con iCloud, sin cuenta ni rastreo."
-    ],
     "iphone_today": [
       "Bebe lo\nsuficiente.\nSin pensarlo.",
       "Un gesto para añadir un vaso."
-    ],
-    "iphone_free": [
-      "Gratis.\nSin suscripción.\nSin cuenta.",
-      "En iPhone y en Mac, sincronizados con iCloud."
     ],
     "iphone_drinks": [
       "Todo lo que\nbebes cuenta.",
@@ -248,41 +248,41 @@
     ]
   },
   "it": {
+    "free": [
+      "Gratis.\nSenza abbonamento.\nSenza account.",
+      "Su iPhone e su Mac, sincronizzati con iCloud."
+    ],
     "today": [
-      "Bevi il giusto. Senza pensarci.",
-      "Un clic nella barra dei menu. L'anello mostra a che punto sei e dove dovresti essere."
+      "Bevi il giusto.\nSenza pensarci.",
+      "Un clic nella barra dei menu, ed è registrato."
     ],
     "notification": [
-      "Un promemoria, un clic, registrato.",
-      "Vedi quanto manca, registra un bicchiere o scrivi una quantità dalla notifica."
+      "Un promemoria,\nun clic,\nregistrato.",
+      "Aggiungi un bicchiere dalla notifica."
     ],
     "days": [
-      "Giorni lavorativi. Giorni liberi.",
-      "Ognuno con orari, promemoria e obiettivo propri. La modalità Lavoro può cambiare per te."
+      "Giorni\nlavorativi.\nGiorni liberi.",
+      "Ognuno con orari, promemoria e obiettivo propri."
     ],
     "stats": [
-      "Le tue abitudini, a colpo d'occhio.",
-      "Da 7 giorni a un anno: media, volume e calendario. Filtra per bevanda o per giorno."
+      "Le tue abitudini,\na colpo d'occhio.",
+      "Da 7 giorni a un anno, per bevanda o per giorno."
     ],
     "challenges": [
-      "Sfide che restano serene.",
-      "Una settimana senza bibite, giorni regolari… Bastano cinque giorni su sette."
+      "Sfide che\nrestano\nserene.",
+      "Bastano cinque giorni su sette."
+    ],
+    "everywhere": [
+      "Sul tuo Mac.\nE sul tuo\niPhone.",
+      "Con iCloud, senza account né tracciamento."
     ],
     "bottle": [
       "Modalità borraccia",
       "Bevi dalla borraccia? Indica solo quanto ne hai bevuto."
     ],
-    "everywhere": [
-      "Sul tuo Mac. E sul tuo iPhone.",
-      "Widget, Centro di Controllo, Comandi e Siri. Sincronizzazione iCloud, nessun account, nessun tracciamento."
-    ],
     "iphone_today": [
       "Bevi il giusto.\nSenza\npensarci.",
       "Un gesto, un bicchiere in più."
-    ],
-    "iphone_free": [
-      "Gratis.\nSenza abbonamento.\nSenza account.",
-      "Su iPhone e su Mac, sincronizzati con iCloud."
     ],
     "iphone_drinks": [
       "Tutto ciò che\nbevi conta.",
@@ -310,41 +310,41 @@
     ]
   },
   "ja": {
+    "free": [
+      "無料。\nサブスクなし。\nアカウント不要。",
+      "iPhone と Mac を iCloud で同期。"
+    ],
     "today": [
-      "十分な水分補給を、意識せずに。",
-      "メニューバーからワンクリック。リングで今の状況と、今いるべき位置がわかります。"
+      "十分な\n水分補給を、\n意識せずに。",
+      "メニューバーからワンクリックで記録。"
     ],
     "notification": [
-      "通知からワンクリックで記録。",
-      "残りの量を確認し、通知から一杯の記録や好きな量の入力ができます。"
+      "通知から\nワンクリックで\n記録。",
+      "グラス1杯も、好きな量も。"
     ],
     "days": [
-      "仕事の日も、休日も。",
-      "それぞれに時間帯、リマインダー、目標。仕事の集中モードで自動切り替えも。"
+      "仕事の日も、\n休日も。",
+      "それぞれに時間帯、リマインダー、目標。"
     ],
     "stats": [
-      "習慣をひと目で。",
-      "7日から1年まで、平均・量・カレンダーを表示。飲み物や曜日で絞り込めます。"
+      "習慣を\nひと目で。",
+      "7日から1年まで、飲み物や曜日ごとに。"
     ],
     "challenges": [
-      "穏やかに続けられるチャレンジ。",
-      "炭酸飲料なしの1週間、規則正しい日々。7日のうち5日でOKです。"
+      "穏やかに\n続けられる\nチャレンジ。",
+      "7日のうち5日でOKです。"
+    ],
+    "everywhere": [
+      "Macでも、\niPhoneでも。",
+      "iCloudで同期。アカウント不要、トラッキングなし。"
     ],
     "bottle": [
       "ボトルモード",
       "ボトルで飲んでいるなら、どれだけ飲んだかを選ぶだけ。"
     ],
-    "everywhere": [
-      "MacでもiPhoneでも。",
-      "ウィジェット、コントロールセンター、ショートカット、Siri。iCloud同期、アカウント不要、トラッキングなし。"
-    ],
     "iphone_today": [
       "十分な\n水分補給を、\n意識せずに。",
       "タップひとつで一杯を記録。"
-    ],
-    "iphone_free": [
-      "無料。\nサブスクなし。\nアカウント不要。",
-      "iPhone と Mac を iCloud で同期。"
     ],
     "iphone_drinks": [
       "飲んだものは\nすべてカウント。",
@@ -372,41 +372,41 @@
     ]
   },
   "nl-NL": {
+    "free": [
+      "Gratis.\nGeen abonnement.\nGeen account.",
+      "Op iPhone en Mac, gesynchroniseerd via iCloud."
+    ],
     "today": [
-      "Genoeg drinken. Zonder erbij na te denken.",
-      "Eén klik in je menubalk. De ring laat zien waar je staat, en waar je nu zou moeten zijn."
+      "Genoeg drinken.\nZonder erbij\nna te denken.",
+      "Eén klik in de menubalk, en het is genoteerd."
     ],
     "notification": [
-      "Eén herinnering, één klik, genoteerd.",
-      "Zie wat er nog over is, registreer een glas of typ een hoeveelheid, direct vanuit de melding."
+      "Eén herinnering,\néén klik,\ngenoteerd.",
+      "Voeg een glas toe vanuit de melding."
     ],
     "days": [
-      "Werkdagen. Vrije dagen.",
-      "Elk met eigen uren, herinneringen en doel. Je Werk-focus kan voor je wisselen."
+      "Werkdagen.\nVrije dagen.",
+      "Elk met eigen uren, herinneringen en doel."
     ],
     "stats": [
-      "Je gewoonten in één oogopslag.",
-      "Van 7 dagen tot een jaar: gemiddelde, volume en kalender. Filter op drankje of dag."
+      "Je gewoonten\nin één\noogopslag.",
+      "Van 7 dagen tot een jaar, per drankje of per dag."
     ],
     "challenges": [
-      "Uitdagingen die rustig blijven.",
-      "Een week zonder frisdrank, regelmatige dagen… Vijf dagen van de zeven is genoeg."
+      "Uitdagingen\ndie rustig\nblijven.",
+      "Vijf van de zeven dagen is genoeg."
+    ],
+    "everywhere": [
+      "Op je Mac.\nEn je iPhone.",
+      "iCloud-synchronisatie, geen account, geen tracking."
     ],
     "bottle": [
       "Flesmodus",
       "Drink je uit een fles? Geef gewoon aan hoeveel er op is."
     ],
-    "everywhere": [
-      "Op je Mac. En je iPhone.",
-      "Widget, Bedieningspaneel, Opdrachten en Siri. iCloud-synchronisatie, geen account, geen tracking."
-    ],
     "iphone_today": [
       "Genoeg drinken.\nZonder erbij\nna te denken.",
       "Eén tik voor elk glas."
-    ],
-    "iphone_free": [
-      "Gratis.\nGeen abonnement.\nGeen account.",
-      "Op iPhone en Mac, gesynchroniseerd via iCloud."
     ],
     "iphone_drinks": [
       "Alles wat je\ndrinkt telt mee.",
@@ -434,41 +434,41 @@
     ]
   },
   "pt-BR": {
+    "free": [
+      "Grátis.\nSem assinatura.\nSem conta.",
+      "No iPhone e no Mac, sincronizados pelo iCloud."
+    ],
     "today": [
-      "Beba o suficiente. Sem pensar.",
-      "Um clique na barra de menus. O anel mostra como você está e onde deveria estar."
+      "Beba o\nsuficiente.\nSem pensar.",
+      "Um clique na barra de menus, e está anotado."
     ],
     "notification": [
-      "Um lembrete, um clique, anotado.",
-      "Veja quanto falta, registre um copo ou digite uma quantidade direto na notificação."
+      "Um lembrete,\num clique,\nanotado.",
+      "Adicione um copo direto na notificação."
     ],
     "days": [
-      "Dias de trabalho. Dias de folga.",
-      "Cada um com horários, lembretes e objetivo próprios. Seu Foco Trabalho pode trocar por você."
+      "Dias de\ntrabalho.\nDias de folga.",
+      "Cada um com horários, lembretes e objetivo próprios."
     ],
     "stats": [
-      "Seus hábitos, num relance.",
-      "De 7 dias a um ano: média, volume e calendário. Filtre por bebida ou por dia."
+      "Seus hábitos,\nbem à vista.",
+      "De 7 dias a um ano, por bebida ou por dia."
     ],
     "challenges": [
-      "Desafios que continuam tranquilos.",
-      "Uma semana sem refrigerante, dias regulares… Cinco dias em sete bastam."
+      "Desafios que\ncontinuam\ntranquilos.",
+      "Cinco dias em sete bastam."
+    ],
+    "everywhere": [
+      "No seu Mac.\nE no seu\niPhone.",
+      "Sincronização via iCloud, sem conta nem rastreamento."
     ],
     "bottle": [
       "Modo garrafa",
       "Bebe de uma garrafa? É só dizer quanto já foi."
     ],
-    "everywhere": [
-      "No seu Mac. E no seu iPhone.",
-      "Widget, Central de Controle, Atalhos e Siri. Sincronização via iCloud, sem conta nem rastreamento."
-    ],
     "iphone_today": [
       "Beba o\nsuficiente.\nSem pensar.",
       "Um gesto para adicionar um copo."
-    ],
-    "iphone_free": [
-      "Grátis.\nSem assinatura.\nSem conta.",
-      "No iPhone e no Mac, sincronizados pelo iCloud."
     ],
     "iphone_drinks": [
       "Tudo o que\nvocê bebe conta.",
@@ -496,41 +496,41 @@
     ]
   },
   "zh-Hans": {
+    "free": [
+      "免费。\n无订阅。\n无需账户。",
+      "iPhone 与 Mac 通过 iCloud 同步。"
+    ],
     "today": [
-      "喝够水，无需费心。",
-      "在菜单栏一键记录。圆环显示你当前的进度，以及此刻应达到的位置。"
+      "喝够水，\n无需费心。",
+      "在菜单栏点一下，就记好了。"
     ],
     "notification": [
-      "一条提醒，一次点击，记好了。",
-      "查看还差多少，直接在通知中记录一杯水或输入任意数量。"
+      "一条提醒，\n一次点击，\n记好了。",
+      "直接在通知中记录一杯。"
     ],
     "days": [
-      "工作日，休息日。",
-      "各自拥有时段、提醒和目标。“工作”专注模式可以自动切换。"
+      "工作日，\n休息日。",
+      "各自拥有时段、提醒和目标。"
     ],
     "stats": [
-      "你的习惯，一目了然。",
-      "从 7 天到一年：平均值、饮水量和日历。可按饮品或星期筛选。"
+      "你的习惯，\n一目了然。",
+      "从 7 天到一年，按饮品或星期查看。"
     ],
     "challenges": [
-      "轻松不焦虑的挑战。",
-      "一周不喝汽水、规律的日子……七天里有五天就够了。"
+      "轻松不焦虑的\n挑战。",
+      "七天里有五天就够了。"
+    ],
+    "everywhere": [
+      "在你的 Mac 上，\n也在你的\niPhone 上。",
+      "iCloud 同步，无需账户，没有追踪。"
     ],
     "bottle": [
       "水瓶模式",
       "用水瓶喝水？只需选择喝了多少。"
     ],
-    "everywhere": [
-      "在你的 Mac 上，也在你的 iPhone 上。",
-      "小组件、控制中心、快捷指令和 Siri。iCloud 同步，无需账户，没有追踪。"
-    ],
     "iphone_today": [
       "喝够水，\n无需费心。",
       "轻点一下，记录一杯。"
-    ],
-    "iphone_free": [
-      "免费。\n无订阅。\n无需账户。",
-      "iPhone 与 Mac 通过 iCloud 同步。"
     ],
     "iphone_drinks": [
       "你喝的每一杯\n都算数。",

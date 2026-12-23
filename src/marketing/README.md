@@ -2,7 +2,7 @@
 
 Ce dossier génère :
 
-- les **captures App Store**, 14 écrans × 9 langues : 6 Mac en 2880 × 1800 dans
+- les **captures App Store**, 15 écrans × 9 langues : 7 Mac en 2880 × 1800 dans
   `src/fastlane/screenshots/<langue>/`, 8 iPhone en 1320 × 2868 dans
   `src/fastlane/screenshots_ios/<langue>/` (deux dossiers, deux envois : voir
   [PUBLICATION_MAC_APP_STORE.md](../../docs/PUBLICATION_MAC_APP_STORE.md) § 4) ;
@@ -30,6 +30,7 @@ node src/marketing/render.cjs --ios     # screenshots_ios/<langue>/iphone_<n>_<�
                                         # --draft : dans build/verif/fiche/<langue>/ à la place
 # Mac
 node src/marketing/render.cjs           # <n>_<écran>.jpg, 2880 × 1800
+                                        # --draft : dans build/verif/fiche/mac/<langue>/
 ```
 
 Le script refuse de tourner hors de 11 h 25 – 23 h 30 (sauf `--force`), affiche 11:20 dans
@@ -40,7 +41,7 @@ laisse aux autres langues et écrans leur ancienne capture.
 
 Avec `--force`, l'app part dans un fuseau où il est 13 h : le journal et l'allure se lisent
 quand même à 11:20. Ce sont des images de travail : chaque capture laisse un témoin
-`<écran>.forced`, et `render.cjs --ios` refuse le rendu définitif (il faut `--draft`).
+`<écran>.forced`, et `render.cjs` refuse le rendu définitif des deux fiches (il faut `--draft`).
 
 Les captures ne se font que sur « HydroBar Shots » : `-HBDrinks shots` et `year` y
 remplacent l'objectif et les touches enregistrés.
@@ -55,22 +56,24 @@ l'app ne met rien dans le futur : avant 11 h 20, journal et allure retomberaient
 l'heure réelle, d'où 11 h 25 ; près de minuit, le jour changerait pendant l'exécution
 (une dizaine de minutes), d'où 23 h 30.
 
-Toujours dans cet ordre : capture, puis `--ios`, puis Mac. Le popover est dessiné
+Toujours dans cet ordre : capture, puis `--ios`, puis Mac (dont les images 5 et 7 montrent
+une capture de l'iPhone). Le popover est dessiné
 par `popover.js` / `popover.css`, partagés par les deux gabarits (l'écran 2
 iPhone l'affiche aussi) : après toute modification du popover, refaire les deux
 rendus. Unités : onces en en-US, centilitres pour les langues européennes,
 millilitres en pt-BR, ja et zh-Hans.
 
-Les 14 écrans (l'ordre iPhone suit la fiche : les trois premiers décident presque tout) :
+Les 15 écrans (l'ordre iPhone suit la fiche : les trois premiers décident presque tout) :
 
 | Fichier | Écran | Titre (fr) |
 |---|---|---|
 | 1_today.jpg | Popover du jour | Buvez assez. Sans y penser. |
-| 2_notification.jpg | Notification et ses actions | Un rappel, un clic, c'est noté. |
-| 3_days.jpg | Réglages › Rappels, jours off | Jours de travail. Jours off. |
-| 4_stats.jpg | Tableau de bord (30 jours, filtres) | Vos habitudes, d'un coup d'œil. |
-| 5_challenges.jpg | Carte Défis du popover | Des défis qui restent calmes. |
-| 6_everywhere.jpg | Menu de l'icône, widget | Sur votre Mac. Et votre iPhone. |
+| 2_free.jpg | Réglages › Boissons | Gratuit. Sans abonnement. Sans compte. |
+| 3_notification.jpg | Notification et ses actions | Un rappel, un clic, c'est noté. |
+| 4_days.jpg | Réglages › Rappels : jours de travail et jours off | Jours de travail. Jours off. |
+| 5_stats.jpg | Tableau de bord (30 jours), et la carte du mois rendue par l'app | Vos habitudes, d'un coup d'œil. |
+| 6_challenges.jpg | Popover, carte du défi dépliée | Des défis qui restent calmes. |
+| 7_everywhere.jpg | Menu de l'icône, widget, et une capture de l'iPhone | Sur votre Mac. Et votre iPhone. |
 | iphone_1_today.jpg | Aujourd'hui en disposition Essentiel | Buvez assez. Sans y penser. |
 | iphone_2_free.jpg | Capture iPhone + popover Mac | Gratuit. Sans abonnement. Sans compte. |
 | iphone_3_drinks.jpg | Journal du jour, formulaire d'ajout : choix de la boisson, part d'eau de chaque prise | Tout ce que vous buvez compte. |
@@ -81,13 +84,13 @@ Les 14 écrans (l'ordre iPhone suit la fiche : les trois premiers décident pres
 | iphone_8_everywhere.jpg | Planche dessinée : widgets, Centre de contrôle, Siri | Sans même ouvrir l'app. |
 
 Titres et sous-titres des 9 langues : `captions.json` (clés `<écran>` pour le Mac,
-`iphone_<écran>` pour l'iPhone). Une phrase n'est écrite qu'à cet endroit : pour changer
-« Gratuit. Sans abonnement. Sans compte. », une ligne par langue (`iphone_free`), puis
-`node src/marketing/render.cjs --ios`.
+`iphone_<écran>` pour l'iPhone). Une phrase n'est écrite qu'à cet endroit. « Gratuit. Sans
+abonnement. Sans compte. » sert aux deux fiches : une seule ligne par langue (`free`), puis
+les deux rendus.
 
-Les huit images racontent une seule histoire. Toutes les captures partent du même journal
+Les quinze images racontent une seule histoire. Toutes les captures partent du même journal
 (`-HBDrinks shots`) : un an de données, objectif constant, aujourd'hui à 75 %, série de
-14 jours, record 47, 335 jours réguliers. L'interface redessinée (popover, widgets) lit les
+14 jours, record 47, 335 jours réguliers. L'interface redessinée (Mac entier, widgets) lit les
 mêmes chiffres dans `demo.json`, que `DrinkShotsSeedTests` recalcule depuis `DrinkDemo` : le
 test échoue dès qu'ils s'écartent, et donne le contenu attendu. Le jour est celui des captures
 (`build/shots/ios/<langue>/date.txt`, écrit avec la feuille Série).
@@ -113,6 +116,7 @@ renommée dans l'app l'est donc aussi dans les captures, et une chaîne absente 
 | `felt.html` | la matière : trame, chiffres et goutte des cartes de l'app, brins de la fiche |
 | `store-ios.sh` | captures puis rendu iPhone, en une commande |
 | `popover.js`, `popover.css` | dessin du popover, partagé par les deux gabarits |
+| `symbols.swift` | les symboles SF de l'interface Mac, tirés du système à chaque rendu (`build/shots/symbols/`, hors git) |
 | `capture-ios.sh` | captures brutes de l'iPhone au simulateur (`build/shots/ios/`, hors git) |
 | `render.cjs` | rendu avec Chromium (Playwright), et contrôles : textes qui débordent, titre et interface sous la goutte ou la carte, mer continue d'une image à l'autre |
 
@@ -122,6 +126,7 @@ millilitres au Brésil, au Japon et en Chine.
 ## Mac : recréation fidèle ; iPhone : vraies captures
 
 Les images Mac recréent l'interface ; elles ne sont pas des captures de l'app qui tourne.
+Deux exceptions, de vraies images de l'app : la carte du mois (5) et l'iPhone (7).
 Les images iPhone, elles, partent de vraies captures du simulateur (le popover de
 l'écran 2 est une recréation), sauf l'écran 8 « Partout » : une planche dessinée par
 `template-ios.html` (widgets petit et moyen d'après `HydroBarWidget.swift`, commande
@@ -134,23 +139,25 @@ rendus à refaire. Si un écran a changé, corrige le gabarit : toutes les langu
 suivent. Sur un Mac, les polices système (SF Pro, Hiragino,
 PingFang) remplacent automatiquement Inter et les polices de secours.
 
-## La feutrine de la fiche iPhone
+## La feutrine des deux fiches
 
 Style validé sur maquette : [spec](../../docs/superpowers/specs/2026-12-22-fiche-app-store-feutrine-design.md).
 Un ciel par rang d'image, une mer cousue qui continue d'une image à l'autre, la goutte sur
-les images 1, 2 et 8. `felt-store.js` peint tout dans le repère de la fiche entière :
+les images 1, 2 et 8 de l'iPhone, 1, 2 et 6 du Mac, dont le bureau est tendu dans un cadre
+de feutrine crème cousu de bleu. `felt-store.js` peint tout dans le repère de la fiche entière :
 l'image de rang n montre la bande qui commence à (n − 1) × largeur, brins compris.
 
 Les coupures de ligne d'un titre sont dans `captions.json` (`\n`) ; le titre rétrécit s'il
-ne tient pas ou touche la goutte. `render.cjs --ios` signale, et sort en erreur :
+ne tient pas ou touche la goutte. `render.cjs` signale, et sort en erreur :
 
-- un texte qui déborde, ou un titre réduit de plus d'un cinquième ;
+- un texte qui déborde, ou un titre trop réduit pour une vignette (moins de 53 points sur iPhone, 52 sur Mac) ;
 - la goutte sur le titre ou devant l'interface ;
-- une image qui ne fait pas 1320 × 2868 ;
+- sur le Mac, l'iPhone ou la goutte qui mord sur le bureau, un élément d'interface qui en sort ;
+- une image qui ne fait pas 1320 × 2868, ou 2880 × 1800 ;
 - une mer qui ne se raccorde pas entre deux images.
 
 Une planche contact par langue (taille d'une vignette de recherche, puis en grand) :
-`build/verif/fiche/iphone-<langue>.png`. Un œil dessus avant tout envoi.
+`build/verif/fiche/iphone-<langue>.png` et `mac-<langue>.png`. Un œil dessus avant tout envoi.
 
 ## Fond du DMG
 

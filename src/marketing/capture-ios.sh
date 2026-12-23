@@ -7,7 +7,8 @@
 #
 # Sortie : build/shots/ios/<langue fastlane>/<écran>.png (hors git).
 # Écrans : today drinks adapt challenges streak dashboard, et card : la carte de
-# partage « 7 jours réguliers », rendue par l'app (-HBCards export), pas une capture.
+# partage « 7 jours réguliers », rendue par l'app (-HBCards export), pas une capture ;
+# avec elle, month.png : la carte « Ce mois-ci », pour le tableau de bord du Mac.
 # « today » est en disposition Essentiel ; les autres, en Complet.
 # Barre d'état : 11:20, toujours (lisible pareil en 12 h et en 24 h). -HBDrinksAt 11:20
 # place la démo avant (dernière prise 25 min avant) et, en Debug, fige aussi l'heure
@@ -216,7 +217,8 @@ for entry in "${LANGS[@]}"; do
       # La dernière carte écrite est month-all-levels : les autres sont alors entières.
       for _ in $(seq 1 60); do [ -f "$CARDS/month-all-levels.png" ] && break; sleep 0.5; done
       sleep 1
-      if cp "$CARDS/milestone-FeltNumeral7.png" "$OUT/$folder/card.png"; then captured
+      # `month` : la carte « Ce mois-ci » du même journal, pour l'image Mac du tableau de bord.
+      if cp "$CARDS/milestone-FeltNumeral7.png" "$OUT/$folder/card.png" && cp "$CARDS/month.png" "$OUT/$folder/month.png"; then captured
       else echo "WARN : carte absente : $folder" >&2; FAILED=1; fi
       continue
     fi

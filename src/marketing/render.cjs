@@ -1,24 +1,24 @@
 #!/usr/bin/env node
-// Rend les visuels de HydroBar à partir de template.html.
+// Rend les visuels de HydroBar à partir de template.html (Mac) et template-ios.html (iPhone).
 //
-//   node src/marketing/render.cjs             → captures App Store, 9 langues
-//   node src/marketing/render.cjs --ios       → captures App Store iPhone, 9 langues (1320 × 2868)
-//   node src/marketing/render.cjs --ios --draft → les mêmes, dans build/verif/fiche/ (images de travail)
-//                                               --draft vaut aussi sans --ios : build/verif/fiche/mac/
+//   node src/marketing/render.cjs             → images App Store Mac, 9 langues (2880 × 1800)
+//   node src/marketing/render.cjs --ios       → images App Store iPhone, 9 langues (1320 × 2868)
+//   node src/marketing/render.cjs --draft     → les mêmes, dans build/verif/fiche/ (images de travail),
+//                                               avec ou sans --ios
 //   node src/marketing/render.cjs --readme    → images du README (anglais)
 //   node src/marketing/render.cjs --only fr-FR → une seule langue (ou plusieurs : fr-FR,ja)
 //
-// Les captures App Store vont dans src/fastlane/screenshots/<langue>/, au format
-// 2880 × 1800 accepté par App Store Connect ; celles de l'iPhone (--ios, 1320 × 2868) dans
+// Les images Mac vont dans src/fastlane/screenshots/<langue>/, celles de l'iPhone dans
 // src/fastlane/screenshots_ios/<langue>/ : deux dossiers, pour envoyer chaque plateforme à part.
 //
 // Un texte qui déborde, une goutte sur l'interface, une image à la mauvaise taille ou une
 // mer qui ne se raccorde pas : le rendu va au bout, le dit, et sort en erreur.
 const fs = require('fs');
 const path = require('path');
+const { execFileSync } = require('child_process');
 const { chromium } = require('playwright');
 const { LOCALES } = require('./strings.cjs');
-const { SCREENS, README_SCREENS, IOS_SCREENS, build, buildIos } = require('./data.cjs');
+const { SCREENS, README_SCREENS, IOS_SCREENS, SYMBOLS, build, buildMac, buildIos } = require('./data.cjs');
 
 // Le dossier src/ (captures de la fiche) et la racine du dépôt (images du README).
 const ROOT = path.join(__dirname, '..');
@@ -31,9 +31,23 @@ const draft = args.includes('--draft');
 const locales = Object.keys(LOCALES).filter((locale) => !only || only.includes(locale));
 if (only && locales.length !== only.length) throw new Error(`Langue inconnue dans --only ${only.join(',')}`);
 
-const IOS = { width: 660, height: 1434, template: TEMPLATE_IOS, felt: true };
+// Une fiche : ses images dans l'ordre, les captures de l'app qu'elle montre, où elle va.
+const MAC = {
+  name: 'mac', label: 'Mac', size: '2880 × 1800', folder: 'fastlane/screenshots', draft: 'mac/',
+  files: SCREENS.map((screen, index) => `${index + 1}_${screen}.jpg`), data: buildMac,
+  // L'iPhone de l'image 7 et la carte du mois de l'image 5 ; `streak` date les images.
+  captures: { today: 'today', month: 'card' },
+  options: { width: 1440, height: 900, template: TEMPLATE, felt: true }, sheet: [256, 940],
+};
+const IPHONE = {
+  name: 'iphone', label: 'iPhone', size: '1320 × 2868', folder: 'fastlane/screenshots_ios', draft: '',
+  files: IOS_SCREENS.map(([name], index) => `iphone_${index + 1}_${name}.jpg`), data: buildIos,
+  captures: Object.fromEntries([...IOS_SCREENS.map(([, capture]) => capture).filter(Boolean), 'card'].map((name) => [name, name])),
+  options: { width: 660, height: 1434, template: TEMPLATE_IOS, felt: true }, sheet: [200, 480],
+};
 const SHEETS = path.join(REPO, 'build/verif/fiche');
 // Les brins de la feutrine (felt.html, part=fibres), refaits à chaque rendu, hors git.
+const SYMBOL_FOLDER = path.join(REPO, 'build/shots/symbols');
 const FIBRES = { side: 480, file: path.join(REPO, 'build/shots/fibres.png'), src: '../../build/shots/fibres.png' };
 
 const warn = (message) => { console.warn(`  ⚠ ${message}`); process.exitCode = 1; };
@@ -44,15 +58,25 @@ async function launch() {
   return chromium.launch(executablePath ? { executablePath } : {});
 }
 
-async function open(browser, data, file, { width = 1440, height = 900, scale = 2, template = TEMPLATE, felt = false } = {}) {
+/** Les symboles SF de l'interface (symbols.swift), en adresses « data: » : un masque CSS ne
+    se charge pas depuis file://. */
+function renderSymbols() {
+  execFileSync('swift', [path.join(__dirname, 'symbols.swift'), SYMBOL_FOLDER, ...SYMBOLS], { stdio: 'inherit' });
+  const sizes = JSON.parse(fs.readFileSync(path.join(SYMBOL_FOLDER, 'symbols.json'), 'utf8'));
+  return Object.fromEntries(Object.entries(sizes).map(([name, [width, height]]) => [name, { width, height,
+    src: `data:image/png;base64,${fs.readFileSync(path.join(SYMBOL_FOLDER, `${name}.png`)).toString('base64')}` }]));
+}
+let symbols;
+
+async function open(browser, data, file, { width = 1440, height = 900, scale = 2, template = TEMPLATE } = {}) {
   const page = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: scale, colorScheme: 'dark' });
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
-  await page.addInitScript((d) => { window.__DATA = d; }, data);
+  await page.addInitScript((d) => { window.__DATA = d; }, { ...data, symbols });
   await page.goto(template, { waitUntil: 'load' });
   await page.evaluate(() => document.fonts.ready);
   // La feutrine se peint après le chargement : le gabarit dit quand il a fini.
-  if (felt) {
+  if (!errors.length) {
     const state = await (await page.waitForFunction(() => document.body.dataset.ready)).jsonValue();
     if (state !== 'yes') errors.push(state);
   }
@@ -65,18 +89,18 @@ async function shoot(browser, data, file, options = {}) {
   // Un texte qui déborde de son cadre se voit à peine en miniature : on le refuse.
   const overflow = await page.evaluate(() => {
     const tooWide = (el) => el.scrollWidth > el.clientWidth + 1;
-    // .fit : la boîte du titre et du sous-titre de l'iPhone, aussi contrôlée en hauteur.
+    // .fit : la boîte du titre et du sous-titre, aussi contrôlée en hauteur.
     const tooTall = (el) => el.classList.contains('fit') && el.scrollHeight > el.clientHeight + 1;
-    return [...document.querySelectorAll('.copy h1, .copy p, .tab span, .preset, .hold, .menu .item, .mark, .fit, .chk, .ask, .ctl, .amountline')]
+    return [...document.querySelectorAll('.copy h1, .copy p, .tabs, .tab span, .wbody, .row, .preset, .hold, .cc-head, .kpi .v, .seg span, .menu .item, .wkeys span, .mark, .fit, .chk, .ask, .ctl, .amountline')]
       .filter((el) => tooWide(el) || tooTall(el)).map((el) => el.textContent);
   });
   const label = path.relative(path.dirname(path.dirname(file)), file);
   if (overflow.length) warn(`${label} : texte trop long → ${overflow.join(' | ')}`);
   if (options.felt) {
-    const { clash, small, covered, card } = await page.evaluate(() => {
+    const { clash, small, covered, card, astray } = await page.evaluate(() => {
       const drop = document.querySelector('.felt-drop');
       const layer = (el) => Number(getComputedStyle(el).zIndex) || 0;
-      const above = drop ? [...document.querySelectorAll('.phone, .mac, .card, .wdg, .ctl, .ask span')]
+      const above = drop ? [...document.querySelectorAll('.phone, .mac, .desk, .card, .wdg, .ctl, .ask span')]
         .filter((el) => layer(el.closest('.scene') || el) <= layer(drop)) : [];
       return {
         clash: Boolean(document.querySelector('.copy').dataset.clash),
@@ -87,12 +111,30 @@ async function shoot(browser, data, file, options = {}) {
           ...(window.CARD.outline.some(([x, y]) => x < 0 || y < 0 || x > innerWidth || y > innerHeight) ? ['bord de l\'image'] : []),
           ...window.CARD.keep.filter(({ rect }) => FeltStore.overlaps(window.CARD.outline, rect)).map(({ what }) => what),
         ] : [],
+        // Sur le Mac, l'iPhone et la goutte ne mordent pas sur le bureau ; l'interface ne sort du bureau que
+        // par le bas (image des défis, réglages : la page continue).
+        astray: [...document.querySelectorAll('.desk')].flatMap((desk) => {
+          const edge = desk.getBoundingClientRect();
+          const phone = document.querySelector('.phone')?.getBoundingClientRect();
+          return [
+            ...(phone && phone.right > edge.left ? ['iPhone sur le bureau'] : []),
+            // La goutte est sous le bureau : elle ne le cache pas, mais il la couperait (cadre compris).
+            ...(drop && FeltStore.overlaps(drop.outline, { left: edge.left - 20, right: edge.right, top: edge.top, bottom: edge.bottom }) ? ['goutte coupée par le bureau'] : []),
+            ...[...desk.querySelectorAll('.popover, .window, .menu, .notif, .widget')].filter((el) => {
+              const rect = el.getBoundingClientRect();
+              return rect.left < edge.left + 4 || rect.right > edge.right - 4 || rect.top < edge.top;
+            }).map((el) => `${el.className} hors du bureau`),
+            ...[...desk.querySelectorAll('.menu, .notif, .widget')].filter((el) => el.getBoundingClientRect().bottom > edge.bottom - 4)
+              .map((el) => `${el.className} coupé`),
+          ];
+        }),
         covered: above.filter((el) => FeltStore.overlaps(drop.outline, el.getBoundingClientRect())).map((el) => el.className || el.textContent),
       };
     });
     if (clash) warn(`${label} : le titre touche la goutte`);
     if (small) warn(`${label} : titre réduit à ${small} points, illisible en vignette`);
     if (covered.length) warn(`${label} : la goutte cache l'interface (${covered.join(', ')})`);
+    if (astray.length) warn(`${label} : ${astray.join(', ')}`);
     if (card.length) warn(`${label} : la carte coupe ou cache (${card.join(', ')})`);
   }
   fs.mkdirSync(path.dirname(file), { recursive: true });
@@ -158,11 +200,11 @@ async function checkSea(browser, count, dataFor, options) {
 }
 
 /** Planche contact : la taille d'une vignette de recherche, puis en grand. */
-async function contactSheet(browser, files, out) {
+async function contactSheet(browser, files, out, [small, large]) {
   const images = files.map((file) => `data:image/jpeg;base64,${fs.readFileSync(file).toString('base64')}`);
   const row = (width) => `<div>${images.map((src) => `<img src="${src}" width="${width}">`).join('')}</div>`;
   const page = await browser.newPage({ viewport: { width: 1960, height: 100 } });
-  await page.setContent(`<style>body{margin:20px;background:#fff}div{display:flex;flex-wrap:wrap;gap:16px;margin-bottom:28px}img{border-radius:12px}div+div{gap:0}div+div img{border-radius:0}</style>${row(200)}${row(480)}`);
+  await page.setContent(`<style>body{margin:20px;background:#fff}div{display:flex;flex-wrap:wrap;gap:16px;margin-bottom:28px}img{border-radius:12px}div+div{gap:0}div+div img{border-radius:0}</style>${row(small)}${row(large)}`);
   await page.evaluate(() => Promise.all([...document.images].map((image) => image.decode())));
   fs.mkdirSync(path.dirname(out), { recursive: true });
   await page.screenshot({ path: out, fullPage: true });
@@ -177,34 +219,43 @@ async function renderFibres(browser) {
   await page.close();
 }
 
-(async () => {
-  const browser = await launch();
-  if (args.includes('--ios')) {
-    await renderFibres(browser);
-    const fibres = { src: FIBRES.src, side: FIBRES.side };
-    for (const locale of locales) {
-      const shots = path.join(REPO, 'build/shots/ios', locale);
-      const needed = [...new Set(IOS_SCREENS.map(([, capture]) => capture).filter(Boolean)), 'card'];
-      const missing = needed.filter((name) => !fs.existsSync(path.join(shots, `${name}.png`)));
-      if (missing.length) throw new Error(`Captures absentes : ${locale}/${missing.join(', ')} (lance capture-ios.sh)`);
-      const forced = needed.filter((name) => fs.existsSync(path.join(shots, `${name}.forced`)));
-      if (forced.length && !draft) throw new Error(`Captures prises avec --force : ${locale}/${forced.join(', ')}. Refais-les entre 11 h 25 et 23 h 30, ou rends avec --draft.`);
+/** Les images d'une fiche, sa planche contact par langue, et le raccord de la mer. */
+async function renderListing(browser, listing) {
+  await renderFibres(browser);
+  const fibres = { src: FIBRES.src, side: FIBRES.side };
+  for (const locale of locales) {
+    const shots = path.join(REPO, 'build/shots/ios', locale);
+    const missing = Object.keys(listing.captures).filter((name) => !fs.existsSync(path.join(shots, `${name}.png`)));
+    if (missing.length) throw new Error(`Captures absentes : ${locale}/${missing.join(', ')} (lance capture-ios.sh)`);
+    const forced = [...new Set(Object.values(listing.captures))].filter((name) => fs.existsSync(path.join(shots, `${name}.forced`)));
+    if (forced.length && !draft) throw new Error(`Captures prises avec --force : ${locale}/${forced.join(', ')}. Refais-les entre 11 h 25 et 23 h 30, ou rends avec --draft.`);
+  }
+  for (const locale of locales) {
+    const folder = draft ? path.join(SHEETS, listing.draft, locale) : path.join(ROOT, listing.folder, locale);
+    const files = listing.files.map((name) => path.join(folder, name));
+    for (const [index, file] of files.entries()) {
+      await shoot(browser, listing.data(locale, index + 1, fibres), file, listing.options);
+      const size = jpegSize(file).join(' × ');
+      if (size !== listing.size) warn(`${path.relative(REPO, file)} : ${size} au lieu de ${listing.size}`);
     }
-    const files = {};
-    for (const locale of locales) {
-      const folder = draft ? path.join(SHEETS, locale) : path.join(ROOT, 'fastlane/screenshots_ios', locale);
-      files[locale] = IOS_SCREENS.map(([name], index) => path.join(folder, `iphone_${index + 1}_${name}.jpg`));
-      for (const [index, file] of files[locale].entries()) {
-        await shoot(browser, buildIos(locale, index + 1, fibres), file, IOS);
-        const size = jpegSize(file).join(' × ');
-        if (size !== '1320 × 2868') warn(`${path.relative(REPO, file)} : ${size} au lieu de 1320 × 2868`);
+    // Une image d'une ancienne liste partirait avec les autres : `deliver` envoie tout le dossier.
+    for (const name of fs.readdirSync(folder)) {
+      if (/^(iphone_)?\d+_\w+\.jpg$/.test(name) && !listing.files.includes(name)) {
+        fs.rmSync(path.join(folder, name));
+        console.log(`  ancienne image retirée : ${locale}/${name}`);
       }
-      await contactSheet(browser, files[locale], path.join(SHEETS, `iphone-${locale}.png`));
-      console.log(`✓ ${locale} : ${IOS_SCREENS.length} images iPhone, planche build/verif/fiche/iphone-${locale}.png`);
     }
-    // La mer ne dépend pas de la langue.
-    await checkSea(browser, IOS_SCREENS.length, (rank) => buildIos(locales[0], rank, fibres), IOS);
-  } else if (args.includes('--readme')) {
+    await contactSheet(browser, files, path.join(SHEETS, `${listing.name}-${locale}.png`), listing.sheet);
+    console.log(`✓ ${locale} : ${files.length} images ${listing.label}, planche build/verif/fiche/${listing.name}-${locale}.png`);
+  }
+  // La mer ne dépend pas de la langue.
+  await checkSea(browser, listing.files.length, (rank) => listing.data(locales[0], rank, fibres), listing.options);
+}
+
+(async () => {
+  symbols = renderSymbols();
+  const browser = await launch();
+  if (args.includes('--readme')) {
     const out = path.join(REPO, 'Resources/v2');
     for (const screen of README_SCREENS) {
       await shoot(browser, { ...build('en-US', screen), bare: true }, path.join(out, `${screen}.jpg`),
@@ -224,14 +275,7 @@ async function renderFibres(browser) {
       path.join(out, 'social-preview.jpg'), { width: 1280, height: 640, scale: 1 });
     console.log('✓ Resources/v2/social-preview.jpg');
   } else {
-    for (const locale of locales) {
-      for (const [index, screen] of SCREENS.entries()) {
-        const folder = draft ? path.join(SHEETS, 'mac', locale) : path.join(ROOT, 'fastlane/screenshots', locale);
-        const file = path.join(folder, `${index + 1}_${screen}.jpg`);
-        await shoot(browser, build(locale, screen), file);
-      }
-      console.log(`✓ ${locale} : ${SCREENS.length} captures`);
-    }
+    await renderListing(browser, args.includes('--ios') ? IPHONE : MAC);
   }
   await browser.close();
 })().catch((e) => { console.error(e); process.exit(1); });

@@ -255,7 +255,8 @@ const STARS = [[60, 30, 22], [470, 34, 22], [606, 150, 24], [560, 268, 21], [34,
     const amount = line.querySelector('b'), full = parseFloat(getComputedStyle(amount).fontSize);
     for (let size = full; line.scrollWidth > line.clientWidth && size > full / 2; size -= 0.5) amount.style.fontSize = `${size}px`;
   });
-  FeltStore.fit(copy, { title: 66, min: 46, sub: 25, subMin: 22, avoid: drop && drop.outline });
+  // À 200 px de large, une vignette de 660 points réduit tout par 3,3 : 53 points au moins.
+  FeltStore.fit(copy, { title: 66, min: 46, floor: 53, sub: 25, subMin: 22, avoid: drop && drop.outline });
   document.body.dataset.ready = 'yes';
 })().catch((error) => { document.body.dataset.ready = `error: ${error.message || error}`; });
 </script>

@@ -17,6 +17,8 @@
 :lang(ja) .copy h1, :lang(ja) .copy p { font-family: "Hiragino Sans", sans-serif; }
 :lang(zh-Hans) .copy h1, :lang(zh-Hans) .copy p { font-family: "PingFang SC", sans-serif; }
 :lang(ja) .copy h1, :lang(zh-Hans) .copy h1 { line-height: 1.16; letter-spacing: -.01em; }
-:lang(ja) .copy p, :lang(zh-Hans) .copy p { word-break: auto-phrase; }
+:lang(ja) .copy p { word-break: auto-phrase; }
+/* Le chinois ne se coupe qu'à la ponctuation. */
+:lang(zh-Hans) .copy p { word-break: keep-all; }
 
 .felt-drop { position: absolute; filter: drop-shadow(0 14px 14px rgba(var(--felt-shadow), .5)); }

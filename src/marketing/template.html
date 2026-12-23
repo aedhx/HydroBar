@@ -3,67 +3,70 @@
 <head>
 <meta charset="utf-8">
 <title>HydroBar visuals</title>
+<link rel="stylesheet" href="felt-store.css">
+<link rel="stylesheet" href="popover.css">
 <style>
-  /* Toile : 1440 × 900 points, rendus en 2880 × 1800 pixels (Retina). */
-  :root {
-    --water: #0a84ff; --water-light: #64d2ff; --goal: #30d158; --goal-light: #66d4cf;
-    --ink: #f5f5f7; --ink-2: rgba(235, 235, 245, .62); --ink-3: rgba(235, 235, 245, .35);
-    --hair: rgba(255, 255, 255, .1); --surface: rgba(38, 40, 48, .78);
-  }
+  /* Trois usages : les images Mac de la fiche (en feutrine, D.mac), celles du README (D.bare :
+     le bureau seul) et la bannière (D.hero). Toile de la fiche : 1440 × 900 points, rendus en
+     2880 × 1800 pixels. Cotes de la maquette validée
+     (docs/superpowers/specs/assets/2026-12-22-fiche-feutrine/mac.html). */
   * { box-sizing: border-box; margin: 0; padding: 0; }
   html, body { width: 1440px; height: 900px; overflow: hidden; background: #07080c; }
   body {
+    position: relative; -webkit-font-smoothing: antialiased;
     font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", Inter, "IPAPGothic", "WenQuanYi Zen Hei", sans-serif;
-    color: var(--ink); -webkit-font-smoothing: antialiased;
   }
-  :lang(ja) body, body:lang(ja) { font-family: -apple-system, "Hiragino Sans", "IPAPGothic", Inter, sans-serif; }
-  :lang(zh-Hans) body, body:lang(zh-Hans) { font-family: -apple-system, "PingFang SC", "WenQuanYi Zen Hei", Inter, sans-serif; }
+  body:lang(ja) { font-family: -apple-system, "Hiragino Sans", "IPAPGothic", Inter, sans-serif; }
+  body:lang(zh-Hans) { font-family: -apple-system, "PingFang SC", "WenQuanYi Zen Hei", Inter, sans-serif; }
 
-  /* ---------- Mise en page App Store ---------- */
-  .stage {
-    position: absolute; inset: 0;
+  /* ---------- Fiche App Store ---------- */
+  .copy { left: 64px; top: 84px; width: 492px; }
+  .copy p { max-width: 450px; }
+  body.bare .copy { display: none; }
+  /* L'iPhone de l'image 7 : une vraie capture, comme sur la fiche iPhone. */
+  .phone { position: absolute; z-index: 3; padding: 7px; border-radius: 44px; background: #05060a;
+    box-shadow: 0 0 0 1.5px rgba(255, 255, 255, .31), 0 20px 40px rgba(var(--felt-shadow), .5); }
+  .phone .screen { position: relative; border-radius: 37px; overflow: hidden; background: #000; }
+  .phone img { display: block; width: 100%; }
+  .phone .island { position: absolute; left: calc(518 / 1320 * 100%); top: calc(42 / 2868 * 100%); width: calc(284 / 1320 * 100%); height: calc(110 / 2868 * 100%); border-radius: 999px; background: #000; }
+  /* La carte du mois, telle que l'app la rend, posée sur le bureau. */
+  .card { position: absolute; z-index: 3; border-radius: 12px; box-shadow: 0 0 0 5px var(--felt-cream), 0 26px 34px -8px rgba(5, 10, 48, .6); }
+
+  /* ---------- Bannière (README, aperçu social) ---------- */
+  body.hero::before {
+    content: ""; position: absolute; inset: 0;
     background:
       radial-gradient(900px 700px at 78% 55%, rgba(10, 132, 255, .28), transparent 70%),
       radial-gradient(700px 500px at 10% 10%, rgba(100, 210, 255, .10), transparent 70%),
       linear-gradient(160deg, #0d1018 0%, #07080c 60%);
   }
-  .copy { position: absolute; left: 72px; top: 0; bottom: 0; width: 470px; display: flex; flex-direction: column; justify-content: center; }
-  .copy .icon { width: 84px; height: 84px; border-radius: 19px; margin-bottom: 34px; box-shadow: 0 12px 40px rgba(10, 132, 255, .35); }
-  .copy h1 { text-wrap: balance; font-size: 62px; line-height: 1.08; font-weight: 750; letter-spacing: -.02em; }
-  .copy p { text-wrap: pretty; margin-top: 24px; font-size: 27px; line-height: 1.42; color: var(--ink-2); font-weight: 450; }
-  :lang(ja) .copy h1, :lang(zh-Hans) .copy h1 { font-size: 52px; line-height: 1.25; letter-spacing: 0; }
-  :lang(ja) .copy p, :lang(zh-Hans) .copy p { font-size: 21px; line-height: 1.6; }
-  /* Coupures entre groupes de mots, pas au milieu d'un mot japonais. */
-  :lang(ja) .copy h1, :lang(ja) .copy p { word-break: auto-phrase; }
+  body.hero .copy { left: 72px; top: 0; bottom: 0; width: 560px; display: flex; flex-direction: column; justify-content: center; color: #f5f5f7; }
+  body.hero .copy img { width: 120px; height: 120px; border-radius: 27px; margin-bottom: 30px; box-shadow: 0 12px 40px rgba(10, 132, 255, .35); }
+  body.hero .copy h1 { font: 750 64px/1.08 -apple-system, Inter, sans-serif; }
+  body.hero .copy p { font: 450 25px/1.42 -apple-system, Inter, sans-serif; margin-top: 14px; max-width: none; color: rgba(235, 235, 245, .62); text-wrap: pretty; }
+  .badges { display: flex; gap: 10px; margin-top: 28px; flex-wrap: wrap; }
+  .badges span { font-size: 14px; font-weight: 600; padding: 7px 13px; border-radius: 999px; background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.1); color: rgba(235, 235, 245, .62); }
 
-  /* ---------- Bannière (README, aperçu social) ---------- */
-  body.hero .copy { left: 72px; width: 560px; }
-  body.hero .copy .icon { width: 120px; height: 120px; border-radius: 27px; margin-bottom: 30px; }
-  body.hero .copy h1 { font-size: 64px; letter-spacing: -.03em; }
-  body.hero .copy p { font-size: 25px; margin-top: 14px; }
-  body.hero .badges { display: flex; gap: 10px; margin-top: 28px; flex-wrap: wrap; }
-  body.hero .badges span { font-size: 14px; font-weight: 600; padding: 7px 13px; border-radius: 999px; background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.1); color: var(--ink-2); }
-
+  /* ---------- Le bureau ---------- */
   .desk {
-    position: absolute; right: 64px; top: 72px; width: 800px; height: 756px; border-radius: 26px; overflow: hidden;
+    position: absolute; z-index: 2; overflow: hidden;
     background:
       radial-gradient(120% 90% at 0% 100%, #9cc58d 0%, transparent 55%),
       radial-gradient(90% 70% at 30% 20%, #5aa08f 0%, transparent 60%),
       radial-gradient(80% 80% at 100% 90%, #2a3fd6 0%, transparent 65%),
       linear-gradient(135deg, #6fae8d 0%, #3c7fa8 45%, #2b3fc4 100%);
-    box-shadow: 0 40px 120px rgba(0, 0, 0, .55), 0 0 0 1px rgba(255, 255, 255, .08);
   }
   .desk::after { /* grain doux, comme un fond d'écran photographique */
     content: ""; position: absolute; inset: 0; pointer-events: none;
     background: linear-gradient(120deg, rgba(255,255,255,.10), transparent 40%, rgba(0,0,0,.12));
   }
+  body.hero .desk { box-shadow: 0 40px 120px rgba(0, 0, 0, .55), 0 0 0 1px rgba(255, 255, 255, .08); }
   .menubar {
     position: absolute; left: 0; right: 0; top: 0; height: 30px; z-index: 5;
     background: rgba(20, 24, 40, .35); backdrop-filter: blur(30px) saturate(1.6);
     display: flex; align-items: center; justify-content: flex-end; gap: 18px; padding: 0 16px;
     font-size: 13px; font-weight: 500; color: rgba(255, 255, 255, .92);
   }
-  .menubar .mb-icon { width: 18px; height: 18px; opacity: .9; }
   .menubar .hb { position: relative; width: 26px; height: 22px; display: grid; place-items: center; border-radius: 5px; }
   .menubar .hb.active { background: rgba(255, 255, 255, .22); }
 
@@ -75,18 +78,18 @@
     border: 1px solid rgba(255, 255, 255, .12); box-shadow: 0 20px 60px rgba(0, 0, 0, .4);
     display: grid; grid-template-columns: 40px 1fr auto; gap: 10px; align-items: start;
   }
-  .notif img { width: 40px; height: 40px; border-radius: 9px; }
+  .notif img { width: 40px; height: 40px; border-radius: 9px; grid-row: span 2; }
   .notif .t { font-size: 13px; font-weight: 700; }
-  .notif .b { font-size: 13px; line-height: 1.32; margin-top: 2px; }
+  .notif .b { grid-column: 2 / -1; font-size: 13px; line-height: 1.32; margin-top: -8px; }
   .notif .when { font-size: 11px; color: var(--ink-2); white-space: nowrap; }
-  .notif .options { grid-column: 3; justify-self: end; margin-top: 6px; font-size: 12px; font-weight: 500; padding: 4px 10px; border-radius: 7px; background: rgba(255, 255, 255, .14); display: inline-flex; gap: 4px; align-items: center; }
+  .notif .options { grid-column: 2 / -1; justify-self: end; font-size: 12px; font-weight: 500; padding: 4px 10px; border-radius: 7px; background: rgba(255, 255, 255, .14); display: inline-flex; gap: 4px; align-items: center; }
   .menu {
     position: absolute; z-index: 6; min-width: 220px; padding: 5px; border-radius: 10px;
     background: rgba(44, 46, 56, .82); backdrop-filter: blur(40px) saturate(1.8);
     border: 1px solid rgba(255, 255, 255, .12); box-shadow: 0 18px 50px rgba(0, 0, 0, .45);
     font-size: 13px;
   }
-  .menu .item { padding: 4px 12px; border-radius: 5px; display: flex; justify-content: space-between; gap: 24px; }
+  .menu .item { padding: 4px 12px; border-radius: 5px; display: flex; justify-content: space-between; gap: 16px; white-space: nowrap; }
   .menu .item.hl { background: var(--water); color: #fff; }
   .menu .item.dim { color: var(--ink-3); }
   .menu .sep { height: 1px; margin: 5px 10px; background: rgba(255, 255, 255, .12); }
@@ -94,117 +97,84 @@
   .menu .item.hl .key { color: #fff; }
 
   /* ---------- Fenêtre de réglages ----------
-     Quatre onglets en barre d'outils, des cartes de verre, un aperçu en tête de
-     page : comme SettingsWindowController, GlassCard et DayTimeline dans l'app. */
+     Six onglets en barre d'outils, des cartes de verre : comme SettingsWindowController,
+     SettingsPage et SettingsCard (SettingsLayout : 540 pt, marge 18, retrait 14, ligne 32). */
   .window {
-    position: absolute; z-index: 4; left: 50%; transform: translateX(-50%); top: 44px; width: 540px; height: 606px; border-radius: 14px; overflow: hidden;
-    background: rgba(40, 42, 50, .7); backdrop-filter: blur(40px) saturate(1.8);
+    position: absolute; z-index: 4; left: 50%; transform: translateX(-50%); top: 44px; width: 540px; border-radius: 14px;
+    background: rgba(40, 42, 50, .72); backdrop-filter: blur(40px) saturate(1.8);
     border: 1px solid rgba(255, 255, 255, .12); box-shadow: 0 30px 90px rgba(0, 0, 0, .5);
   }
   .titlebar { height: 80px; position: relative; }
-  .titlebar .wtitle { position: absolute; left: 0; right: 0; top: 7px; text-align: center; font-size: 13px; font-weight: 700; color: var(--ink-2); }
+  .titlebar .wtitle { position: absolute; left: 0; right: 0; top: 7px; text-align: center; font-size: 13px; font-weight: 700; }
   .lights { position: absolute; left: 14px; top: 10px; display: flex; gap: 8px; }
   .lights i { width: 12px; height: 12px; border-radius: 50%; display: block; }
-  .tabs { position: absolute; left: 0; right: 0; bottom: 6px; display: flex; justify-content: center; gap: 2px; }
-  .tab { min-width: 62px; padding: 5px 7px 4px; border-radius: 7px; display: flex; flex-direction: column; align-items: center; gap: 3px; font-size: 11px; color: var(--ink-2); text-align: center; line-height: 1.1; white-space: nowrap; }
-  .tab svg { width: 22px; height: 22px; }
-  .tab.sel { background: rgba(255, 255, 255, .1); color: var(--ink); }
-  .wbody { padding: 16px 20px 0; display: flex; flex-direction: column; gap: 12px; }
-  /* La carte de verre : voile clair, reflet en haut, filet autour, ombre douce. */
-  .group { border-radius: 12px; background: rgba(255, 255, 255, .07); padding: 0 12px;
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .26), inset 0 0 0 1px rgba(255, 255, 255, .12), 0 4px 10px rgba(0, 0, 0, .22); }
-  .row { display: flex; align-items: center; gap: 10px; font-size: 13px; font-weight: 500; padding: 8px 0; min-height: 36px; }
+  .tabs { position: absolute; left: 0; right: 0; bottom: 5px; display: flex; justify-content: center; gap: 2px; }
+  .tab { min-width: 56px; padding: 4px 7px; border-radius: 7px; display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 11px; color: var(--ink-2); white-space: nowrap; }
+  .tab b { height: 22px; display: grid; place-items: center; }
+  .tab.sel { background: rgba(255, 255, 255, .1); color: var(--water); }
+  .wbody { padding: 18px; display: flex; flex-direction: column; gap: 12px; }
+  .group { padding: 0 14px; }
+  .row { display: flex; align-items: center; gap: 12px; font-size: 13px; line-height: 16px; padding: 6px 0; min-height: 32px; }
   .row + .row { border-top: 1px solid rgba(255, 255, 255, .12); }
   .row .lead { flex: 1; min-width: 0; }
-  .help { font-size: 11px; font-weight: 400; color: var(--ink-2); line-height: 1.35; margin-top: 2px; text-wrap: pretty; }
-  .link { font-size: 11px; color: #4da3ff; padding: 9px 0; border-top: 1px solid rgba(255, 255, 255, .12); }
+  .help { font-size: 11px; color: var(--ink-2); line-height: 14px; margin-top: 2px; }
+  .under { font-size: 11px; color: var(--ink-2); line-height: 14px; margin-top: -6px; padding: 0 14px; }
+  .over { font-size: 11px; font-weight: 600; color: var(--ink-2); line-height: 14px; margin-bottom: -6px; padding: 0 14px; }
+  .row .plus { display: flex; align-items: center; gap: 6px; }
+  .link { font-size: 11px; color: var(--water); }
+  .drink { display: flex; align-items: center; gap: 10px; }
+  .drink b { width: 22px; display: grid; place-items: center; }
+  .drink .help { margin-top: 1px; }
   .switch { width: 32px; height: 19px; border-radius: 10px; background: var(--water); position: relative; flex: none; }
   .switch::after { content: ""; position: absolute; right: 2px; top: 2px; width: 15px; height: 15px; border-radius: 50%; background: #fff; }
   .switch.is-off { background: rgba(255, 255, 255, .2); }
   .switch.is-off::after { right: auto; left: 2px; }
-  .seg { display: inline-flex; padding: 2px; border-radius: 7px; background: rgba(255, 255, 255, .08); font-size: 12px; flex: none; }
-  .seg span { padding: 3px 12px; border-radius: 5px; white-space: nowrap; }
-  .seg .on { background: rgba(255, 255, 255, .2); }
-  .chips { display: flex; gap: 5px; flex: none; }
-  .chips span { min-width: 38px; height: 22px; padding: 0 5px; border-radius: 5px; display: grid; place-items: center; font-size: 12px; font-weight: 500; background: rgba(255, 255, 255, .1); }
-  .chips .off { background: rgba(255, 255, 255, .3); }
-  .popup { padding: 3px 22px 3px 9px; border-radius: 6px; background: rgba(255, 255, 255, .1); font-size: 12px; position: relative; white-space: nowrap; }
-  .popup::after { content: "⌃⌄"; position: absolute; right: 6px; top: 1px; font-size: 8px; line-height: 9px; width: 6px; white-space: pre-wrap; color: var(--ink-2); }
-  .popup.menu-down::after { content: "⌄"; top: 2px; font-size: 11px; line-height: 14px; }
-  /* La frise de 24 heures : plage active, un trait par rappel, le dernier appel. */
-  .timeline { padding: 12px 12px 8px; display: grid; grid-template-columns: auto 1fr; gap: 9px 12px; align-items: center; font-size: 11px; }
+  .popup { padding: 3px 7px 3px 9px; border-radius: 6px; background: rgba(255, 255, 255, .1); font-size: 13px; display: flex; align-items: center; gap: 6px; white-space: nowrap; }
+  /* La frise de 24 heures (DayTimelineBar) : plage active, un trait par rappel, le dernier appel. */
+  .timeline { padding: 10px 14px; display: grid; grid-template-columns: auto 1fr; gap: 7px 10px; align-items: center; font-size: 11px; line-height: 14px; }
   .timeline .tl-name { color: var(--ink-2); text-align: right; white-space: nowrap; }
-  .timeline .tl-name.now { color: var(--ink); font-weight: 700; }
-  .timeline .tl-bar { position: relative; height: 16px; border-radius: 8px; background: rgba(255, 255, 255, .1); }
+  .timeline .tl-name.now { color: var(--ink); font-weight: 500; }
+  .timeline .tl-bar { position: relative; height: 16px; border-radius: 8px; background: rgba(152, 152, 157, .3); }
   .timeline .tl-band { position: absolute; top: 0; bottom: 0; border-radius: 8px; background: linear-gradient(90deg, var(--water), var(--water-light)); }
-  .timeline .tl-tick { position: absolute; top: 4px; width: 1.5px; height: 8px; border-radius: 1px; background: rgba(255, 255, 255, .9); }
-  .timeline .tl-last { position: absolute; top: 3px; width: 10px; height: 10px; margin-left: -5px; border-radius: 50%; background: #ff9f0a; box-shadow: 0 0 0 2px #fff; }
-  .timeline .tl-hours { position: relative; height: 13px; color: var(--ink-2); font-size: 10px; }
+  .timeline .tl-tick { position: absolute; top: 3.5px; width: 1.5px; height: 9px; margin-left: -.75px; border-radius: 1px; background: rgba(255, 255, 255, .9); }
+  .timeline .tl-last { position: absolute; top: 2px; width: 12px; height: 12px; margin-left: -6px; border-radius: 50%; background: var(--warning); border: 2px solid #fff; }
+  .timeline .tl-hours { position: relative; height: 12px; color: var(--ink-2); font-size: 10px; line-height: 12px; }
   .timeline .tl-hours span { position: absolute; top: 0; white-space: nowrap; }
 
-  /* Widget */
+  /* Petit widget du Mac (SmallWidgetView) : anneau de 9 pt, trois touches. */
   .widget {
-    position: absolute; z-index: 3; width: 176px; height: 176px; border-radius: 22px; padding: 14px;
+    position: absolute; z-index: 3; width: 170px; height: 170px; border-radius: 22px; padding: 10px;
     background: rgba(28, 30, 38, .72); backdrop-filter: blur(40px) saturate(1.8);
     border: 1px solid rgba(255, 255, 255, .1); box-shadow: 0 16px 50px rgba(0, 0, 0, .35);
-    display: flex; flex-direction: column; align-items: center; gap: 10px;
+    display: flex; flex-direction: column; gap: 8px;
   }
-  .widget .wr { position: relative; width: 100px; height: 100px; }
-  .widget .wr b { position: absolute; inset: 0; display: grid; place-items: center; font: 700 22px ui-rounded, -apple-system, Inter, sans-serif; }
-  .widget .wbtn { width: 100%; }
-  .widget .wb { display: flex; flex-direction: column; gap: 10px; }
-  .widget .wt { font-size: 13px; font-weight: 600; color: var(--ink-2); }
-  .widget .wbtn { padding: 8px 0; text-align: center; border-radius: 10px; background: rgba(10, 132, 255, .25); font-size: 13px; font-weight: 600; }
-
-  /* ---------- Variantes sans légende (README) ---------- */
-  body.bare .copy { display: none; }
-  body.bare .stage { background: transparent; }
-  body.bare .desk { left: 0; right: auto; top: 0; }
+  .widget .wr { position: relative; flex: 1; display: grid; place-items: center; }
+  .widget .wr b { position: absolute; font: 700 18px ui-rounded, "SF Pro Rounded", -apple-system, Inter, sans-serif; }
+  .widget .wkeys { display: flex; gap: 4px; }
+  .widget .wkeys span { flex: 1; padding: 5px 0; text-align: center; border-radius: 7px; background: rgba(255, 255, 255, .12); font-size: 9px; line-height: 11px; font-weight: 500; white-space: nowrap; }
 </style>
-<link rel="stylesheet" href="popover.css">
 </head>
 <body>
-<div class="stage"></div>
-<div class="copy">
-  <img class="icon" src="../../Resources/HydroBar-icon.png" alt="">
-  <h1 id="headline"></h1>
-  <p id="subhead"></p>
-  <div class="badges" id="badges"></div>
-</div>
-<div class="desk" id="desk">
-  <div class="menubar" id="menubar"></div>
-</div>
+<div class="copy fit" id="copy"><h1></h1><p></p></div>
+<div class="desk" id="desk"><div class="menubar" id="menubar"></div></div>
 
 <script src="popover.js"></script>
+<script src="felt-store.js"></script>
 <script>
 document.documentElement.lang = D.lang;
+const copy = document.getElementById('copy');
+copy.querySelector('h1').textContent = D.caption[0];
+copy.querySelector('p').textContent = D.caption[1];
 if (D.bare) document.body.classList.add('bare');
 if (D.hero) {
   document.body.classList.add('hero');
   document.documentElement.style.cssText = document.body.style.cssText = `width:${D.hero.width}px; height:${D.hero.height}px`;
-  document.getElementById('badges').innerHTML = D.hero.badges.map((b) => `<span>${b}</span>`).join('');
+  copy.prepend(h('<img src="../../Resources/HydroBar-icon.png" alt="">'));
+  copy.append(h(`<div class="badges">${D.hero.badges.map((b) => `<span>${esc(b)}</span>`).join('')}</div>`));
 }
-document.getElementById('headline').textContent = D.caption[0];
-document.getElementById('subhead').textContent = D.caption[1];
 
 const desk = document.getElementById('desk');
-
-// Icônes : formes simples, à la manière des SF Symbols.
-const ICON = {
-  ...POPICON,
-  drop: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.5s-7 7.6-7 12.3A7 7 0 0 0 19 14.8C19 10.1 12 2.5 12 2.5z"/></svg>',
-  bell: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 22a2.5 2.5 0 0 0 2.4-2h-4.8A2.5 2.5 0 0 0 12 22zm7-6V11a7 7 0 0 0-5.5-6.8V3.5a1.5 1.5 0 0 0-3 0v.7A7 7 0 0 0 5 11v5l-2 2v1h18v-1z"/></svg>',
-  calendar: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M19 4h-1V2h-2v2H8V2H6v2H5a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2zm0 15H5V9h14z"/><rect x="7" y="11" width="3" height="3" rx=".5"/><rect x="14" y="15" width="3" height="3" rx=".5"/></svg>',
-  keyboard: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M20 5H4a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2zM11 8h2v2h-2zm0 3h2v2h-2zM8 8h2v2H8zm0 3h2v2H8zm-1 2H5v-2h2zm0-3H5V8h2zm9 7H8v-2h8zm0-4h-2v-2h2zm0-3h-2V8h2zm3 3h-2v-2h2zm0-3h-2V8h2z"/></svg>',
-  drive: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M20 13H4a2 2 0 0 0-2 2v3a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2zm-3 5a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3zM18.6 4.6A2 2 0 0 0 16.8 4H7.2a2 2 0 0 0-1.8 1.1L2.4 11.7A3.9 3.9 0 0 1 4 11.4h16c.6 0 1.1.1 1.6.3z"/></svg>',
-  puzzle: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M20.5 11H19V7a2 2 0 0 0-2-2h-4V3.5a2.5 2.5 0 0 0-5 0V5H4a2 2 0 0 0-2 2v3.8h1.5a2.7 2.7 0 0 1 0 5.4H2V20a2 2 0 0 0 2 2h3.8v-1.5a2.7 2.7 0 0 1 5.4 0V22H17a2 2 0 0 0 2-2v-4h1.5a2.5 2.5 0 0 0 0-5z"/></svg>',
-  down: '<svg viewBox="0 0 10 10" width="9" height="9" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M2 3.5 5 6.5 8 3.5"/></svg>',
-  wifi: '<svg class="mb-icon" viewBox="0 0 24 24" fill="currentColor"><path d="M12 18.5a1.8 1.8 0 1 0 0 3.6 1.8 1.8 0 0 0 0-3.6zM6.3 14.6l1.6 1.6a5.8 5.8 0 0 1 8.2 0l1.6-1.6a8 8 0 0 0-11.4 0zM2.7 11l1.6 1.6a10.9 10.9 0 0 1 15.4 0l1.6-1.6a13.2 13.2 0 0 0-18.6 0z"/></svg>',
-  battery: '<svg class="mb-icon" style="width:26px" viewBox="0 0 30 14" fill="none"><rect x=".75" y=".75" width="25" height="12.5" rx="3.5" stroke="currentColor" stroke-width="1.2" opacity=".55"/><rect x="2.5" y="2.5" width="18" height="9" rx="2" fill="currentColor"/><path d="M27.5 5v4a2 2 0 0 0 0-4z" fill="currentColor" opacity=".55"/></svg>',
-  search: '<svg class="mb-icon" style="width:15px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><circle cx="10" cy="10" r="6.5"/><path d="m15 15 6 6"/></svg>',
-  check: '<svg viewBox="0 0 12 12" width="10" height="10" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><path d="M2.5 6.3 5 8.8l4.5-5.3"/></svg>',
-  sun: '<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="12" r="4.5"/><g stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 1.5v2.5M12 20v2.5M1.5 12H4M20 12h2.5M4.6 4.6l1.8 1.8M17.6 17.6l1.8 1.8M4.6 19.4l1.8-1.8M17.6 6.4l1.8-1.8"/></g></svg>',
-};
+const down = () => sf('chevron.down@semibold', 9);
 
 // Icône de la barre de menus : anneau « template », rempli à la progression.
 function menuRing(progress) {
@@ -213,9 +183,10 @@ function menuRing(progress) {
     <circle cx="9" cy="9" r="${r}" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-dasharray="${c * progress} ${c}" transform="rotate(-90 9 9)"/></svg>`;
 }
 
-function menubar(active) {
+// `compact` : sans la recherche ni le Wi-Fi, pour que le popover s'ouvre contre le bord droit.
+function menubar(active, compact = false) {
   document.getElementById('menubar').innerHTML =
-    `<div class="hb ${active ? 'active' : ''}">${menuRing(D.popover.progress)}</div>${ICON.search}${ICON.wifi}${ICON.battery}<span>${esc(D.clock)}</span>`;
+    `<div class="hb ${active ? 'active' : ''}">${menuRing(D.popover.progress)}</div>${compact ? '' : sf('magnifyingglass@medium', 13) + sf('wifi@medium', 13)}${sf('battery.75percent@medium', 15)}<span>${esc(D.clock)}</span>`;
 }
 
 function popover(opts) {
@@ -230,21 +201,41 @@ function popover(opts) {
   return el;
 }
 
+// La fenêtre de réglages, ouverte sur une page.
+function settingsWindow(S, body) {
+  const tabs = S.tabs.map((tab) => `<div class="tab ${tab.selected ? 'sel' : ''}"><b>${sf(tab.icon, 17)}</b><span>${esc(tab.label)}</span></div>`).join('');
+  desk.appendChild(h(`<div class="window">
+    <div class="titlebar"><div class="lights"><i style="background:#ff5f57"></i><i style="background:#febc2e"></i><i style="background:#28c840"></i></div><div class="wtitle">${esc(S.title)}</div><div class="tabs">${tabs}</div></div>
+    <div class="wbody">${body}</div></div>`));
+}
+const group = (...rows) => `<div class="group glass">${rows.join('')}</div>`;
+const popup = (label, icon = 'chevron.up.chevron.down@semibold') => `<span class="popup">${esc(label)}${sf(icon, 9, 'var(--ink-2)')}</span>`;
+const row = (label, help, control) => `<div class="row"><div class="lead">${esc(label)}${help ? `<div class="help">${esc(help)}</div>` : ''}</div>${control}</div>`;
+const toggle = (on = true) => `<span class="switch ${on ? '' : 'is-off'}"></span>`;
 
 const screens = {
   today() {
     menubar(true);
-    popover({ body: mainBody() });
+    popover({ body: mainBody(D.bare ? { challenge: 'closed', chip: true } : {}) });
   },
 
   challenges() {
     menubar(true);
-    popover({ body: mainBody({ expanded: true }) });
+    popover({ body: mainBody({ challenge: 'open' }) });
   },
 
   bottle() {
     menubar(true);
-    popover({ body: mainBody({ bottle: true }) });
+    popover({ body: mainBody({ challenge: 'closed', chip: true, bottle: true }) });
+  },
+
+  free() {
+    menubar(false);
+    const S = D.settings;
+    settingsWindow(S, `${group(...S.drinks.map((drink) => `<div class="row"><div class="lead drink"><b>${sf(drink.symbol, 13, drink.tint)}</b><div>${esc(drink.name)}<div class="help">${esc(drink.detail)}</div></div></div>${drink.hideable ? toggle() : ''}</div>`))}
+      <div class="under">${esc(S.footer)}</div>
+      <div class="over">${esc(S.mine)}</div>
+      ${group(`<div class="row"><div class="lead plus">${sf('plus', 13)}${esc(S.add)}</div></div>`)}`);
   },
 
   notification() {
@@ -252,126 +243,182 @@ const screens = {
     const N = D.notification;
     desk.appendChild(h(`<div class="notif">
       <img src="../../Resources/HydroBar-icon.png" alt="">
-      <div><div class="t">${esc(N.title)}</div><div class="b">${esc(N.body)}</div></div>
-      <div class="when">${esc(N.when)}</div>
-      <div></div><div></div>
-      <div class="options">${esc(N.options)} ${ICON.down}</div></div>`));
+      <div class="t">${esc(N.title)}</div><div class="when">${esc(N.when)}</div>
+      <div class="b">${esc(N.body)}</div>
+      <div class="options">${esc(N.options)} ${down()}</div></div>`));
     const items = N.actions.map((a, i) => `<div class="item ${i === 1 ? 'hl' : ''}">${esc(a)}</div>`).join('');
-    desk.appendChild(h(`<div class="menu" style="right:14px; top:${42 + 112}px">${items}</div>`));
+    const notif = desk.querySelector('.notif');
+    desk.appendChild(h(`<div class="menu" style="right:14px; top:${notif.offsetTop + notif.offsetHeight + 4}px">${items}</div>`));
   },
 
   days() {
     menubar(false);
     const S = D.settings, T = S.timeline;
-    const tabs = S.tabs.map((tb) => `<div class="tab ${tb.selected ? 'sel' : ''}">${ICON[tb.icon]}<span>${esc(tb.label)}</span></div>`).join('');
-    const chips = S.weekdays.map((d) => `<span class="${d.off ? 'off' : ''}">${esc(d.label)}</span>`).join('');
-    const dim = (text) => `<span style="color:var(--ink-2); font-weight:400">${esc(text)}</span>`;
-    const pct = (h) => `${(h / 24 * 100).toFixed(2)}%`;
-    // Une journée sur la frise : la plage active, un trait par rappel, le dernier appel une heure avant la fin.
+    const pct = (hour) => `${(hour / 24 * 100).toFixed(2)}%`;
+    // DayTimeline.layout : la plage active, un trait par rappel depuis son début (sauf à moins
+    // de vingt minutes du dernier appel), le dernier appel une heure avant la fin.
     const bar = (day) => {
-      const ticks = [];
-      for (let m = day.start * 60 + day.every; m < (day.end - 1) * 60 - 5; m += day.every) ticks.push(`<i class="tl-tick" style="left:${pct(m / 60)}"></i>`);
+      const ticks = [], last = (day.end - 1) * 60;
+      for (let m = day.start * 60 + day.every; m < day.end * 60; m += day.every) {
+        if (Math.abs(last - m) >= 20) ticks.push(`<i class="tl-tick" style="left:${pct(m / 60)}"></i>`);
+      }
       return `<div class="tl-bar"><div class="tl-band" style="left:${pct(day.start)}; width:${pct(day.end - day.start)}"></div>${ticks.join('')}<i class="tl-last" style="left:${pct(day.end - 1)}"></i></div>`;
     };
-    const toggleRow = (label, help, on = true) => `<div class="row"><div class="lead">${esc(label)}${help ? `<div class="help">${esc(help)}</div>` : ''}</div><span class="switch ${on ? '' : 'is-off'}"></span></div>`;
-    desk.appendChild(h(`<div class="window">
-      <div class="titlebar"><div class="lights"><i style="background:#ff5f57"></i><i style="background:#febc2e"></i><i style="background:#28c840"></i></div><div class="wtitle">${esc(S.title)}</div><div class="tabs">${tabs}</div></div>
-      <div class="wbody">
-        <div class="group timeline">
-          <span class="tl-name now">${esc(T.work.label)}</span>${bar(T.work)}
-          <span class="tl-name">${esc(T.off.label)}</span>${bar(T.off)}
-          <span></span><div class="tl-hours">${T.hours.map((x) => `<span style="left:${pct(x.at)}">${esc(x.label)}</span>`).join('')}</div>
-        </div>
-        <div class="group">
-          <div class="row"><div class="lead">${esc(S.enableReminders)}</div><span class="popup">${esc(S.cadence)}</span><span class="switch"></span></div>
-          <div class="row"><div class="lead">${esc(S.activeHours)}</div><span class="popup">${esc(S.from)}</span>${dim(S.to)}<span class="popup">${esc(S.until)}</span></div>
-        </div>
-        <div class="group">
-          ${toggleRow(S.adapt, S.adaptHelp)}${toggleRow(S.lastCall, S.lastCallHelp)}${toggleRow(S.calls)}${toggleRow(S.weekly)}
-        </div>
-        <div class="group">
-          <div class="row"><div class="lead">${esc(S.pause)}</div><span class="popup menu-down">${esc(S.pauseMenu)}</span></div>
-          ${toggleRow(S.dnd, '', false)}
-          <div class="link">${esc(S.focusLink)}</div>
-        </div>
-        <div class="group">
-          ${toggleRow(S.enable)}
-          <div class="row"><div class="lead">${esc(S.today)}</div><div class="seg"><span class="on">${esc(S.work)}</span><span>${esc(S.off)}</span></div></div>
-          <div class="row"><div class="lead">${esc(S.myDays)}</div><div class="chips">${chips}</div></div>
-        </div>
-      </div></div>`));
+    settingsWindow(S, `<div class="group glass timeline">
+        <span class="tl-name now">${esc(T.work.label)}</span>${bar(T.work)}
+        <span class="tl-name">${esc(T.off.label)}</span>${bar(T.off)}
+        <span></span><div class="tl-hours">${T.hours.map((x) => `<span style="left:${pct(x.at)}">${esc(x.label)}</span>`).join('')}</div>
+      </div>
+      ${group(row(S.enableReminders, '', popup(S.cadence) + toggle()), row(S.thisMac, S.thisMacHelp, toggle()),
+        row(S.activeHours, '', `${popup(S.from)}<span style="color:var(--ink-2)">${esc(S.to)}</span>${popup(S.until)}`))}
+      ${group(row(S.adapt, S.adaptHelp, toggle()), row(S.lastCall, S.lastCallHelp, toggle()), row(S.calls, '', toggle()), row(S.weekly, '', toggle()))}
+      ${group(row(S.pause, '', popup(S.pauseMenu, 'chevron.down@semibold')), row(S.dnd, '', toggle(false)), `<div class="row link">${esc(S.focusLink)}</div>`)}`);
   },
 
   stats() {
-    menubar(true);
+    menubar(true, !D.bare);
     const S = D.stats, K = S.kpis;
-    const water = (a) => `rgba(10, 132, 255, ${a})`;
-    const GOAL = '#30d158';
-    const ico = {
-      trend: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M2 2v12h12"/><path d="m5 10 3-3 2 2 4-5"/></svg>',
-      seal: '<svg viewBox="0 0 16 16" fill="currentColor"><path d="M8 .8l1.6 1.2 2-.1.8 1.8 1.8.9-.1 2L15.2 8l-1.2 1.6.1 2-1.8.8-.9 1.8-2-.1L8 15.2l-1.6-1.2-2 .1-.8-1.8-1.8-.9.1-2L.8 8l1.200-1.6-.1-2 1.8-.8.9-1.8 2 .1z"/><path d="m5.2 8.2 1.9 1.9 3.7-4" fill="none" stroke="#1d1f27" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>',
-      filter: '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"><circle cx="10" cy="10" r="8.5"/><path d="M5.5 7.2h9M7 10h6M8.6 12.8h2.8"/></svg>',
-    };
-    const kpi = (k, extra = '') => `<div class="kpi"><div class="k">${extra}${esc(k.title)}</div><div class="v">${esc(k.value)}${k.unit ? `<small>${esc(k.unit)}</small>` : ''}</div>${k.detail ? `<div class="d">${esc(k.detail)}</div>` : ''}</div>`;
-    const kpiIcon = (svg, k) => kpi(k, svg);
-    // Volume : un jour par barre, en vert quand l'objectif est atteint ; domaine de 0 à 1,3 objectif.
-    const top = 1.3;
-    const grid = [0, 0.5, 1].map((r, i) => `<i class="${r === 1 ? 'goal' : ''}" style="bottom:${r / top * 100}%"></i>`).join('');
-    const ylab = [0, 0.5, 1].map((r, i) => `<span class="ylab" style="bottom:calc(18px + (100% - 18px) * ${r / top})">${esc(S.ticks[i])}</span>`).join('');
-    const bars = S.ratios.map((r) => `<i class="${r >= 1 ? 'reached' : ''}" style="height:${r / top * 100}%"></i>`).join('');
-    const xlab = S.xLabels.map((x) => `<span class="xlab" style="left:calc(30px + (100% - 30px) * ${(x.at + 0.5) / 30})">${esc(x.label)}</span>`).join('');
-    // Calendrier : la grille de 30 jours, la semaine commençant comme dans la locale.
-    const fill = (r) => (r === 0 ? '#1a1a1a' : r >= 1 ? GOAL : water(0.25 + 0.6 * r));
-    const cells = S.days.map((d) => `<i class="${d.today ? 'today' : ''}" style="background:${fill(d.ratio)}"></i>`).join('');
-    const sample = [0, 0.25, 0.75, 1, 1.5].map((r) => `<i style="background:${fill(r)}"></i>`).join('');
+    const kpi = (icon, k) => `<div class="kpi glass"><div class="k">${sf(icon, 11)}${esc(k.title)}</div><div class="v">${esc(k.value)}${k.unit ? `<small>${esc(k.unit)}</small>` : ''}</div>${k.detail ? `<div class="d">${esc(k.detail)}</div>` : ''}</div>`;
+    // DashboardVolumeChart : une barre par jour, verte à l'objectif, celle d'aujourd'hui estompée.
+    const count = S.shares.length, y = (share) => `${share / S.top * 100}%`;
+    const bars = S.shares.map((share, i) => (share ? `<i class="bar ${share >= 1 ? 'reached' : ''} ${i === count - 1 ? 'partial' : ''}" style="left:${(i + 0.12) / count * 100}%; width:${0.76 / count * 100}%; height:${y(share)}"></i>` : '')).join('');
+    const ticks = S.ticks.map((tick) => `<hr style="bottom:${tick.at * 100}%"><span class="ylab" style="bottom:${tick.at * 100}%">${esc(tick.label)}</span>`).join('');
+    const days = S.xLabels.map((x) => `<span class="xlab" style="left:${(x.at + 0.2) / count * 100}%">${esc(x.label)}</span>`).join('');
+    // DashboardCalendarView : vert à l'objectif, bleu plus ou moins fort sinon, sombre sans prise.
+    const fill = (share) => (share === 0 ? '#1a1a1a' : share >= 1 ? 'var(--goal)' : `rgba(0, 145, 255, ${0.25 + 0.6 * share})`);
+    const cells = S.shares.map((share, i) => `<i class="${i === count - 1 ? 'today' : ''}" style="background:${fill(share)}"></i>`).join('');
+    const holes = (n) => '<i class="hole"></i>'.repeat(n);
     const body = `<div class="dash">
-      <div class="qbar"><div class="seg">${S.periods.map((p, i) => `<span class="${i === S.selected ? 'on' : ''}">${esc(p)}</span>`).join('')}</div><span class="filter">${ico.filter}</span></div>
-      <div class="kpi-col">${kpiIcon(ico.trend, K.average)}
-        <div class="kpi-row">${kpiIcon(ICON.drop, K.total)}${kpiIcon(ico.seal, K.goal)}</div></div>
+      <div class="qbar"><div class="seg">${S.periods.map((p, i) => `<span class="${i === S.selected ? 'on' : ''}">${esc(p)}</span>`).join('')}</div><span class="filter">${sf('line.3.horizontal.decrease.circle', 14)}</span></div>
+      <div class="kpi-col">${kpi('chart.line.uptrend.xyaxis', K.average)}
+        <div class="kpi-row">${kpi('drop.fill', K.total)}${kpi('checkmark.seal.fill', K.goal)}</div></div>
       <div class="dsec"><h3>${esc(S.volumeTitle)}</h3>
-        <div class="vol"><div class="grid">${grid}</div>${ylab}<div class="bars">${bars}</div>${xlab}</div></div>
+        <div class="vol"><div class="plot">${ticks}${bars}<hr class="goal" style="bottom:${y(1)}">${days}</div></div></div>
       <div class="dsec"><h3>${esc(S.calendarTitle)}</h3>
-        <div class="cal">${S.header.map((d) => `<b>${esc(d)}</b>`).join('')}${'<i class="hole"></i>'.repeat(S.lead)}${cells}</div>
-        <div class="legend">${esc(S.less)}<span class="sw">${sample}</span>${esc(S.more)}</div></div>
+        <div class="cal">${S.header.map((d) => `<b>${esc(d)}</b>`).join('')}${holes(S.lead)}${cells}${holes((7 - (S.lead + count) % 7) % 7)}</div>
+        <div class="legend">${esc(S.less)}<span class="sw">${[0, 0.25, 0.75, 1, 1.5].map((share) => `<i style="background:${fill(share)}"></i>`).join('')}</span>${esc(S.more)}</div></div>
     </div>`;
     popover({ body, title: D.popover.statsTitle, statsOn: true }).classList.add('scrolls');
   },
 
   everywhere() {
     menubar(true);
-    const M = D.menu, W = D.widget;
-    const r = 43, c = 2 * Math.PI * r;
-    desk.appendChild(h(`<div class="widget" style="left:28px; bottom:28px">
-      <div class="wr"><svg width="100" height="100"><circle cx="50" cy="50" r="${r}" fill="none" stroke="rgba(142,142,147,.3)" stroke-width="10"/>
-        <circle cx="50" cy="50" r="${r}" fill="none" stroke="#0a84ff" stroke-width="10" stroke-linecap="round" stroke-dasharray="${c * D.popover.progress} ${c}" transform="rotate(-90 50 50)"/></svg><b>${esc(D.popover.percent)}</b></div>
-      <div class="wbtn">${esc(W.presets[0])}</div></div>`));
+    const M = D.menu, W = D.widget, r = 48, c = 2 * Math.PI * r;
+    desk.appendChild(h(`<div class="widget" style="left:24px; bottom:24px">
+      <div class="wr"><svg width="105" height="105" viewBox="0 0 105 105" fill="none" stroke-width="9"><circle cx="52.5" cy="52.5" r="${r}" stroke="#d9d9d9"/>
+        <circle cx="52.5" cy="52.5" r="${r}" stroke="var(--water)" stroke-linecap="round" stroke-dasharray="${c * D.popover.progress} ${c}" transform="rotate(-90 52.5 52.5)"/></svg><b>${esc(D.popover.percent)}</b></div>
+      <div class="wkeys">${W.presets.map((p) => `<span>${esc(p)}</span>`).join('')}</div></div>`));
     const item = (label, key = '', cls = '') => `<div class="item ${cls}"><span>${esc(label)}</span><span class="key">${key}</span></div>`;
-    desk.appendChild(h(`<div class="menu" style="right:118px; top:36px">
+    const sub = sf('chevron.right@medium', 11);
+    // Comme sous macOS : le bord gauche du menu sous l'icône, sans sortir de l'écran.
+    const left = Math.min(desk.querySelector('.hb').offsetLeft, desk.clientWidth - 236 - 8);
+    desk.appendChild(h(`<div class="menu" style="left:${left}px; width:236px; top:34px">
       ${item(M.version, '', 'dim')}<div class="sep"></div>
-      ${M.add.map((a) => item(a)).join('')}${item(M.undo, '⌘Z')}<div class="sep"></div>
-      ${item(M.dayOff, '', 'hl')}<div class="sep"></div>
-      ${item(M.pause, '›')}<div class="sep"></div>
-      ${item(M.shortcuts, '›')}${item(M.settings, '⌘,')}${item(M.about)}${item(M.repo)}<div class="sep"></div>
+      ${M.add.map((a, i) => item(a, '', i === 1 ? 'hl' : '')).join('')}${item(M.undo)}<div class="sep"></div>
+      ${item(M.dayOff)}<div class="sep"></div>
+      ${item(M.pause, sub)}<div class="sep"></div>
+      ${item(M.shortcuts, sub)}${item(M.settings, '⌘,')}${item(M.about)}${item(M.repo)}<div class="sep"></div>
       ${item(M.quit, '⌘Q')}</div>`));
   },
 };
 
-// L'interface est agrandie pour rester lisible dans les miniatures de l'App
-// Store, sans changer la taille du bureau.
-// Le Store affiche les captures en vignettes d'environ 600 px : l'interface doit
-// occuper l'image, sinon ses textes deviennent illisibles.
-const ZOOM = { today: 1.27, challenges: 1.14, bottle: 1.32, notification: 2, stats: 1.3, days: 1.3, everywhere: 1.55 };
-const zoom = D.hero ? D.hero.zoom : (ZOOM[D.screen] || 1);
-const box = D.hero ? D.hero.desk : { width: 840, height: 852, top: 24, right: 32 };
-desk.style.zoom = zoom;
-desk.style.width = `${box.width / zoom}px`;
-desk.style.height = `${box.height / zoom}px`;
-desk.style.borderRadius = `${26 / zoom}px`;
-// La position aussi est multipliée par le zoom : on la ramène.
-if (D.bare) { desk.style.right = 'auto'; desk.style.left = '0px'; desk.style.top = '0px'; }
-else { desk.style.right = `${box.right / zoom}px`; desk.style.top = `${box.top / zoom}px`; }
+// L'interface est agrandie : le Store affiche les images en vignettes d'environ 600 px, ses
+// textes doivent y rester lisibles. Un popover plus haut que le bureau réduit l'agrandissement.
+const ZOOM = { today: 1.32, free: 1.3, notification: 2, days: 1.3, stats: 1.3, challenges: 1.32, bottle: 1.32, everywhere: 1.5 };
+const box = D.hero ? { ...D.hero.desk, radius: 26 }
+  : D.bare ? { left: 0, top: 0, width: 800, height: 756, radius: 26 } : { left: 596, top: 42, width: 798, height: 809, radius: 20 };
+function fitDesk(zoom) {
+  // La position et la taille sont multipliées par le zoom : on les ramène.
+  desk.style.cssText = `zoom:${zoom}; width:${box.width / zoom}px; height:${box.height / zoom}px; border-radius:${box.radius / zoom}px; top:${box.top / zoom}px;`
+    + (box.right === undefined ? `left:${box.left / zoom}px` : `right:${box.right / zoom}px`);
+}
+function draw(zoom) {
+  desk.replaceChildren(h('<div class="menubar" id="menubar"></div>'));
+  fitDesk(zoom);
+  screens[D.screen]();
+}
+const zoom = D.hero ? D.hero.zoom : ZOOM[D.screen];
+draw(zoom);
+// Ce qui doit tenir dans le bureau : le popover entier ; jusqu'à « Maintenir pour ajouter » avec
+// la carte du défi dépliée ; dans les Rappels, jusqu'à la fin de la troisième carte. La suite
+// sort par le bas, sans ligne coupée.
+const whole = { challenges: '.hold', days: '.group:nth-of-type(3)' }[D.screen] || '.popover';
+const last = desk.querySelector(whole);
+if (last && !D.hero) {
+  const need = (last.getBoundingClientRect().bottom - desk.getBoundingClientRect().top) / zoom + (whole === '.popover' ? 12 : 6);
+  // La fenêtre des Rappels est agrandie jusqu'à cette ligne, avec un peu de bureau de chaque côté.
+  const wide = D.screen === 'days' ? box.width / (last.closest('.window').offsetWidth + 28) : zoom;
+  if (need * zoom > box.height || D.screen === 'days') draw(Math.min(box.height / need, wide));
+  // Trop étroite pour remplir la hauteur : la fenêtre descend, et le bord tombe entre deux cartes.
+  if (D.screen === 'days' && wide < box.height / need) desk.querySelector('.window').style.marginTop = `${box.height / wide - need}px`;
+}
+</script>
+<script>
+// ---------- La feutrine (images de la fiche) ----------
+async function felt({ name, rank, shot, fibres }) {
+  const W = 1440, H = 900, origin = (rank - 1) * W;
+  // Les ciels du rang (spec § 5) : la nuit va à l'image de l'iPhone, le jaune aux défis.
+  const sky = { challenges: 7, everywhere: FeltStore.NIGHT }[name] || rank;
+  const night = sky === FeltStore.NIGHT;
+  document.body.classList.toggle('felt-night', night);
+  const DROP = { today: { x: 190, y: 470, height: 360, tilt: -7 }, free: { x: 206, y: 498, height: 326, tilt: 6 },
+    challenges: { x: 230, y: 540, height: 280, tilt: 8 } }[name];
+  const WAVES = [
+    [630, 18, 90, .6, '#9fdcf2', '#f2fbff'], [690, 20, 104, 2.4, '#74c6ee', '#e9f9ff'],
+    [746, 18, 112, 4.1, '#4aa9ea', '#d9f1ff'], [800, 16, 100, 5.6, '#2b87e3', '#bfe6ff'],
+  ];
+  const FRONT = [862, 7, 130, 3, '#143a8c', '#8fd0f7'];
+  const STARS = [[40, 40, 17], [330, 36, 17], [540, 60, 17], [556, 330, 15], [34, 420, 17]];
 
-screens[D.screen]();
+  let bottom = 610;
+  if (DROP) FeltStore.drop({ ...DROP, z: 1 });
+  if (name === 'everywhere') {
+    bottom = 440;
+    const phone = document.body.appendChild(h('<div class="phone"><div class="screen"><img alt=""><div class="island"></div></div></div>'));
+    phone.style.cssText = `width:262px; left:150px; top:${bottom}px`;
+    phone.querySelector('img').src = shot;
+  }
+  if (name === 'stats') {
+    const [x, y, width, tilt] = [634, 366, 330, -5], height = width * 1350 / 1080;
+    const card = document.body.appendChild(h('<img class="card" alt="">'));
+    card.src = shot;
+    card.style.cssText = `width:${width}px; left:${x}px; top:${y}px; transform:rotate(${tilt}deg)`;
+    // Contrôlée par render.cjs, liseré crème compris : entière, à côté du popover.
+    window.CARD = {
+      outline: FeltStore.tilted([[0, 0], [1, 0], [1, 1], [0, 1]], { x: x - 5, y: y - 5, width: width + 10, height: height + 10, tilt }),
+      keep: [{ what: 'titre', rect: copy.getBoundingClientRect() }, { what: 'popover', rect: desk.querySelector('.popover').getBoundingClientRect() }],
+    };
+  }
+
+  const painter = await FeltStore.painter({ width: W, height: H, origin, fibres });
+  const back = painter.layer(0), near = painter.layer(1), mount = painter.layer(1), front = painter.layer(4);
+  painter.sky(back, FeltStore.SKIES[sky - 1]);
+  if (night) STARS.forEach((star, i) => painter.star(back, star, 60 + i));
+  WAVES.slice(0, 3).forEach((wave, i) => painter.wave(back, wave, 10 + i));
+  // À gauche du bureau, la dernière vague passe devant la goutte.
+  // Une seule fois par côté : dessinée deux fois, ses brins ne se raccorderaient plus.
+  [[near, 0, 560], [back, 560, W + FeltStore.BLEED - 560]].forEach(([pen, from, width]) => {
+    pen.save();
+    pen.beginPath(); pen.rect(origin + from, 0, width, H); pen.clip();
+    painter.wave(pen, WAVES[3], 13);
+    pen.restore();
+  });
+  // Le cadre de feutrine crème cousu de bleu, sous le bureau.
+  const frame = (x, y, width, height, radius) => FeltStore.rounded({ x: origin + x, y, width, height, radius });
+  painter.piece(mount, frame(578, 24, 834, 846, 36), '#fbf3e1', { seed: 40 });
+  painter.stitch(mount, frame(586, 32, 818, 829, 29), '#2b87e3', { size: 3, dash: [13, 10] });
+  painter.wave(front, FRONT, 20);
+  window.SEA_CREST = painter.leaves(WAVES[0]);
+
+  await document.fonts.ready;
+  await Promise.all([...document.images].map((image) => image.decode()));
+  const drop = document.querySelector('.felt-drop');
+  copy.style.height = `${bottom - 84 - 16}px`;
+  FeltStore.fit(copy, { title: 70, min: 46, floor: 52, sub: 27, subMin: 23, avoid: drop && drop.outline });
+}
+(D.mac ? felt(D.mac) : Promise.all([...document.images].map((image) => image.decode())))
+  .then(() => { document.body.dataset.ready = 'yes'; })
+  .catch((error) => { document.body.dataset.ready = `error: ${error.message || error}`; });
 </script>
 </body>
 </html>

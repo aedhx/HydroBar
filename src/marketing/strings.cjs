@@ -43,7 +43,10 @@ function translator(locale) {
 /** Variante de pluriel du catalogue (`one` pour 1, sinon `other`), puis le formatage. */
 function plural(locale, key, count) {
   const lang = LOCALES[locale].app;
-  const forms = catalog[key]?.localizations?.[lang]?.variations?.plural;
+  const entry = catalog[key]?.localizations?.[lang];
+  const forms = entry?.variations?.plural;
+  // Le japonais et le chinois n'ont qu'une forme, parfois écrite sans variantes.
+  if (!forms && entry?.stringUnit) return format(entry.stringUnit.value, [count]);
   if (!forms) throw new Error(`Pluriel absent du catalogue : ${key} (${lang})`);
   const form = (count === 1 && forms.one) ? forms.one : forms.other;
   return format(form.stringUnit.value, [count]);
