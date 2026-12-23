@@ -6,43 +6,51 @@
 <title>Privacy Policy · HydroBar</title>
 <meta name="description" content="HydroBar collects no data. No account, no analytics, no advertising, no tracking: everything you log stays on your Mac.">
 <link rel="canonical" href="https://hydrobar.adx.cool/privacy/">
-<meta name="theme-color" content="#3a6fc4">
+<meta name="theme-color" content="#14255c">
 <link rel="icon" type="image/png" href="../assets/favicon-64.png">
 <!-- Le texte vient de PRIVACY.md, à la racine du dépôt : les deux se mettent à jour ensemble. -->
 <style>
   @font-face { font-family: "Bricolage Grotesque"; src: url(../assets/fonts/bricolage-latin.woff2) format("woff2"); font-weight: 200 800; font-display: swap; }
   @font-face { font-family: "Instrument Sans"; src: url(../assets/fonts/instrument-latin.woff2) format("woff2"); font-weight: 400 700; font-display: swap; }
-  :root { --ink: #1d1d1f; --ink-2: #48484d; --line: rgba(60, 60, 67, .16); --mat: rgba(250, 250, 252, .78); --bar: rgba(28, 30, 38, .94); color-scheme: light; }
-  @media (prefers-color-scheme: dark) { :root { --ink: #f5f5f7; --ink-2: #c9d6ee; --line: rgba(255, 255, 255, .12); --mat: rgba(36, 38, 46, .76); color-scheme: dark; } }
+  /* La même feutrine que la page d'accueil (src/website/index.html). */
+  :root { --felt: url(../assets/felt/felt.webp) 0 0 / 384px; --navy: #14255c; --cream: #fbf3e1; --thread: #2b87e3; --ink-2: #1c2a5e; color-scheme: light; }
   * { box-sizing: border-box; }
-  html { background: #3060c0; -webkit-text-size-adjust: 100%; }
-  body { margin: 0; color: var(--ink); font: 400 18px/1.6 "Instrument Sans", system-ui, sans-serif; -webkit-font-smoothing: antialiased;
-    background: url(../assets/wallpaper-blur.jpg) center / cover fixed no-repeat, linear-gradient(150deg, #6aa98f, #3f86a6 40%, #3060c0 70%, #22389e); min-height: 100vh; }
-  header { position: sticky; top: 0; z-index: 2; height: 44px; display: flex; align-items: center; gap: 28px; padding: 0 max(22px, calc((100vw - 1640px) / 2)); background: var(--bar); color: #fff; font-weight: 500; font-size: 15px; }
+  html { background: #143a8c; -webkit-text-size-adjust: 100%; }
+  body { margin: 0; color: var(--navy); font: 400 18px/1.6 "Instrument Sans", system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+  header { position: sticky; top: 0; z-index: 2; height: 52px; display: flex; align-items: center; padding: 0 max(22px, calc((100vw - 1640px) / 2)) 6px; background: var(--felt), var(--navy); color: var(--cream); font-weight: 600; font-size: 15px; box-shadow: 0 4px 12px rgba(5, 13, 41, .4); }
+  header::after { content: ""; position: absolute; inset: auto 0 4px; height: 2px; background: repeating-linear-gradient(90deg, #8fd0f7 0 11px, transparent 11px 19px); opacity: .75; pointer-events: none; }
   header a { color: inherit; text-decoration: none; }
   header .brand { display: flex; align-items: center; gap: 9px; font: 760 17px "Bricolage Grotesque", system-ui, sans-serif; }
-  header .brand img { width: 22px; height: 22px; border-radius: 5px; }
-  header .back { margin-left: auto; opacity: .92; }
+  header .brand img { width: auto; height: 27px; }
+  header .back { margin-left: auto; }
   header .back:hover { text-decoration: underline; text-underline-offset: .22em; }
-  main { margin: 14px; padding: clamp(56px, 9vw, 120px) clamp(20px, 4vw, 56px); border-radius: 30px; background: var(--mat);
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .5), inset 0 0 0 1px rgba(255, 255, 255, .3), 0 24px 60px rgba(0, 0, 0, .14); }
+  main { padding: clamp(56px, 8vw, 110px) clamp(20px, 4vw, 56px) clamp(200px, 20vw, 260px); background: var(--felt), var(--cream); }
   article { max-width: 44em; margin-inline: auto; }
-  h1, h2 { font-family: "Bricolage Grotesque", system-ui, sans-serif; letter-spacing: -.025em; line-height: 1.05; margin: 0; text-wrap: balance; }
-  h1 { font-size: clamp(38px, 5.4vw, 72px); font-weight: 760; }
-  h2 { font-size: 26px; font-weight: 680; letter-spacing: -.01em; margin-top: 48px; padding-top: 26px; border-top: 1px solid var(--line); }
+  h1, h2 { font-family: "Bricolage Grotesque", system-ui, sans-serif; letter-spacing: -.03em; line-height: 1.02; margin: 0; text-wrap: balance; }
+  h1 { font-size: clamp(38px, 5.4vw, 72px); font-weight: 800; }
+  h2 { font-size: 26px; font-weight: 700; letter-spacing: -.01em; margin-top: 44px; padding-top: 28px; border-top: 2px dashed rgba(20, 37, 92, .42); }
   p, ul { margin: 14px 0 0; color: var(--ink-2); text-wrap: pretty; }
   ul { padding-left: 1.2em; }
   li + li { margin-top: 6px; }
-  strong { color: var(--ink); font-weight: 650; }
+  strong { color: var(--navy); font-weight: 650; }
   .date { font-size: 15px; font-weight: 600; margin-top: 18px; }
-  a { color: inherit; text-underline-offset: .22em; }
+  a { color: inherit; text-underline-offset: .22em; overflow-wrap: break-word; }
   :focus-visible { outline: 3px solid currentColor; outline-offset: 4px; border-radius: 8px; }
-  @media (max-width: 760px) { main { margin: 8px; border-radius: 24px; } }
+  /* La mer au bas de la page, avec la goutte posée dessus. */
+  .pane { position: relative; height: 46px; background: var(--felt), var(--c); }
+  .pane:last-child { height: 60px; }
+  .edge { position: absolute; inset: -119px 0 auto; height: 120px; --e: url(../assets/felt/edge-a.webp); --st: url(../assets/felt/stitch-a.webp); background: url(../assets/felt/shade-a.webp) var(--ex) 0 / 1600px 120px repeat-x; }
+  .edge.b { --e: url(../assets/felt/edge-b.webp); --st: url(../assets/felt/stitch-b.webp); background-image: url(../assets/felt/shade-b.webp); }
+  /* Le clip : sans lui, Safari laisse un fil d'un demi-pixel en haut des masques répétés. */
+  .edge::before, .edge::after { content: ""; position: absolute; inset: 0; clip-path: inset(2px 0 0); }
+  .edge::before { background: var(--felt), var(--c); -webkit-mask: var(--e) var(--ex) 0 / 1600px 120px repeat-x; mask: var(--e) var(--ex) 0 / 1600px 120px repeat-x; }
+  .edge::after { background: var(--s); -webkit-mask: var(--st) var(--ex) 0 / 1600px 120px repeat-x; mask: var(--st) var(--ex) 0 / 1600px 120px repeat-x; }
+  .buoy { position: absolute; left: 62%; top: -176px; width: 92px; height: auto; rotate: 5deg; filter: drop-shadow(0 8px 8px rgba(5, 13, 41, .4)); }
 </style>
 </head>
 <body>
 <header>
-  <a class="brand" href="../"><img src="../assets/favicon-64.png" alt="" width="22" height="22">HydroBar</a>
+  <a class="brand" href="../"><img src="../assets/felt/drop.webp" alt="" width="19" height="27">HydroBar</a>
   <a class="back" href="../">Back to HydroBar</a>
 </header>
 <main>
@@ -72,8 +80,14 @@
       <h2>Changes</h2>
       <p>If this policy changes, the new version will be published here with a new date.</p>
       <h2>Contact</h2>
-      <p>Questions: open an issue at <a href="https://github.com/aedhx/HydroBar/issues">https://github.com/aedhx/HydroBar/issues</a>.</p>
+      <p>Questions: open an issue at <a href="https://github.com/aedhx/HydroBar/issues">https://github.com/<wbr>aedhx/HydroBar/<wbr>issues</a>.</p>
   </article>
 </main>
+<div aria-hidden="true">
+  <div class="pane" style="--c: #9fdcf2; --s: #f2fbff; --ex: -250px"><div class="edge"></div><img class="buoy" src="../assets/felt/drop.webp" alt="" width="104" height="148"></div>
+  <div class="pane" style="--c: #74c6ee; --s: #e9f9ff; --ex: -900px"><div class="edge b"></div></div>
+  <div class="pane" style="--c: #2b87e3; --s: #bfe6ff; --ex: -1240px"><div class="edge"></div></div>
+  <div class="pane" style="--c: #143a8c; --s: #8fd0f7; --ex: -400px"><div class="edge b"></div></div>
+</div>
 </body>
 </html>
