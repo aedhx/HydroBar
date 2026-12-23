@@ -209,6 +209,41 @@ import Testing
         #expect(storedKeys.isEmpty)
     }
 
+    /// Gourde 1 à 60 %, journal illisible, trois taps en attente : un verre du
+    /// widget, « moitié », « finie ». Le journal revient, le disque refuse une
+    /// écriture ou toutes. « Moitié », déjà atteint, ne doit pas se rejouer
+    /// ensuite sur la gourde suivante.
+    @Test(arguments: [1, .max]) func aLevelAlreadyReachedIsNeverReplayedOnTheNextBottle(refusals: Int) throws {
+        let begun = IntakeLog(events: [IntakeEvent(date: at(15, 8), amountMl: 480, bottle: 1)])
+        let store = launch(at: at(15, 10))
+        store.markUnavailable()
+        queue.enqueue(PendingDrink(date: at(15, 9), amountMl: 250))
+        queue.enqueue(PendingDrink(date: at(15, 9, 10), amountMl: 400, bottle: 1, bottleCapacityMl: 800))
+        queue.enqueue(PendingDrink(date: at(15, 9, 20), amountMl: 800, bottle: 1, bottleCapacityMl: 800))
+        #expect(apply(store).isEmpty)
+        #expect(queue.waiting.count == 3)
+
+        try fillDisk()
+        var failures = 0
+        store.onSaveError = { _ in
+            failures += 1
+            if failures == refusals { try? freeDisk() }
+        }
+        store.replaceLog(begun, persist: false)
+        #expect(apply(store).map(\.amountMl) == [250, 320])
+        #expect(failures == (refusals == 1 ? 1 : 2))
+        // Seuls les ajouts pas encore écrits attendent, jamais le niveau.
+        #expect(queue.waiting.map(\.amountMl) == (refusals == 1 ? [250] : [250, 800]))
+
+        #expect(apply(store).isEmpty)
+        if refusals > 1 { try freeDisk() }
+        #expect(apply(store).isEmpty)
+        #expect(store.log.events.map(\.amountMl) == [480, 250, 320])
+        #expect(store.log.events.map(\.bottle) == [1, nil, 1])
+        #expect(storedKeys.isEmpty)
+        #expect(launch(at: at(15, 11)).log.events.map(\.amountMl) == [480, 250, 320])
+    }
+
     // MARK: - Ordre
 
     /// À l'instant où la prise s'annonce, elle est déjà dans le fichier et

@@ -202,7 +202,7 @@ final class HydrationStore {
     /// jour : une prise d'hier lue ce matin ne donne pas à hier l'objectif
     /// d'aujourd'hui. Chacune quitte la file une fois le journal écrit, même
     /// si elle n'y ajoute rien (déjà notée, niveau déjà atteint). Si le disque
-    /// refuse, elle y reste, et l'appel suivant réessaie d'écrire.
+    /// refuse, une prise notée y reste, et l'appel suivant réessaie d'écrire.
     /// - Parameters:
     ///   - drinks: `waitingDrinks(in:)`, sur la même file.
     ///   - goalOn: l'objectif prévu pour la journée d'une date.
@@ -212,9 +212,10 @@ final class HydrationStore {
         if hasUnsavedChanges { save() }
         return drinks.compactMap { drink in
             let event = addPending(drink, goalMl: goalOn(min(drink.date, now())))
-            // Supprimée depuis : gardée, un arrêt avant l'écriture de sa pierre
-            // tombale la ferait revenir.
-            if let id = drink.id, !hasUnsavedChanges || log.deletedIDs[id.uuidString] != nil {
+            // Seule une prise vivante et pas encore écrite attend. Un niveau
+            // déjà atteint se rejouerait sur la gourde suivante ; une prise
+            // supprimée reviendrait après un arrêt.
+            if let id = drink.id, !(hasUnsavedChanges && log.events.contains { $0.id == id }) {
                 queue.remove(id: id)
             }
             return event
