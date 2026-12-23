@@ -271,7 +271,9 @@ private struct LongestRecap {
         let parts = [40, 30, 20].enumerated().map { DrinkBreakdown.SharePart(drinkID: "\($0.offset)", percent: $0.element) }
             + [.init(drinkID: nil, percent: 10)]
         let lines = MonthlyRecap.drinksLines(parts) { $0 == nil ? "Autres" : name }
-        #expect(lines.count == 3)
+        // La carte écrit ses essais en dur : un de plus ici, un de plus là-bas.
+        #expect(DrinkBreakdown.shareLimit == 3)
+        #expect(lines.count == DrinkBreakdown.shareLimit)
 
         let font = try #require(NSFont(name: MacCardFonts.text, size: 35 * MonthlyRecapCard.smallestScale))
         let room = FeltCard.width - 140
@@ -284,13 +286,16 @@ private struct LongestRecap {
             recap.drinksLines = lines
             return try CardPixels(MonthlyRecapCard(recap: recap), png: "month-long-drinks-\(name.prefix(3))-\(lines.count)")
         }
+        // `ImageRenderer` arrondit autrement les premières images d'un processus :
+        // deux niveaux d'écart au plus, partout. Un texte différent en change
+        // bien davantage : seuls les écarts nets comptent.
         func differences(_ one: CardPixels, _ two: CardPixels) -> Int {
             var count = 0
-            for y in 1000..<one.height { for x in 0..<one.width where one.color(x, y) != two.color(x, y) { count += 1 } }
+            for y in 1000..<one.height { for x in 0..<one.width where CardPixels.gap(one.color(x, y), two.color(x, y)) > 20 { count += 1 } }
             return count
         }
         let card = try pixels(lines)
         #expect(differences(card, try pixels([lines[shown]])) == 0)
-        #expect(differences(card, try pixels([lines[0]])) > 0)
+        #expect(differences(card, try pixels([lines[0]])) > 1000)
     }
 }
