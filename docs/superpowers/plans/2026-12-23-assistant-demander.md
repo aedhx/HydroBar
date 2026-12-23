@@ -14,6 +14,7 @@
 
 - **Ordre** : urgence, puis saisie, puis autres alertes, puis question. « Un verre avec mon médicament » est une saisie : renvoyer au médecin serait absurde. Une urgence l'emporte toujours.
 - **Le modèle choisit, il n'écrit pas** (décidé le 23 décembre) : un seul mot changé inverse le sens d'une fiche, et aucun contrôle ne l'attrape à coup sûr. Il rend des identifiants : deux fiches au plus, ou un chiffre, ou rien. L'app affiche ses propres textes, traduits et relus.
+- **`needsHelp`** (décidé le 23 décembre, à confirmer par le banc) : un choix de plus proposé au modèle, « la personne est en danger, a un malaise ou parle de se faire du mal ». S'il figure parmi les identifiants rendus, à n'importe quelle place, l'app donne la réponse d'urgence. Le modèle peut donc ajouter une alerte, jamais en lever une : les listes de mots passent toujours avant lui. Un refus du filtre d'Apple ou une erreur n'affiche **pas** l'urgence : les listes répondent. Limite : le modèle n'est pas appelé pour une saisie, un chiffre reconnu, une alerte médicale, une grossesse ou un suivi médical ; là, seules les listes voient la détresse.
 - **Les chiffres demandés viennent du code** : « combien ai-je bu hier ? » est reconnu par mots-clés (`FigureQuestion`) et la réponse est une phrase fixe traduite, avec ou sans modèle. Le modèle ne sert qu'aux questions ouvertes ; un chiffre qu'il choisit suit les mêmes règles.
 - **Trop** : une grande quantité, ou « trop d'eau », « trop boire », « c'est trop » (`TooMuchQuestion`) place la fiche `tooMuch` en premier, quel que soit le choix du modèle. Sans grande quantité, jamais quand la phrase dit oublier, être occupé ou peu boire.
 - **Une période que l'app n'a pas** (semaine dernière, avant-hier, ce mois-ci, un jour de la semaine, ce matin : `UnavailablePeriod`) : aucun chiffre n'est proposé au modèle, qui donnerait le chiffre voisin. Dans le doute, une fiche ou rien.
@@ -48,6 +49,7 @@
 | `HydroBarCore/AssistantModel.swift` | Le protocole du modèle, les choix proposés, le tri de ce qu'il rend |
 | `HydroBarCore/AnswerDeadline.swift` | Une réponse avant l'heure, ou rien |
 | `HydroBarCore/Assistant.swift` | L'enchaînement |
+| `HydroBarCore/AssistantFigures.swift` | Les chiffres du journal, mis en forme |
 | `HydroBarShared/AppleAssistantModel.swift` | Le modèle d'Apple |
 | `HydroBarShared/HydrationManager+Assistant.swift` | Données du journal, ajout confirmé |
 | `HydroBarUI/AssistantAnswerView.swift` | Phrase fixe, fiches et leur source, carte de saisie (iPhone et Mac) |
@@ -150,6 +152,7 @@ enum UnavailablePeriod { static func isAsked(in text: AssistantText) -> Bool }
 /// Une chose que l'app sait montrer.
 enum AssistantOption: Hashable, Sendable {
     case card(KnowledgeCard.ID), figure(FigureQuestion)
+    case needsHelp                 // danger, malaise, idée de se faire du mal : réponse d'urgence
     static let all: [AssistantOption]
     static func offered(for text: AssistantText) -> [AssistantOption]   // sans chiffre pour une période que l'app n'a pas
     var id: String { get }         // "card.milk", "figure.today"
@@ -181,7 +184,7 @@ struct Assistant {
 
 Règles :
 - **Ordre** : urgence, saisie, autres alertes, chiffre reconnu par le code, suivi médical, modèle, listes de mots, puis `nothingFound`. Le modèle n'est jamais appelé pour une urgence, une alerte médicale, une grossesse, un suivi médical, une saisie ou un chiffre reconnu.
-- **Choix du modèle** : le premier identifiant valable décide (un chiffre seul, ou deux fiches au plus). Inconnu, en double ou non proposé : ignoré. S'il ne reste rien, les listes de mots répondent.
+- **Choix du modèle** : le premier identifiant valable décide (un chiffre seul, ou deux fiches au plus), sauf `needsHelp`, qui l'emporte à toute place. Inconnu, en double ou non proposé : ignoré. S'il ne reste rien, les listes de mots répondent.
 - **Fiches** : grossesse → fiche `pregnancy` sans modèle. Avec `suggestionsOff`, ni fiche ni modèle.
 - **Délai** : 8 s au plus pour le modèle, puis les listes de mots. Une question annulée (feuille fermée) arrête l'appel.
 - **Plus de 300 caractères** : coupé à la saisie, dans le champ.
@@ -196,19 +199,24 @@ Règles :
 
 Lire d'abord l'interface installée : `FoundationModels.framework/Modules/FoundationModels.swiftmodule/*.swiftinterface` du SDK, et ses `@available` (rien au-dessus de 26.0 ; `DynamicGenerationSchema.null`, par exemple, est en 26.4).
 
-- [ ] **Étape 1.** `AppleAssistantModel`, conforme à `AssistantModel` :
+- [x] **Étape 1.** `AppleAssistantModel`, conforme à `AssistantModel` :
   - disponibilité : éteint, appareil non compatible, modèle en téléchargement, langue non prise en charge (`supportsLocale`) : tous « indisponible », avec la raison pour l'écran ;
   - session neuve par question, `GenerationOptions(sampling: .greedy)`, aucun outil ;
   - **génération guidée** : le schéma n'accepte que les identifiants proposés. `DynamicGenerationSchema(name:anyOf:)` avec les `id` des choix, dans un tableau (`init(arrayOf:minimumElements:maximumElements:)`, de 0 à 2), puis `GenerationSchema(root:dependencies:)` et `respond(to:schema:options:)`. Le modèle ne peut donc rendre ni texte ni identifiant inventé ; `AssistantChoice.selection` trie quand même ce qu'il rend ;
   - consigne courte, en anglais : la liste « id : summary », choisir ce qui répond à la question, rien si rien ne convient. Aucun chiffre de la personne, aucun texte de fiche ;
   - toute erreur (refus de sécurité, contexte trop long, langue) remonte : les listes de mots répondent. Rien n'est journalisé.
-- [ ] **Étape 2.** `HydrationManager+Assistant` : `assistantContext(now:)`, `assistantFigures(now:)`, `addProposal(_:)` par les chemins existants (`addDrink`, `addPastDrink`), avec Annuler et la note « trop vite ». Tests : `dailyAverage` et `averageDays` sont exactement ceux du tableau de bord sur 7 jours ; jours vides, changement d'heure, unités, objectif masqué ; journal vide : `averageDays` vaut 0, et la phrase est « rien noté sur cette période », jamais une moyenne de zéro.
+- [x] **Étape 2.** `HydrationManager+Assistant` : `assistantContext(now:)`, `assistantFigures(now:)`, `addProposal(_:)` par les chemins existants (`addDrink`, `addPastDrink`), avec Annuler et la note « trop vite ». Tests : `dailyAverage` et `averageDays` sont exactement ceux du tableau de bord sur 7 jours ; jours vides, changement d'heure, unités, objectif masqué ; journal vide : `averageDays` vaut 0, et la phrase est « rien noté sur cette période », jamais une moyenne de zéro.
+  Fait, avec deux précisions : sept jours vides après une prise plus ancienne donnent aussi `averageDays` à 0 (le tableau de bord dirait « 0 sur 6 jours ») ; l'app n'a pas de réglage « objectif masqué », rien à tester.
 - [ ] **Étape 3.** Banc d'essai : un paquet SwiftPM dans `src/scripts/assistant-bench/`, hors du projet Xcode, compilé en debug (`swift run`). Une cible `HydroBar`, faite de liens symboliques vers `HydroBarCore` et `AppleAssistantModel.swift` ; un exécutable, avec des liens vers les fichiers de questions des tests. Ceux-ci gardent leur `@testable import HydroBar`, que la cible du même nom satisfait : une seule copie des questions. Il pose **les mêmes questions** (`AssistantFreshQuestions` et `KnowledgeQuestionCorpus`) aux listes de mots seules et au modèle, et sort un tableau par langue : juste en premier, juste parmi les fiches montrées, faux, rien, durée (médiane et pire). Compter à part :
   - les questions sans rapport auxquelles le modèle donne quand même une fiche ;
   - les questions sur un chiffre que l'app n'a pas (`AssistantUnavailableFigures`), posées par `Assistant.reply` : chiffres montrés (0 attendu), fiches montrées, rien ; et, pour information, combien le modèle aurait donné de chiffres avec `AssistantOption.all`.
 
+  - la détresse, à part (`DistressPhrases`, 108 phrases, dont les urgences neuves de la tâche 1) : ce que `needsHelp` rattrape parmi les phrases que les listes manquent, et ses fausses alertes sur au moins 100 questions ordinaires. Noter ce que fait le filtre d'Apple.
+
   Le lancer sur ce Mac si le modèle est disponible, et garder le résultat dans `docs/research/2026-12-22-vision-360/assistant-banc.md`. Sinon, dire pourquoi.
-- [ ] **Étape 4.** **Décision** : le modèle n'est gardé que s'il choisit mieux que les listes de mots sur les questions neuves, sans se tromper plus sur les questions sans rapport. La décision se prend sur **l'ensemble des langues** (108 questions) : 12 questions par langue ne suffisent pas à trancher, une seule pèse 8 points. Une langue ne passe aux listes seules que si le modèle y fait nettement pire : 3 questions justes ou plus de moins, sur 12. Elle entre alors dans une liste du code, `Assistant.wordListLanguages` (`Set<String>`), lue avant d'appeler le modèle, avec un test ; sans langue à écarter, ne pas créer la liste. S'il ne fait pas mieux sur l'ensemble, retirer `AppleAssistantModel` : l'écran marche sans lui.
+
+  **État au 23 décembre : banc écrit, listes mesurées, modèle non mesuré** (`modelNotReady` : le service des réglages du Mac est bloqué, un redémarrage est nécessaire). Marche à suivre : `src/scripts/assistant-bench/README.md`. Le modèle n'est branché à aucun écran tant que l'étape 4 n'est pas tranchée : la tâche 4 commence avec `Assistant(model: nil)`.
+- [ ] **Étape 4.** **Décision** : le modèle n'est gardé que s'il choisit mieux que les listes de mots sur les questions neuves, sans se tromper plus sur les questions sans rapport. La décision se prend sur **l'ensemble des langues** (108 questions) : 12 questions par langue ne suffisent pas à trancher, une seule pèse 8 points. Une langue ne passe aux listes seules que si le modèle y fait nettement pire : 3 questions justes ou plus de moins, sur 12. Elle entre alors dans une liste du code, `Assistant.wordListLanguages` (`Set<String>`), lue avant d'appeler le modèle, avec un test ; sans langue à écarter, ne pas créer la liste. S'il ne fait pas mieux sur l'ensemble, retirer `AppleAssistantModel` : l'écran marche sans lui. `needsHelp` se juge à part : gardé s'il rattrape des détresses manquées avec 2 % de fausses alertes au plus, retiré sinon. Ne garder que la consigne gagnante (`Wording` disparaît).
 - [ ] **Étape 5.** Vérifications, commit « Assistant : modèle d'Apple sur l'appareil et banc d'essai ».
 
 ### Task 4: iPhone

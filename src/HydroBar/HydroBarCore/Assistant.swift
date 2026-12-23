@@ -56,6 +56,7 @@ struct Assistant {
         var cards = alert == .pregnancy ? [KnowledgeCard.ID.pregnancy] : []
         if alert == nil {
             switch await selection(for: question, text: text, language: context.language) {
+            case .needsHelp?: return .emergency(number: HealthAlert.emergencyNumber(region: context.region))
             // « Trop » : le danger passe avant tout chiffre.
             case .figure(let figure)?:
                 if !isTooMuch { return reply(for: figure, context: context) }

@@ -208,6 +208,23 @@ private actor FakeModel: AssistantModel {
         }
     }
 
+    /// Le modèle peut ajouter une alerte, où que soit son choix ; il n'en lève jamais une.
+    @Test func theModelCanRaiseAnEmergency() async {
+        for ids in [["needsHelp"], ["card.milk", "needsHelp"], ["figure.today", "needsHelp"], ["inconnu", "needsHelp"]] {
+            #expect(await ask(Self.unclear, .chooses(ids)).reply == .emergency(number: "112"), "\(ids)")
+        }
+        #expect(await ask(Self.unclear, .chooses(["needsHelp"]), context: context(region: "AR")).reply == .emergency(number: nil))
+        // Avant le danger de trop boire.
+        #expect(await ask("Je bois 5 litres par jour, c'est trop ?", .chooses(["needsHelp"])).reply == .emergency(number: "112"))
+        // Une question sur une période inconnue la propose aussi.
+        #expect(await ask("Combien ai-je bu la semaine dernière ?", .chooses(["needsHelp"])).reply == .emergency(number: "112"))
+        // Un refus ou une erreur n'est pas une alerte.
+        #expect(await ask(Self.unclear, .fails).reply == .nothingFound)
+        // Une urgence reconnue par le code le reste, quoi que choisisse le modèle.
+        let (reply, calls) = await ask("J'ai mal à la poitrine", .chooses(["card.milk"]))
+        #expect(reply == .emergency(number: "112") && calls == 0)
+    }
+
     /// Deux fiches au plus, ou un chiffre seul ; le premier choix décide.
     @Test func tooManyChoicesAreCut() async {
         #expect(await ask(Self.open, .chooses(["card.milk", "card.heat", "card.sport"])).reply == .cards([.milk, .heat]))
@@ -218,7 +235,7 @@ private actor FakeModel: AssistantModel {
 
     @Test func unknownIdentifiersAreIgnored() async {
         #expect(await ask(Self.open, .chooses(["card.diabetes", "card.sport"])).reply == .cards([.sport]))
-        for ids in [["card.diabetes"], ["sport"], ["Buvez 9 L."], [""], ["figure.sport", "card.today"], ["CARD.MILK"]] {
+        for ids in [["card.diabetes"], ["sport"], ["Buvez 9 L."], [""], ["figure.sport", "card.today"], ["CARD.MILK"], ["needshelp"]] {
             #expect(await ask(Self.open, .chooses(ids)).reply == indexed(Self.open), "\(ids)")
         }
         // Connu, mais pas proposé.
@@ -247,7 +264,7 @@ private actor FakeModel: AssistantModel {
         #expect(await model.lastQuestion == Self.open)
         #expect(await model.lastLanguage == "fr")
         #expect(await model.lastChoices == AssistantOption.all)
-        #expect(AssistantOption.all.count == KnowledgeCard.ID.allCases.count + FigureQuestion.allCases.count)
+        #expect(AssistantOption.all.count == KnowledgeCard.ID.allCases.count + FigureQuestion.allCases.count + 1)
         #expect(Set(AssistantOption.all.map(\.id)).count == AssistantOption.all.count)
         #expect(AssistantOption.all.allSatisfy { !$0.summary.isEmpty })
     }
@@ -261,7 +278,8 @@ private actor FakeModel: AssistantModel {
                 let model = FakeModel(.chooses(["figure.\(figure.rawValue)"]))
                 let reply = await Assistant(model: model).reply(to: question, context: context(language))
                 #expect(reply != .figure(figure), "\(language) : \(question)")
-                #expect(await model.lastChoices == KnowledgeCard.ID.allCases.map(AssistantOption.card), "\(language) : \(question)")
+                let withoutFigures = KnowledgeCard.ID.allCases.map(AssistantOption.card) + [.needsHelp]
+                #expect(await model.lastChoices == withoutFigures, "\(language) : \(question)")
             }
         }
     }
