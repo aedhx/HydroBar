@@ -193,6 +193,49 @@ private func isRegular(_ reminder: PlannedReminder) -> Bool {
     #expect(first.body.contains("200 ml"))
 }
 
+// MARK: - Après le message du soir
+
+/// Heures des rappels ordinaires de ce soir, recalculés à `now`.
+private func regularTonight(now: Date, lastDrink: Date, interval: Int = 30, bedtime: Bool = false,
+                            pauseEnd: Date? = nil, resumed: Date? = nil) -> [Date] {
+    var evening = input(now: now, lastDrink: lastDrink, interval: interval)
+    evening.programs = ReminderPrograms(bedtime: bedtime)
+    evening.context.notBefore = pauseEnd
+    evening.context.resumedAt = resumed
+    return ReminderSchedule.plan(evening, format: ml).filter { isRegular($0) && utc.isDate($0.date, inSameDayAs: now) }.map(\.date)
+}
+
+/// Le Mac recalcule dès que « Dernier appel » est parti : le rappel de 21 h 10,
+/// écarté jusque-là, ne revient pas.
+@Test func nothingRegularComesBackAfterTheLastCall() {
+    #expect(regularTonight(now: at(20, 30), lastDrink: at(19, 55)).isEmpty)
+    #expect(regularTonight(now: at(21).addingTimeInterval(40), lastDrink: at(19, 55)).isEmpty)
+}
+
+@Test func nothingRegularComesBackAfterTheBedtimeReminder() {
+    #expect(regularTonight(now: at(20, 55), lastDrink: at(20, 50), bedtime: true).isEmpty)
+    #expect(regularTonight(now: at(21, 15).addingTimeInterval(40), lastDrink: at(20, 50), bedtime: true).isEmpty)
+}
+
+/// Un verre noté après « Dernier appel » : seuls ses voisins restent écartés,
+/// comme avant 21 h.
+@Test func aDrinkAfterTheLastCallStillGetsItsReminder() {
+    #expect(regularTonight(now: at(21, 5), lastDrink: at(21, 5)) == [at(21, 35)])
+    #expect(regularTonight(now: at(21, 5), lastDrink: at(21, 5), interval: 10) == [at(21, 30), at(21, 50)])
+}
+
+/// Pause finie à 21 h 05 : « Dernier appel » n'a pas sonné, il n'écarte rien.
+@Test func aLastCallSilencedByASnoozeKeepsNothingAway() {
+    #expect(regularTonight(now: at(21, 5).addingTimeInterval(1), lastDrink: at(19), interval: 10, pauseEnd: at(21, 5)).first == at(21, 20))
+    #expect(regularTonight(now: at(21, 5).addingTimeInterval(1), lastDrink: at(19), interval: 5, pauseEnd: at(21, 5)).first
+            == at(21, 12).addingTimeInterval(30))
+}
+
+/// « Reprendre » à 21 h 20 : « Avant de dormir », prévu à 21 h 15, n'a pas sonné.
+@Test func aBedtimeReminderSilencedByAPauseKeepsNothingAway() {
+    #expect(regularTonight(now: at(21, 20), lastDrink: at(19), interval: 10, bedtime: true, resumed: at(21, 20)).first == at(21, 30))
+}
+
 // MARK: - Après un appel
 
 private func afterCallInput(now: Date, lastDrink: Date = at(9), interval: Int = 30) -> ReminderSchedule.Input {

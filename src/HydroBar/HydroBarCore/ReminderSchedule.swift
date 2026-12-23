@@ -109,13 +109,16 @@ enum ReminderSchedule {
         var dates = ReminderPlanner.upcoming(input.context, limit: input.maxPlanned)
 
         let (bedtime, lastCall) = evening(input, from: now)
-        if let date = bedtime {
+        // Déjà parti, le message du soir écarte encore ses voisins : un recalcul
+        // ne ramène pas le rappel de 21 h 10 après un dernier appel à 21 h.
+        let tonight = evening(input, from: calendar.startOfDay(for: now))
+        if let date = tonight.bedtime {
             // Il remplace le dernier rappel ordinaire s'il tombe dans l'heure
             // avant lui, et tout ce qui suivrait ce soir.
             dates.removeAll { calendar.isDate($0, inSameDayAs: date) && $0 >= date.addingTimeInterval(-bedtimeWindow) }
         }
 
-        if let date = lastCall {
+        if let date = tonight.lastCall {
             dates.removeAll { abs($0.timeIntervalSince(date)) < lastCallSpacing }
         }
 
@@ -151,18 +154,20 @@ enum ReminderSchedule {
         return planned
     }
 
-    /// Le message du soir à venir après `now`. Le coucher tient lieu de dernier
-    /// appel : un seul message, qui ne demande jamais de quantité.
+    /// Le message du soir prévu après `now`. Le coucher tient lieu de dernier
+    /// appel : un seul message, qui ne demande jamais de quantité. Celui qu'une
+    /// pause a couvert n'a pas sonné : il ne compte pas, même passé.
     private static func evening(_ input: Input, from now: Date) -> (bedtime: Date?, lastCall: Date?) {
         guard input.remindersEnabledToday else { return (nil, nil) }
         var context = input.context
         context.now = now
-        if input.programs.bedtime, let date = ReminderPlanner.bedtimeDate(context, lead: input.programs.lead) {
+        if input.programs.bedtime, let date = ReminderPlanner.bedtimeDate(context, lead: input.programs.lead),
+           context.resumedAt.map({ date > $0 }) ?? true {
             return (date, nil)
         }
         guard input.lastCallEnabled,
               let date = ReminderContent.lastCallDate(now: now, day: input.day, calendar: context.calendar),
-              input.snoozedUntil.map({ date > $0 }) ?? true
+              [input.snoozedUntil, context.notBefore, context.resumedAt].allSatisfy({ $0.map { date > $0 } ?? true })
         else { return (nil, nil) }
         return (nil, date)
     }
@@ -181,8 +186,10 @@ enum ReminderSchedule {
     }
 
     /// Une suite alterne deux textes, et une prise la fait commencer par le
-    /// troisième : jamais deux fois le même de suite, quel que soit le rappel
-    /// auquel on a répondu. `position` se compte depuis la dernière prise.
+    /// troisième : un verre à la fois, jamais deux fois le même de suite, quel
+    /// que soit le rappel auquel on a répondu. Le même texte peut revenir dans
+    /// deux cas : plusieurs prises entre deux rappels, ou un compte qui repart
+    /// (pause, « Reprendre », minuit). `position` part de la dernière prise.
     private static func plainBody(position: Int, _ input: Input) -> String {
         ReminderContent.plainBody(index: input.intakesToday + 2 * (position % 2))
     }

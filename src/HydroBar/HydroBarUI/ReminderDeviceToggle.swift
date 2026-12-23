@@ -9,6 +9,19 @@
 
 import SwiftUI
 
+/// Sous les programmes : pourquoi ils ne sonneront pas ici.
+enum ProgramsNote {
+    static func text(allowed: Bool, onThisDevice: Bool) -> String? {
+        guard allowed else {
+            return String(localized: "Programs are reminders: turn on reminders to receive them.",
+                          comment: "Programs footer when reminders are off")
+        }
+        guard !onThisDevice else { return nil }
+        return String(localized: "Reminders are turned off on this device: turn them back on in Reminders.",
+                      comment: "Programs footer when reminders are silenced on this device only; Reminders is the settings page")
+    }
+}
+
 struct ReminderDeviceToggle: View {
     @ObservedObject var manager: HydrationManager
     @ObservedObject var sync: SyncCoordinator

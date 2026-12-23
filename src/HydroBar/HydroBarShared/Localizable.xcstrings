@@ -36924,6 +36924,60 @@
           }
         }
       }
+    },
+    "Reminders are turned off on this device: turn them back on in Reminders." : {
+      "comment" : "Programs footer when reminders are silenced on this device only; Reminders is the settings page",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Erinnerungen sind auf diesem Gerät ausgeschaltet: Schalte sie unter „Erinnerungen“ wieder ein."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Los recordatorios están desactivados en este dispositivo: vuelve a activarlos en Recordatorios."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les rappels sont coupés sur cet appareil : rallumez-les dans Rappels."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "I promemoria sono disattivati su questo dispositivo: riattivali in Promemoria."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このデバイスではリマインダーがオフになっています。「リマインダー」で再びオンにしてください。"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Herinneringen staan uit op dit apparaat: zet ze weer aan bij Herinneringen."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Os lembretes estão desativados neste dispositivo: reative-os em Lembretes."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此设备上的提醒已关闭：请在“提醒”中重新开启。"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

@@ -237,6 +237,16 @@ private final class ReminderDevice: ReminderPermissionHost, ReminderSnoozeHost {
     #expect(!device.showsDeviceSwitch(syncEnabled: true))
 }
 
+/// Rappels coupés ici seulement : la note ne dit pas d'allumer un interrupteur
+/// déjà allumé.
+@Test func theProgramsNoteSaysWhichSwitchIsOff() throws {
+    #expect(ProgramsNote.text(allowed: true, onThisDevice: true) == nil)
+    let everywhere = try #require(ProgramsNote.text(allowed: false, onThisDevice: true))
+    #expect(ProgramsNote.text(allowed: false, onThisDevice: false) == everywhere)
+    let here = try #require(ProgramsNote.text(allowed: true, onThisDevice: false))
+    #expect(here != everywhere)
+}
+
 // MARK: - Fin d'une pause
 
 @Test @MainActor func anEndedSnoozeResumesOnceWithoutWriting() {

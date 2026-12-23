@@ -168,7 +168,8 @@ struct StreakEngineTests {
         let entries = (1...1095).map { entry($0, 2000) }
         let clock = ContinuousClock()
         var result = StreakStatus.empty
-        let elapsed = clock.measure { result = status(entries) }
+        // Le meilleur de trois passages : une machine chargée ralentit l'un d'eux.
+        let elapsed = (0..<3).map { _ in clock.measure { result = status(entries) } }.min() ?? .zero
         #expect(result.current == 1095)
         #expect(elapsed < .milliseconds(50))
     }

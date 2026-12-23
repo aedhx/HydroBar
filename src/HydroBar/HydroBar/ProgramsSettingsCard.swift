@@ -15,9 +15,8 @@ struct ProgramsSettingsCard: View {
     var body: some View {
         let programs = manager.reminderPrograms
         SettingsCard(title: Text("Programs", comment: "Settings section: reminder programs"),
-                     footer: manager.remindersActive ? nil
-                         : Text("Programs are reminders: turn on reminders to receive them.",
-                                comment: "Programs footer when reminders are off")) {
+                     footer: ProgramsNote.text(allowed: manager.remindersAllowed, onThisDevice: manager.remindersOnThisDevice)
+                         .map { Text(verbatim: $0) }) {
             Toggle(isOn: Binding(get: { programs.wake }, set: { manager.setWakeProgram($0) })) {
                 Text("When you wake up", comment: "Program toggle: reminder at the start of active hours")
                 Text("A glass of water at the start of your active hours, unless you've already had a drink. Active hours are set in Reminders.",

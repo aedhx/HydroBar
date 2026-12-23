@@ -38,9 +38,8 @@ struct ProgramsSettingsForm: View {
                     }
                 }
             } footer: {
-                if !manager.remindersActive {
-                    Text("Programs are reminders: turn on reminders to receive them.",
-                         comment: "Programs footer when reminders are off")
+                if let note = ProgramsNote.text(allowed: manager.remindersAllowed, onThisDevice: manager.remindersOnThisDevice) {
+                    Text(verbatim: note)
                 }
             }
 

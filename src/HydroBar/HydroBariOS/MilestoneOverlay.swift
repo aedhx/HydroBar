@@ -146,6 +146,8 @@ struct MilestoneOverlay: View {
     private var swipeDown: some Gesture {
         DragGesture(minimumDistance: 12, coordinateSpace: .global)
             .updating($dragOffset) { value, offset, _ in offset = CardSwipe.offset(for: value.translation) }
+            // Rouverte pendant sa sortie, la carte suit de nouveau le doigt.
+            .onChanged { _ in if releasedOffset != nil { releasedOffset = nil } }
             .onEnded { value in
                 guard CardSwipe.closes(translation: value.translation, velocity: value.velocity.height) else { return }
                 releasedOffset = CardSwipe.offset(for: value.translation)
