@@ -86,6 +86,20 @@ enum CardPNG {
                 == "Décembre, 1,9 L par jour en moyenne, Objectif atteint 11 jours sur 31")
     }
 
+    /// « Objectif atteint 0 jour sur 14 » n'a rien à faire sur une carte à
+    /// partager : la ligne disparaît, à l'image comme à l'oreille.
+    @Test func aMonthWithoutAReachedGoalSaysNothingAboutIt() throws {
+        #expect(MonthlyRecap.goalLine(goalDays: 0, trackedDays: 14) == nil)
+        #expect(MonthlyRecap.goalLine(goalDays: 1, trackedDays: 14)?.contains("14") == true)
+        var recap = Self.recap(month: 12, name: "Décembre")
+        recap.goalLine = nil
+        #expect(recap.spoken == "Décembre, 1,9 L par jour en moyenne")
+        try check(MonthlyRecapCard(recap: recap), "month-no-goal-line")
+        recap.drinksLines = []
+        recap.streakLine = nil
+        try check(MonthlyRecapCard(recap: recap), "month-average-only")
+    }
+
     /// Chaque ligne perd la dernière boisson nommée de la précédente, versée
     /// dans « Autres » : la somme reste 100, et la première boisson reste nommée.
     @Test func shorterDrinkLinesPourTheLastDrinkIntoOthers() {

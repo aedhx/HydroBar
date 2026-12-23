@@ -40,7 +40,7 @@ enum CardExport {
         print("[cards] \(folder.path)")
     }
 
-    /// Les mêmes textes sur un mois passé entier, avec des jours vides, en
+    /// Les mêmes textes, sauf la ligne d'objectif, sur un mois passé entier, avec des jours vides, en
     /// partie et à l'objectif : les journaux de démonstration n'atteignent
     /// jamais l'objectif.
     private static func allLevels(like recap: MonthlyRecap) -> MonthlyRecap {
@@ -54,9 +54,12 @@ enum CardExport {
             }
         }
         let today = HydrationStats.Today(date: now, amountMl: 0, targetMl: 2000)
+        let goalLine = HydrationStats.monthlySummaries(history: history, today: today, months: 2, calendar: calendar)
+            .first { calendar.isDate($0.month, equalTo: first, toGranularity: .month) }
+            .flatMap { MonthlyRecap.goalLine(goalDays: $0.goalDays, trackedDays: $0.trackedDays) }
         return MonthlyRecap(monthName: MonthlyRecap.monthName(month),
                             drops: .make(month: month, history: history, today: today, calendar: calendar),
-                            average: recap.average, averageCaption: recap.averageCaption, goalLine: recap.goalLine,
+                            average: recap.average, averageCaption: recap.averageCaption, goalLine: goalLine,
                             drinksLines: recap.drinksLines, streakLine: recap.streakLine)
     }
 }

@@ -41,7 +41,7 @@ struct MonthlyRecapView: View {
         }
     }
 
-    /// Lue d'un bloc par VoiceOver : le mois, la moyenne, les jours atteints.
+    /// Lue d'un bloc par VoiceOver : le mois, la moyenne, les jours atteints s'il y en a.
     private func preview(_ recap: MonthlyRecap) -> some View {
         #if os(iOS)
         let shape = RoundedRectangle(cornerRadius: 26, style: .continuous)
@@ -126,8 +126,7 @@ extension HydrationManager {
             drops: MonthDrops.make(month: summary.month, history: historyEntries, today: todayForStats, calendar: .current),
             average: displayValue(for: summary.averageMl),
             averageCaption: String(localized: "a day on average", comment: "Monthly recap: under the average amount"),
-            goalLine: String(localized: "Goal reached \(summary.goalDays) of \(summary.trackedDays) days",
-                             comment: "Monthly recap; goal days out of tracked days"),
+            goalLine: MonthlyRecap.goalLine(goalDays: summary.goalDays, trackedDays: summary.trackedDays),
             drinksLines: recapDrinksLines(month: summary.month),
             streakLine: showStreak && currentStreak > 1
                 ? String(localized: "Current streak: \(currentStreak) days.",

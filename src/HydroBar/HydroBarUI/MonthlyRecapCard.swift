@@ -16,14 +16,24 @@ struct MonthlyRecap: Equatable {
     let drops: MonthDrops
     let average: String
     let averageCaption: String
-    let goalLine: String
+    /// `nil` tant qu'aucun jour n'a atteint l'objectif : « 0 jour sur 14 »
+    /// n'a rien à faire sur une carte à partager.
+    var goalLine: String?
     /// La ligne des boissons, de la plus complète à la plus courte : la carte
     /// montre la première qui tient. Vide si le mois n'a vu que de l'eau.
     var drinksLines: [String] = []
     var streakLine: String?
 
-    /// VoiceOver : le mois, la moyenne, les jours atteints.
-    var spoken: String { "\(monthName), \(average) \(averageCaption), \(goalLine)" }
+    /// VoiceOver : le mois, la moyenne, les jours atteints s'il y en a.
+    var spoken: String {
+        [monthName, "\(average) \(averageCaption)", goalLine].compactMap(\.self).joined(separator: ", ")
+    }
+
+    static func goalLine(goalDays: Int, trackedDays: Int) -> String? {
+        guard goalDays > 0 else { return nil }
+        return String(localized: "Goal reached \(goalDays) of \(trackedDays) days",
+                      comment: "Monthly recap; goal days out of tracked days")
+    }
 
     /// « Décembre » : le nom seul du mois, avec sa majuscule de titre.
     static func monthName(_ month: Date, locale: Locale = .current, timeZone: TimeZone = .current) -> String {
@@ -145,7 +155,7 @@ struct MonthlyRecapCard: View {
             }
             .foregroundStyle(FeltColor.cream)
             .lineLimit(1)
-            line(recap.goalLine, color: FeltColor.goalLine)
+            if let goalLine = recap.goalLine { line(goalLine, color: FeltColor.goalLine) }
             if !recap.drinksLines.isEmpty { drinks }
             HStack(alignment: .lastTextBaseline, spacing: 24) {
                 if let streak = recap.streakLine { line(streak, color: FeltColor.caption) }
