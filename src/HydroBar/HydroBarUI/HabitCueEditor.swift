@@ -4,7 +4,8 @@
 //
 //  L'éditeur du déclic (spec Coach § A3), en feuille sur l'iPhone : la phrase
 //  qui se construit, onze moments, et l'heure proposée pour chacun. Le Mac
-//  a son propre écran, dans le popover ; la logique est dans `HabitCueDraft`.
+//  a son propre écran (`HabitCueEditorMac`) ; la logique est dans
+//  `HabitCueDraft`, les textes dans `HabitCueEditorText`.
 //
 
 #if os(iOS)
@@ -32,14 +33,14 @@ struct HabitCueEditor: View {
                 .padding(.vertical, 16)
             }
             .scrollDismissesKeyboard(.interactively)
-            .navigationTitle(Text(verbatim: Self.title))
+            .navigationTitle(Text(verbatim: HabitCueEditorText.title))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button(String(localized: "Cancel", comment: "Cancel button")) { dismiss() }
                 }
                 ToolbarItem(placement: .principal) {
-                    Text(verbatim: Self.title)
+                    Text(verbatim: HabitCueEditorText.title)
                         .font(BrandFonts.display(18, relativeTo: .headline))
                         .lineLimit(1)
                         .minimumScaleFactor(0.7)
@@ -59,14 +60,9 @@ struct HabitCueEditor: View {
         .preferredColorScheme(.dark)
     }
 
-    private static var title: String {
-        String(localized: "Your Cue", comment: "Title of the habit cue editor: the moment that triggers a glass of water")
-    }
-
     /// La phrase telle qu'elle s'affichera.
     private var sentence: some View {
-        Text(verbatim: CoachText.cueSentence(HabitCue(moment: draft.moment, text: draft.text,
-                                                      minuteOfDay: draft.minuteOfDay, startDay: "")))
+        Text(verbatim: HabitCueEditorText.sentence(draft))
             .font(BrandFonts.display(26, weight: .bold, relativeTo: .title2))
             .foregroundStyle(Brand.labelOnDark)
             .fixedSize(horizontal: false, vertical: true)
@@ -93,7 +89,7 @@ struct HabitCueEditor: View {
             isWriting = moment == .custom
         } label: {
             HStack(spacing: 7) {
-                Image(systemName: Self.symbol(moment))
+                Image(systemName: HabitCueEditorText.symbol(moment))
                     .font(.system(.footnote, weight: .semibold))
                     .foregroundStyle(isChosen ? Brand.labelOnDark : Brand.waterLight)
                     .accessibilityHidden(true)
@@ -116,13 +112,11 @@ struct HabitCueEditor: View {
     /// Le texte libre d'« Autre », à la suite de « Quand… ».
     private var words: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text("When…", comment: "Habit cue editor: label above the text field that completes “When …, I drink a glass of water.”")
+            Text(verbatim: HabitCueEditorText.when)
                 .font(BrandFonts.text(15, weight: .semibold, relativeTo: .subheadline))
                 .foregroundStyle(Brand.labelOnDark)
                 .accessibilityHidden(true)
-            TextField(text: $draft.text) {
-                Text("I feed the cat", comment: "Habit cue editor: example in the text field; completes “When …, I drink a glass of water.”")
-            }
+            TextField(text: $draft.text) { Text(verbatim: HabitCueEditorText.example) }
             .font(BrandFonts.text(17, relativeTo: .body))
             .foregroundStyle(Brand.labelOnDark)
             // La suite de « Quand… » : pas de majuscule.
@@ -133,12 +127,9 @@ struct HabitCueEditor: View {
             .frame(minHeight: 44)
             .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Brand.inset))
             .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(Brand.keyRim, lineWidth: 1))
-            .accessibilityLabel(Text("When…", comment: "Habit cue editor: label above the text field that completes “When …, I drink a glass of water.”"))
-            .onChange(of: draft.text) { _, text in
-                if text.count > HabitCue.maxTextLength { draft.text = String(text.prefix(HabitCue.maxTextLength)) }
-            }
-            footnote(String(localized: "Your words stay on this device. Only the time syncs.",
-                            comment: "Habit cue editor: under the free text field"))
+            .accessibilityLabel(Text(verbatim: HabitCueEditorText.when))
+            .onChange(of: draft.text) { draft.limitText() }
+            footnote(HabitCueEditorText.wordsNote)
         }
         .panel()
     }
@@ -156,14 +147,13 @@ struct HabitCueEditor: View {
                     timePicker
                 }
             }
-            footnote(String(localized: "A drink logged within an hour of this time counts. No notification.",
-                            comment: "Habit cue editor: under the time picker"))
+            footnote(HabitCueEditorText.timeNote)
         }
         .panel()
     }
 
     private var timeLabel: some View {
-        Text("Around what time?", comment: "Habit cue editor: label of the time picker")
+        Text(verbatim: HabitCueEditorText.timeLabel)
             .font(BrandFonts.text(15, weight: .semibold, relativeTo: .subheadline))
             .foregroundStyle(Brand.labelOnDark)
             .accessibilityHidden(true)
@@ -171,22 +161,14 @@ struct HabitCueEditor: View {
 
     private var timePicker: some View {
         DatePicker(selection: timeBinding, displayedComponents: .hourAndMinute) {
-            Text("Around what time?", comment: "Habit cue editor: label of the time picker")
+            Text(verbatim: HabitCueEditorText.timeLabel)
         }
         .labelsHidden()
         .frame(minHeight: 44)
     }
 
-    /// Un jour fixe, sans changement d'heure : seule l'heure de l'horloge compte.
     private var timeBinding: Binding<Date> {
-        let calendar = Calendar.current
-        let day = calendar.startOfDay(for: Date(timeIntervalSinceReferenceDate: 0))
-        return Binding {
-            calendar.date(bySettingHour: draft.minuteOfDay / 60, minute: draft.minuteOfDay % 60, second: 0, of: day) ?? day
-        } set: { date in
-            let clock = calendar.dateComponents([.hour, .minute], from: date)
-            draft.minuteOfDay = (clock.hour ?? 0) * 60 + (clock.minute ?? 0)
-        }
+        Binding { draft.clockTime(calendar: .current) } set: { draft.setClockTime($0, calendar: .current) }
     }
 
     private func footnote(_ text: String) -> some View {
@@ -202,29 +184,13 @@ struct HabitCueEditor: View {
             manager.setHabitCue(nil)
             dismiss()
         } label: {
-            Text("Remove This Moment", comment: "Habit cue editor: button that deletes the habit cue")
+            Text(verbatim: HabitCueEditorText.remove)
                 .font(BrandFonts.text(15, weight: .semibold, relativeTo: .subheadline))
                 .foregroundStyle(Brand.labelOnDark2)
                 .frame(maxWidth: .infinity, minHeight: 44)
                 .contentShape(Rectangle())
         }
         .buttonStyle(PressableStyle())
-    }
-
-    private static func symbol(_ moment: HabitCue.Moment) -> String {
-        switch moment {
-        case .wakeUp: "sunrise.fill"
-        case .breakfast: "fork.knife"
-        case .arriveWork: "briefcase.fill"
-        case .afterLunch: "takeoutbag.and.cup.and.straw.fill"
-        case .coffeeBreak: "cup.and.saucer.fill"
-        case .beforeMeeting: "person.2.fill"
-        case .backHome: "house.fill"
-        case .dinner: "moon.fill"
-        case .brushTeeth: "sparkles"
-        case .afterSport: "figure.run"
-        case .custom: "pencil"
-        }
     }
 }
 

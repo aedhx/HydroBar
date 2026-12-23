@@ -85,6 +85,19 @@ import Testing
         }
     }
 
+    /// Le plafond écrit dans les réglages : rond dans l'unité, jamais sous une quantité proposée.
+    @Test func theCeilingIsRoundInEveryUnit() {
+        let english = Locale(identifier: "en_US")
+        let shown = AppUnit.allCases.map { $0.format(ml: Coach.maxAmountMl(in: $0), locale: english) }
+        #expect(shown == ["300 ml", "30 cl", "0.3 L", "10 oz", "10.5 oz"])
+        for unit in AppUnit.allCases {
+            #expect(Coach.maxAmountMl(in: unit) <= Coach.maxAmountMl)
+            for ml in stride(from: 100.0, through: 300, by: 0.7) {
+                #expect(amount(glasses([ml]), [], unit: unit) <= Coach.maxAmountMl(in: unit) + 1e-6, "\(ml) \(unit)")
+            }
+        }
+    }
+
     @Test func otherwiseTheSmallestWaterPresetWithinBounds() {
         #expect(amount([]) == 150)
         #expect(amount([], [.water(500), .water(750)]) == 300)

@@ -114,6 +114,10 @@ struct MainView: View {
     @ObservedObject private var manager = HydrationManager.shared
     @ObservedObject private var navigation = AppNavigation.shared
     @State private var currentView: ViewType = .main
+    /// La plaque du moment : gardée ici, elle survit au passage par les statistiques.
+    @State private var plates = PopoverPlateState()
+    /// L'éditeur du déclic, à la place d'Aujourd'hui.
+    @State private var cueDraft: HabitCueDraft?
     
     var body: some View {
         VStack(spacing: 0) {
@@ -167,7 +171,13 @@ struct MainView: View {
                 case .main, .settings:
                     // Les réglages ont leur fenêtre : le popover n'affiche
                     // jamais `.settings`.
-                    MainContentView(manager: manager) { currentView = .statistics }
+                    if let cueDraft {
+                        HabitCueEditorMac(manager: manager, draft: cueDraft) { self.cueDraft = nil }
+                            .padding(Theme.Spacing.inset)
+                    } else {
+                        MainContentView(manager: manager, plates: $plates, onEditCue: { cueDraft = $0 },
+                                        openStatistics: { currentView = .statistics })
+                    }
                 case .statistics:
                     // Défilante : avec la vue sur l'année et le bilan du mois, les
                     // statistiques dépassent la hauteur maximale du popover.
@@ -191,6 +201,9 @@ struct MainView: View {
             // Vue demandée par un deep link `hydrobar://open/...`.
             if let request, request.view != .settings { currentView = request.view }
         }
+        .onChange(of: currentView) { cueDraft = nil }
+        // Le popover rouvre sur l'anneau, jamais sur l'éditeur.
+        .onDisappear { cueDraft = nil }
         // Une semaine finie entre dans l'historique à l'ouverture du popover.
         .onAppear { manager.recordFinishedChallenge() }
     }
@@ -210,6 +223,9 @@ struct MainView: View {
 // MARK: - MainContentView
 struct MainContentView: View {
     @ObservedObject var manager: HydrationManager
+    @Binding var plates: PopoverPlateState
+    /// Ouvre l'éditeur du déclic à la place de ce contenu.
+    let onEditCue: (HabitCueDraft) -> Void
     /// Bascule vers les statistiques (ligne de série).
     let openStatistics: () -> Void
     @State private var isHolding = false
@@ -274,9 +290,6 @@ struct MainContentView: View {
             }
             .padding(.horizontal, 20)
             
-            PresetSuggestionBanner(manager: manager)
-                .padding(.horizontal, 20)
-
             // Bouton Hold-to-Add
             HoldButton(
                 label: holdButtonLabel,
@@ -290,6 +303,10 @@ struct MainContentView: View {
             .frame(height: 40)
             .padding(.horizontal, 20)
 
+            // Une plaque au plus, sous les boutons : aucun ne bouge sous le curseur.
+            PopoverPlateSlot(manager: manager, plates: $plates, onEditCue: onEditCue)
+                .padding(.horizontal, 20)
+
             // Journal du jour (F17)
             TodayLogView(manager: manager)
                 .padding(.horizontal, 20)
@@ -299,6 +316,7 @@ struct MainContentView: View {
                 .padding(.vertical, 16)
         }
         .padding(.vertical, 16)
+        .background(PopoverPlateClock(manager: manager, plates: $plates).equatable())
         .onDisappear {
             stopHolding()
             isConfirmingReset = false

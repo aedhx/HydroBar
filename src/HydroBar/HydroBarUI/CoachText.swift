@@ -13,6 +13,14 @@ enum CoachText {
 
     // MARK: - La plaque
 
+    static func symbol(_ kind: CoachAdviceKind) -> String {
+        switch kind {
+        case .dip: "drop.fill"
+        case .coffee: "cup.and.saucer.fill"
+        case .weakDay: "sunrise.fill"
+        }
+    }
+
     static func title(_ advice: CoachAdvice) -> String {
         switch advice.kind {
         case .dip: String(localized: "Time for a break", comment: "Coach plate title: quiet stretch of the day")

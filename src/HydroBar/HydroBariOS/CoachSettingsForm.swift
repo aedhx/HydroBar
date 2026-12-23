@@ -17,37 +17,29 @@ struct CoachSettingsForm: View {
         Form {
             if manager.isMedicalProfile {
                 Section {
-                    Text("The coach stays quiet, because you follow a doctor's advice.",
-                         comment: "Coach settings with a medical reason chosen on this device; replaces the toggle")
+                    Text(verbatim: CoachSettingsText.medicalNote)
                 }
             } else if manager.showsSuggestionsOffNote {
                 Section {
-                    Text("The coach is off.", comment: "Coach settings, turned off from another device; never say why")
+                    Text(verbatim: CoachSettingsText.offNote)
                 } footer: {
-                    Text("To turn it back on, choose another answer for “Why HydroBar” in Settings › Hydration.",
-                         comment: "Coach settings footer when it was turned off from another device; quotes the “Why HydroBar” picker label")
+                    Text(verbatim: CoachSettingsText.offHint)
                 }
             } else {
                 toggleSection
                 if manager.coachEnabled { stoppedSection }
             }
         }
-        .navigationTitle(Text("Coach", comment: "Settings section: one gentle tip at a time"))
+        .navigationTitle(Text(verbatim: CoachSettingsText.title))
     }
 
     private var toggleSection: some View {
         Section {
             Toggle(isOn: Binding(get: { manager.coachEnabled }, set: { manager.setCoachEnabled($0) })) {
-                Text("Coach", comment: "Settings section: one gentle tip at a time")
+                Text(verbatim: CoachSettingsText.title)
             }
         } footer: {
-            Text(verbatim: String(format: String(localized: """
-                                                 The coach looks at what you drank over the last 4 weeks, on this device, \
-                                                 and gives one tip at a time on Today. \
-                                                 Never more than %@, and nothing in the last two hours of your active hours.
-                                                 """,
-                                                 comment: "Coach settings: what it does, in two sentences; %@ is an amount (30 cl)"),
-                                  manager.displayValue(for: Coach.maxAmountMl)))
+            Text(verbatim: CoachSettingsText.explanation(unit: manager.selectedUnit))
         }
     }
 
@@ -65,7 +57,7 @@ struct CoachSettingsForm: View {
                             .fixedSize(horizontal: false, vertical: true)
                             .frame(maxWidth: .infinity, alignment: .leading)
                         Button { manager.resumeCoach(kind) } label: {
-                            Text("Turn Back On", comment: "Coach settings: button next to a stopped tip")
+                            Text(verbatim: CoachSettingsText.turnBackOn)
                                 .fixedSize(horizontal: !dynamicTypeSize.isAccessibilitySize, vertical: true)
                                 .frame(minHeight: 44)
                                 .contentShape(Rectangle())
@@ -75,9 +67,9 @@ struct CoachSettingsForm: View {
                     }
                 }
             } header: {
-                Text("Stopped Tips", comment: "Coach settings: tips refused three times in a row")
+                Text(verbatim: CoachSettingsText.stoppedTitle)
             } footer: {
-                Text("After three refusals in a row, a tip stops.", comment: "Coach settings: footer under the stopped tips")
+                Text(verbatim: CoachSettingsText.stoppedNote)
             }
         }
     }

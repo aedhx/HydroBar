@@ -104,6 +104,17 @@ extension HydrationManager {
         return isChallengeRunning(now: now)
     }
 
+    /// La plaque du popover Mac, relue. Une note de sécurité ou un jalon à
+    /// l'écran la fait attendre. Ne pas appeler depuis un `body`.
+    func refreshed(_ plates: PopoverPlateState, now: Date? = nil) -> PopoverPlateState {
+        var next = plates
+        let hasPreset = presetSuggestion.map { quickPresets.indices.contains($0.replacingIndex) } ?? false
+        next.update(advice: coachAdvice(now: now ?? displayedNow), todayEvents: todayEvents, canOfferCue: canOfferHabitCue,
+                    hasPresetSuggestion: hasPreset,
+                    isHeld: safetyNote != nil || (showStreak && milestones.pending != nil))
+        return next
+    }
+
     // MARK: - Le déclic
 
     /// La valeur synchronisée, telle quelle.

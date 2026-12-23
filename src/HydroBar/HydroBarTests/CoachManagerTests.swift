@@ -102,6 +102,32 @@ private let now = at(0, 14, 30)
         }
     }
 
+    /// Le popover du Mac : le conseil se montre, attend qu'un jalon soit fermé, et se tait une fois refusé.
+    @Test func thePopoverPlateFollowsTheCoach() throws {
+        try withCoach { manager, _ in
+            let advice = try #require(manager.coachAdvice(now: now))
+            let showsStreak = manager.showStreak
+            defer {
+                manager.showStreak = showsStreak
+                manager.publishJournal()
+            }
+            manager.milestones.force(.days7)
+            // Série masquée : le bandeau du jalon n'est pas à l'écran.
+            manager.showStreak = false
+            var plates = PopoverPlateState()
+            plates.reopened()
+            plates = manager.refreshed(plates, now: now)
+            #expect(plates.content == .coach(.advice(advice)))
+            manager.showStreak = true
+            #expect(manager.refreshed(plates, now: now).content == nil)
+            manager.showStreak = false
+
+            manager.dismissCoachAdvice(advice, now: now)
+            plates.dismissed()
+            #expect(manager.refreshed(plates, now: now).content == nil)
+        }
+    }
+
     /// Le café n'a rien à noter : « Compris » ne touche pas au journal.
     @Test func gotItLogsNoDrink() {
         withCoach { manager, defaults in

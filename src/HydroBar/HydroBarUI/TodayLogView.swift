@@ -64,6 +64,8 @@ struct TodayLogView: View {
                     .frame(maxHeight: 150)
                 }
 
+                if let caffeine = manager.todayCaffeine { caffeineLine(caffeine) }
+
                 if isAddingPastDrink {
                     PastDrinkForm(manager: manager) { isAddingPastDrink = false }
                 } else {
@@ -79,6 +81,27 @@ struct TodayLogView: View {
                 }
             }
         }
+    }
+
+    /// L'estimation du jour, qui ouvre la fiche sur la caféine. La même ligne
+    /// et la même couleur au-dessus du repère : une information, pas un reproche.
+    private func caffeineLine(_ estimate: Caffeine.DayEstimate) -> some View {
+        KnowledgeCardButton(card: .caffeineLimit) {
+            HStack(alignment: .firstTextBaseline, spacing: 5) {
+                Text(verbatim: CoachText.caffeine(estimate))
+                    .monospacedDigit()
+                    .multilineTextAlignment(.leading)
+                    .fixedSize(horizontal: false, vertical: true)
+                Image(systemName: "info.circle")
+                    .foregroundStyle(Theme.water)
+                    .accessibilityHidden(true)
+            }
+            .font(Theme.Font.caption)
+            .foregroundStyle(.secondary)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityHint(Text(verbatim: CoachText.caffeineHint))
     }
 
     private func row(for event: IntakeEvent) -> some View {

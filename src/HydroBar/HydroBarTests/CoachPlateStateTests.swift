@@ -172,6 +172,29 @@ private func glass() -> IntakeEvent { IntakeEvent(date: Date(timeIntervalSince19
         #expect(draft.cue(now: at(7), calendar: paris)?.text == nil)
     }
 
+    /// Le sélecteur d'heure ne change que l'heure de l'horloge.
+    @Test func theClockTimeReadsAndWritesTheHour() {
+        var draft = draft()
+        draft.setClockTime(at(17, 40), calendar: paris)
+        #expect(draft.minuteOfDay == 17 * 60 + 40)
+        let shown = paris.dateComponents([.hour, .minute], from: draft.clockTime(calendar: paris))
+        #expect(shown.hour == 17 && shown.minute == 40)
+        // Un jour sans changement d'heure : 02:30 existe toujours.
+        draft.minuteOfDay = 150
+        #expect(paris.dateComponents([.hour, .minute], from: draft.clockTime(calendar: paris)).hour == 2)
+    }
+
+    /// Le texte libre s'arrête à la limite, pendant la saisie.
+    @Test func theWordsStopAtTheLimit() {
+        var draft = draft()
+        draft.text = String(repeating: "a", count: HabitCue.maxTextLength + 5)
+        draft.limitText()
+        #expect(draft.text.count == HabitCue.maxTextLength)
+        draft.text = "je lis"
+        draft.limitText()
+        #expect(draft.text == "je lis")
+    }
+
     /// Même moment, à une heure près : le compte continue. Sinon il repart.
     @Test func editingKeepsTheCountWithinAnHour() {
         let original = HabitCue(moment: .custom, text: "je lis", minuteOfDay: 600, startDay: "2026-12-01")

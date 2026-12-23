@@ -20,7 +20,7 @@ struct CoachPlate: View {
     var body: some View {
         switch content {
         case .advice(let advice):
-            PlateView(symbol: Self.symbol(advice.kind), symbolColor: Brand.waterLight,
+            PlateView(symbol: CoachText.symbol(advice.kind), symbolColor: Brand.waterLight,
                       title: CoachText.title(advice), message: CoachText.message(advice),
                       actionTitle: CoachText.action(advice, format: format),
                       onAction: { onAccept(advice) }, onDismiss: { onDismiss(advice) })
@@ -32,14 +32,6 @@ struct CoachPlate: View {
                       actionTitle: CoachText.chooseMoment,
                       onAction: onChooseMoment, onDismiss: onDeclineMoment)
                 .id("cue")
-        }
-    }
-
-    private static func symbol(_ kind: CoachAdviceKind) -> String {
-        switch kind {
-        case .dip: "drop.fill"
-        case .coffee: "cup.and.saucer.fill"
-        case .weakDay: "sunrise.fill"
         }
     }
 }

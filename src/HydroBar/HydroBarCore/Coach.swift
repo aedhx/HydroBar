@@ -203,6 +203,13 @@ enum Coach {
         return simpleAmountMl(amount, keys: keys, unit: unit)
     }
 
+    /// Le plafond tel qu'on l'écrit : en onces, la demi-once au-dessous (« 10 oz »).
+    static func maxAmountMl(in unit: AppUnit) -> Double {
+        guard unit == .oz || unit == .ozUK else { return maxAmountMl }
+        let step = unit.toMl(0.5)
+        return (maxAmountMl / step).rounded(.down) * step
+    }
+
     /// Une touche d'eau de la personne reste telle quelle, comme une quantité
     /// déjà ronde (10 ml, ou une demi-once) ; le reste s'arrondit aux 50 ml ou à
     /// l'once, sans sortir de la plage. Le résultat s'affiche donc sans reste.

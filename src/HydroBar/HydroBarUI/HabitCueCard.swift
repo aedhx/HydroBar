@@ -120,12 +120,16 @@ struct HabitCueCard: View {
     }
 }
 
-#if os(iOS)
-/// La section de l'iPhone, avec l'éditeur en feuille.
+/// La section du tableau de bord. L'éditeur s'ouvre en feuille sur l'iPhone,
+/// à la place des statistiques sur Mac.
 struct HabitsSection: View {
     @ObservedObject var manager: HydrationManager
-    @State private var status = HabitCueCard.Status()
+    #if os(macOS)
+    let onEdit: (HabitCueDraft) -> Void
+    #else
     @State private var draft: HabitCueDraft?
+    #endif
+    @State private var status = HabitCueCard.Status()
 
     /// Ce qui change l'affichage, hors journal. Le compte lit tout le journal :
     /// il se fait dans `refresh`, pas à chaque publication du manager.
@@ -142,11 +146,19 @@ struct HabitsSection: View {
 
     var body: some View {
         StatsSection(Text("Your Habits", comment: "Dashboard card title: the habit cue")) {
-            HabitCueCard(status: status) { draft = manager.habitCueDraft() }
+            HabitCueCard(status: status) {
+                #if os(macOS)
+                onEdit(manager.habitCueDraft())
+                #else
+                draft = manager.habitCueDraft()
+                #endif
+            }
         }
         .onChange(of: trigger, initial: true) { refresh() }
         .onReceive(manager.$log.dropFirst().receive(on: RunLoop.main)) { _ in refresh() }
+        #if os(iOS)
         .sheet(item: $draft) { HabitCueEditor(manager: manager, draft: $0) }
+        #endif
     }
 
     private func refresh() {
@@ -159,4 +171,3 @@ struct HabitsSection: View {
         if next != status { status = next }
     }
 }
-#endif

@@ -109,7 +109,9 @@ import Testing
     }
 
     private static let files = ["HydroBarUI/CoachText.swift", "HydroBarUI/HabitCueCard.swift",
-                                "HydroBarUI/HabitCueEditor.swift", "HydroBariOS/CoachSettingsForm.swift"]
+                                "HydroBarUI/HabitCueEditor.swift", "HydroBarUI/HabitCueEditorText.swift",
+                                "HydroBarUI/HabitCueEditorMac.swift", "HydroBarUI/CoachSettingsText.swift",
+                                "HydroBar/CoachCardMac.swift", "HydroBar/CoachSettingsCard.swift"]
 
     /// Toutes les clés des écrans du coach, relues dans les sources.
     private var keys: [String] {
@@ -124,6 +126,7 @@ import Testing
     func everySentenceIsTranslatedAndCalm() {
         let strings = SourceCatalog.strings(SourceCatalog.localizable)
         #expect(keys.count > 40)
+        for file in Self.files { #expect(!SourceCatalog.source(file).isEmpty, "\(file)") }
         for key in keys where !key.hasPrefix("%lld days") {
             for language in SourceCatalog.languages {
                 #expect(SourceCatalog.value(strings, key: key, language: language)?.isEmpty == false, "\(key) [\(language)]")
@@ -135,6 +138,12 @@ import Testing
                 #expect(!french.lowercased().contains(word), "\(french)")
             }
         }
+    }
+
+    /// « 10 oz », pas « 10,1 oz ».
+    @Test func theExplanationShowsARoundCeiling() {
+        #expect(CoachSettingsText.explanation(unit: .oz).contains("10 oz"))
+        #expect(CoachSettingsText.explanation(unit: .cl).contains("30 cl"))
     }
 
     /// L'explication du réglage tient sur plusieurs lignes dans le code : sa clé à part.

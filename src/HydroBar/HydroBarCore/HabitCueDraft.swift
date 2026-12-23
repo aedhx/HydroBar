@@ -53,6 +53,22 @@ struct HabitCueDraft: Identifiable {
         minuteOfDay = Self.suggestedMinute(for: moment, startHour: startHour, endHour: endHour)
     }
 
+    /// L'heure pour un sélecteur : un jour fixe, sans changement d'heure.
+    func clockTime(calendar: Calendar) -> Date {
+        let day = calendar.startOfDay(for: Date(timeIntervalSinceReferenceDate: 0))
+        return calendar.date(bySettingHour: minuteOfDay / 60, minute: minuteOfDay % 60, second: 0, of: day) ?? day
+    }
+
+    mutating func setClockTime(_ date: Date, calendar: Calendar) {
+        let clock = calendar.dateComponents([.hour, .minute], from: date)
+        minuteOfDay = (clock.hour ?? 0) * 60 + (clock.minute ?? 0)
+    }
+
+    /// Le texte libre s'arrête à la limite pendant la saisie.
+    mutating func limitText() {
+        if text.count > HabitCue.maxTextLength { text = String(text.prefix(HabitCue.maxTextLength)) }
+    }
+
     /// Une heure plausible, dans les heures actives et jamais dans les deux
     /// dernières, comme les conseils du coach : le brossage de dents est donc
     /// celui du matin.

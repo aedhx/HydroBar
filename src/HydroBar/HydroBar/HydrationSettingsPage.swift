@@ -28,6 +28,7 @@ struct HydrationSettingsPage: View {
             weekdayGoalsCard
             bottleCard
             ChallengesSettingsCard(manager: manager)
+            CoachSettingsCard(manager: manager)
             KnowledgeSettingsCard(goalSuggestionsOff: manager.goalSuggestionsAreOff)
         }
     }
