@@ -84,7 +84,7 @@ struct TodayView: View {
     /// Vrai après un passage en arrière-plan, jusqu'au retour au premier plan.
     @State var wasBackgrounded = false
     @Environment(\.scenePhase) private var scenePhase
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.dynamicTypeSize) var dynamicTypeSize
     @Environment(\.accessibilityReduceMotion) var reduceMotion
 
     init(manager: HydrationManager, initialSheet: InitialSheet = .none,
@@ -255,6 +255,7 @@ struct TodayView: View {
             ScrollViewReader { reader in
                 ScrollView {
                     VStack(spacing: 18) {
+                        if showsNoteInScroll { safetyNotePlate }
                         ring
                         caption
                         GoalBonusMention(manager: manager)
@@ -308,7 +309,7 @@ struct TodayView: View {
                 #endif
             }
 
-            safetyNotePlate
+            if !showsNoteInScroll { safetyNotePlate.padding(.horizontal, 16).padding(.bottom, 8) }
 
             // « +20 cl · Annuler » après un ajout fait ici : la plaque a sa
             // propre place entre le défilement et les touches. La zone qui
@@ -334,6 +335,8 @@ struct TodayView: View {
         // Le premier calcul (ouverture) ne s'anime pas ; la fenêtre de retour
         // se ferme à la première interaction (une prise) ou en quittant l'écran.
         .onChange(of: plateCandidates, initial: true) { old, new in updateShownPlate(animated: old != new) }
+        // Une note de sécurité à l'écran les fait attendre (spec Cartes en feutrine § 2.5).
+        .onChange(of: manager.safetyNote) { old, new in safetyNoteChanged(from: old, to: new) }
         .onChange(of: scenePhase) { scenePhaseChanged(scenePhase) }
         .onChange(of: addUndo.event?.id) { closePlateWindow() }
         .onChange(of: bonusCenter.isRefreshing) { bonusRefreshChanged(bonusCenter.isRefreshing) }

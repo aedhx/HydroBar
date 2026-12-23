@@ -66,3 +66,19 @@ import Testing
     #expect(closes)
     #expect(TodayPlateWindow.cap > TodayPlateWindow.grace)
 }
+
+@Test func todayPlatesWaitBehindASafetyNote() {
+    // « Doucement » ou « Objectif largement dépassé » est à l'écran : ni plaque
+    // nouvelle, ni plaque déjà montrée, même à un retour.
+    #expect(TodayPlates.shown(current: nil, candidates: [.goalBonus], safetyNoteShown: true) == nil)
+    #expect(TodayPlates.shown(current: .presetSuggestion, candidates: [.presetSuggestion], safetyNoteShown: true) == nil)
+    #expect(TodayPlates.shown(current: nil, candidates: [.goalBonus], awaitingFresh: true, safetyNoteShown: true) == nil)
+    // La note fermée, la plus prioritaire revient.
+    #expect(TodayPlates.shown(current: nil, candidates: [.presetSuggestion, .goalBonus]) == .goalBonus)
+}
+
+@Test func todayTipsWaitBehindAPlateOrASafetyNote() {
+    #expect(TodayPlates.holdsTips(shown: .goalBonus, safetyNoteShown: false))
+    #expect(TodayPlates.holdsTips(shown: nil, safetyNoteShown: true))
+    #expect(!TodayPlates.holdsTips(shown: nil, safetyNoteShown: false))
+}

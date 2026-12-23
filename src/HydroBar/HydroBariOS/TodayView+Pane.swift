@@ -30,7 +30,9 @@ extension TodayView {
             withAnimation(reduceMotion ? nil : Self.plateCurve) { paneScroll.scrollTo(y: end) }
             return
         }
-        guard addUndo.event != nil,
+        // Tant que la note de sécurité est en haut de la vitre (tailles
+        // d'accessibilité), c'est elle qu'on montre, pas la fin.
+        guard addUndo.event != nil, !showsNoteInScroll,
               let target = PaneScroll.offsetKeepingBottom(offset: old.offset, oldViewport: old.viewport,
                                                           newViewport: new.viewport, oldContentHeight: old.content,
                                                           contentHeight: new.content)
@@ -96,7 +98,8 @@ extension TodayView {
     /// (`animated: false` : les plaques ne glissent pas à chaque lancement).
     func updateShownPlate(fresh: Bool = false, animated: Bool = true) {
         let next = TodayPlates.shown(current: fresh ? nil : shownPlate, candidates: plateCandidates,
-                                     awaitingFresh: awaitingFreshPlate)
+                                     awaitingFresh: awaitingFreshPlate,
+                                     safetyNoteShown: manager.safetyNote != nil)
         guard next != shownPlate else { return }
         withAnimation(reduceMotion || !animated ? nil : Self.plateCurve) { shownPlate = next }
     }

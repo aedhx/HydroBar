@@ -6,15 +6,16 @@
 //  sous l'anneau § 4). Les autres attendent leur tour sans se perdre :
 //  chacune reste candidate tant que sa source la propose. La plaque
 //  « Annuler » n'en fait pas partie : elle a son propre emplacement
-//  au-dessus des touches et ne dure que quelques secondes. Pur.
+//  au-dessus des touches et ne dure que quelques secondes. La note de
+//  sécurité non plus, mais tant qu'elle est à l'écran, plaques et astuces
+//  attendent (spec Cartes en feutrine § 2.5). Pur.
 //
 //  Après la fusion : le rappel du « pourquoi » (`UsageReasonPrompt`) passe
 //  entre `goalBonus` et `presetSuggestion`, la mention Soutien
 //  (`SupportNudgeCard`) en dernier. Une demande d'autorisation des
-//  notifications, si elle apparaît, irait juste après `goalBonus`. La
-//  `SafetyPlate` de la série se pose au-dessus des touches, hors arbitrage,
-//  comme la plaque « Annuler » (`keepBottomVisible` ne réagit qu'à
-//  `addUndo.event`). Chaque cas ajouté met à jour le test d'ordre.
+//  notifications, si elle apparaît, irait juste après `goalBonus`.
+//  `keepBottomVisible` ne réagit qu'à `addUndo.event`. Chaque cas ajouté met
+//  à jour le test d'ordre.
 //
 
 import Foundation
@@ -43,10 +44,19 @@ enum TodayPlates {
     /// derrière une suggestion ignorée. `awaitingFresh` : la fenêtre qui suit
     /// un retour est ouverte (la proposition de bonus arrive de HealthKit ou
     /// de la météo après coup) ; la priorité s'applique à chaque changement,
-    /// jusqu'à la première interaction ou quelques secondes.
-    static func shown(current: TodayPlate?, candidates: Set<TodayPlate>, awaitingFresh: Bool = false) -> TodayPlate? {
+    /// jusqu'à la première interaction ou quelques secondes. `safetyNoteShown` :
+    /// « Doucement » ou « Objectif largement dépassé » est à l'écran, rien d'autre
+    /// ne se montre ; la priorité reprend quand la note est fermée.
+    static func shown(current: TodayPlate?, candidates: Set<TodayPlate>, awaitingFresh: Bool = false,
+                      safetyNoteShown: Bool = false) -> TodayPlate? {
+        guard !safetyNoteShown else { return nil }
         if !awaitingFresh, let current, candidates.contains(current) { return current }
         return TodayPlate.allCases.first { candidates.contains($0) }
+    }
+
+    /// Une plaque ou la note de sécurité est à l'écran : les astuces attendent.
+    static func holdsTips(shown: TodayPlate?, safetyNoteShown: Bool) -> Bool {
+        shown != nil || safetyNoteShown
     }
 }
 

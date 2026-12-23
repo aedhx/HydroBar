@@ -12,7 +12,8 @@ extension TodayView {
     /// L'emplacement, dans la vitre. `isCalm` est passé par l'appelant comme
     /// `celebration` l'est à `tipsHost`.
     func tipSlot(isCalm: Bool) -> some View {
-        TodayTipSlot(isCalm: isCalm, plateShown: shownPlate != nil || manager.safetyNote != nil) {
+        TodayTipSlot(isCalm: isCalm,
+                     plateShown: TodayPlates.holdsTips(shown: shownPlate, safetyNoteShown: manager.safetyNote != nil)) {
             challengeSheet = .chooser
         }
     }
