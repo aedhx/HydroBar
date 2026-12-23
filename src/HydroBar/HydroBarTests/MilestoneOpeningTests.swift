@@ -49,4 +49,12 @@ struct MilestoneOpeningTests {
         #expect(opening(pending: nil, presented: .days7).step == .clear)
         #expect(opening(pending: nil, presented: .days7, covers: [.settings]).step == .clear)
     }
+
+    /// Série éteinte depuis un autre appareil, carte à l'écran : elle est
+    /// retirée. Gardée sans se voir, elle bloquerait la demande d'avis.
+    @Test func turningTheStreakOffClearsTheCard() {
+        #expect(opening(presented: .days7, showStreak: false).step == .clear)
+        #expect(opening(presented: .days7, covers: [.settings], showStreak: false).step == .clear)
+        #expect(opening(pending: nil, presented: .days7, showStreak: false).step == .clear)
+    }
 }

@@ -162,6 +162,60 @@
           }
         }
       }
+    },
+    "NSPhotoLibraryAddUsageDescription" : {
+      "comment" : "Info.plist: why HydroBar adds to Photos (Share, then Save Image, on a card)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "HydroBar sichert die Karte, die du teilst, in Fotos."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "HydroBar guarda en Fotos la tarjeta que compartes."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "HydroBar enregistre dans Photos la carte que vous partagez."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "HydroBar salva in Foto la scheda che condividi."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "HydroBarは共有するカードを写真に保存します。"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "HydroBar bewaart de kaart die je deelt in Foto's."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O HydroBar salva no Fotos o cartão que você compartilha."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "HydroBar 会将你分享的卡片保存到“照片”。"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

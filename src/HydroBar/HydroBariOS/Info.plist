@@ -32,5 +32,7 @@
 	<string>HydroBar uses your approximate location once a day to get the day's highest temperature. Your location is never stored.</string>
 	<key>NSLocationDefaultAccuracyReduced</key>
 	<true/>
+	<key>NSPhotoLibraryAddUsageDescription</key>
+	<string>HydroBar saves the card you share to Photos.</string>
 </dict>
 </plist>

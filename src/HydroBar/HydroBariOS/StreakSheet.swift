@@ -61,6 +61,8 @@ struct StreakSheet: View {
                 .transition(.opacity)
             }
         }
+        // Carte ouverte, un balayage vers le bas ferme la carte (`MilestoneOverlay`), pas la feuille.
+        .interactiveDismissDisabled(reopened != nil)
         .presentationDetents([.large])
         .presentationBackground { WallpaperView(style: manager.effectiveWallpaper) }
         .preferredColorScheme(.dark)

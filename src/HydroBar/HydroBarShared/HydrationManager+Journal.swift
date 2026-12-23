@@ -61,7 +61,8 @@ extension HydrationManager: JournalHost {
 
     /// Avant que quoi que ce soit ne lise une clé ou n'observe les réglages.
     private func repairDayKeysIfNeeded() {
-        // L'app hôte des tests lit le vrai journal et les vrais réglages du Mac.
+        // L'app hôte des tests part de réglages et d'un journal vides
+        // (`TestIsolation`) : les tests jouent la réparation sur les leurs.
         guard ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] == nil else { return }
         repairDayKeys(in: .standard) { keys in
             // La synchro n'écoute pas encore : elle trouvera ces fiches en
@@ -98,7 +99,8 @@ extension HydrationManager: JournalHost {
     /// Au lancement comme au retour du journal, avant que la synchro ne
     /// démarre : le coordinateur, déjà abonné, voit partir les totaux retirés.
     func repairDoubledLegacyHistory() {
-        // L'app hôte des tests lit le vrai journal du Mac : elle n'y touche pas.
+        // L'app hôte des tests part d'un journal vide (`TestIsolation`) : les
+        // tests jouent cette réparation sur le leur.
         guard ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] == nil else { return }
         let removed = journal.collapseLegacyDuplicates(keepingCopy: journal.keepCopyBeforeDedup)
         guard removed > 0 else { return }

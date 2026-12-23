@@ -8,6 +8,7 @@
 //  reste à l'écran, hors de la carte. Rouverte depuis la feuille Série
 //  (`celebrates: false`) : ni gerbe, ni haptique, ni annonce.
 //  Réduire les animations : fondu seul.
+//  Un glissé vers le bas ferme aussi la carte (règle dans Core, `CardSwipe`).
 //
 //  Rien ne se ferme ni ne se partage avant la fin de l'entrée (`isReady`) : un
 //  toucher mis en attente pendant le rendu fermerait la carte sans qu'on l'ait vue.
@@ -29,6 +30,10 @@ struct MilestoneOverlay: View {
     @State private var burst = 0
     /// L'entrée est finie : les touchers agissent.
     @State private var isReady = false
+    /// La carte suit le doigt vers le bas, puis revient d'un ressort.
+    @GestureState(resetTransaction: Transaction(animation: Brand.springy)) private var dragOffset: CGFloat = 0
+    /// Où la carte a été lâchée pour se fermer : elle s'efface sur place.
+    @State private var releasedOffset: CGFloat?
     @AccessibilityFocusState private var isCardFocused: Bool
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -78,8 +83,12 @@ struct MilestoneOverlay: View {
             .padding(.horizontal, 24)
             .padding(.vertical, 16)
             .opacity(appeared ? 1 : 0)
+            .offset(y: reduceMotion ? 0 : releasedOffset ?? dragOffset)
             .allowsHitTesting(isReady)
         }
+        // Partout sur l'écran, fond compris. Ni prioritaire ni simultané :
+        // Partager et Fermer passent avant lui.
+        .gesture(swipeDown, including: isReady ? .all : .subviews)
         // Un conteneur : sans lui, `isModal` et l'échappement n'ont pas
         // d'élément à eux où se poser.
         .accessibilityElement(children: .contain)
@@ -133,6 +142,17 @@ struct MilestoneOverlay: View {
         .foregroundStyle(Brand.labelOnDark)
     }
 
+    /// Le même effet que « Fermer ». VoiceOver a le geste d'échappement.
+    private var swipeDown: some Gesture {
+        DragGesture(minimumDistance: 12, coordinateSpace: .global)
+            .updating($dragOffset) { value, offset, _ in offset = CardSwipe.offset(for: value.translation) }
+            .onEnded { value in
+                guard CardSwipe.closes(translation: value.translation, velocity: value.velocity.height) else { return }
+                releasedOffset = CardSwipe.offset(for: value.translation)
+                close()
+            }
+    }
+
     /// Jamais avant la fin de l'entrée. `isReady` reste vrai : rouverte pendant
     /// son fondu de sortie, la carte reprend cet état et doit encore répondre.
     /// Une seconde fermeture est sans effet chez les appelants.
@@ -145,7 +165,11 @@ struct MilestoneOverlay: View {
     /// en place avant que rien ne bouge (le rendu occupe le fil principal).
     private func open() async {
         // État repris d'une carte qui sortait : elle est déjà rendue et visible.
-        guard !appeared else { isReady = true; return }
+        guard !appeared else {
+            isReady = true
+            withAnimation(Brand.springy) { releasedOffset = nil }
+            return
+        }
         if card == nil {
             card = FeltCardRenderer.image(MilestoneCard(milestone: milestone, shares: shares))
         }

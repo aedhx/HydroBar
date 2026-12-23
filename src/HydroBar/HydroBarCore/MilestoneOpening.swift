@@ -24,7 +24,8 @@ enum TodayCover: CaseIterable {
 struct MilestoneOpening: Equatable {
     enum Step: Equatable {
         case wait, open(Milestone)
-        /// Plus rien à célébrer (fêté sur un autre appareil) : la carte s'en va.
+        /// Plus rien à célébrer (fêté sur un autre appareil) ou série éteinte :
+        /// la carte s'en va.
         case clear
     }
 
@@ -36,8 +37,8 @@ struct MilestoneOpening: Equatable {
     let showStreak: Bool
 
     var step: Step {
-        guard let pending else { return presented == nil ? .wait : .clear }
-        guard presented == nil, covers.isEmpty, showStreak else { return .wait }
+        if presented != nil { return pending == nil || !showStreak ? .clear : .wait }
+        guard let pending, covers.isEmpty, showStreak else { return .wait }
         return .open(pending)
     }
 }

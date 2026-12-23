@@ -49,20 +49,35 @@ enum TestIsolation {
 
     /// Aucun test ne tourne sur les vrais réglages : la marque doit se relire
     /// dans `UserDefaults.standard` et manquer dans les vrais, que
-    /// `CFPreferences`, non détourné, lit toujours. Sinon elle en est retirée
-    /// avant l'arrêt.
+    /// `CFPreferences`, non détourné, lit toujours. Le fichier de réglages et
+    /// Application Support, où va le journal, doivent être dans le dossier du
+    /// lancement. Sinon la marque est retirée avant l'arrêt.
     private static func stopUnlessIsolated(marking defaults: UserDefaults, with mark: String) {
         defaults.set(mark, forKey: markerKey)
         defaults.synchronize()
         let app = kCFPreferencesCurrentApplication
         CFPreferencesAppSynchronize(app)
         let isInRealSettings = CFPreferencesCopyAppValue(markerKey as CFString, app) != nil
-        if !isInRealSettings, UserDefaults.standard.string(forKey: markerKey) == mark { return }
+        let home = URL(fileURLWithPath: mark, isDirectory: true)
+        // Créé s'il manque : un lien ne se résout que dans un dossier qui existe.
+        let support = try? FileManager.default.url(for: .applicationSupportDirectory, in: .userDomainMask,
+                                                   appropriateFor: nil, create: true)
+        if !isInRealSettings, UserDefaults.standard.string(forKey: markerKey) == mark,
+           let settings = path(for: nil), let support,
+           areInside(home, settingsFile: URL(fileURLWithPath: settings as String + ".plist"), support: support) { return }
         defaults.removeObject(forKey: markerKey)
         defaults.synchronize()
         CFPreferencesSetAppValue(markerKey as CFString, nil, app)
         CFPreferencesAppSynchronize(app)
-        fatalError("Les tests utiliseraient les vrais réglages de l'app : arrêt")
+        fatalError("Les tests utiliseraient les vrais réglages ou le vrai journal de l'app : arrêt")
+    }
+
+    /// Le fichier de réglages existe et, comme Application Support, se trouve
+    /// sous `home`, liens symboliques résolus.
+    static func areInside(_ home: URL, settingsFile: URL, support: URL) -> Bool {
+        let root = home.resolvingSymlinksInPath().path + "/"
+        return FileManager.default.fileExists(atPath: settingsFile.path)
+            && [settingsFile, support].allSatisfy { $0.resolvingSymlinksInPath().path.hasPrefix(root) }
     }
 
     /// Un dossier par processus : deux passages en parallèle ne se gênent pas,
