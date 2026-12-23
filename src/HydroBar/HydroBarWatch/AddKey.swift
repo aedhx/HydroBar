@@ -47,6 +47,8 @@ struct AddKey: View {
     let key: SnapshotPreset
     let unit: AppUnit
     let size: CGFloat
+    /// « Toucher deux fois » agit même sous une feuille : seulement si la touche se voit.
+    let takesHandGesture: Bool
     let add: () -> Void
     /// Un cran de plus ou de moins, pour VoiceOver.
     let turn: (Int) -> Void
@@ -54,7 +56,7 @@ struct AddKey: View {
     var body: some View {
         Button(action: add) { AddKeyLabel(key: key, unit: unit, size: size) }
             .buttonStyle(PressableStyle())
-            .handGestureShortcut(.primaryAction)
+            .handGestureShortcut(.primaryAction, isEnabled: takesHandGesture)
             .accessibilityLabel(Text("Add a Drink", comment: "Watch: VoiceOver label of the add key; its value is the amount and the drink"))
             // La valeur seule est relue après un balayage.
             .accessibilityValue(Text(verbatim: WatchText.key(key, unit: unit)))

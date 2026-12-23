@@ -235,6 +235,19 @@ struct WatchAmountsTests {
         #expect(pick.key(in: after).ml == 500)
     }
 
+    /// Le café sous le doigt ne devient pas de l'eau en pleine rotation.
+    @Test func aStateReceivedWhileTurningDoesNotChangeTheDrink() {
+        let before = snapshot([key(200, coffee: true)]), after = snapshot([key(200), key(120)])
+        var pick = WatchPick()
+        pick.crownTurned(in: before)
+        #expect(pick.key(in: after) == key(200, coffee: true))
+        pick.turn(to: pick.index(in: after) + 1, in: after)
+        pick.crownTurned(in: after)
+        #expect(pick.key(in: after) == key(250, coffee: true))
+        pick.crownRested()
+        #expect(pick.key(in: after) == key(250))
+    }
+
     @Test func leavingTheScreenReleasesTheList() {
         let before = snapshot([key(200)]), after = snapshot([key(120)])
         var pick = WatchPick()

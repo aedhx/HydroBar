@@ -115,15 +115,18 @@ struct TodayWatchView: View {
         TodayFace(snapshot: snapshot, sizes: TodayFaceSizes(key: keySize, total: totalSize), isDimmed: isDimmed,
                   undo: undoableDrink.map { drink in { remove(drink) } }) { snapshot, size in
             let key = pick.key(in: snapshot)
-            AddKey(key: key, unit: snapshot.displayUnit, size: size) {
+            AddKey(key: key, unit: snapshot.displayUnit, size: size, takesHandGesture: canAdd) {
                 add(key)
             } turn: { step in
                 pick.turn(to: pick.index(in: snapshot) + step, in: snapshot)
             }
-            .allowsHitTesting(!pick.isAway)
+            .allowsHitTesting(canAdd)
         }
         .ignoresSafeArea(edges: [.horizontal, .bottom])
     }
+
+    /// La touche se voit, et sa quantité ne changera plus. Une feuille ouverte la cache.
+    private var canAdd: Bool { sheet == nil && !pick.isAway }
 
     private var undoableDrink: UUID? {
         guard let lastAdded, let ledger = store.ledger, lastAdded.isOffered(at: .now, by: ledger) else { return nil }
@@ -161,7 +164,10 @@ struct TodayWatchView: View {
     /// L'eau ne bouge qu'à un ajout : un état reçu ou une annulation change le niveau d'un coup.
     private func add(_ key: SnapshotPreset) {
         // Le geste « toucher deux fois » et VoiceOver ne passent pas par le doigt.
-        guard !pick.isAway else { return }
+        guard canAdd else { return }
+        // Un verre de Boissons attend encore la fermeture de la feuille : il
+        // passe d'abord, « Annuler » vise le dernier.
+        uncover()
         withAnimation(reduceMotion ? nil : Brand.springy) {
             guard let added = note(key) else { return }
             offerUndo(added.drink)
@@ -201,6 +207,8 @@ struct TodayWatchView: View {
 
     /// « Annuler », ou une prise balayée dans le journal.
     private func remove(_ drink: UUID) {
+        // Déjà supprimée, ici ou sur l'iPhone : rien à dire ni à envoyer.
+        guard store.ledger?.holds(drink) == true else { return }
         let now = Date()
         let removed = store.drinks(at: now).first { $0.id == drink }
         store.remove(drink)

@@ -56,10 +56,10 @@ struct WatchPick: Equatable {
     /// Absence au-delà de laquelle la touche redevient la première de l'app.
     static let longestAbsence: TimeInterval = 3_600
 
-    /// Les crans au début d'une rotation.
+    /// Les crans et la touche au début d'une rotation.
     private struct Turning: Equatable {
         let choices: [Double]
-        let startMl: Double
+        let start: SnapshotPreset
     }
 
     private var chosenMl: Double?
@@ -79,13 +79,13 @@ struct WatchPick: Equatable {
 
     func index(in snapshot: HydrationSnapshot) -> Int {
         let choices = choices(in: snapshot)
-        guard let ml = chosenMl ?? turning?.startMl else { return WatchAmounts.startIndex(snapshot: snapshot, choices: choices) }
+        guard let ml = chosenMl ?? turning?.start.ml else { return WatchAmounts.startIndex(snapshot: snapshot, choices: choices) }
         return WatchAmounts.index(of: ml, in: choices)
     }
 
     /// La quantité choisie, avec la boisson de la première touche de l'app.
     func key(in snapshot: HydrationSnapshot) -> SnapshotPreset {
-        let first = WatchAmounts.firstKey(snapshot)
+        let first = turning?.start ?? WatchAmounts.firstKey(snapshot)
         let choices = choices(in: snapshot)
         let index = index(in: snapshot)
         return SnapshotPreset(ml: choices.indices.contains(index) ? choices[index] : first.ml, drinkID: first.drinkID,
@@ -102,10 +102,10 @@ struct WatchPick: Equatable {
 
     // MARK: - La couronne
 
-    /// Un état reçu pendant la rotation ne déplace pas les crans sous le doigt.
+    /// Un état reçu pendant la rotation ne change ni les crans ni la boisson sous le doigt.
     mutating func crownTurned(in snapshot: HydrationSnapshot) {
         guard turning == nil else { return }
-        turning = Turning(choices: choices(in: snapshot), startMl: key(in: snapshot).ml)
+        turning = Turning(choices: choices(in: snapshot), start: key(in: snapshot))
     }
 
     mutating func crownRested() {

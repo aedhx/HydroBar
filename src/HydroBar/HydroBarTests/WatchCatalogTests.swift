@@ -15,6 +15,7 @@ import Foundation
     private static let folders = ["HydroBarWatch", "HydroBarWatchWidget"]
 
     /// Les clés que Core montre au poignet, et le fichier qui les écrit.
+    /// Liste tenue à la main : une clé de Core montrée depuis un nouvel endroit s'ajoute ici.
     private static let coreKeys = [
         // Boisson d'une prise en attente, inconnue de l'instantané.
         ("Drink", "HydroBarCore/AppGroupStore.swift"),
@@ -119,7 +120,8 @@ import Foundation
         // Espaces ignorées dans une expression sur plusieurs lignes.
         let text = #/
             (?: String\(localized: | LocalizedStringResource\( | \b(?:Text|Label|Button)\(
-              | navigationTitle\( | configurationDisplayName\( | description\( )
+              | navigationTitle\( | configurationDisplayName\( | description\(
+              | accessibility(?:Label|Value|Hint)\( )
             \s* "((?:[^"\\]|\\.)*)"
         /#
         var keys = Set<String>()

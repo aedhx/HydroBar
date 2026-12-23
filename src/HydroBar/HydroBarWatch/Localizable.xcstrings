@@ -1238,7 +1238,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "La app debe estar instalada y actualizada."
+            "value" : "La app debe estar instalada y actualizada en el iPhone."
           }
         },
         "fr" : {
@@ -1250,7 +1250,7 @@
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "L'app deve essere installata e aggiornata."
+            "value" : "L'app deve essere installata e aggiornata sull'iPhone."
           }
         },
         "ja" : {
@@ -1268,7 +1268,7 @@
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "O app precisa estar instalado e atualizado."
+            "value" : "O app precisa estar instalado e atualizado no iPhone."
           }
         },
         "zh-Hans" : {
