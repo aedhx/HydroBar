@@ -128,12 +128,21 @@ struct HabitCue: Codable, Equatable {
     }
 
     /// Un déclic reçu d'un autre appareil. Retiré ou remplacé là-bas, le texte
-    /// libre d'ici ne sert plus : il s'efface avec lui.
+    /// libre d'ici ne sert plus : il s'efface avec lui. Toujours « Autre » et du
+    /// même jour de départ, c'est le même déclic : le texte suit sa nouvelle heure.
     static func didApplyRemote(_ key: String, in defaults: UserDefaults) {
-        guard key == Self.key, defaults.object(forKey: textKey) != nil,
-              decode(defaults.string(forKey: key) ?? "", localText: defaults.string(forKey: textKey) ?? "")?.text == nil
-        else { return }
-        defaults.removeObject(forKey: textKey)
+        guard key == Self.key, let localText = defaults.string(forKey: textKey) else { return }
+        var kept = ""
+        if var cue = decode(defaults.string(forKey: key) ?? ""), cue.moment == .custom,
+           let local = try? JSONDecoder().decode(LocalText.self, from: Data(localText.utf8)), local.startDay == cue.startDay {
+            cue.text = local.text
+            kept = cue.encodedText()
+        }
+        if kept.isEmpty {
+            defaults.removeObject(forKey: textKey)
+        } else if kept != localText {
+            defaults.set(kept, forKey: textKey)
+        }
     }
 
     /// Clés triées : la synchro compare des valeurs JSON.

@@ -172,14 +172,18 @@ private func freshDefaults() -> UserDefaults {
 }
 
 /// Le texte libre part avec le déclic qu'il complétait : retiré ou remplacé
-/// ailleurs, il ne reste pas ici. Le même déclic reçu n'efface rien.
+/// ailleurs, il ne reste pas ici. Le même déclic reçu le garde, et à une autre
+/// heure le texte la suit.
 @Test @MainActor func theCueTextLeavesWithItsCue() throws {
     let cue = HabitCue(moment: .custom, text: "je prends mes médicaments", minuteOfDay: 510, startDay: "2026-12-16")
-    var later = cue, waking = cue
+    var later = cue, restarted = cue, waking = cue
     later.minuteOfDay = 520
+    restarted.startDay = "2026-12-20"
     waking.moment = .wakeUp
     let newer = #"{"minuteOfDay":510,"moment":"nap","startDay":"2026-12-16"}"#
-    for (raw, isKept) in [(cue.encoded(), true), ("", false), (later.encoded(), false), (waking.encoded(), false), (newer, false)] {
+    let cases = [(cue.encoded(), cue.encodedText()), (later.encoded(), later.encodedText()), ("", ""),
+                 (restarted.encoded(), ""), (waking.encoded(), ""), (newer, "")]
+    for (raw, expected) in cases {
         let defaults = freshDefaults(), source = freshDefaults()
         defaults.set(cue.encoded(), forKey: HabitCue.key)
         defaults.set(cue.encodedText(), forKey: HabitCue.textKey)
@@ -190,7 +194,8 @@ private func freshDefaults() -> UserDefaults {
         store.applyRemote(.init(key: Coach.enabledKey, json: "true", modifiedAt: t0))
         #expect(defaults.string(forKey: HabitCue.textKey) == cue.encodedText())
         #expect(store.applyRemote(.init(key: HabitCue.key, json: json, modifiedAt: t0)))
-        #expect((defaults.string(forKey: HabitCue.textKey) ?? "") == (isKept ? cue.encodedText() : ""), "\(raw)")
+        #expect((defaults.string(forKey: HabitCue.textKey) ?? "") == expected, "\(raw)")
+        #expect(HabitCue.decode(raw, localText: defaults.string(forKey: HabitCue.textKey) ?? "")?.text == (expected.isEmpty ? nil : cue.text))
     }
 }
 

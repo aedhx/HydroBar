@@ -10,6 +10,9 @@
 import Foundation
 
 struct HabitCueDraft: Identifiable {
+    /// Jusqu'à cet écart, changer l'heure ne change pas de déclic.
+    private static let sameCueMinutes = 30
+
     let id = UUID()
     /// Le déclic qu'on modifie, `nil` pour un premier.
     let original: HabitCue?
@@ -92,13 +95,12 @@ struct HabitCueDraft: Identifiable {
     }
 
     /// Le déclic à enregistrer ; `nil` tant qu'« Autre » n'a pas de texte. Le
-    /// compte continue si le moment reste et que l'heure bouge d'une heure au
-    /// plus (la tolérance d'un jour tenu) ; sinon il part
-    /// d'aujourd'hui, ou de demain une fois l'heure et sa tolérance passées :
-    /// un jour déjà perdu ne s'affiche pas.
+    /// compte continue si le moment reste et que l'heure bouge d'une demi-heure
+    /// au plus ; sinon il part d'aujourd'hui, ou de demain une fois l'heure et
+    /// sa tolérance passées : un jour déjà perdu ne s'affiche pas.
     func cue(now: Date, calendar: Calendar) -> HabitCue? {
         var cue = HabitCue(moment: moment, text: text, minuteOfDay: minuteOfDay, startDay: DayKey.string(for: now, calendar: calendar))
-        if let original, original.moment == moment, abs(original.minuteOfDay - minuteOfDay) <= HabitCue.toleranceMinutes {
+        if let original, original.moment == moment, abs(original.minuteOfDay - minuteOfDay) <= Self.sameCueMinutes {
             cue.startDay = original.startDay
         } else if let target = calendar.date(bySettingHour: minuteOfDay / 60, minute: minuteOfDay % 60, second: 0, of: now),
                   now >= target.addingTimeInterval(TimeInterval(HabitCue.toleranceMinutes * 60)),

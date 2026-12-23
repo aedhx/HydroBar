@@ -195,8 +195,8 @@ private func glass() -> IntakeEvent { IntakeEvent(date: Date(timeIntervalSince19
         #expect(draft.text == "je lis")
     }
 
-    /// Même moment, à une heure près : le compte continue. Sinon il repart.
-    @Test func editingKeepsTheCountWithinAnHour() {
+    /// Même moment, à une demi-heure près : le compte continue. Sinon il repart.
+    @Test func editingKeepsTheCountWithinHalfAnHour() {
         let original = HabitCue(moment: .custom, text: "je lis", minuteOfDay: 600, startDay: "2026-12-01")
         var draft = draft(original)
         #expect(draft.moment == .custom)
@@ -204,7 +204,7 @@ private func glass() -> IntakeEvent { IntakeEvent(date: Date(timeIntervalSince19
         #expect(draft.minuteOfDay == 600)
         draft.text = "je lis le journal"
         #expect(draft.cue(now: at(7), calendar: paris)?.startDay == "2026-12-01")
-        for (minute, day) in [(540, "2026-12-01"), (660, "2026-12-01"), (539, "2026-12-23"), (661, "2026-12-23")] {
+        for (minute, day) in [(570, "2026-12-01"), (630, "2026-12-01"), (569, "2026-12-23"), (631, "2026-12-23")] {
             draft.minuteOfDay = minute
             #expect(draft.cue(now: at(7), calendar: paris)?.startDay == day, "\(minute)")
         }

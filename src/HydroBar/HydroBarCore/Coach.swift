@@ -212,7 +212,8 @@ enum Coach {
 
     /// Une touche d'eau de la personne reste telle quelle, comme une quantité
     /// déjà ronde (10 ml, ou une demi-once) ; le reste s'arrondit aux 50 ml ou à
-    /// l'once, sans sortir de la plage. Le résultat s'affiche donc sans reste.
+    /// l'once, sans sortir de la plage. Hors touche rapide (250 ml, « 8.5 oz »),
+    /// le résultat s'affiche sans reste.
     private static func simpleAmountMl(_ amount: Double, keys: [Double], unit: AppUnit) -> Double {
         let isOunce = unit == .oz || unit == .ozUK
         let range = minAmountMl...maxAmountMl
