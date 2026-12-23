@@ -149,18 +149,23 @@ struct TodayWatchView: View {
     private func sheetClosed() {
         pick.crownRested()
         hasCrown = true
-        uncover()
+        uncover(announcedAfter: .seconds(2))
         offerUndoLater()
     }
 
     /// L'anneau monte jusqu'au verre choisi dans Boissons.
-    private func uncover() {
+    /// - Parameter delay: une feuille refermée rend VoiceOver au bouton qui l'a
+    ///   ouverte, et le relit jusqu'à 1,7 s après : dit plus tôt, l'ajout serait coupé.
+    private func uncover(announcedAfter delay: Duration = .zero) {
         guard let covered else { return }
         withAnimation(reduceMotion ? nil : Brand.springy) {
             self.covered = nil
             offerUndo(covered.drink)
         }
-        announce(covered.announcement)
+        Task {
+            try? await Task.sleep(for: delay)
+            announce(covered.announcement)
+        }
     }
 
     // MARK: - Gestes
@@ -234,7 +239,11 @@ struct TodayWatchView: View {
         announce(texts.compactMap { $0 }.joined(separator: " "))
     }
 
+    /// Prioritaire : « Annuler » qui s'en va déplace VoiceOver, et la lecture du
+    /// nouvel élément couperait la phrase.
     private func announce(_ text: String) {
-        AccessibilityNotification.Announcement(text).post()
+        var announcement = AttributedString(text)
+        announcement.accessibilitySpeechAnnouncementPriority = .high
+        AccessibilityNotification.Announcement(announcement).post()
     }
 }
