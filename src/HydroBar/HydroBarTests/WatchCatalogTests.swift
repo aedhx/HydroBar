@@ -13,6 +13,7 @@ import Foundation
 
 @Suite(.enabled(if: SourceCatalog.isReadable)) struct WatchCatalogTests {
     private static let folders = ["HydroBarWatch", "HydroBarWatchWidget"]
+    private static let shortcuts = "HydroBarWatch/AppShortcuts.xcstrings"
 
     /// Les clés que Core montre au poignet, et le fichier qui les écrit.
     /// Liste tenue à la main : une clé de Core montrée depuis un nouvel endroit s'ajoute ici.
@@ -65,7 +66,7 @@ import Foundation
     func everyTextOfTheCodeIsInTheCatalog(_ folder: String) throws {
         let strings = catalog(folder)
         let keys = try codeKeys(folder)
-        if folder == "HydroBarWatch" { #expect(keys.contains("Undo") && keys.contains("%lld regular days")) }
+        if folder == "HydroBarWatch" { #expect(keys.isSuperset(of: ["Undo", "%lld regular days", "Add a Drink", "Open HydroBar on your iPhone to begin."])) }
         let gaps = keys.sorted().flatMap { missing(strings, key: $0) }
         #expect(gaps == [])
     }
@@ -87,7 +88,8 @@ import Foundation
     }
 
     /// Les textes déjà dans l'app se disent pareil au poignet.
-    @Test(arguments: ["Water", "Drinks", "Undo", "Remove entry", "Streak paused", "Goal reached!", "Drink removed: %@.", "%lld regular days"])
+    @Test(arguments: ["Water", "Drinks", "Undo", "Remove entry", "Streak paused", "Goal reached!", "Drink removed: %@.", "%lld regular days",
+                      "Today: %@ of %@ (%lld%%)."])
     func sharedTextsAreWordedAsInTheApp(_ key: String) {
         let watch = (catalog("HydroBarWatch")[key] as? [String: Any])?["localizations"] as? [String: Any]
         let app = (SourceCatalog.strings(SourceCatalog.localizable)[key] as? [String: Any])?["localizations"] as? [String: Any]
@@ -107,6 +109,31 @@ import Foundation
         }
     }
 
+    // MARK: - Siri
+
+    /// La montre n'accepte que la phrase exacte : celle que l'iPhone cite et
+    /// connaît, dans chaque langue.
+    @Test func theSiriPhrasesAreThoseOfTheIPhone() {
+        let watch = SourceCatalog.strings(Self.shortcuts), phone = SourceCatalog.strings(SourceCatalog.appShortcuts)
+        let phrases = ["Log a drink in ${applicationName}", "Add water in ${applicationName}"]
+        #expect(watch.keys.sorted() == phrases.sorted())
+        for phrase in phrases {
+            for language in SourceCatalog.languages {
+                let value = SourceCatalog.value(watch, key: phrase, language: language)
+                #expect(value?.contains("${applicationName}") == true, "\(phrase) [\(language)]")
+                #expect(value == SourceCatalog.value(phone, key: phrase, language: language), "\(phrase) [\(language)]")
+            }
+        }
+    }
+
+    /// Une phrase absente du catalogue ne serait reconnue qu'en anglais.
+    @Test func theCodeDeclaresThePhrasesOfTheCatalog() {
+        let code = SourceCatalog.source("HydroBarWatch/WatchIntents.swift")
+        let declared = code.matches(of: #/"([^"\n]*\\\(\.applicationName\)[^"\n]*)"/#)
+            .map { $0.1.replacingOccurrences(of: "\\(.applicationName)", with: "${applicationName}") }
+        #expect(declared.sorted() == SourceCatalog.strings(Self.shortcuts).keys.sorted())
+    }
+
     // MARK: - Lire le code
 
     private func files(_ folder: String) throws -> [String] {
@@ -121,7 +148,8 @@ import Foundation
         let text = #/
             (?: String\(localized: | LocalizedStringResource\( | \b(?:Text|Label|Button)\(
               | navigationTitle\( | configurationDisplayName\( | description\(
-              | accessibility(?:Label|Value|Hint)\( )
+              | accessibility(?:Label|Value|Hint)\(
+              | LocalizedStringResource \s* = | IntentDescription\( | shortTitle: )
             \s* "((?:[^"\\]|\\.)*)"
         /#
         var keys = Set<String>()

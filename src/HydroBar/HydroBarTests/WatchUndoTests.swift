@@ -57,4 +57,24 @@ struct WatchUndoTests {
         ledger.receive(state(acknowledged: [drink], after: 1))
         #expect(!undo.isOffered(at: .now, by: ledger))
     }
+
+    // MARK: - Noté hors de l'écran
+
+    /// Siri couvre l'écran : le délai part quand « Annuler » se voit.
+    @Test func undoOfAQuickAddCountsFromTheMomentItIsSeen() throws {
+        let (ledger, drink) = try ledgerWithDrink()
+        let start = ContinuousClock.now
+        let seen = start.advanced(by: .seconds(20))
+        let undo = try #require(WatchUndoLater(drink: drink, notedAt: start).undo(seenAt: seen, voiceOverRunning: false))
+        #expect(undo.drink == drink)
+        #expect(undo.isOffered(at: seen.advanced(by: .seconds(4.9)), by: ledger))
+        #expect(!undo.isOffered(at: seen.advanced(by: .seconds(5)), by: ledger))
+    }
+
+    @Test func anOldQuickAddIsNoLongerOffered() {
+        let start = ContinuousClock.now
+        let later = WatchUndoLater(drink: UUID(), notedAt: start)
+        #expect(later.undo(seenAt: start.advanced(by: .seconds(30)), voiceOverRunning: false) != nil)
+        #expect(later.undo(seenAt: start.advanced(by: .seconds(31)), voiceOverRunning: false) == nil)
+    }
 }

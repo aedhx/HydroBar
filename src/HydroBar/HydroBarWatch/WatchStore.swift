@@ -31,6 +31,9 @@ final class WatchStore: ObservableObject {
     /// ne s'écrit.
     @Published private(set) var ledger: WatchLedger?
 
+    /// Noté hors de l'écran, qui ne l'a pas encore vu.
+    @Published private(set) var undoLater: WatchUndoLater?
+
     private let file = WatchLedgerFile(directory: WatchStore.directory)
     private var isSaved = true
 
@@ -75,8 +78,33 @@ final class WatchStore: ObservableObject {
         var id: UUID?
         change { id = $0.add(ml: ml, drinkID: drinkID, now: Date()) }
         guard id != nil else { return nil }
+        undoLater = nil
         PhoneLink.shared.send(.gesture)
         return id
+    }
+
+    /// Siri et le bouton Action. Contrairement à `add`, rien n'est noté si le
+    /// disque refuse : la réponse le dit, et la personne recommencera.
+    func addFirstKey(_ request: WatchQuickAdd.Request) throws -> WatchDrink {
+        loadIfNeeded()
+        let shown = face
+        let noted = try WatchQuickAdd.note(request, in: ledger, calendar: calendar, save: write)
+        ledger = noted.ledger
+        publish(reloading: face != shown)
+        undoLater = WatchUndoLater(drink: noted.drink.id, notedAt: .now)
+        PhoneLink.shared.send(.gesture)
+        return noted.drink
+    }
+
+    func answer(for drink: WatchDrink, at date: Date) -> WatchQuickAdd.Answer? {
+        ledger.flatMap { WatchQuickAdd.answer(for: drink, in: $0, at: date, calendar: calendar) }
+    }
+
+    /// L'écran prend le relais : une seule fois.
+    func takeUndoLater() -> WatchUndoLater? {
+        guard let later = undoLater else { return nil }
+        undoLater = nil
+        return later
     }
 
     func remove(_ drink: UUID) {
@@ -128,11 +156,19 @@ final class WatchStore: ObservableObject {
     /// Disque plein : le geste reste en mémoire et part quand même.
     private func save(_ ledger: WatchLedger) {
         do {
+            try write(ledger)
+        } catch {
+            isSaved = false
+        }
+    }
+
+    private func write(_ ledger: WatchLedger) throws {
+        do {
             try file.save(ledger)
             isSaved = true
         } catch {
-            isSaved = false
             Self.logger.error("File de la montre non enregistrée: \(error.localizedDescription, privacy: .public)")
+            throw error
         }
     }
 }

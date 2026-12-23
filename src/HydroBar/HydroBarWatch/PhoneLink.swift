@@ -54,6 +54,21 @@ final class PhoneLink: NSObject {
         session.activate()
     }
 
+    /// Siri et le bouton Action lancent parfois l'app : la file ne part, et
+    /// l'état reçu ne se lit, qu'une fois la session activée. Passé `limit`,
+    /// ou si l'activation échoue, la file attend sur le disque.
+    func connect(within limit: Duration) async {
+        activate()
+        let deadline = ContinuousClock.now.advanced(by: limit)
+        while session.activationState != .activated, !activation.hasFailed, .now < deadline {
+            // Exécution annulée : ne plus attendre.
+            guard (try? await Task.sleep(for: .milliseconds(50))) != nil else { break }
+        }
+        readLatestContext()
+        // Sans effet si l'activation vient de l'envoyer.
+        send(.gesture)
+    }
+
     private func activationCompleted(_ state: WCSessionActivationState) {
         let retries = activation.completed(isActivated: state == .activated, isOnScreen: isOnScreen)
         readLatestContext()

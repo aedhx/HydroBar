@@ -66,6 +66,9 @@ struct TodayWatchView: View {
             }
         }
         .onChange(of: scenePhase) { _, phase in screenChanged(isActive: phase == .active) }
+        .onChange(of: store.undoLater, initial: true) {
+            if scenePhase == .active { offerUndoLater() }
+        }
         // Un tap sur la complication : la touche d'ajout, pas la feuille restée ouverte.
         .onOpenURL { _ in sheet = nil }
     }
@@ -138,7 +141,7 @@ struct TodayWatchView: View {
     private func screenChanged(isActive: Bool) {
         pick.screenChanged(isActive: isActive, at: Date(), calendar: .current)
         if isActive, sheet == nil { hasCrown = true }
-        if !isActive { uncover() }
+        if isActive { offerUndoLater() } else { uncover() }
     }
 
     /// La feuille a pris la couronne : `onAppear` ne revient pas pour l'écran
@@ -147,6 +150,7 @@ struct TodayWatchView: View {
         pick.crownRested()
         hasCrown = true
         uncover()
+        offerUndoLater()
     }
 
     /// L'anneau monte jusqu'au verre choisi dans Boissons.
@@ -203,6 +207,15 @@ struct TodayWatchView: View {
 
     private func offerUndo(_ drink: UUID) {
         lastAdded = WatchUndo(drink: drink, now: .now, voiceOverRunning: isVoiceOverOn)
+    }
+
+    /// Un verre noté par Siri ou le bouton Action. Sous une feuille,
+    /// « Annuler » ne se verrait pas : il attend qu'elle se referme.
+    private func offerUndoLater() {
+        guard sheet == nil, let later = store.takeUndoLater() else { return }
+        // Un verre de Boissons attend encore la fermeture de la feuille : il est plus ancien.
+        uncover()
+        if let undo = later.undo(seenAt: .now, voiceOverRunning: isVoiceOverOn) { lastAdded = undo }
     }
 
     /// « Annuler », ou une prise balayée dans le journal.

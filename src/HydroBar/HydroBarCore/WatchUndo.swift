@@ -24,3 +24,17 @@ struct WatchUndo: Equatable {
         now < deadline && ledger.holds(drink)
     }
 }
+
+/// Une prise notée hors de l'écran, par Siri ou le bouton Action : « Annuler »
+/// attend que l'écran soit visible, et ne revient pas longtemps après.
+struct WatchUndoLater: Equatable {
+    static let longestWait: Duration = .seconds(30)
+
+    let drink: UUID
+    let notedAt: ContinuousClock.Instant
+
+    func undo(seenAt now: ContinuousClock.Instant, voiceOverRunning: Bool) -> WatchUndo? {
+        guard notedAt.duration(to: now) <= Self.longestWait else { return nil }
+        return WatchUndo(drink: drink, now: now, voiceOverRunning: voiceOverRunning)
+    }
+}

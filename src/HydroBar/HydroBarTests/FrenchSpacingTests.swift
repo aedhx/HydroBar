@@ -6,7 +6,8 @@ import Testing
 @Suite struct FrenchSpacingTests {
     private static let catalogs = ["HydroBarShared/Localizable", "HydroBarWidget/Localizable",
                                    "HydroBarIntents/AppShortcuts", "HydroBariOS/InfoPlist",
-                                   "HydroBarWatch/Localizable", "HydroBarWatchWidget/Localizable"]
+                                   "HydroBarWatch/Localizable", "HydroBarWatchWidget/Localizable",
+                                   "HydroBarWatch/AppShortcuts"]
 
     @Test(arguments: catalogs) func noPlainSpaceBeforeHighPunctuation(_ name: String) throws {
         let url = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()

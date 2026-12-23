@@ -39,10 +39,11 @@ struct WatchLedger: Codable {
 
     // MARK: - Gestes
 
+    /// Sans effet si la prise `id` est déjà là, même retirée depuis.
     /// - Returns: l'identifiant de la prise ; `nil` sans état reçu, ou volume refusé.
-    mutating func add(ml: Double, drinkID: String?, now: Date) -> UUID? {
+    mutating func add(ml: Double, drinkID: String?, now: Date, id: UUID = UUID()) -> UUID? {
         guard state != nil, WatchInbox.isValid(ml: ml) else { return nil }
-        let id = UUID()
+        guard !isInState(id), !queuedAdds.contains(where: { $0.id == id }) else { return id }
         outbox.commands.append(.add(id: id, date: now, ml: ml, drinkID: drinkID))
         return id
     }

@@ -72,6 +72,16 @@ struct WatchCourierTests {
         #expect(sending.message != nil && sending.transfer)
     }
 
+    /// App lancée par Siri : le geste précède la session, l'activation envoie
+    /// la file, et l'intention qui l'attendait n'envoie rien de plus.
+    @Test func aGestureBeforeTheActivationIsSentOnce() {
+        let courier = Courier(), glass = ledger(glasses: 1)
+        #expect(plan(courier, .gesture, glass, link(activated: false, onScreen: false)) == .nothing)
+        let sending = plan(courier, .activated, glass, link(onScreen: false))
+        #expect(sending.message != nil && sending.transfer)
+        #expect(plan(courier, .gesture, glass, link(onScreen: false, transfers: [glass.outbox])) == .nothing)
+    }
+
     @Test(arguments: WatchCourier.Trigger.allCases)
     func nothingLeavesBeforeTheSessionIsActivated(trigger: WatchCourier.Trigger) {
         let courier = Courier()
