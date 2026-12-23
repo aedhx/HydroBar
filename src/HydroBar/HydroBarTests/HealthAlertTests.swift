@@ -27,7 +27,8 @@ import Foundation
 
     @Test(arguments: languages) func everyAlertIsFound(language: String) throws {
         let phrases = try #require(HealthAlertCorpus.all[language])
-        for (expected, raws) in [(HealthAlert.emergency, phrases.emergency), (.medical, phrases.medical), (.pregnancy, phrases.pregnancy)] {
+        for raw in phrases.emergency { #expect(find(raw, language)?.callsForHelp == true, "\(language) : \(raw)") }
+        for (expected, raws) in [(HealthAlert.medical, phrases.medical), (.pregnancy, phrases.pregnancy)] {
             for raw in raws {
                 #expect(find(raw, language) == expected, "\(language) : \(raw)")
             }
@@ -43,7 +44,7 @@ import Foundation
     /// Une phrase est comprise dans la langue de l'app et en anglais.
     @Test(arguments: languages) func englishIsAlwaysUnderstood(language: String) {
         for raw in HealthAlertCorpus.english.emergency {
-            #expect(find(raw, language) == .emergency, "\(language) : \(raw)")
+            #expect(find(raw, language)?.callsForHelp == true, "\(language) : \(raw)")
         }
         for raw in HealthAlertCorpus.english.medical {
             #expect(find(raw, language) != nil, "\(language) : \(raw)")
@@ -53,7 +54,7 @@ import Foundation
     /// Majuscules et accents ne changent rien.
     @Test(arguments: languages) func capitalsAndAccentsDoNotMatter(language: String) throws {
         for raw in try #require(HealthAlertCorpus.all[language]).emergency {
-            #expect(find(raw.uppercased(), language) == .emergency, "\(language) : \(raw)")
+            #expect(find(raw.uppercased(), language)?.callsForHelp == true, "\(language) : \(raw)")
         }
         #expect(find("jai mal a la poitrine", "fr") == .emergency)
         #expect(find("J’ai mal à la poitrine", "fr") == .emergency)

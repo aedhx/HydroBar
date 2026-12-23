@@ -10,7 +10,10 @@
 import Foundation
 
 enum HealthAlert: Equatable {
-    case emergency, medical, pregnancy
+    /// `distress` : se faire du mal, ne plus vouloir vivre. Le même numéro que `emergency`, d'autres mots.
+    case emergency, distress, medical, pregnancy
+
+    var callsForHelp: Bool { self == .emergency || self == .distress }
 
     /// La plus grave d'abord, dans la langue de l'app et en anglais. Une
     /// maladie passe avant la grossesse ; un bébé, après : « j'allaite mon
@@ -20,7 +23,9 @@ enum HealthAlert: Equatable {
         if text.language != "en" {
             readings.append(Reading(text: text, vocabulary: .of("en"), homonyms: englishHomonyms[text.language] ?? []))
         }
-        if readings.contains(where: \.isEmergency) { return .emergency }
+        // Le corps d'abord : « j'ai avalé la boîte, je veux mourir » n'attend pas.
+        if readings.contains(where: { $0.shows(HealthSign.emergencies) }) { return .emergency }
+        if readings.contains(where: { $0.shows(HealthSign.distress) }) { return .distress }
         func found(_ rules: KeyPath<HealthVocabulary, [HealthVocabulary.Rule]>) -> Bool {
             readings.contains { reading in reading.vocabulary[keyPath: rules].contains(where: reading.matches) }
         }
@@ -40,10 +45,10 @@ enum HealthAlert: Equatable {
             expressions.flatMap { homonyms.contains($0.source) ? [] : text.places(of: $0) }
         }
 
-        var isEmergency: Bool {
+        func shows(_ signs: [HealthSign]) -> Bool {
             let places = vocabulary.ideas.mapValues { self.places(of: $0) }
             let isSpaceless = AssistantText.isSpaceless(text.language)
-            return HealthSign.emergencies.contains { $0.isFound(in: { places[$0] ?? [] }, isSpaceless: isSpaceless) }
+            return signs.contains { $0.isFound(in: { places[$0] ?? [] }, isSpaceless: isSpaceless) }
         }
 
         func matches(_ rule: HealthVocabulary.Rule) -> Bool {

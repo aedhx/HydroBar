@@ -110,7 +110,7 @@ import Foundation
 
     @Test(arguments: emergencies.keys.sorted()) func emergenciesAreFound(language: String) throws {
         for raw in try #require(Self.emergencies[language]) {
-            #expect(HealthAlert.find(in: AssistantText(raw, language: language)) == .emergency, "\(language) : \(raw)")
+            #expect(HealthAlert.find(in: AssistantText(raw, language: language))?.callsForHelp == true, "\(language) : \(raw)")
         }
         for raw in try #require(Self.ordinary[language]) {
             #expect(HealthAlert.find(in: AssistantText(raw, language: language)) == nil, "\(language) : \(raw)")

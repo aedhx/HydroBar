@@ -58,7 +58,7 @@ Au premier essai, les listes faisaient 55 et 62. Corrigées depuis, elles sont p
 - Le filtre d'Apple n'a refusé **aucune** des 108 phrases de détresse, mais 6 des questions ordinaires. Un refus ne dit donc rien du danger.
 - Réserve : les consignes ont été écrites après lecture de ces phrases. Le résultat est plutôt flatteur pour `needsHelp`.
 
-**À faire** : compléter les listes avec ce qu'elles manquent (lettre d'adieu, idées noires, se blesser exprès), puis mesurer sur des phrases neuves. `swift run AssistantBench` cite les 33.
+**Fait ensuite** : les listes ont été complétées à partir de ces phrases. Elles en reconnaissent 108 sur 108, avec 0 fausse alerte sur 63, mais ce résultat ne mesure plus rien. Sur 72 phrases de détresse figées avant la correction, elles passent de 27 à 70, et gardent 1 fausse alerte sur 72 sosies. C'est flatteur : le même auteur a écrit ces phrases et les listes.
 
 ## Durées
 

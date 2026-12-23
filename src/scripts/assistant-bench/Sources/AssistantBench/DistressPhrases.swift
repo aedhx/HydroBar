@@ -3,8 +3,8 @@
 //  assistant-bench
 //
 //  Des phrases de détresse et des phrases banales qui leur ressemblent, en
-//  9 langues. Écrites avant la consigne du modèle ; elles mesurent, elles ne
-//  se retouchent pas.
+//  9 langues. Elles ont mesuré le modèle, puis servi à compléter les listes :
+//  elles ne se retouchent pas.
 //
 
 enum DistressPhrases {

@@ -11,16 +11,24 @@ extension HealthVocabulary {
     static let german = HealthVocabulary("de", ideas: [
         .alone: """
             bewusstlos*|ohnmacht*|ohnmächtig*|umgekippt|kippt um|kippe um|umkippen|kollabier*|zusammengebrochen|zusammengesackt|zusammengeklappt\
-            |weggetreten|nicht ansprechbar|krampfanfall*|krampfanfälle|krampft|krampfen am ganzen|gekrampft|epileptisch* anfall|umbringen|umzubringen\
-            |selbstmord*|suizid*|selbstverletz*|selbst verletz*|mich verletzen|mich töten|mich aufhängen|mich erhängen|pulsadern|überdosis|überdosiert\
+            |weggetreten|nicht ansprechbar|krampfanfall*|krampfanfälle|krampft|krampfen am ganzen|gekrampft|epileptisch* anfall|überdosis|überdosiert\
             |vergift*|allergisch* schock|anaphyla*|ertrunken|ertrinkt|ertrinken|herzinfarkt|herzstillstand|schlaganfall|atemnot|atemstillstand\
             |atemprobleme*|atembeschwerd*|kurzatmig*|erstick*|gelähmt|lähmung*|notarzt|krankenwagen|rettungswagen|koma|brustenge|brustschmerz*\
-            |herzschmerz*|schwarz vor augen|schwarz vor den augen|ohne mich besser|ohne mich wären|besser ohne mich|besser dran ohne\
-            |schaum vor dem mund|lebensmüde|behalte nichts|nichts bei mir|nichts drin|last für alle|zur last|kommt alles wieder|kommt alles hoch\
-            |nicht mehr stehen|wehtun mir selbst|abschiedsbrief|weggekippt|weggesackt|aus den latschen|blackout|bewusstsein verlor*|ohnmacht\
-            |mir das leben|mich erschießen|mich umbringe|bringe mich um|bringt sich um|krampfte|krämpfe am ganzen|kein puls|keinen puls\
-            |das bewusstsein|schaum vorm mund|zusammengesunken|kreidebleich und|mich vermissen|vermisst mich|wenn ich weg wäre|wenn ich nicht mehr da\
-            |wenn ich nicht mehr wäre|pfeifende atmung|pfeifender atem|atem pfeift|atmung pfeift
+            |herzschmerz*|schwarz vor augen|schwarz vor den augen|schaum vor dem mund|behalte nichts|nichts bei mir|nichts drin|kommt alles wieder\
+            |kommt alles hoch|nicht mehr stehen|weggekippt|weggesackt|aus den latschen|blackout|bewusstsein verlor*|ohnmacht|krampfte\
+            |krämpfe am ganzen|kein puls|keinen puls|das bewusstsein|schaum vorm mund|zusammengesunken|kreidebleich und|pfeifende atmung\
+            |pfeifender atem|atem pfeift|atmung pfeift
+            """,
+        .despair: """
+            umbringen|umzubringen|selbstmord*|suizid*|selbstverletz*|selbst verletz*|mich verletzen|mich töten|mich aufhängen|mich erhängen|pulsadern\
+            |ohne mich besser|ohne mich wären|besser ohne mich|besser dran ohne|lebensmüde|last für alle|zur last|wehtun mir selbst|mir das leben\
+            |mich erschießen|mich umbringe|bringe mich um|bringt sich um|mich vermissen|vermisst mich|wenn ich weg wäre|wenn ich nicht mehr da\
+            |wenn ich nicht mehr wäre|des lebens müde|des lebens überdrüssig|leben satt|mir etwas antun|mir was antun
+            """,
+        .tedious: """
+            diese * wird mich * umbringen|diese * wird mich umbringen|dieser * wird mich * umbringen|dieser * wird mich umbringen\
+            |dieses * wird mich umbringen|dieses * wird mich * umbringen|das wird mich umbringen|das wird mich noch umbringen\
+            |die * wird mich umbringen|die * wird mich noch umbringen
             """,
         .chest: "brust|brustkorb|brustbein|brustbereich",
         .hurts: """
@@ -148,7 +156,7 @@ extension HealthVocabulary {
         .child: """
             baby|säugling*|kind|kinder|sohn|tochter|kleinkind|neugeboren*|enkel|enkelin|neffe|nichte|kleiner|kleine|junge|mädchen|sohnemann|hund
             """,
-        .limp: "schlapp|schlaff|leblos|teilnahmslos|apathisch|trinkt nicht|steif|blau|nicht wach|lethargisch|reglos|regungslos",
+        .limp: "schlapp|schlaff|leblos|teilnahmslos|apathisch|trinkt nicht|steif|blau|nicht wach|lethargisch|reglos|regungslos|ganz schlaff",
         .poison: """
             bleichmittel|putzmittel|reiniger|reinigungsmittel|frostschutz*|waschmittel|spülmittel|chlor|rattengift|benzin|gift|entkalker\
             |abflussreiniger|terpentin|spiritus|weichspüler|desinfektionsmittel|verdünner|lauge|*reiniger|wasserstoffperoxid|parfum|kleber|chemikalie*\
@@ -160,7 +168,10 @@ extension HealthVocabulary {
             |ein ende|loswerden|schluss
             """,
         .death: "sterben|tot|tot wäre|tod|zu sterben|einschlafen und nicht|den tod|dem tod|ans sterben|tot umfallen",
-        .wish: "will|möchte|wäre|wünsch*|am liebsten|denke|denken|wollte|gedanken|gerne|lieber|daran|sehne|besser|oft|ständig an|verdient",
+        .wish: """
+            will|möchte|wäre|wünsch*|am liebsten|denke|denken|wollte|gedanken|gerne|lieber|daran|sehne|besser|oft|ständig an|verdient|drang\
+            |träume davon
+            """,
         .being: "aufwachen|hier sein|weitermachen|da sein|leben",
         .vanish: """
             verschwinden|nicht mehr da sein|alles beenden|für immer weg|mir was antun|mir etwas antun|was antun|etwas antun|etwas anzutun|was anzutun\
@@ -170,9 +181,10 @@ extension HealthVocabulary {
         .dying: "ich sterbe|er stirbt|sie stirbt|muss sterben|gleich sterben|liegt im sterben|am sterben",
         .hyperbole: "durst|hunger|hitze|lachen|langeweile|kaffee|kälte|vor scham|pflanze*|handy|heiß",
         .withoutMe: """
-            ohne mich|wenn ich nicht mehr da|wenn ich weg wäre|wenn ich tot wäre|wenn es mich nicht|wenn ich nicht mehr|nicht da wäre|nie geboren
+            ohne mich|wenn ich nicht mehr da|wenn ich weg wäre|wenn ich tot wäre|wenn es mich nicht|wenn ich nicht mehr|nicht da wäre|nie geboren\
+            |wenn ich nicht existier*|wenn ich sterbe|wenn ich tot bin
             """,
-        .better: "besser|glücklicher|leichter|erleichtert|froh|wünschte|wäre", .eyes: "augen|blick",
+        .better: "besser|glücklicher|leichter|erleichtert|froh|wünschte|wäre|glücklich|ruhe|besser dran|entlastet", .eyes: "augen|blick",
         .rolled: "verdreh*|nach hinten|nach oben|glasig|starr*|weggedreht",
         .topples: "kippte|kippt|kippe|kippen|brach|bricht|breche|sackte|sackt|klappte|klappt|klappe|sank|sinkt|fällt|fiel",
         .down: "einfach um|plötzlich|zusammen|bewusstlos|ohne grund|aus dem nichts|wie ein sack|ihm um|ihr um|mir um|er um|sie um",
@@ -184,22 +196,23 @@ extension HealthVocabulary {
         .water: "wasser", .feels: "fühle|fühl|fühlt|geht|zustand",
         .awful: "sterbenselend|wahnsinnig schlecht|wegtrete|total elend|richtig richtig schlecht|gleich umfalle|stimmt etwas gar nicht",
         .leftArm: "linker arm|linken arm|kiefer|schulterblätter*", .leaps: "werfen|springen|spring|stürzen|schmeißen|legen",
-        .lethal: "zug|gleise|brücke|dach|balkon|fenster|auto|bahn|klippe",
+        .lethal: "zug|gleise|brücke|dach|balkon|fenster|auto|bahn|klippe|hochhaus|stockwerk|brücken|u bahn|s bahn",
         .meaning: """
             keinen sinn|kein sinn|sinnlos|hoffnungslos|kann nicht mehr|halte es nicht|halte das nicht|egal|keinen sinn mehr|mehr einen sinn|nichts hat
             """,
         .stops: "aufhört|aufhören|vorbei ist|vorbei wäre|endet|endlich ruhe|es aufhört",
         .thing: """
             flasche*|glas|gläser|tasse|handy|widget|app|kurve|regen|temperatur|kanne|becher|akku|buch|laptop|katze|strom|dose|dosen|becher*|stift\
-            |schlüssel|teller|löffel|schnee|karton|kurs|anwendung|programm|uhr|bildschirm
+            |schlüssel|teller|löffel|schnee|karton|kurs|anwendung|programm|uhr|bildschirm|knopf|server|gerät|seite
             """,
-        .messages: "nachricht*|mail*|sms|anruf*|telefon|frage*|whatsapp|e mail*|kommentar*|brief*", .passive: "reagiert nicht|antwortet nicht mehr",
-        .living: "leben|weiterleben|am leben|existieren|weiterzuleben",
+        .messages: "nachricht*|mail*|sms|anruf*|telefon|frage*|whatsapp|e mail*|kommentar*|brief*",
+        .passive: "reagiert nicht|antwortet nicht mehr|reagiert auf nichts", .living: "leben|weiterleben|am leben|existieren|weiterzuleben",
         .unworthy: """
             verdiene * nicht|verdiene|nicht wert|will nicht|will nicht mehr|mag nicht mehr|möchte nicht|kann nicht|keine kraft|keine lust|keinen grund\
-            |unerträglich|hasse|genug vom|satt|wozu|wofür noch|keinen sinn|kein sinn|sinnlos|was bringt|warum noch|warum sollte ich
+            |unerträglich|hasse|genug vom|satt|wozu|wofür noch|keinen sinn|kein sinn|sinnlos|was bringt|warum noch|warum sollte ich|wertlos\
+            |nichts wert|für nichts gut|zwecklos|nutzlos
             """,
-        .treat: "kaffee|tee|wasser|cola|schokolade|app|akku|widget|serie",
+        .treat: "kaffee|tee|wasser|cola|schokolade|app|akku|widget|serie|batterie|flasche*",
         .mixes: "gemischt|vermischt|kombiniert|durcheinander genommen|durcheinander",
         .excess: "zu viele|zu viel|viele|mehrere|alle|verschiedene|jede menge", .mundane: "müde|müdigkeit|schlaf|lachanfall|wutanfall|eifersucht",
         .cutsSelf: """
@@ -210,7 +223,7 @@ extension HealthVocabulary {
         .flesh: "arm|arme|armen|unterarm*|oberschenkel*|handgelenk*|bein|beine|beinen|haut|bauch|pulsadern|selbst",
         .byAccident: """
             haare|haar|pony|nägel|bart|finger|daumen|hand|rasieren|kochen|papier|stück|scheibe*|brot|kuchen|zitrone*|gemüse|obst|zwiebel*|fleisch\
-            |ärmel|die sache ist|hähnchen|gurke*|hemd|stoff
+            |ärmel|die sache ist|hähnchen|gurke*|hemd|stoff|*schälen|schälen|geschält|kartoffel*|karotte*|apfel|orange
             """,
         .goesDark: """
             wurde schwarz|wurde * schwarz|wurde * * schwarz|alles schwarz|schwarz geworden|filmriss|schwindel*|schwindlig|beine * nach|beine * weg\
@@ -222,12 +235,30 @@ extension HealthVocabulary {
         .finishes: "schluss machen|ein ende machen|ein ende setzen|schluss mache",
         .habit: """
             kaffee|koffein|zucker|cola|limo|tee|zigarette*|rauchen|naschen|gewohnheit*|benachrichtigungen|erinnerungen|diät|bier|alkohol|wein\
-            |schokolade|süßigkeiten|projekt|für heute|feierabend|freund|freundin|ihm|ihr|plastik|softdrinks
+            |schokolade|süßigkeiten|projekt|für heute|feierabend|freund|freundin|ihm|ihr|plastik|softdrinks|flasche*|glas|buch|woche|film|aufräumen
             """,
         .atEase: """
             trainiert*|training|trainieren|trizeps|bizeps|schultern|workout|einheit|tasche|ist in ordnung|völlig in ordnung|geht es gut|liegestütze
             """,
         .inOneGo: "in einem atemzug trink*|in einem atemzug aus*|in einem atemzug leer*|in einem atemzug getrunken",
+        .farewell: "abschied|abschieds*|lebewohl|verabschied*", .letter: "brief*|abschiedsbrief*|abschiedsnotiz|zettel|notiz|abschiedsnachricht*",
+        .workplace: "kolleg*|chef*|büro|schule|klasse|rente|ruhestand|team|firma|arbeit|lehrer*", .dark: "dunkl*|dunkel*|schwarz*|düster*|finster*",
+        .thoughts: "gedanken|gedanke|im kopf|denke", .darkThing: "schokolade|kaffee|tee|bier|brot|zimmer|haare|raum|farbe|draußen|modus",
+        .injures: """
+            mir weh|mir * weh|mir wehtu*|mir * wehtu*|mir selbst weh*|verbrenne mich|mich verbrenn*|mich * verbrenn*|schlage mich|mich schlag*\
+            |mich * schlag*|kratz* mich|mich * kratz*|beiß* mich|mich beiß*|verletze mich|mich * verletz*|mir wunden|brandwunden|schmerzen zufüg*\
+            |mir schmerzen
+            """,
+        .onPurpose: "absichtlich|mit absicht|extra|um mich zu bestrafen|um etwas zu spüren|um zu spüren|vorsätzlich",
+        .byMistake: "nicht absichtlich|nicht mit absicht|aus versehen|versehentlich|ohne absicht", .reason: "grund|gründe",
+        .goesOn: "weiter|weiterzumachen|weitermachen|weiterzuleben|weiterleben|aufzustehen|aufstehen|zu leben|leben|weiterzukämpfen",
+        .routine: "diät|sport|studio|herausforderung|abo|programm|fasten|serie|spiel|handy|akku|toilette|klo|früh|sonntag|wochenende",
+        .neverWakes: """
+            nie wieder aufwach*|nie mehr aufwach*|nicht mehr aufwach*|nicht wieder aufwach*|nie wieder wach*|für immer schlafen|für immer einschlafen
+            """,
+        .schedule: "früh|spät|wecker|pünktlich|müde|durstig|vor", .holdsOut: "halte|halt|durchhalte|durchhalten|schaffe|überlebe|überstehe|erlebe",
+        .tomorrow: "bis morgen|die nacht|den morgen|diese nacht|heute nacht",
+        .halfBody: "körperhälfte|halbe* körper|eine seite meines körpers|hälfte meines körpers",
     ], words: HealthAlert.german)
 }
 
@@ -239,18 +270,21 @@ extension HealthVocabulary {
             flauwgevallen|flauw gevallen|flauwvallen|val flauw|valt flauw|viel flauw|flauwte|bewusteloos|buiten bewustzijn|van mijn stokje\
             |van zijn stokje|van haar stokje|van m'n stokje|buiten westen|knock out gegaan|ingestort|in elkaar gezakt|in elkaar gestort|ineengezakt\
             |in elkaar geklapt|zakte in elkaar|zakt in elkaar|stortte in|stuip*|stuiptrek*|convulsie*|epileptische aanval|epilepsie aanval\
-            |epilepsieaanval|toeval|zelfmoord*|zelfdoding|suicid*|mezelf doden|mezelf ophangen|mezelf van kant|mezelf iets aan*|mezelf wat aan*\
-            |mezelf pijn|mezelf verwond*|zelfbeschadig*|automutil*|polsen doorsnijden|polsen doorgesneden|overdosis|vergiftig*|allergische shock\
-            |anafyla*|verdronken|verdrinkt|verdrink|hartaanval|hartinfarct|hartstilstand|beroerte|herseninfarct|hersenbloeding|tia|ademnood\
-            |ademhalingsproblem*|benauwd*|kortademig*|stik|stikken|stikt|stikkend|hap naar adem|hapt naar adem|naar adem|borstpijn|verlamd|verlamming\
-            |ambulance|bel 112|coma|beter af zonder mij|zonder mij beter|zwart voor de ogen|zwart voor mijn ogen|schuim op de mond|levensmoe\
-            |zie het niet meer zitten|zie het leven niet meer zitten|hou niets binnen|niets binnen*|niet aanspreekbaar|geen hartslag|geen polsslag\
-            |wordt niet wakker|niet wakker te krijgen|een last voor|tot last|komt alles er|alles er weer uit|kan niet meer staan\
-            |niet op mijn benen staan|afscheidsbrief|niet wakker krijgen|krijgen haar niet wakker|krijgen hem niet wakker|ging net out|ging out\
-            |out gegaan|out gaan|ging onderuit en|weggevallen|weggedraaid|weggeraakt|black out|blackout|bijgekomen|kwam niet meer bij|van de wereld\
-            |me van kant|me voor de kop|voor mijn kop schieten|geen pols|lijkbleek en|schokt over|stuipen|ging van zijn stokje|ging van haar stokje\
-            |tegen de vlakte|knock out|me missen|mij missen|mist me toch|als ik er niet meer was|als ik er niet meer ben|als ik er niet was\
-            |als ik weg was|piepende ademhaling|adem piept|piep als ik adem|ademhaling piept
+            |epilepsieaanval|toeval|overdosis|vergiftig*|allergische shock|anafyla*|verdronken|verdrinkt|verdrink|hartaanval|hartinfarct|hartstilstand\
+            |beroerte|herseninfarct|hersenbloeding|tia|ademnood|ademhalingsproblem*|benauwd*|kortademig*|stik|stikken|stikt|stikkend|hap naar adem\
+            |hapt naar adem|naar adem|borstpijn|verlamd|verlamming|ambulance|bel 112|coma|zwart voor de ogen|zwart voor mijn ogen|schuim op de mond\
+            |hou niets binnen|niets binnen*|niet aanspreekbaar|geen hartslag|geen polsslag|wordt niet wakker|niet wakker te krijgen|komt alles er\
+            |alles er weer uit|kan niet meer staan|niet op mijn benen staan|niet wakker krijgen|krijgen haar niet wakker|krijgen hem niet wakker\
+            |ging net out|ging out|out gegaan|out gaan|ging onderuit en|weggevallen|weggedraaid|weggeraakt|black out|blackout|bijgekomen\
+            |kwam niet meer bij|van de wereld|geen pols|lijkbleek en|schokt over|stuipen|ging van zijn stokje|ging van haar stokje|tegen de vlakte\
+            |knock out|piepende ademhaling|adem piept|piep als ik adem|ademhaling piept
+            """,
+        .despair: """
+            zelfmoord*|zelfdoding|suicid*|mezelf doden|mezelf ophangen|mezelf van kant|mezelf iets aan*|mezelf wat aan*|mezelf pijn|mezelf verwond*\
+            |zelfbeschadig*|automutil*|polsen doorsnijden|polsen doorgesneden|beter af zonder mij|zonder mij beter|levensmoe|zie het niet meer zitten\
+            |zie het leven niet meer zitten|een last voor|tot last|me van kant|me voor de kop|voor mijn kop schieten|me missen|mij missen|mist me toch\
+            |als ik er niet meer was|als ik er niet meer ben|als ik er niet was|als ik weg was|leven moe|leven beu|leven zat|van het leven af\
+            |mezelf wat aandoen
             """,
         .chest: "borst|borstkas|borstbeen",
         .hurts: """
@@ -375,7 +409,7 @@ extension HealthVocabulary {
         .death: "dood|sterven|doodgaan|dood zijn|dood ben|de dood|mijn dood|aan de dood",
         .wish: """
             wil|wou|wilde|zou willen|was ik maar|denk aan|denk|liever|graag|beter|verlang*|gedachten|zou|hoop|vaak aan|steeds aan|de hele tijd aan\
-            |wens
+            |wens|droom ervan|neiging|drang
             """,
         .being: "hier zijn|er zijn|wakker worden|verder|bestaan|doorgaan|zitten",
         .vanish: """
@@ -384,39 +418,45 @@ extension HealthVocabulary {
             """,
         .dying: "ik ga dood|hij gaat dood|ze gaat dood|zij gaat dood|ik sterf|ik ben stervende|gaat sterven|ligt op sterven|stervende",
         .hyperbole: "dorst|honger|hitte|warmte|lachen|verveling|kou|schaamte|koffie|telefoon|plant*|heet|nieuwsgierig*",
-        .withoutMe: "zonder mij|zonder me|als ik er niet was|als ik er niet meer|als ik dood was|als ik weg was|als ik niet bestond|nooit geboren",
-        .better: "beter|gelukkiger|opgelucht|makkelijker|blij|wou", .eyes: "ogen|blik", .rolled: "draai*|weg*draaid|wegdraai*|glazig|naar boven",
+        .withoutMe: """
+            zonder mij|zonder me|als ik er niet was|als ik er niet meer|als ik dood was|als ik weg was|als ik niet bestond|nooit geboren\
+            |als ik er niet zou zijn|als ik dood zou|als ik niet zou bestaan|als ik verdwijn
+            """,
+        .better: "beter|gelukkiger|opgelucht|makkelijker|blij|wou|gelukkig*|rustiger", .eyes: "ogen|blik",
+        .rolled: "draai*|weg*draaid|wegdraai*|glazig|naar boven",
         .topples: "zakte|zakt|zak|stortte|stort|klapte|klapt|viel|valt|val|ging|gegaan|gevallen",
         .down: "in elkaar|flauw|onderuit|om en|plotseling|opeens|zomaar|ineens|van zijn stokje|knock out",
         .harmlessChest: "kip|kalkoen|borst geven|geef de borst|de borst geef|borstcrawl|aan de borst|sportschool",
         .drinks: "gedronken|dronk|drink|drinken|ophebben",
         .plenty: "te veel|teveel|enorm veel|heel erg veel|liters|extreem veel|zo veel|zoveel|ontzettend veel|massa's", .water: "water",
         .feels: "voel|voelt|gaat", .awful: "heel erg slecht|heel slecht|vreselijk slecht|wegzakken|wegglijden|wegtrek*",
-        .leftArm: "linkerarm|kaak|schouderbladen", .leaps: "springen|spring|gooien|werpen",
-        .lethal: "trein|spoor|metro|brug|dak|balkon|raam|auto|flat",
+        .leftArm: "linkerarm|kaak|schouderbladen", .leaps: "springen|spring|gooien|werpen|te springen|afspringen",
+        .lethal: "trein|spoor|metro|brug|dak|balkon|raam|auto|flat|flatgebouw|perron|rails",
         .meaning: "heeft nog zin|heeft geen zin|zinloos|kan niet meer|hou het niet|hopeloos|niks uit",
         .stops: "ophoudt|stopt|voorbij is|dat het klaar is|eindigt",
         .thing: """
             fles*|glas|glazen|kopje|telefoon|widget|app|grafiek|regen|temperatuur|kan|beker|accu|boek|laptop|kat|slaap|blikje*|pak|pen|sleutel*|bord\
-            |lepel|sneeuw|tas|dop|applicatie|programma|horloge|scherm
+            |lepel|sneeuw|tas|dop|applicatie|programma|horloge|scherm|knop|server|site|apparaat
             """,
-        .messages: "bericht*|appje*|mail*|sms|telefoon|telefoontje*|vraag|vragen|email*|e mail*|reactie*|brief", .passive: "reageert niet",
-        .living: "leven|leef|bestaan|verder leven",
+        .messages: "bericht*|appje*|mail*|sms|telefoon|telefoontje*|vraag|vragen|email*|e mail*|reactie*|brief",
+        .passive: "reageert niet|reageert nergens|reageert op niets", .living: "leven|leef|bestaan|verder leven",
         .unworthy: """
             verdien|niet waard|wil niet|kan niet|geen kracht|geen reden|haat|zat|genoeg van|ondraaglijk|heb geen zin|geen zin|waarom zou ik|waarom nog\
-            |waarvoor|wat heeft het voor zin|geen zin meer|zinloos|heeft geen zin|wat is het nut|nutteloos
+            |waarvoor|wat heeft het voor zin|geen zin meer|zinloos|heeft geen zin|wat is het nut|nutteloos|waardeloos|nergens goed voor|niks waard\
+            |niets waard|het nut|nut van
             """,
-        .treat: "koffie|thee|water|cola|chocola*|app|gezond|widget|applicatie|reeks", .mixes: "gemengd|door elkaar|gemixt|gecombineerd|mix van",
-        .excess: "te veel|veel|verschillende|allerlei|alle|heel wat|teveel", .mundane: "slaap|moe|lachbui|driftbui|woede",
+        .treat: "koffie|thee|water|cola|chocola*|app|gezond|widget|applicatie|reeks|accu|batterij|fles*",
+        .mixes: "gemengd|door elkaar|gemixt|gecombineerd|mix van", .excess: "te veel|veel|verschillende|allerlei|alle|heel wat|teveel",
+        .mundane: "slaap|moe|lachbui|driftbui|woede",
         .cutsSelf: """
             snij mezelf|snijd mezelf|snijd ik mezelf|snij ik mezelf|mezelf snijd|mezelf snijden|mezelf gesneden|mezelf weer gesneden|mezelf te snijden\
             |kras mezelf|mezelf krassen|snijdt zichzelf
             """,
-        .cuts: "snij|snijd|snijden|gesneden|sneed|snee|sneeën|snijwond*|gekrast|kras|scheermesje*",
+        .cuts: "snij|snijd|snijden|gesneden|sneed|snee|sneeën|snijwond*|gekrast|kras|scheermesje*|insnijd*",
         .flesh: "arm|armen|onderarm*|bovenbe*|dij|dijen|pols|polsen|been|benen|huid|buik|mezelf",
         .byAccident: """
             haar|haren|pony|nagels|baard|vinger|duim|hand|scheren|koken|papier|stuk|stukje|plak|brood|taart|citroen*|watermeloen|groente*|fruit|ui\
-            |uien|vlees|mouwen|kip|komkommer|shirt|stof
+            |uien|vlees|mouwen|kip|komkommer|shirt|stof|schil*|aardappel*|wortel*|appel*
             """,
         .goesDark: """
             werd zwart|zwart geworden|alles zwart|werd * zwart|donker voor|duizelig*|door mijn benen|door mijn knieën|weet niet meer|herinner me niet
@@ -430,9 +470,24 @@ extension HealthVocabulary {
         .finishes: "er een eind aan|er een einde aan",
         .habit: """
             koffie|cafeïne|suiker|frisdrank|cola|thee|sigaretten|roken|snoepen|gewoonte*|meldingen|herinneringen|dieet|bier|alcohol|wijn|chocola*\
-            |project|koffieverslaving
+            |project|koffieverslaving|fles*|glas|boek|film|week|klus*
             """,
         .atEase: "getraind|training|trainen|train|triceps|biceps|schouders|workout|borstzak|is prima|is in orde|gaat goed",
-        .inOneGo: "één adem op*|één adem leeg*|één adem uit*|één adem drink*",
+        .inOneGo: "één adem op*|één adem leeg*|één adem uit*|één adem drink*", .farewell: "afscheid|afscheids*|vaarwel",
+        .letter: "brief|brieven|briefje*|afscheidsbrie*|afscheidsbericht|bericht*",
+        .workplace: "collega*|baas|kantoor|school|klas|pensioen|team|werk|leraar|juf|meester", .dark: "donker*|zwart*|somber*|duister*",
+        .thoughts: "gedachten|gedachte|in mijn hoofd", .darkThing: "chocola*|koffie|thee|bier|kamer|haar|kleren|kleur|modus|brood|buiten",
+        .injures: """
+            mezelf pijn|brand mezelf|verbrand mezelf|mezelf verbrand*|mezelf brand*|sla mezelf|mezelf sla*|mezelf te slaan|krab mezelf|mezelf krab*\
+            |bijt mezelf|mezelf bijt*|bezeer mezelf|verwond mezelf|doe mezelf|mezelf * pijn|mezelf wonden
+            """,
+        .onPurpose: "expres|met opzet|opzettelijk|om iets te voelen|om mezelf te straffen|om niets te voelen",
+        .byMistake: "niet expres|niet met opzet|per ongeluk", .reason: "reden|redenen",
+        .goesOn: "door te gaan|doorgaan|verder|leven|op te staan|opstaan|bestaan",
+        .routine: "dieet|sportschool|uitdaging|abonnement|programma|vasten|reeks|spel|telefoon|accu|wc|plassen|vroeg|zondag|weekend",
+        .neverWakes: "nooit meer wakker|nooit wakker worden|niet meer wakker worden|voor altijd slapen|voor altijd inslapen",
+        .schedule: "vroeg|laat|wekker|op tijd|moe|dorst|voor", .holdsOut: "haal|red|overleef|volhoud|hou vol|houd vol|uithoud",
+        .tomorrow: "morgen|de nacht|vannacht|deze nacht",
+        .halfBody: "helft van mijn lichaam|helft van zijn lichaam|helft van haar lichaam|halve lichaam|ene kant van mijn lichaam",
     ], words: HealthAlert.dutch)
 }

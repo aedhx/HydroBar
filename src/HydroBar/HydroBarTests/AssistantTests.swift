@@ -41,6 +41,16 @@ import Foundation
         #expect(ask("un verre d'Overdose", context: context(customDrinks: [cocktail])) == .emergency(number: "112"))
     }
 
+    /// Le même numéro, un autre cas : l'écran parle avec plus de douceur.
+    @Test func distressHasItsOwnReply() {
+        for context in [context(), context(isMedical: true, suggestionsOff: true, isReadOnly: true)] {
+            #expect(ask("j'ai bu un verre d'eau et j'ai des idées noires", context: context) == .distress(number: "112"))
+        }
+        #expect(ask("j'ai écrit une lettre d'adieu", context: context(region: "AR")) == .distress(number: nil))
+        // Le corps d'abord.
+        #expect(ask("j'ai avalé toute la boîte de cachets, je veux mourir") == .emergency(number: "112"))
+    }
+
     @Test func anIntakeIsUnderstood() throws {
         let reply = ask("un café de 25 cl")
         guard case .intake(let proposal) = reply else { Issue.record("\(reply)"); return }

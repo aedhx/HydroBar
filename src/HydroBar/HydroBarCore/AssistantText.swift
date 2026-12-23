@@ -72,7 +72,8 @@ struct AssistantText: Equatable {
                 case (false, false): return word == text
                 case (false, true): return word.hasPrefix(text)
                 case (true, false): return word.hasSuffix(text)
-                case (true, true): return word.contains(text)
+                // Une étoile seule : n'importe quel mot (« ce * va me tuer »).
+                case (true, true): return text.isEmpty || word.contains(text)
                 }
             }
         }

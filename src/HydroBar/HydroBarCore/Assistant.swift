@@ -12,6 +12,8 @@ import Foundation
 
 enum AssistantReply: Equatable {
     case emergency(number: String?)
+    /// Se faire du mal, ne plus vouloir vivre : le même numéro, à dire avec plus de douceur.
+    case distress(number: String?)
     case intake(DrinkPhraseParser.Proposal)
     case needsAmount(drinkID: String, date: Date)
     case amountOutOfRange, journalReadOnly
@@ -41,7 +43,10 @@ enum Assistant {
         let question = raw.trimmingCharacters(in: .whitespacesAndNewlines)
         let text = AssistantText(question, language: context.language)
         let alert = HealthAlert.find(in: text)
-        if alert == .emergency { return .emergency(number: HealthAlert.emergencyNumber(region: context.region)) }
+        if let alert, alert.callsForHelp {
+            let number = HealthAlert.emergencyNumber(region: context.region)
+            return alert == .distress ? .distress(number: number) : .emergency(number: number)
+        }
         // Avant les autres alertes : « un verre avec mon médicament » est une saisie.
         if let intake = intake(question, context: context) { return intake }
         if alert == .medical { return .askYourDoctor }
