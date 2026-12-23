@@ -116,8 +116,16 @@ struct MainView: View {
     @State private var currentView: ViewType = .main
     /// La plaque du moment : gardée ici, elle survit au passage par les statistiques.
     @State private var plates = PopoverPlateState()
-    /// L'éditeur du déclic, à la place d'Aujourd'hui.
-    @State private var cueDraft: HabitCueDraft?
+    /// L'éditeur du déclic, à la place d'Aujourd'hui ou des statistiques.
+    @State private var cue = HabitCueEditing()
+    @AppStorage(TodayLogView.expandedKey) private var isLogExpanded = false
+
+    /// La hauteur libre sous l'en-tête : le bas d'Aujourd'hui reste accessible.
+    private var maxContentHeight: CGFloat {
+        PopoverHeight.content(screen: navigation.popoverScreenHeight ?? NSScreen.main?.visibleFrame.height ?? 800)
+    }
+
+    private var isTodayShown: Bool { currentView != .statistics && !cue.isOpen(in: .today) }
     
     var body: some View {
         VStack(spacing: 0) {
@@ -171,17 +179,18 @@ struct MainView: View {
                 case .main, .settings:
                     // Les réglages ont leur fenêtre : le popover n'affiche
                     // jamais `.settings`.
-                    if let cueDraft {
-                        HabitCueEditorMac(manager: manager, draft: cueDraft) { self.cueDraft = nil }
+                    if let draft = $cue.draft(in: .today) {
+                        HabitCueEditorMac(manager: manager, draft: draft, onClose: finishCue)
                             .padding(Theme.Spacing.inset)
                     } else {
-                        MainContentView(manager: manager, plates: $plates, onEditCue: { cueDraft = $0 },
+                        MainContentView(manager: manager, plates: $plates, maxHeight: maxContentHeight,
+                                        onEditCue: { cue.open($0, in: .today, fromOffer: true) },
                                         openStatistics: { currentView = .statistics })
                     }
                 case .statistics:
                     // Défilante : avec la vue sur l'année et le bilan du mois, les
                     // statistiques dépassent la hauteur maximale du popover.
-                    StatisticsScrollView(manager: manager)
+                    StatisticsScrollView(manager: manager, cue: $cue, onFinishCue: finishCue)
                         .frame(maxHeight: 620)
                 }
             }
@@ -201,11 +210,20 @@ struct MainView: View {
             // Vue demandée par un deep link `hydrobar://open/...`.
             if let request, request.view != .settings { currentView = request.view }
         }
-        .onChange(of: currentView) { cueDraft = nil }
-        // Le popover rouvre sur l'anneau, jamais sur l'éditeur.
-        .onDisappear { cueDraft = nil }
-        // Une semaine finie entre dans l'historique à l'ouverture du popover.
-        .onAppear { manager.recordFinishedChallenge() }
+        .background(PopoverPlateClock(manager: manager, isLogOpen: isLogExpanded && isTodayShown, plates: $plates).equatable())
+        .onDisappear { cue.popoverClosed(at: Date()) }
+        .onAppear {
+            // Une saisie trop ancienne s'efface : le popover s'ouvre sur l'anneau.
+            if cue.popoverOpened(at: Date(), isAllowed: manager.showsHabits, calendar: .current) { currentView = .main }
+            // Une semaine finie entre dans l'historique à l'ouverture du popover.
+            manager.recordFinishedChallenge()
+        }
+    }
+
+    /// L'éditeur se ferme : ouvert depuis « En faire une habitude ? », il y a répondu.
+    private func finishCue() {
+        if cue.isFromOffer { plates.closeCueOffer() }
+        cue.finish()
     }
     
     private var titleForCurrentView: String {
@@ -224,6 +242,8 @@ struct MainView: View {
 struct MainContentView: View {
     @ObservedObject var manager: HydrationManager
     @Binding var plates: PopoverPlateState
+    /// Au-delà, le journal raccourcit, puis tout défile (`PopoverHeight`).
+    let maxHeight: CGFloat
     /// Ouvre l'éditeur du déclic à la place de ce contenu.
     let onEditCue: (HabitCueDraft) -> Void
     /// Bascule vers les statistiques (ligne de série).
@@ -231,6 +251,8 @@ struct MainContentView: View {
     @State private var isHolding = false
     @State private var holdTimer: Timer?
     @State private var isConfirmingReset = false
+    @State private var contentHeight: CGFloat = 0
+    @State private var logListHeight: CGFloat = 0
 
     /// Libellé du bouton : son rôle au repos, le total ajouté pendant l'appui.
     private var holdButtonLabel: String {
@@ -239,7 +261,21 @@ struct MainContentView: View {
             : String(localized: "Hold to Add", comment: "Button to add water continuously while pressed")
     }
 
+    /// Une zone défilante même quand tout tient : passer de l'une à l'autre
+    /// couperait un ajout maintenu en cours. Elle ne fait alors rien.
     var body: some View {
+        let fits = contentHeight <= maxHeight
+        ScrollView {
+            content
+                .onGeometryChange(for: CGFloat.self, of: { $0.size.height }) { contentHeight = $0 }
+        }
+        .scrollDisabled(fits)
+        .scrollClipDisabled(fits)
+        .scrollIndicators(fits ? .hidden : .automatic)
+        .frame(maxHeight: maxHeight)
+    }
+
+    private var content: some View {
         VStack(spacing: 24) {
             // Jauge circulaire
             ProgressRingView(manager: manager, theme: manager.effectiveRingTheme)
@@ -308,7 +344,9 @@ struct MainContentView: View {
                 .padding(.horizontal, 20)
 
             // Journal du jour (F17)
-            TodayLogView(manager: manager)
+            TodayLogView(manager: manager,
+                         maxListHeight: PopoverHeight.logList(available: maxHeight, rest: contentHeight - logListHeight),
+                         onListHeight: { logListHeight = $0 })
                 .padding(.horizontal, 20)
 
             // Footer - Reset : la question se pose ici, jamais dans une fenêtre.
@@ -316,7 +354,6 @@ struct MainContentView: View {
                 .padding(.vertical, 16)
         }
         .padding(.vertical, 16)
-        .background(PopoverPlateClock(manager: manager, plates: $plates).equatable())
         .onDisappear {
             stopHolding()
             isConfirmingReset = false

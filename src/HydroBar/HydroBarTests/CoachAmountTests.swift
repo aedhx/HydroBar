@@ -62,6 +62,32 @@ import Testing
         #expect(amount(glasses([277]), [QuickPreset(ml: 277, drinkID: "coffee")]) == 300)
     }
 
+    /// « 10.1 oz » dépasserait le plafond écrit dans les réglages.
+    @Test func aThreeHundredMillilitreKeyStaysUnderTheCeilingInOunces() {
+        for events in [glasses([300]), []] {
+            #expect(amount(events, [.water(300), .water(500)], unit: .oz) == AppUnit.oz.toMl(10))
+            #expect(amount(events, [.water(300), .water(500)], unit: .ozUK) == AppUnit.ozUK.toMl(10.5))
+            #expect(amount(events, [.water(300), .water(500)], unit: .cl) == 300)
+        }
+    }
+
+    /// Une touche aussi : la quantité ajoutée est celle que le bouton affiche, dans la plage.
+    @Test func whatTheButtonShowsIsWhatItAdds() {
+        for unit in AppUnit.allCases {
+            let digits = unit == .liter ? 100.0 : unit == .ml ? 1 : 10
+            for ml in stride(from: 100.0, through: 300, by: 0.7) {
+                for events in [glasses([ml]), []] {
+                    let proposed = amount(events, [.water(ml), .water(900)], unit: unit)
+                    let shown = unit.fromMl(proposed) * digits
+                    #expect(abs(shown - shown.rounded()) < 1e-6, "\(ml) \(unit)")
+                    #expect((Coach.minAmountMl...Coach.maxAmountMl(in: unit) + 1e-6).contains(proposed), "\(ml) \(unit)")
+                }
+            }
+        }
+        // « 8.5 oz » sur la touche de 250 ml, et sur le bouton du coach.
+        #expect(amount(glasses([250]), [.water(250)], unit: .oz) == AppUnit.oz.toMl(8.5))
+    }
+
     @Test func ouncesAreRoundedToTheOunce() {
         for unit in [AppUnit.oz, .ozUK] {
             #expect(amount(glasses([unit.toMl(8.5)]), unit: unit) == unit.toMl(8.5))

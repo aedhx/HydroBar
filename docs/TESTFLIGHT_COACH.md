@@ -1,53 +1,103 @@
 # Essayer les fiches et le coach
 
-Liste d'essais pour l'iPhone et le Mac. ★ : l'essentiel, à faire en premier.
+Une liste à suivre sur l'iPhone et le Mac, sans rien connaître au code. ★ : l'essentiel, à faire
+en premier. Après la flèche, ce que tu dois voir. Si c'est autre chose, dis à Claude le numéro et
+ce que tu vois.
 
-**À savoir.** Le coach ne parle qu'avec au moins 10 jours notés sur les 28 derniers, dans
-tes heures actives, jamais dans les deux dernières, et un conseil par jour et par sorte au
-plus. Ne pas en voir un jour donné est normal. L'app Mac de cette branche n'a **jamais été
-lancée** : ses écrans ont été vus en images, avec des données inventées.
+L'app Mac de cette version n'a **jamais été lancée** : ses écrans ont été vus en images, avec des
+données inventées.
 
-Pour voir un conseil sans attendre, sur l'iPhone en débogage seulement : schéma
-**HydroBariOS**, argument de lancement `-HBCoach dip` (creux), `coffee` ou `weak`.
-Chaque lancement avec cet argument oublie les conseils déjà refusés ou acceptés : ne pas
-l'utiliser pour l'essai des trois refus.
+## Avant de commencer
+
+1. ★ **Sauvegarde d'abord**, sur l'iPhone et sur le Mac : Réglages › Données › « Sauvegarder
+   (JSON)… ». Garde les deux fichiers. Les essais se font avec tes vraies données.
+2. ★ **L'installation**, c'est Claude qui s'en charge : dis-lui « installe la version du coach sur
+   mon iPhone », puis « et sur mon Mac ».
+
+## Voir un conseil sans attendre
+
+Le coach parle peu : il lui faut 10 jours notés sur les 28 derniers, il ne dit rien dans les deux
+dernières heures de ta journée, et ne pas en voir un jour donné est normal. Pour en voir un tout de
+suite, dis à Claude, en précisant « sur l'iPhone » ou « sur le Mac » :
+
+| Dis à Claude | Tu verras |
+|---|---|
+| « montre-moi le creux » | « Petite pause », avec « Boire … » |
+| « montre-moi le café » | le conseil du café, avec « Compris » |
+| « montre-moi le jour faible » | « Bien commencer la journée » |
+| « montre-moi un conseil arrêté » | dans Réglages, un conseil refusé trois fois, avec « Rallumer » |
+
+« Boire … » note un vrai verre : annule-le après l'essai. Si ton objectif du jour est déjà atteint,
+ce bouton n'ajoute rien, et c'est normal.
 
 ## iPhone
 
-1. ★ **Le conseil.** Une seule plaque à la fois. « Boire … » ajoute un seul verre, de la
-   quantité écrite sur le bouton. ✕ n'ajoute rien, et le coach se tait jusqu'au lendemain.
-2. ★ **L'habitude.** Après un « Petite pause » accepté : « En faire une habitude ? »,
-   choisir un moment, enregistrer. La carte « Vos habitudes » apparaît dans les statistiques.
-3. ★ **Suivi médical.** Réglages › Pourquoi HydroBar : avec un suivi médical, plus aucun
-   conseil, et le réglage « Coach » l'explique.
-4. **Caféine.** Noter un café : la ligne de caféine sous le journal, et sa fiche au toucher.
-5. **Couper.** Réglages › Coach : éteint, plus de conseil. Un conseil refusé trois fois de
-   suite s'arrête ; « Rallumer » le ramène.
-6. **Les fiches.** En ouvrir trois, dont une source sur le web.
+3. ★ « Montre-moi le creux », puis touche « Boire … » → un seul verre s'ajoute, de la quantité
+   écrite sur le bouton.
+4. ★ La plaque suivante demande « En faire une habitude ? ». Touche « Choisir un moment », choisis,
+   enregistre → la carte « Vos habitudes » apparaît dans les statistiques. Si tu as déjà un moment,
+   la question ne vient pas : retire-le d'abord.
+5. Redemande le creux, puis touche ✕ → rien ne s'ajoute, et le coach se tait jusqu'au lendemain.
+6. ★ Dans Réglages, choisis le suivi médical → plus aucun conseil, et la ligne « Coach » dit
+   pourquoi. Remets ensuite ta réponse.
+7. Note un café et ouvre le journal du jour → une ligne donne la caféine. Touche-la → sa fiche
+   s'ouvre.
+8. « Montre-moi un conseil arrêté », puis Réglages › Coach → « Rallumer » le fait disparaître de la
+   liste. Sans cette aide, il faudrait refuser le même conseil trois fois, à 7 jours d'écart : au
+   moins 14 jours.
+9. Ouvre trois fiches « Comprendre », et la source de l'une d'elles.
 
 ## Mac
 
-1. ★ **Le popover s'ouvre et se ferme** comme avant. Sans conseil, aucun vide sous
-   « Maintenir pour ajouter ».
-2. ★ **La plaque** arrive sous ce bouton : ni l'anneau, ni les touches, ni le bouton ne
-   bougent. « Boire … » ajoute un seul verre, même en double-clic.
-3. ★ **L'éditeur du moment** remplace le contenu du popover, sans fenêtre. Entrée
-   enregistre, Échap annule. À vérifier : Échap ne doit pas aussi fermer le popover.
-4. **La touche proposée** (« Remplacer … ») est maintenant sous le bouton, jamais en même
-   temps qu'un conseil.
-5. **La caféine** sous le journal déplié : le ⓘ ouvre la fiche, et le popover reste ouvert.
-6. **Statistiques › Vos habitudes** : « Modifier » ouvre l'éditeur, puis on revient au même
-   endroit.
-7. **Réglages › Hydratation › Coach** : éteindre, rallumer.
-8. **VoiceOver et « Réduire les animations »** : la plaque se lit titre puis phrase, le ✕ dit
-   « Non merci », et rien ne glisse.
+10. ★ Ouvre et ferme HydroBar depuis la barre des menus → comme avant, sans vide sous « Maintenir
+    pour ajouter ».
+11. ★ « Montre-moi le creux » → la plaque est sous ce bouton. Double-clique sur « Boire … » → un seul
+    verre s'ajoute.
+12. ★ Clique « Choisir un moment » → l'éditeur remplace le contenu, sans autre fenêtre. Choisis
+    « Autre moment » et tape quelques mots, clique ailleurs pour fermer, rouvre → tes mots sont là,
+    pendant une demi-heure. Au-delà, HydroBar s'ouvre sur l'anneau.
+13. Dans l'éditeur, appuie sur Échap → il se ferme. Dis-nous si toute la fenêtre d'HydroBar se ferme
+    avec lui. Entrée, elle, enregistre.
+14. Refais l'essai 12 depuis Statistiques › « Vos habitudes » → la même chose. Après
+    « Enregistrer », tu reviens à « Vos habitudes ».
+15. Déplie le journal, avec une plaque au-dessus, et retire des prises → le journal ne bouge pas,
+    même si la plaque s'en va. Sa place reste vide jusqu'à ce que tu replies le journal.
+16. Avec un défi en cours, une plaque et le journal déplié → tu peux toujours atteindre
+    « Réinitialiser ma journée », au besoin en faisant défiler.
+17. Note un café, déplie le journal et clique la ligne de caféine → la fiche s'ouvre, et HydroBar
+    reste ouvert.
+18. « Montre-moi un conseil arrêté », puis Réglages › Hydratation › Coach → « Rallumer ». Éteins puis
+    rallume le coach.
+19. Si tu utilises VoiceOver ou « Réduire les animations » : la plaque se lit titre puis phrase, le
+    ✕ dit « Non merci », et rien ne glisse.
 
 ## Les deux ensemble
 
-- ★ Éteindre le coach sur l'iPhone l'éteint sur le Mac. Un conseil refusé sur l'un ne revient
-  pas sur l'autre le même jour.
-- Un moment écrit à la main (« Autre moment ») garde son texte sur l'appareil où il est
-  écrit : l'autre ne reçoit que l'heure.
+20. ★ Éteins le coach sur l'iPhone → il s'éteint sur le Mac.
+21. Refuse un conseil sur l'un → il ne revient pas sur l'autre le même jour.
+22. Écris un moment à toi (« Autre moment ») → l'autre appareil n'en reçoit que l'heure, jamais tes
+    mots.
+
+## Pour Claude : les commandes
+
+Ne rien installer ni lancer sans l'accord d'Antoine : ces apps lisent ses vraies données. Vérifier
+d'abord que les deux sauvegardes JSON existent.
+
+- **iPhone** : schéma HydroBariOS, configuration Debug signée, installée avec Xcode ou
+  `xcrun devicectl device install app`. Puis, une valeur par phrase :
+
+  `xcrun devicectl device process launch --terminate-existing --device <id> com.adxcool.HydroBar -- -HBCoach dip`
+
+- **Mac** : schéma HydroBar, configuration Debug **signée**, dans un autre dossier que `build/dd`,
+  dont l'app n'est pas signée et ne doit pas être lancée. Quitter HydroBar, puis :
+
+  `open -n <dossier>/Build/Products/Debug/HydroBar.app --args -HBCoach dip`
+
+- Les valeurs : `dip` (creux), `coffee` (café), `weak` (jour faible), `stopped` (conseil arrêté).
+  Elles n'existent qu'en Debug.
+- Chaque lancement avec `-HBCoach` efface ce que le coach a retenu (acceptations et refus), et
+  `stopped` y écrit trois refus. C'est un réglage synchronisé : l'autre appareil suit. Finir par
+  « Rallumer », puis relancer l'app sans argument.
 
 ## Fusion avec `aedhx/watch`
 
@@ -65,8 +115,8 @@ déjà entre `aedhx/ios-integration` et `aedhx/watch` : le coach n'en ajoute auc
 Après la fusion :
 
 - vérifier que l'app de la montre compile avec les nouveaux fichiers de `HydroBarCore`
-  (`Coach`, `CoachLog`, `CoachPlateState`, `PopoverPlateState`, `HabitCue`, `HabitCueDraft`,
-  `Caffeine`) ;
+  (`Coach`, `CoachLog`, `CoachPlateState`, `PopoverPlateState`, `PopoverHeight`, `HabitCue`,
+  `HabitCueDraft`, `HabitCueEditing`, `Caffeine`) ;
 - rejouer `src/scripts/check-core-standalone.sh`, que la branche de la montre modifie ;
 - ajouter ce document au tableau de `docs/README.md`, à côté de `TESTFLIGHT_WATCH.md`. Il n'y
   est pas encore, pour ne pas créer un conflit de plus.

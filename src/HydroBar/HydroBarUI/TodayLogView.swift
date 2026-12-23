@@ -11,10 +11,16 @@
 import SwiftUI
 
 struct TodayLogView: View {
+    static let expandedKey = "todayLogExpanded"
+
     @ObservedObject var manager: HydrationManager
+    /// La hauteur de la liste cède la première sur un petit écran (`PopoverHeight`).
+    var maxListHeight: CGFloat = PopoverHeight.logList
+    /// La hauteur que la liste occupe ; 0 repliée ou vide.
+    var onListHeight: (CGFloat) -> Void = { _ in }
 
     /// Replié par défaut : le popover reste centré sur l'anneau et les presets.
-    @AppStorage("todayLogExpanded") private var isExpanded = false
+    @AppStorage(TodayLogView.expandedKey) private var isExpanded = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var isAddingPastDrink = false
 
@@ -61,10 +67,12 @@ struct TodayLogView: View {
                         .animation(Theme.motion(Theme.Motion.snappy, reduceMotion: reduceMotion),
                                    value: events.map(\.id))
                     }
-                    .frame(maxHeight: 150)
+                    .frame(maxHeight: maxListHeight)
+                    .onGeometryChange(for: CGFloat.self, of: { $0.size.height }, action: onListHeight)
+                    .onDisappear { onListHeight(0) }
                 }
 
-                if let caffeine = manager.todayCaffeine { caffeineLine(caffeine) }
+                if let caffeine = manager.todayCaffeine { CaffeineLine(text: CoachText.caffeine(caffeine)) }
 
                 if isAddingPastDrink {
                     PastDrinkForm(manager: manager) { isAddingPastDrink = false }
@@ -81,27 +89,6 @@ struct TodayLogView: View {
                 }
             }
         }
-    }
-
-    /// L'estimation du jour, qui ouvre la fiche sur la caféine. La même ligne
-    /// et la même couleur au-dessus du repère : une information, pas un reproche.
-    private func caffeineLine(_ estimate: Caffeine.DayEstimate) -> some View {
-        KnowledgeCardButton(card: .caffeineLimit) {
-            HStack(alignment: .firstTextBaseline, spacing: 5) {
-                Text(verbatim: CoachText.caffeine(estimate))
-                    .monospacedDigit()
-                    .multilineTextAlignment(.leading)
-                    .fixedSize(horizontal: false, vertical: true)
-                Image(systemName: "info.circle")
-                    .foregroundStyle(Theme.water)
-                    .accessibilityHidden(true)
-            }
-            .font(Theme.Font.caption)
-            .foregroundStyle(.secondary)
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityHint(Text(verbatim: CoachText.caffeineHint))
     }
 
     /// « 12:35 PM » demande plus de place que « 12:35 » : ailleurs, elle revient
@@ -156,5 +143,30 @@ struct TodayLogView: View {
         .padding(.vertical, 4)
         .background(Color.primary.opacity(0.04))
         .cornerRadius(6)
+    }
+}
+
+/// L'estimation du jour, qui ouvre la fiche sur la caféine. La même ligne et
+/// la même couleur au-dessus du repère : une information, pas un reproche.
+struct CaffeineLine: View {
+    let text: String
+
+    var body: some View {
+        KnowledgeCardButton(card: .caffeineLimit) {
+            HStack(alignment: .firstTextBaseline, spacing: 5) {
+                Text(verbatim: text)
+                    .monospacedDigit()
+                    .multilineTextAlignment(.leading)
+                    .fixedSize(horizontal: false, vertical: true)
+                Image(systemName: "info.circle")
+                    .foregroundStyle(Theme.water)
+                    .accessibilityHidden(true)
+            }
+            .font(Theme.Font.caption)
+            .foregroundStyle(.secondary)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityHint(Text(verbatim: CoachText.caffeineHint))
     }
 }

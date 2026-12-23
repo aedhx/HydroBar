@@ -4,7 +4,8 @@
 //
 //  L'éditeur du déclic sur Mac (spec Coach § A3) : à la place du contenu du
 //  popover, jamais dans une fenêtre ni une feuille. Un menu pour les onze
-//  moments. Entrée enregistre, Échap annule.
+//  moments. Entrée enregistre, Échap annule. La saisie vit dans le popover
+//  (`HabitCueEditing`) : le fermer ne la perd pas.
 //
 
 #if os(macOS)
@@ -12,7 +13,8 @@ import SwiftUI
 
 struct HabitCueEditorMac: View {
     @ObservedObject var manager: HydrationManager
-    @State var draft: HabitCueDraft
+    @Binding var draft: HabitCueDraft
+    /// Annulé, enregistré ou retiré.
     let onClose: () -> Void
     @FocusState private var isWriting: Bool
 
@@ -131,6 +133,15 @@ struct HabitCueEditorMac: View {
         guard let cue else { return }
         manager.setHabitCue(cue)
         onClose()
+    }
+}
+
+extension Binding where Value == HabitCueEditing {
+    /// La saisie en cours, pour l'éditeur ouvert à cet endroit.
+    @MainActor
+    func draft(in place: HabitCueEditing.Place) -> Binding<HabitCueDraft>? {
+        guard wrappedValue.isOpen(in: place), let draft = wrappedValue.draft else { return nil }
+        return Binding<HabitCueDraft> { wrappedValue.draft ?? draft } set: { wrappedValue.update($0) }
     }
 }
 #endif

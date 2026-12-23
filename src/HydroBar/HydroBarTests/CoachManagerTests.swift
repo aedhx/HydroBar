@@ -114,19 +114,80 @@ private let now = at(0, 14, 30)
             manager.milestones.force(.days7)
             // Série masquée : le bandeau du jalon n'est pas à l'écran.
             manager.showStreak = false
+            func refreshed(_ plates: PopoverPlateState) -> PopoverPlateState {
+                manager.refreshed(plates, isLogOpen: false, readsSuggestion: true, now: now)
+            }
             var plates = PopoverPlateState()
-            plates.reopened()
-            plates = manager.refreshed(plates, now: now)
+            // Popover fermé : rien n'est lu.
+            #expect(refreshed(plates) == plates)
+            plates.opened()
+            plates = refreshed(plates)
             #expect(plates.content == .coach(.advice(advice)))
             manager.showStreak = true
-            #expect(manager.refreshed(plates, now: now).content == nil)
+            #expect(refreshed(plates).content == nil)
             manager.showStreak = false
 
             manager.dismissCoachAdvice(advice, now: now)
             plates.dismissed()
-            #expect(manager.refreshed(plates, now: now).content == nil)
+            #expect(refreshed(plates).content == nil)
+            plates.closed()
+            #expect(refreshed(plates) == plates)
         }
     }
+
+    /// La touche suggérée lit 30 jours : une fois à l'ouverture, puis quand le journal change.
+    @Test func theSuggestedKeyIsReadOnlyWhenAsked() throws {
+        let presets = HydrationManager.shared.storedQuickPresets, dismissed = HydrationManager.shared.dismissedSuggestionsRaw
+        defer {
+            HydrationManager.shared.quickPresets = presets
+            HydrationManager.shared.dismissedSuggestionsRaw = dismissed
+        }
+        var log = IntakeLog()
+        for index in 1...6 { log.add(IntakeEvent(date: Date().addingTimeInterval(Double(-index * 86_400)), amountMl: 330)) }
+        try withCoach(log) { manager, _ in
+            manager.setCoachEnabled(false)
+            manager.dismissedSuggestionsRaw = ""
+            manager.quickPresets = [.water(200), .water(250), .water(500)]
+            let offer = try #require(manager.presetOffer())
+            #expect(offer.preset == .water(330))
+            var plates = PopoverPlateState()
+            plates.opened()
+            func read(_ reads: Bool) -> PresetOffer? {
+                manager.refreshed(plates, isLogOpen: false, readsSuggestion: reads, now: Date()).suggestion
+            }
+            #expect(read(false) == nil)
+            #expect(read(true) == offer)
+            plates = manager.refreshed(plates, isLogOpen: false, readsSuggestion: true, now: Date())
+            // Le journal vidé sans relire : la plaque lue reste ; une touche changée l'emporte.
+            manager.journal.replaceLog(IntakeLog(), persist: false)
+            manager.publishJournal()
+            #expect(read(false) == offer)
+            #expect(read(true) == nil)
+            manager.quickPresets = [.water(200), .water(250), .water(750)]
+            #expect(read(false) == nil)
+            manager.accept(offer)
+            #expect(manager.quickPresets == [.water(200), .water(250), .water(750)])
+
+            manager.quickPresets = [.water(200), .water(250), .water(500)]
+            manager.accept(offer)
+            #expect(manager.quickPresets.contains(.water(330)))
+            #expect(!manager.quickPresets.contains(offer.replaced))
+            manager.dismissSuggestion(of: offer.preset)
+            #expect(manager.dismissedSuggestionsRaw == "water:330")
+        }
+    }
+
+    #if DEBUG
+    /// `-HBCoach stopped` : trois refus sans attendre 14 jours ; « Rallumer » le ramène.
+    @Test func theStoppedModeStartsWithARefusedAdvice() {
+        var log = CoachDebug.startingLog(mode: "stopped", now: now)
+        #expect(CoachAdviceKind.allCases.filter(log.isStopped) == [.dip])
+        #expect(log.allows(.coffee, on: now, calendar: calendar))
+        log.resume(.dip)
+        #expect(log.allows(.dip, on: now, calendar: calendar))
+        #expect(CoachDebug.startingLog(mode: "dip", now: now) == CoachLog())
+    }
+    #endif
 
     /// Le café n'a rien à noter : « Compris » ne touche pas au journal.
     @Test func gotItLogsNoDrink() {

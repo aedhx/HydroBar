@@ -9,7 +9,7 @@
 
 import Foundation
 
-struct HabitCueDraft: Identifiable {
+struct HabitCueDraft: Identifiable, Equatable {
     /// Jusqu'à cet écart, changer l'heure ne change pas de déclic.
     private static let sameCueMinutes = 30
 

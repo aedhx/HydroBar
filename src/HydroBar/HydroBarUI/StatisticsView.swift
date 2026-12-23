@@ -29,12 +29,15 @@ import AppKit
 ///
 /// Le détail d'un jour s'ouvre ici, à la place des statistiques (spec § 6) :
 /// la navigation est interne, `ViewType` ne change pas. L'éditeur du déclic
-/// aussi (spec Coach § A3) ; en sortir ramène à « Vos habitudes ».
+/// aussi (spec Coach § A3) ; en sortir ramène à « Vos habitudes ». Sa saisie
+/// est celle du popover : le fermer la garde (`HabitCueEditing`).
 struct StatisticsScrollView: View {
     @ObservedObject var manager: HydrationManager
+    @Binding var cue: HabitCueEditing
+    /// Annulé, enregistré ou retiré.
+    let onFinishCue: () -> Void
 
     @State private var openedDay: Date?
-    @State private var cueDraft: HabitCueDraft?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     /// Largeur de la zone défilante, et largeur qu'elle laisse à son contenu.
@@ -57,8 +60,8 @@ struct StatisticsScrollView: View {
         ScrollViewReader { proxy in
             ScrollView {
                 Group {
-                    if let cueDraft {
-                        HabitCueEditorMac(manager: manager, draft: cueDraft) { closeEditor(proxy) }
+                    if let draft = $cue.draft(in: .statistics) {
+                        HabitCueEditorMac(manager: manager, draft: draft) { closeEditor(proxy) }
                     } else if let day = openedDay {
                         DayDetailView(manager: manager, day: day) { open(nil) }
                     } else {
@@ -71,18 +74,18 @@ struct StatisticsScrollView: View {
                 .onGeometryChange(for: CGFloat.self, of: { $0.size.width }) { contentWidth = $0 }
             }
             // Changer de page repart du haut.
-            .id(cueDraft.map { AnyHashable($0.id) } ?? AnyHashable(openedDay))
+            .id(cue.isOpen(in: .statistics) ? AnyHashable(cue.draft?.id) : AnyHashable(openedDay))
             .onGeometryChange(for: CGFloat.self, of: { $0.size.width }) { viewportWidth = $0 }
         }
     }
 
     private func edit(_ draft: HabitCueDraft) {
-        withAnimation(Theme.motion(Theme.Motion.snappy, reduceMotion: reduceMotion)) { cueDraft = draft }
+        withAnimation(Theme.motion(Theme.Motion.snappy, reduceMotion: reduceMotion)) { cue.open(draft, in: .statistics) }
     }
 
     /// Les statistiques se recalculent en apparaissant : on défile juste après.
     private func closeEditor(_ proxy: ScrollViewProxy) {
-        cueDraft = nil
+        onFinishCue()
         Task { @MainActor in
             try? await Task.sleep(for: .milliseconds(50))
             proxy.scrollTo(StatisticsView.habitsAnchor, anchor: .center)
@@ -300,7 +303,7 @@ struct StatisticsView: View {
 
 #if os(macOS)
 #Preview {
-    StatisticsScrollView(manager: HydrationManager.shared)
+    StatisticsScrollView(manager: HydrationManager.shared, cue: .constant(HabitCueEditing()), onFinishCue: {})
         .frame(width: 320, height: 620)
         .background(Color.black)
 }

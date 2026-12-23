@@ -72,14 +72,29 @@ struct CoachCardMac: View {
 }
 
 /// L'emplacement de la plaque : sans contenu, rien du tout, ni vide ni marge.
+/// Partie d'elle-même au-dessus du journal ouvert, elle s'efface sur place.
 struct PopoverPlateSlot: View {
     let manager: HydrationManager
     @Binding var plates: PopoverPlateState
+    /// « Choisir un moment » : l'éditeur y répondra, la proposition reste d'ici là.
     let onEditCue: (HabitCueDraft) -> Void
+    @AppStorage(TodayLogView.expandedKey) private var isLogOpen = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        switch plates.content {
+        if let content = plates.content ?? plates.vacated {
+            let isGone = plates.content == nil
+            plate(content)
+                .opacity(isGone ? 0 : 1)
+                .disabled(isGone)
+                .allowsHitTesting(!isGone)
+                .accessibilityHidden(isGone)
+        }
+    }
+
+    @ViewBuilder
+    private func plate(_ content: PopoverPlateState.Content) -> some View {
+        switch content {
         case .coach(.advice(let advice)):
             CoachCardMac(symbol: CoachText.symbol(advice.kind), title: CoachText.title(advice), message: CoachText.message(advice),
                          action: CoachText.action(advice, format: manager.displayValue(for:)),
@@ -91,17 +106,20 @@ struct PopoverPlateSlot: View {
                          action: CoachText.chooseMoment, onAction: chooseMoment, onDismiss: { change { $0.closeCueOffer() } })
                 .id("cue")
                 .transition(.opacity)
-        case .presetSuggestion:
-            PresetSuggestionBanner(manager: manager)
-        case nil:
-            EmptyView()
+        case .presetSuggestion(let offer):
+            PresetSuggestionBanner(amount: manager.presetTitle(offer.preset), replaced: manager.presetTitle(offer.replaced),
+                                   onAccept: { manager.accept(offer); change { $0.dismissed() } },
+                                   onDismiss: { manager.dismissSuggestion(of: offer.preset); change { $0.dismissed() } })
+                .transition(.opacity)
         }
     }
 
     private func accept(_ advice: CoachAdvice) {
         let event = manager.acceptCoachAdvice(advice, now: manager.displayedNow)
         // Rien noté : le conseil n'est plus permis, le popover se met à jour.
-        guard event != nil || advice.amountMl == nil else { return change { $0 = manager.refreshed($0) } }
+        guard event != nil || advice.amountMl == nil else {
+            return change { $0 = manager.refreshed($0, isLogOpen: isLogOpen, readsSuggestion: false) }
+        }
         change { $0.accepted(advice, event: event, canOfferCue: manager.canOfferHabitCue, at: Date()) }
     }
 
@@ -113,9 +131,7 @@ struct PopoverPlateSlot: View {
     /// L'éditeur part de l'heure du verre accepté.
     private func chooseMoment() {
         guard plates.coach.acceptsCueTap(at: Date()) else { return }
-        let draft = manager.habitCueDraft(near: plates.coach.offeredDrinkDate)
-        plates.closeCueOffer()
-        onEditCue(draft)
+        onEditCue(manager.habitCueDraft(near: plates.coach.offeredDrinkDate))
     }
 
     private func change(_ change: (inout PopoverPlateState) -> Void) {
@@ -124,30 +140,48 @@ struct PopoverPlateSlot: View {
 }
 
 /// Quand relire la plaque : à l'ouverture du popover, puis une fois le manager
-/// calmé (prise, réglage, note fermée, minute qu'il publie déjà). Il n'observe
-/// pas le manager (`.equatable()`) : redessinée 20 fois par seconde pendant
-/// l'ajout maintenu, la vue relancerait l'attente sans fin.
+/// calmé (prise, réglage, note fermée, minute qu'il publie déjà) ; jamais
+/// popover fermé. Posée sur tout le popover : passer par les statistiques ou
+/// l'éditeur n'est pas une ouverture. Elle n'observe pas le manager
+/// (`.equatable()`) : redessinée 20 fois par seconde pendant l'ajout maintenu,
+/// la vue relancerait l'attente sans fin.
 struct PopoverPlateClock: View, Equatable {
     let manager: HydrationManager
+    /// Le journal est déplié à l'écran, sous la plaque.
+    let isLogOpen: Bool
     @Binding var plates: PopoverPlateState
+    @State private var journal = JournalWatch()
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
+    /// Une classe : la noter ne redessine rien.
+    private final class JournalWatch {
+        var hasChanged = true
+    }
+
     nonisolated static func == (lhs: PopoverPlateClock, rhs: PopoverPlateClock) -> Bool {
-        lhs.manager === rhs.manager
+        lhs.manager === rhs.manager && lhs.isLogOpen == rhs.isLogOpen
     }
 
     var body: some View {
         Color.clear
             .accessibilityHidden(true)
             .onAppear {
-                plates.reopened()
-                plates = manager.refreshed(plates)
+                plates.opened()
+                journal.hasChanged = true
+                refresh(animated: false)
             }
+            .onDisappear { plates.closed() }
+            .onChange(of: isLogOpen) { refresh() }
+            .onReceive(manager.$log.dropFirst()) { _ in journal.hasChanged = true }
             .onReceive(manager.objectWillChange.merge(with: manager.milestones.objectWillChange)
-                .debounce(for: .milliseconds(400), scheduler: DispatchQueue.main)) { _ in
-                let next = manager.refreshed(plates)
-                guard next != plates else { return }
-                withAnimation(Theme.motion(Theme.Motion.quick, reduceMotion: reduceMotion)) { plates = next }
-            }
+                .debounce(for: .milliseconds(400), scheduler: DispatchQueue.main)) { _ in refresh() }
+    }
+
+    private func refresh(animated: Bool = true) {
+        guard plates.isOpen else { return }
+        let next = manager.refreshed(plates, isLogOpen: isLogOpen, readsSuggestion: journal.hasChanged)
+        journal.hasChanged = false
+        guard next != plates else { return }
+        withAnimation(animated ? Theme.motion(Theme.Motion.quick, reduceMotion: reduceMotion) : nil) { plates = next }
     }
 }

@@ -106,12 +106,16 @@ extension HydrationManager {
 
     /// La plaque du popover Mac, relue. Une note de sécurité ou un jalon à
     /// l'écran la fait attendre. Ne pas appeler depuis un `body`.
-    func refreshed(_ plates: PopoverPlateState, now: Date? = nil) -> PopoverPlateState {
+    /// - Parameter readsSuggestion: relire aussi la touche suggérée (30 jours de
+    ///   journal) : à l'ouverture et quand le journal a changé.
+    func refreshed(_ plates: PopoverPlateState, isLogOpen: Bool, readsSuggestion: Bool, now: Date? = nil) -> PopoverPlateState {
+        // Popover fermé : aucun calcul.
+        guard plates.isOpen else { return plates }
+        let suggestion = readsSuggestion ? presetOffer() : plates.suggestion.flatMap { $0.isValid(in: quickPresets) ? $0 : nil }
         var next = plates
-        let hasPreset = presetSuggestion.map { quickPresets.indices.contains($0.replacingIndex) } ?? false
         next.update(advice: coachAdvice(now: now ?? displayedNow), todayEvents: todayEvents, canOfferCue: canOfferHabitCue,
-                    hasPresetSuggestion: hasPreset,
-                    isHeld: safetyNote != nil || (showStreak && milestones.pending != nil))
+                    suggestion: suggestion,
+                    around: .init(isHeld: safetyNote != nil || (showStreak && milestones.pending != nil), isLogOpen: isLogOpen))
         return next
     }
 
@@ -161,7 +165,8 @@ extension HydrationManager {
 /// `-HBCoach dip|weak|coffee` : le conseil imposé, à toute heure, jusqu'au
 /// geste ; `accept` : le creux, accepté 2 s plus tard ; `open` : puis l'éditeur
 /// ouvert depuis la plaque ; `cue` : « En faire une habitude ? » ; `editor` :
-/// l'éditeur du déclic. `coffees` : six cafés aujourd'hui (captures et recette).
+/// l'éditeur du déclic. `coffees` : six cafés aujourd'hui (captures et recette) ;
+/// `stopped` : le creux arrêté par trois refus, à rallumer dans les réglages.
 /// Rien en Release.
 enum CoachDebug {
     static var mode: String? { UserDefaults.standard.string(forKey: "HBCoach") }
@@ -185,10 +190,26 @@ enum CoachDebug {
         }
     }
 
-    /// Un geste d'une capture précédente ne cache pas la suivante.
+    /// `stopped` : le creux refusé trois fois de suite, comme après 14 jours.
+    static func startingLog(mode: String, now: Date, calendar: Calendar = .current) -> CoachLog {
+        var log = CoachLog()
+        guard mode == "stopped" else { return log }
+        for weeks in (1...CoachLog.refusalsToStop).reversed() {
+            guard let day = DayMath.day(-weeks * (CoachLog.daysAfterRefusal + 1), after: now, calendar: calendar) else { continue }
+            log.noteDismissed(.dip, day: DayKey.string(for: day, calendar: calendar))
+        }
+        return log
+    }
+
+    /// Au lancement : un geste d'un essai précédent ne cache pas le suivant.
     static func resetIfRequested() {
-        guard mode != nil else { return }
-        UserDefaults.standard.removeObject(forKey: CoachLog.key)
+        guard let mode else { return }
+        let log = startingLog(mode: mode, now: Date())
+        if log == CoachLog() {
+            UserDefaults.standard.removeObject(forKey: CoachLog.key)
+        } else {
+            UserDefaults.standard.set(log.encoded(), forKey: CoachLog.key)
+        }
     }
 }
 #endif

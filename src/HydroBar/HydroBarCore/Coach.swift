@@ -210,20 +210,29 @@ enum Coach {
         return (maxAmountMl / step).rounded(.down) * step
     }
 
-    /// Une touche d'eau de la personne reste telle quelle, comme une quantité
-    /// déjà ronde (10 ml, ou une demi-once) ; le reste s'arrondit aux 50 ml ou à
-    /// l'once, sans sortir de la plage. Hors touche rapide (250 ml, « 8.5 oz »),
-    /// le résultat s'affiche sans reste.
+    /// Une touche d'eau de la personne garde sa quantité, telle qu'elle s'affiche
+    /// (250 ml : « 8.5 oz ») : ce que le bouton annonce est ce qu'il ajoute. Une
+    /// quantité déjà ronde (10 ml, ou une demi-once) reste aussi ; le reste
+    /// s'arrondit aux 50 ml ou à l'once. Jamais au-dessus du plafond écrit.
     private static func simpleAmountMl(_ amount: Double, keys: [Double], unit: AppUnit) -> Double {
         let isOunce = unit == .oz || unit == .ozUK
         let range = minAmountMl...maxAmountMl
-        if let key = keys.first(where: { abs($0 - amount) < sameAmountMl && range.contains($0) }) { return key }
+        if let key = keys.first(where: { abs($0 - amount) < sameAmountMl && range.contains($0) }) {
+            let parts = pow(10, Double(unit.inputFractionDigits.upperBound))
+            return unit.toMl(steps(of: unit.toMl(1 / parts), near: key, unit: unit) / parts)
+        }
         let fine = isOunce ? unit.toMl(0.5) : 10
         let round = (amount / fine).rounded() * fine
         if abs(round - amount) < sameAmountMl, range.contains(round) { return round }
         let step = isOunce ? unit.toMl(1) : 50
-        let steps = min(max((amount / step).rounded(), (minAmountMl / step).rounded(.up)), (maxAmountMl / step).rounded(.down))
-        return steps * step
+        return steps(of: step, near: amount, unit: unit) * step
+    }
+
+    /// Combien de `step` au plus près, entre 100 ml et le plafond de l'unité.
+    private static func steps(of step: Double, near amount: Double, unit: AppUnit) -> Double {
+        // La marge n'absorbe que l'erreur de la division.
+        let lowest = (minAmountMl / step - 1e-9).rounded(.up), highest = (maxAmountMl(in: unit) / step + 1e-9).rounded(.down)
+        return min(max((amount / step).rounded(), lowest), highest)
     }
 }
 
