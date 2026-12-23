@@ -65,7 +65,7 @@ struct TodayView: View {
     /// La plaque « Annuler » après un ajout fait ici (spec Personnalisation § 7).
     @StateObject var addUndo = TodayAddUndo()
     /// Ordre et visibilité des blocs : réglage local à l'iPhone.
-    @AppStorage(TodayLayout.key) private var layoutRaw = ""
+    @AppStorage(TodayLayout.key) var layoutRaw = ""
     /// Le mode Modifier (spec Personnalisation § 4).
     @State private var isEditing = false
     /// La touche dont l'éditeur est ouvert (mode Modifier).
@@ -81,6 +81,10 @@ struct TodayView: View {
     @State var awaitingFreshPlate = false
     @State var plateWindowTask: Task<Void, Never>?
     @State var plateWindow = TodayPlateWindow()
+    /// Le conseil du coach, ou « En faire une habitude ? » (`refreshCoach`).
+    @State var coach = CoachPlateState()
+    /// L'éditeur du déclic, ouvert depuis la plaque du coach.
+    @State var cueDraft: HabitCueDraft? = .atLaunch
     /// La note de sécurité à l'écran, et ce qui attend (`updateSafetyNote`).
     @State var safetyDisplay: SafetyNoteDisplay
     /// Vrai tant que l'écran est couvert et une demi-seconde après (`safetyCoverChanged`).
@@ -122,19 +126,12 @@ struct TodayView: View {
     }
 
     /// Ce qui cache l'écran Aujourd'hui. Une feuille ajoutée plus bas s'ajoute ici.
-    private var covers: Set<TodayCover> {
+    var covers: Set<TodayCover> {
         let states: [TodayCover: Bool] = [
-            .outside: isCovered, .settings: showsSettings, .log: showsLog, .streak: showsStreak,
+            .outside: isCovered, .settings: showsSettings, .log: showsLog, .streak: showsStreak, .habitCue: cueDraft != nil,
             .glass: showsGlass, .keyEditor: editedKey != nil, .challenge: challengeSheet != nil
         ]
         return Set(states.filter(\.value).keys)
-    }
-
-    var isHidden: Bool { !covers.isEmpty }
-
-    /// La disposition enregistrée, lue de façon tolérante (défaut si illisible).
-    var currentLayout: TodayLayout {
-        TodayLayout.decode(layoutRaw)
     }
 
     var body: some View {
@@ -266,6 +263,7 @@ struct TodayView: View {
                             TodayEditPanel(manager: manager)
                         } else {
                             tipSlot(isCalm: isCalm)
+                            coachPlate
                             let layout = currentLayout
                             ForEach(layout.order, id: \.self) { block in
                                 blockView(block, layout: layout)
@@ -337,6 +335,7 @@ struct TodayView: View {
         // la priorité reprend (spec Boissons sous l'anneau § 4).
         // Le premier calcul (ouverture) ne s'anime pas ; la fenêtre de retour
         // se ferme à la première interaction (une prise) ou en quittant l'écran.
+        .modifier(CoachClock(manager: manager, cueDraft: $cueDraft, refresh: refreshCoach))
         .onChange(of: plateCandidates, initial: true) { old, new in updateShownPlate(animated: old != new) }
         // Une note de sécurité à l'écran les fait attendre (spec Cartes en feutrine § 2.5).
         .onChange(of: safetyScene, initial: true) { updateSafetyNote() }

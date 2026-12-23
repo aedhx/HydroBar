@@ -98,35 +98,51 @@ struct KnowledgeCardAnswer: View {
     }
 }
 
-/// « D'où vient ce chiffre ? » : la fiche sur le calcul de l'objectif, dans
-/// une feuille (iPhone) ou une bulle (Mac, jamais une nouvelle fenêtre).
+/// « D'où vient ce chiffre ? » : la fiche sur le calcul de l'objectif.
 /// La police, la couleur et le style du bouton viennent de l'écran.
 struct GoalOriginButton: View {
     /// Hauteur touchable hors d'une liste : 44 pt. Dans un formulaire, la
     /// ligne entière répond déjà et cette hauteur la ferait gonfler.
     var minHeight: CGFloat?
-    @State private var isShown = KnowledgeDebug.showsGoalOrigin
 
     var body: some View {
-        if let card = KnowledgeCard.card(.goalMethod) {
-            Button { isShown = true } label: {
-                Text(verbatim: KnowledgeCardText.goalOrigin)
-                    .multilineTextAlignment(.leading)
-                    .fixedSize(horizontal: false, vertical: true)
-                    #if os(iOS)
-                    .frame(minHeight: minHeight)
-                    .contentShape(Rectangle())
-                    #endif
-            }
-            #if os(macOS)
-            .popover(isPresented: $isShown, arrowEdge: .bottom) {
-                KnowledgeCardPage(card: card)
-                    .padding(16)
-                    .frame(width: 320)
-            }
-            #else
-            .sheet(isPresented: $isShown) { KnowledgeCardSheet(card: card) }
-            #endif
+        KnowledgeCardButton(card: .goalMethod, opensAtLaunch: KnowledgeDebug.showsGoalOrigin) {
+            Text(verbatim: KnowledgeCardText.goalOrigin)
+                .multilineTextAlignment(.leading)
+                .fixedSize(horizontal: false, vertical: true)
+                #if os(iOS)
+                .frame(minHeight: minHeight)
+                .contentShape(Rectangle())
+                #endif
+        }
+    }
+}
+
+/// Un bouton qui ouvre une fiche, dans une feuille (iPhone) ou une bulle
+/// (Mac, jamais une nouvelle fenêtre).
+struct KnowledgeCardButton<Label: View>: View {
+    private let card: KnowledgeCard?
+    private let label: Label
+    @State private var isShown: Bool
+
+    init(card: KnowledgeCard.ID, opensAtLaunch: Bool = false, @ViewBuilder label: () -> Label) {
+        self.card = KnowledgeCard.card(card)
+        self.label = label()
+        _isShown = State(initialValue: opensAtLaunch)
+    }
+
+    var body: some View {
+        if let card {
+            Button { isShown = true } label: { label }
+                #if os(macOS)
+                .popover(isPresented: $isShown, arrowEdge: .bottom) {
+                    KnowledgeCardPage(card: card)
+                        .padding(16)
+                        .frame(width: 320)
+                }
+                #else
+                .sheet(isPresented: $isShown) { KnowledgeCardSheet(card: card) }
+                #endif
         }
     }
 }

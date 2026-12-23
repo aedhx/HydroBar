@@ -95,6 +95,7 @@ struct StatisticsView: View {
     /// Identifiants de défilement (captures de recette, Task 6).
     static let calendarAnchor = "calendar"
     static let alwaysAnchor = "always"
+    static let habitsAnchor = "habits"
 
     var body: some View {
         VStack(alignment: .leading, spacing: Theme.Spacing.section) {
@@ -182,6 +183,14 @@ struct StatisticsView: View {
                               activeStartHour: manager.activeHoursStart, activeEndHour: manager.activeHoursEnd)
                 .equatable()
         }
+
+        #if os(iOS)
+        // Le déclic, hors période et hors filtres, tout près du rythme de la journée.
+        if manager.showsHabits {
+            HabitsSection(manager: manager)
+                .id(Self.habitsAnchor)
+        }
+        #endif
 
         // Seulement si une autre boisson que l'eau apparaît.
         if !snapshot.drinks.isEmpty {

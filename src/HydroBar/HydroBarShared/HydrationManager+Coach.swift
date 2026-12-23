@@ -1,0 +1,166 @@
+//
+//  HydrationManager+Coach.swift
+//  HydroBar
+//
+//  Le coach branché au journal (spec Coach § A2 à A4) : ce qu'il lit, ce que
+//  la personne en fait, le déclic et la caféine du jour. Les règles sont dans
+//  le Core ; les réglages se lisent dans UserDefaults (`directKeys`).
+//
+
+import Foundation
+
+extension HydrationManager {
+    private var defaults: UserDefaults { .standard }
+
+    // MARK: - Allumé ou non
+
+    /// Absent : allumé.
+    var coachEnabled: Bool { defaults.object(forKey: Coach.enabledKey) as? Bool ?? true }
+
+    func setCoachEnabled(_ on: Bool) {
+        objectWillChange.send()
+        defaults.set(on, forKey: Coach.enabledKey)
+    }
+
+    /// Allumé, et rien ne le fait taire : ni avis médical, ni drapeau reçu
+    /// d'un autre appareil.
+    private var coachMaySpeak: Bool { coachEnabled && !goalSuggestionsAreOff }
+
+    // MARK: - Le conseil
+
+    /// Ce que le moteur lit ; `nil` si le coach se tait : le journal n'est même
+    /// pas parcouru. Ne pas appeler depuis un `body`.
+    func coachInputs(now: Date = Date()) -> Coach.Inputs? {
+        guard coachMaySpeak, !isLogReadOnly else { return nil }
+        let calendar = Calendar.current
+        let rules = dayRules(on: now)
+        let oldest = DayMath.day(-Coach.historyDays, after: now, calendar: calendar) ?? now
+        return Coach.Inputs(now: now, window: todayActiveWindow(now), startHour: rules.startHour, endHour: rules.endHour,
+                            events: log.events.filter { $0.date >= oldest }, customDrinks: customDrinks, presets: quickPresets,
+                            currentMl: log.total(on: now, calendar: calendar), goalMl: clampedGoal(plannedGoal(on: now)),
+                            isEnabled: coachEnabled, isMedical: goalSuggestionsAreOff, isReadOnly: isLogReadOnly,
+                            limitsCoffee: isCoffeeChallengeRunning(now: now), log: coachLog, calendar: calendar)
+    }
+
+    func coachAdvice(now: Date = Date()) -> CoachAdvice? {
+        #if DEBUG
+        if let forced = CoachDebug.advice(presets: quickPresets, events: log.events) {
+            return coachLog.allows(forced.kind, on: now, calendar: .current) ? forced : nil
+        }
+        #endif
+        return coachInputs(now: now).flatMap(Coach.advice)
+    }
+
+    /// Note la quantité proposée (eau) et l'acceptation. Un conseil déjà
+    /// accepté aujourd'hui (deux touchers) ou une prise refusée par le journal
+    /// ne note rien.
+    /// - Returns: la prise, pour la plaque « Annuler ».
+    @discardableResult
+    func acceptCoachAdvice(_ advice: CoachAdvice, now: Date = Date()) -> IntakeEvent? {
+        guard coachLog.allows(advice.kind, on: now, calendar: .current) else { return nil }
+        var event: IntakeEvent?
+        if let amount = advice.amountMl {
+            event = addWater(amount: amount)
+            guard event != nil else { return nil }
+        }
+        updateCoachLog { $0.noteAccepted(advice.kind, day: DayKey.string(for: now, calendar: .current)) }
+        return event
+    }
+
+    func dismissCoachAdvice(_ advice: CoachAdvice, now: Date = Date()) {
+        updateCoachLog { $0.noteDismissed(advice.kind, day: DayKey.string(for: now, calendar: .current)) }
+    }
+
+    /// Les conseils refusés trois fois de suite.
+    var stoppedCoachKinds: [CoachAdviceKind] {
+        let log = coachLog
+        return CoachAdviceKind.allCases.filter(log.isStopped)
+    }
+
+    func resumeCoach(_ kind: CoachAdviceKind) {
+        updateCoachLog { $0.resume(kind) }
+    }
+
+    private var coachLog: CoachLog { CoachLog.decode(defaults.string(forKey: CoachLog.key) ?? "") }
+
+    private func updateCoachLog(_ change: (inout CoachLog) -> Void) {
+        var log = coachLog
+        change(&log)
+        objectWillChange.send()
+        defaults.set(log.encoded(), forKey: CoachLog.key)
+    }
+
+    /// Un défi en cours, ou prévu pour demain, limite le café : le coach n'en
+    /// propose pas.
+    private func isCoffeeChallengeRunning(now: Date) -> Bool {
+        guard let id = activeChallenge?.id, id == .coffeeCap || id == .lessAfternoonCoffee else { return false }
+        return isChallengeRunning(now: now)
+    }
+
+    // MARK: - Le déclic
+
+    /// La valeur synchronisée, telle quelle.
+    var habitCueRaw: String { defaults.string(forKey: HabitCue.key) ?? "" }
+
+    var habitCue: HabitCue? {
+        HabitCue.decode(habitCueRaw, localText: defaults.string(forKey: HabitCue.textKey) ?? "")
+    }
+
+    /// Un déclic que cette version ne sait pas lire (un moment ajouté depuis) :
+    /// il reste en place tant que la personne n'en choisit pas un autre ici.
+    var hasUnreadableHabitCue: Bool { !habitCueRaw.isEmpty && habitCue == nil }
+
+    /// « En faire une habitude ? » n'a de sens que sans déclic, coach allumé.
+    var canOfferHabitCue: Bool { coachMaySpeak && habitCueRaw.isEmpty }
+
+    /// « Vos habitudes » : pas d'invitation à boire pour un suivi médical, mais
+    /// un déclic déjà choisi reste visible et modifiable.
+    var showsHabits: Bool { !goalSuggestionsAreOff || !habitCueRaw.isEmpty }
+
+    /// Le déclic et son texte s'écrivent et s'effacent ensemble. Un déclic
+    /// invalide n'efface rien.
+    func setHabitCue(_ cue: HabitCue?) {
+        let raw = cue?.encoded() ?? ""
+        guard cue == nil || !raw.isEmpty else { return }
+        objectWillChange.send()
+        defaults.set(cue?.encodedText() ?? "", forKey: HabitCue.textKey)
+        defaults.set(raw, forKey: HabitCue.key)
+    }
+
+    /// - Parameter near: l'heure du creux accepté, pour proposer le moment le plus proche.
+    func habitCueDraft(near: Date? = nil) -> HabitCueDraft {
+        HabitCueDraft(original: habitCue, near: near, startHour: activeHoursStart, endHour: activeHoursEnd, calendar: .current)
+    }
+
+    // MARK: - Caféine
+
+    var todayCaffeine: Caffeine.DayEstimate? {
+        Caffeine.estimate(events: todayEvents, custom: customDrinks)
+    }
+}
+
+#if DEBUG
+/// `-HBCoach dip|weak|coffee` : le conseil imposé, à toute heure, jusqu'au
+/// geste ; `accept` : le creux, accepté 2 s plus tard ; `cue` : « En faire une habitude ? » ; `editor` : l'éditeur du
+/// déclic (captures et recette). Rien en Release.
+enum CoachDebug {
+    static var mode: String? { UserDefaults.standard.string(forKey: "HBCoach") }
+
+    static func advice(presets: [QuickPreset], events: [IntakeEvent]) -> CoachAdvice? {
+        let detail: CoachAdvice.Detail
+        switch mode {
+        case "dip", "accept": detail = .dip(startHour: 14, endHour: 17)
+        case "weak": detail = .weakDay(weekday: Calendar.current.component(.weekday, from: Date()))
+        case "coffee": return CoachAdvice(detail: .coffee, amountMl: nil)
+        default: return nil
+        }
+        return CoachAdvice(detail: detail, amountMl: Coach.usualAmountMl(events: events, presets: presets))
+    }
+
+    /// Un geste d'une capture précédente ne cache pas la suivante.
+    static func resetIfRequested() {
+        guard mode != nil else { return }
+        UserDefaults.standard.removeObject(forKey: CoachLog.key)
+    }
+}
+#endif

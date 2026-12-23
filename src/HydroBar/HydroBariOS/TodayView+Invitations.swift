@@ -91,7 +91,7 @@ extension TodayView {
     /// n'a plus besoin de défilement.
     func debugScroll(_ reader: ScrollViewProxy) async {
         let anchors = ["log": Self.logAnchor, "reason": Self.reasonAnchor,
-                       "support": Self.supportAnchor, "end": Self.endAnchor]
+                       "support": Self.supportAnchor, "coach": Self.coachAnchor, "end": Self.endAnchor]
         guard let requested = UserDefaults.standard.string(forKey: "HBTodayAnchor"),
               let anchor = anchors[requested] else { return }
         try? await Task.sleep(for: .seconds(1.5))

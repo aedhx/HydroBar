@@ -43,13 +43,14 @@ struct DashboardPage: View {
     }
 
     #if DEBUG
-    /// Captures : `-HBStatsAnchor calendar|always` fait défiler la page ;
+    /// Captures : `-HBStatsAnchor calendar|habits|always` fait défiler la page ;
     /// `-HBDayDetail -N` ouvre le jour d'il y a N jours.
     private func applyDebugArguments(_ reader: ScrollViewProxy) async {
         let arguments = ProcessInfo.processInfo.arguments
         try? await Task.sleep(for: .seconds(1))
         switch DashboardDebug.value(after: "-HBStatsAnchor", in: arguments) {
         case "calendar": reader.scrollTo(StatisticsView.calendarAnchor, anchor: .top)
+        case "habits": reader.scrollTo(StatisticsView.habitsAnchor, anchor: .top)
         case "always": reader.scrollTo(StatisticsView.alwaysAnchor, anchor: .top)
         default: break
         }

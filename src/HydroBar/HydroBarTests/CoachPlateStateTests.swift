@@ -1,0 +1,151 @@
+//
+//  CoachPlateStateTests.swift
+//  HydroBarTests
+//
+//  La plaque du coach : le conseil, puis « En faire une habitude ? » une
+//  seule fois ; et le brouillon du déclic.
+//
+
+import Foundation
+import Testing
+@testable import HydroBar
+
+private let dip = CoachAdvice(detail: .dip(startHour: 14, endHour: 17), amountMl: 200)
+private let coffee = CoachAdvice(detail: .coffee, amountMl: nil)
+private let weakDay = CoachAdvice(detail: .weakDay(weekday: 4), amountMl: 200)
+
+private func glass() -> IntakeEvent { IntakeEvent(date: Date(timeIntervalSince1970: 1_800_000_000), amountMl: 200) }
+
+@Suite struct CoachPlateStateTests {
+    private func showing(_ advice: CoachAdvice) -> CoachPlateState {
+        var state = CoachPlateState()
+        state.update(advice: advice, todayEvents: [], canOfferCue: true)
+        return state
+    }
+
+    @Test func itShowsTheAdviceOfTheMoment() {
+        var state = showing(dip)
+        #expect(state.content == .advice(dip))
+        state.update(advice: nil, todayEvents: [], canOfferCue: true)
+        #expect(state.content == nil)
+    }
+
+    @Test func anAcceptedDipOffersTheCueOnce() {
+        let event = glass()
+        var state = showing(dip)
+        state.accepted(dip, event: event, canOfferCue: true)
+        #expect(state.content == .cueOffer)
+        // Elle reste à la minute suivante, même si un autre conseil arrive.
+        state.update(advice: coffee, todayEvents: [event], canOfferCue: true)
+        #expect(state.content == .cueOffer)
+        state.closeCueOffer()
+        #expect(state.content == .advice(coffee))
+        state.update(advice: nil, todayEvents: [event], canOfferCue: true)
+        #expect(state.content == nil)
+    }
+
+    @Test func otherAdviceOffersNoCue() {
+        for (advice, event) in [(coffee, nil), (weakDay, glass())] {
+            var state = showing(advice)
+            state.accepted(advice, event: event, canOfferCue: true)
+            #expect(state.content == nil)
+        }
+        // Un déclic déjà choisi, ou une prise que le journal a refusée.
+        var chosen = showing(dip), refused = showing(dip)
+        chosen.accepted(dip, event: glass(), canOfferCue: false)
+        refused.accepted(dip, event: nil, canOfferCue: true)
+        #expect(chosen.content == nil)
+        #expect(refused.content == nil)
+    }
+
+    @Test func theOfferLeavesWithItsDrink() {
+        let event = glass()
+        var undone = showing(dip), set = showing(dip)
+        undone.accepted(dip, event: event, canOfferCue: true)
+        undone.update(advice: nil, todayEvents: [glass()], canOfferCue: true)
+        #expect(undone.content == nil)
+        // Choisi entre-temps sur l'autre appareil, ou coach éteint.
+        set.accepted(dip, event: event, canOfferCue: true)
+        set.update(advice: nil, todayEvents: [event], canOfferCue: false)
+        #expect(set.content == nil)
+    }
+}
+
+@Suite struct HabitCueDraftTests {
+    private let paris: Calendar = {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "Europe/Paris")!
+        return calendar
+    }()
+
+    private func at(_ hour: Int, _ minute: Int = 0) -> Date {
+        paris.date(from: DateComponents(year: 2026, month: 12, day: 23, hour: hour, minute: minute))!
+    }
+
+    private func draft(_ original: HabitCue? = nil, near: Date? = nil) -> HabitCueDraft {
+        HabitCueDraft(original: original, near: near, startHour: 8, endHour: 22, calendar: paris)
+    }
+
+    /// Dans les heures actives, jamais dans les deux dernières.
+    @Test(arguments: [(8, 22), (6, 20), (10, 24), (0, 24), (9, 11), (20, 21), (0, 1), (5, 13)])
+    func theSuggestedHourStaysInTheActiveHours(start: Int, end: Int) {
+        for moment in HabitCue.Moment.allCases {
+            let minute = HabitCueDraft.suggestedMinute(for: moment, startHour: start, endHour: end)
+            #expect(minute >= start * 60, "\(moment)")
+            #expect(minute <= max(start * 60, (end - 2) * 60), "\(moment)")
+            #expect((0..<1440).contains(minute))
+        }
+    }
+
+    @Test func choosingAMomentSuggestsItsHour() {
+        var draft = draft()
+        #expect(draft.moment == .wakeUp)
+        #expect(draft.minuteOfDay == 8 * 60)
+        draft.choose(.afterLunch)
+        #expect(draft.minuteOfDay == HabitCueDraft.suggestedMinute(for: .afterLunch, startHour: 8, endHour: 22))
+        #expect(draft.minuteOfDay > 12 * 60 && draft.minuteOfDay < 15 * 60)
+        // Le même moment retouché garde l'heure réglée à la main.
+        draft.minuteOfDay = 14 * 60 + 5
+        draft.choose(.afterLunch)
+        #expect(draft.minuteOfDay == 14 * 60 + 5)
+    }
+
+    /// Après un creux accepté à 14 h : le moment le plus proche.
+    @Test func theOfferStartsFromTheNearestMoment() {
+        #expect(draft(near: at(14)).moment == .afterLunch)
+        #expect(draft(near: at(8)).moment == .wakeUp)
+    }
+
+    @Test func theCountStartsTomorrowOnceTheHourIsPast() {
+        var draft = draft()
+        draft.minuteOfDay = 8 * 60
+        #expect(draft.cue(now: at(7), calendar: paris)?.startDay == "2026-12-23")
+        #expect(draft.cue(now: at(8, 59), calendar: paris)?.startDay == "2026-12-23")
+        #expect(draft.cue(now: at(9), calendar: paris)?.startDay == "2026-12-24")
+    }
+
+    @Test func otherNeedsWords() {
+        var draft = draft()
+        draft.choose(.custom)
+        draft.text = "   "
+        #expect(draft.cue(now: at(7), calendar: paris) == nil)
+        draft.text = " je nourris le chat "
+        #expect(draft.cue(now: at(7), calendar: paris)?.text == "je nourris le chat")
+        // Un autre moment n'emporte pas le texte.
+        draft.choose(.dinner)
+        #expect(draft.cue(now: at(7), calendar: paris)?.text == nil)
+    }
+
+    /// Même moment, même heure : le compte continue. Sinon il repart.
+    @Test func editingKeepsTheCountOnlyWhenNothingMoves() {
+        let original = HabitCue(moment: .custom, text: "je lis", minuteOfDay: 600, startDay: "2026-12-01")
+        var draft = draft(original)
+        #expect(draft.moment == .custom)
+        #expect(draft.text == "je lis")
+        #expect(draft.minuteOfDay == 600)
+        draft.text = "je lis le journal"
+        #expect(draft.cue(now: at(7), calendar: paris)?.startDay == "2026-12-01")
+        draft.minuteOfDay = 630
+        #expect(draft.cue(now: at(7), calendar: paris)?.startDay == "2026-12-23")
+    }
+}

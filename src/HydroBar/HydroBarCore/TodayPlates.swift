@@ -27,6 +27,9 @@ enum TodayPlate: String, CaseIterable {
     /// Chaleur ou sport, « Ajouter » : liée à l'heure (elle s'éteint deux
     /// heures avant la fin des heures actives), elle passe d'abord.
     case goalBonus
+    /// Le conseil du coach, ou « En faire une habitude ? » (`CoachPlateState`) :
+    /// lié à l'heure lui aussi.
+    case coach
     /// La carte « Qu'est-ce qui vous amène ? » (raison d'usage) : une seule
     /// fois, sans échéance.
     case usageReason
