@@ -11,26 +11,15 @@ function sf(name, size, color) {
   return `<i class="sf" style="width:${symbol.width * size}px;height:${symbol.height * size}px;-webkit-mask-image:url(${symbol.src})${color ? `;color:${color}` : ''}"></i>`;
 }
 
-// ProgressRingView : 180 pt, trait de 12, dégradé angulaire du bleu au cyan. Il part de la
-// gauche, un quart de tour avant l'arc, comme dans l'app (le dégradé tourne avec l'anneau).
+// ProgressRingView (RingArcs) : 180 pt, trait de 12 centré sur le bord, dégradé en diagonale
+// qui tourne avec l'arc : le clair en haut à droite, le profond en bas à gauche.
 function ring(progress, pace) {
-  const size = 180, lw = 12, r = (size - lw) / 2, c = size / 2;
-  const point = (turn) => [c + r * Math.sin(turn * 2 * Math.PI), c - r * Math.cos(turn * 2 * Math.PI)];
-  const color = (turn) => {
-    const at = Math.min(turn + 0.25, 1), mix = (a, b) => Math.round(a + (b - a) * at);
-    return `rgb(${mix(0, 60)},${mix(145, 211)},${mix(255, 254)})`;
-  };
-  const steps = Math.ceil(progress * 180);
-  const arc = Array.from({ length: steps }, (_, i) => {
-    const [from, to] = [progress * i / steps, Math.min(progress * (i + 1.4) / steps, progress)];
-    const [[ax, ay], [bx, by]] = [point(from), point(to)];
-    return `<path d="M${ax} ${ay}A${r} ${r} 0 0 1 ${bx} ${by}" stroke="${color(from)}"/>`;
-  }).join('');
-  const cap = (turn) => { const [x, y] = point(turn); return `<circle cx="${x}" cy="${y}" r="${lw / 2}" fill="${color(turn)}"/>`; };
+  const size = 180, lw = 12, r = size / 2, c = size / 2, turn = 2 * Math.PI * r;
   return `<div class="ring">
-    <svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}">
-      <circle cx="${c}" cy="${c}" r="${r}" fill="none" stroke="rgba(152,152,157,.3)" stroke-width="${lw}"/>
-      ${cap(0)}<g fill="none" stroke-width="${lw}">${arc}</g>${cap(progress)}
+    <svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}" fill="none" stroke-width="${lw}">
+      <defs><linearGradient id="ring-water" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0091ff"/><stop offset="1" stop-color="#3cd3fe"/></linearGradient></defs>
+      <circle cx="${c}" cy="${c}" r="${r}" stroke="rgba(152,152,157,.3)"/>
+      <circle cx="${c}" cy="${c}" r="${r}" stroke="url(#ring-water)" stroke-linecap="round" stroke-dasharray="${turn * progress} ${turn}" transform="rotate(-90 ${c} ${c})"/>
       <rect x="${c - 1.5}" y="${lw / 2 - 10}" width="3" height="${lw + 8}" rx="1.5" fill="rgba(255,255,255,.5)" transform="rotate(${pace * 360} ${c} ${c})"/>
     </svg>
     <div class="center">

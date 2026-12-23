@@ -194,7 +194,8 @@ function build(locale, screen, { day = new Date(2026, 11, 23), clock = [11, 20] 
         },
         volumeTitle: t('Volume'), calendarTitle: t('Calendar'),
         shares, top, ticks: [0, 0.5, 1].map((k) => ({ at: k, label: fmt(s.target * top * k).split(' ')[0] })),
-        xLabels: [0, 7, 14, 21].map((i) => ({ at: i, label: dayMonth.format(back(shares.length - 1 - i)) })),
+        // DashboardAxis : toutes les semaines, comptées depuis la fin de la période.
+        xLabels: [28, 21, 14, 7].map((n) => shares.length - n).map((i) => ({ at: i, label: dayMonth.format(back(shares.length - 1 - i)) })),
         header: Array.from({ length: 7 }, (_, i) => narrow.format(new Date(2026, 8, 6 + firstDay + i))),
         lead: (first.getDay() - firstDay + 7) % 7,
         less: t('Less'), more: t('More'),

@@ -284,8 +284,9 @@ const screens = {
     const bars = S.shares.map((share, i) => (share ? `<i class="bar ${share >= 1 ? 'reached' : ''} ${i === count - 1 ? 'partial' : ''}" style="left:${(i + 0.12) / count * 100}%; width:${0.76 / count * 100}%; height:${y(share)}"></i>` : '')).join('');
     const ticks = S.ticks.map((tick) => `<hr style="bottom:${tick.at * 100}%"><span class="ylab" style="bottom:${tick.at * 100}%">${esc(tick.label)}</span>`).join('');
     const days = S.xLabels.map((x) => `<span class="xlab" style="left:${(x.at + 0.2) / count * 100}%">${esc(x.label)}</span>`).join('');
-    // DashboardCalendarView : vert à l'objectif, bleu plus ou moins fort sinon, sombre sans prise.
-    const fill = (share) => (share === 0 ? '#1a1a1a' : share >= 1 ? 'var(--goal)' : `rgba(0, 145, 255, ${0.25 + 0.6 * share})`);
+    // DashboardCalendarView : vert à l'objectif, bleu plus ou moins fort sinon, un voile clair sans prise
+    // (Theme.emptyDay : 12 % de la couleur du texte, elle-même un blanc à 85 %).
+    const fill = (share) => (share === 0 ? 'rgba(255, 255, 255, .1)' : share >= 1 ? 'var(--goal)' : `rgba(0, 145, 255, ${0.25 + 0.6 * share})`);
     const cells = S.shares.map((share, i) => `<i class="${i === count - 1 ? 'today' : ''}" style="background:${fill(share)}"></i>`).join('');
     const holes = (n) => '<i class="hole"></i>'.repeat(n);
     const body = `<div class="dash">
@@ -305,7 +306,7 @@ const screens = {
     menubar(true);
     const M = D.menu, W = D.widget, r = 48, c = 2 * Math.PI * r;
     desk.appendChild(h(`<div class="widget" style="left:24px; bottom:24px">
-      <div class="wr"><svg width="105" height="105" viewBox="0 0 105 105" fill="none" stroke-width="9"><circle cx="52.5" cy="52.5" r="${r}" stroke="#d9d9d9"/>
+      <div class="wr"><svg width="105" height="105" viewBox="0 0 105 105" fill="none" stroke-width="9"><circle cx="52.5" cy="52.5" r="${r}" stroke="rgba(152,152,157,.3)"/>
         <circle cx="52.5" cy="52.5" r="${r}" stroke="var(--water)" stroke-linecap="round" stroke-dasharray="${c * D.popover.progress} ${c}" transform="rotate(-90 52.5 52.5)"/></svg><b>${esc(D.popover.percent)}</b></div>
       <div class="wkeys">${W.presets.map((p) => `<span>${esc(p)}</span>`).join('')}</div></div>`));
     const item = (label, key = '', cls = '') => `<div class="item ${cls}"><span>${esc(label)}</span><span class="key">${key}</span></div>`;
