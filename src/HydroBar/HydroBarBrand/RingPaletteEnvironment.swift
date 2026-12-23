@@ -29,7 +29,16 @@ struct RingColors: Equatable {
 
 private struct RingColorsKey: EnvironmentKey { static let defaultValue = RingColors(.ocean) }
 
+private struct WaterOpacityKey: EnvironmentKey { static let defaultValue = 1.0 }
+
 extension EnvironmentValues {
+    /// Opacité du trou de l'anneau et de son eau. Le widget en rendu teinté la
+    /// baisse : sans couleurs, c'est elle qui détache le pourcentage de l'eau.
+    var waterOpacity: Double {
+        get { self[WaterOpacityKey.self] }
+        set { self[WaterOpacityKey.self] = newValue }
+    }
+
     var ringColors: RingColors {
         get { self[RingColorsKey.self] }
         set { self[RingColorsKey.self] = newValue }

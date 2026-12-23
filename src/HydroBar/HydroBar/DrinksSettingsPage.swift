@@ -52,7 +52,8 @@ struct DrinksSettingsPage: View {
             SettingsCard(title: Text("My Drinks", comment: "Settings section: custom drinks")) {
                 ForEach(manager.customDrinks.filter { !$0.archived }) { drink in
                     LabeledContent {
-                        Button(String(localized: "Edit")) { editing = .edit(drink) }
+                        Button(String(localized: "drinks.edit", defaultValue: "Edit",
+                                      comment: "Button that opens the editor of a custom drink (a verb, unlike the Edit menu)")) { editing = .edit(drink) }
                             .controlSize(.small)
                     } label: {
                         row(drink)

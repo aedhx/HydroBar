@@ -24,6 +24,7 @@ struct DashboardVolumeChart: View, Equatable {
     /// survol sur Mac).
     @State private var selected: DashboardBucket?
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.locale) private var locale
 
     private let calendar = Calendar.current
     // Libellés internes des axes : des String, pas des clés à traduire.
@@ -34,7 +35,7 @@ struct DashboardVolumeChart: View, Equatable {
     private var granularity: DashboardPeriod.Granularity { snapshot.query.period.granularity }
 
     var body: some View {
-        chart
+        GeometryReader { proxy in chart(ticks: axisTicks(width: proxy.size.width)) }
             .frame(height: 150)
             .overlay(alignment: .topLeading) {
                 if let selected {
@@ -45,7 +46,7 @@ struct DashboardVolumeChart: View, Equatable {
             .onChange(of: snapshot.query) { selected = nil }
     }
 
-    private var chart: some View {
+    private func chart(ticks: [Date]) -> some View {
         Chart {
             ForEach(snapshot.buckets.filter { $0.dayCount > 0 }) { bucket in
                 BarMark(x: .value(Self.xLabel, bucket.start, unit: granularity.component),
@@ -65,14 +66,16 @@ struct DashboardVolumeChart: View, Equatable {
         // Toute la période, pas seulement les jours qui ont une barre.
         .chartXScale(domain: snapshot.volumeDomain(calendar: calendar))
         .chartXAxis {
-            AxisMarks(values: .stride(by: axisStride.component, count: axisStride.count * axisSpread)) { _ in
-                AxisValueLabel(format: axisFormat)
+            AxisMarks(values: ticks) { value in
+                AxisValueLabel(collisionResolution: .disabled) {
+                    if let tick = value.as(Date.self) { Text(verbatim: axisText(tick)).font(Self.axisFont) }
+                }
             }
         }
         .chartYAxis {
             AxisMarks(position: .leading, values: .automatic(desiredCount: 3)) { _ in
                 AxisGridLine().foregroundStyle(Color.secondary.opacity(0.2))
-                AxisValueLabel()
+                AxisValueLabel().font(Self.axisFont)
             }
         }
         .chartOverlay { proxy in
@@ -179,16 +182,38 @@ struct DashboardVolumeChart: View, Equatable {
 
     // MARK: Axes et couleurs
 
-    /// Très grand Dynamic Type : un libellé sur deux, sinon ils se chevauchent.
-    private var axisSpread: Int { dynamicTypeSize.isAccessibilitySize ? 2 : 1 }
+    /// Le texte d'une graduation, dans la langue de l'app.
+    private func axisText(_ tick: Date) -> String { tick.formatted(axisFormat.locale(locale)) }
 
-    private var axisStride: (component: Calendar.Component, count: Int) {
-        switch snapshot.query.period {
-        case .week: return (.day, 1)
-        case .month: return (.day, 7)
-        case .quarter, .half: return (.month, 1)
-        case .year: return (.month, 2)
-        }
+    /// Les dates qui tiennent en entier sous un graphique de cette largeur.
+    private func axisTicks(width: CGFloat) -> [Date] {
+        let domain = snapshot.volumeDomain(calendar: calendar)
+        // L'échelle des quantités, au plus large : Charts arrondit au-dessus du maximum.
+        let top = snapshot.buckets.map(\.averageMl).max() ?? 0
+        let scale = Self.textWidth((unit.fromMl(max(top, snapshot.totals.averageGoalMl)) * 2)
+            .formatted(.number.precision(.fractionLength(0)).locale(locale)), dynamicTypeSize) + 8
+        return DashboardAxis.fitting(DashboardAxis.ticks(for: snapshot.query.period, in: domain, calendar: calendar),
+                                     in: domain, width: width - scale) { Self.textWidth(axisText($0), dynamicTypeSize) }
+    }
+
+    /// Le corps que Charts donne à ses axes, écrit ici pour pouvoir mesurer les textes.
+    private static let axisFont: Font = {
+        #if os(iOS)
+        .caption2
+        #else
+        .caption
+        #endif
+    }()
+
+    /// Largeur d'un texte des axes, à la taille choisie par l'utilisateur.
+    private static func textWidth(_ text: String, _ size: DynamicTypeSize) -> CGFloat {
+        #if os(iOS)
+        let traits = UITraitCollection(preferredContentSizeCategory: UIContentSizeCategory(size))
+        let font = UIFont.preferredFont(forTextStyle: .caption2, compatibleWith: traits)
+        #else
+        let font = NSFont.preferredFont(forTextStyle: .caption1)
+        #endif
+        return ceil((text as NSString).size(withAttributes: [.font: font]).width)
     }
 
     private var axisFormat: Date.FormatStyle {

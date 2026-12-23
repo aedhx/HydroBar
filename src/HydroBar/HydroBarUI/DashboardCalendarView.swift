@@ -19,7 +19,6 @@ struct DashboardCalendarView: View, Equatable {
     /// Elle n'entre donc pas dans la comparaison.
     let onOpenDay: (Date) -> Void
 
-    @Environment(\.colorScheme) private var colorScheme
     /// Largeur mesurée de la carte : 280 pt dans le popover Mac.
     @State private var width: CGFloat = 0
     /// Largeur moyenne d'un caractère des noms de mois (suit Dynamic Type) :
@@ -237,7 +236,7 @@ struct DashboardCalendarView: View, Equatable {
         #else
         switch fill {
         case .excluded: return Color.primary.opacity(0.03)
-        case .empty: return colorScheme == .dark ? Color(white: 0.1) : Color(white: 0.85)
+        case .empty: return Theme.emptyDay
         case .partial(let share): return Theme.water.opacity(0.25 + 0.6 * share)
         case .goal, .beyond: return Theme.goal
         }

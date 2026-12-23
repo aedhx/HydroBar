@@ -46,21 +46,30 @@ struct HydroBarTimelineProvider: TimelineProvider {
     }
 }
 
+// MARK: - Nuances vides
+
+/// Des gris translucides, jamais opaques : un gris clair plein devenait presque
+/// blanc sur un fond sombre, et en rendu teinté, où le système ne garde que
+/// l'opacité, il se confondait avec l'eau et avec un objectif atteint.
+enum WidgetShade {
+    /// Piste de l'anneau, comme `Theme.track` et `Brand.track`.
+    static let track = Color.gray.opacity(0.3)
+    /// Jour sans prise : plus discret que la plus petite prise.
+    static let emptyDay = Color.primary.opacity(0.1)
+}
+
 // MARK: - Ring Component
 
 struct HydroRing: View {
     let progress: Double   // rawProgress, uncapped — color logic; stroke clamped to 1.0
     let lineWidth: CGFloat
 
-    private var ringColor: Color {
-        if progress <= 0 { return Color(white: 0.78) }
-        return GoalReach.isReached(ratio: progress) ? .green : .blue
-    }
+    private var ringColor: Color { GoalReach.isReached(ratio: progress) ? .green : .blue }
 
     var body: some View {
         ZStack {
             Circle()
-                .stroke(Color(white: 0.85), lineWidth: lineWidth)
+                .stroke(WidgetShade.track, lineWidth: lineWidth)
             Circle()
                 .trim(from: 0, to: min(max(progress, 0), 1.0))
                 .stroke(ringColor, style: StrokeStyle(lineWidth: lineWidth, lineCap: .round))
@@ -79,9 +88,9 @@ private func formatMl(_ ml: Double, unit: String) -> String {
 }
 
 /// Green intensity matching the app's monthly heatmap style.
-/// 0 → gray, >0–50% → light green, 50–100% → medium green, 100%+ → full green
+/// 0 → faint veil, >0–50% → light green, 50–100% → medium green, 100%+ → full green
 private func heatmapColor(amountMl: Double, targetMl: Double) -> Color {
-    guard amountMl > 0, targetMl > 0 else { return Color(white: 0.85) }
+    guard amountMl > 0, targetMl > 0 else { return WidgetShade.emptyDay }
     let ratio = min(amountMl / targetMl, 1.0)
     return Color.green.opacity(0.2 + ratio * 0.8)
 }
@@ -275,6 +284,7 @@ private struct WidgetRing: View {
     let snapshot: HydrationSnapshot
     /// Affiche la quantité sous le pourcentage, dans l'anneau (petit widget).
     var showsAmount = false
+    @Environment(\.widgetRenderingMode) private var renderingMode
 
     var body: some View {
         WaterRingView(
@@ -284,6 +294,8 @@ private struct WidgetRing: View {
             accessibilityLabel: ProgressPercent.localized(snapshot.rawProgress)
                 + ", \(formatMl(snapshot.currentMl, unit: snapshot.unit)) / \(formatMl(snapshot.targetMl, unit: snapshot.unit))")
         .ringTheme(RingTheme(storedValue: snapshot.ringTheme))
+        // Rendu teinté : seule l'opacité compte, l'eau pleine cachait le pourcentage.
+        .environment(\.waterOpacity, renderingMode == .accented ? 0.35 : 1)
         .overlay {
             if showsAmount {
                 GeometryReader { proxy in

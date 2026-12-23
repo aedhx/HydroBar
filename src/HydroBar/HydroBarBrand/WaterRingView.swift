@@ -33,6 +33,7 @@ struct WaterRingState: Equatable {
 struct WaterRingView: View, Animatable {
     var state: WaterRingState
     @Environment(\.ringColors) private var ring
+    @Environment(\.waterOpacity) private var waterOpacity
     /// Texte du centre imposé par l'appelant ; nil : le pourcentage se lit
     /// sur la progression animée et défile avec l'eau.
     private let fixedPercentText: String?
@@ -108,6 +109,7 @@ struct WaterRingView: View, Animatable {
 
         return ZStack {
             hole(radius: holeRadius, diameter: diameter)
+                .opacity(waterOpacity)
 
             Circle()
                 .stroke(Brand.track, lineWidth: thickness)

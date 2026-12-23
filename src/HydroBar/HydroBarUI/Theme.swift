@@ -34,6 +34,9 @@ enum Theme {
     static let alert = Color.red
     /// Piste vide de l'anneau.
     static let track = Color.gray.opacity(0.3)
+    /// Jour sans prise du calendrier : un voile du côté du texte, plus clair que la
+    /// carte dans le noir, plus sombre dans le clair, quel que soit son style.
+    static let emptyDay = Color.primary.opacity(0.12)
     /// Fond des boutons de preset.
     static let presetFill = water.opacity(0.1)
 

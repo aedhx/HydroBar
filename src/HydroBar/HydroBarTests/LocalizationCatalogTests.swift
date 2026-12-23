@@ -110,4 +110,26 @@ enum SourceCatalog {
             #expect(!source.contains("Theme.presetFill"), "\(file)")
         }
     }
+
+    /// Un verbe sur le bouton d'une boisson perso : « Modifier », pas le nom du
+    /// menu Édition, que la clé « Edit » traduit.
+    @Test(.enabled(if: SourceCatalog.isReadable))
+    func theCustomDrinkButtonIsAVerb() {
+        #expect(!SourceCatalog.source("HydroBar/DrinksSettingsPage.swift").contains("localized: \"Edit\""))
+        let strings = SourceCatalog.strings(SourceCatalog.localizable)
+        #expect(SourceCatalog.value(strings, key: "drinks.edit", language: "fr") == "Modifier")
+        #expect(SourceCatalog.value(strings, key: "Edit", language: "fr") == "Édition")
+        for language in SourceCatalog.languages {
+            #expect(SourceCatalog.value(strings, key: "drinks.edit", language: language) != nil, "\(language)")
+        }
+    }
+
+    /// Le widget n'est pas dans la cible de test : on relit sa source. Un gris
+    /// opaque y brille dans le noir, et le rendu teinté le remplit de couleur.
+    @Test(.enabled(if: SourceCatalog.isReadable))
+    func theWidgetHasNoOpaqueGrey() {
+        let source = SourceCatalog.source("HydroBarWidget/HydroBarWidget.swift")
+        #expect(source.contains("WidgetShade.track"))
+        #expect(!source.contains("Color(white:"))
+    }
 }

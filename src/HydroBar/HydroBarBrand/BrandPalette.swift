@@ -41,7 +41,7 @@ enum Brand {
     /// Fond d'une pastille secondaire, plus discret que `glassControl` : « Undo », « Cancel ».
     static let pillFill = Color.white.opacity(0.12)
     /// Case d'un jour sans eau : heatmap des statistiques, bande des 7 jours du widget.
-    static let emptyCell = Color.white.opacity(0.07)
+    static let emptyCell = Color.white.opacity(0.1)
 
     /// Second tour de l'anneau, teinte pleine : le vert du tour du site.
     static let goalLap2 = Color(red: 31 / 255, green: 158 / 255, blue: 69 / 255)            // #1f9e45

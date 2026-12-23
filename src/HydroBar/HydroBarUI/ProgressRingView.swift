@@ -53,32 +53,9 @@ struct ProgressRingView: View {
 
     private var isBehind: Bool { manager.paceDeficitMl != nil }
 
-    private func gradient(_ colors: [Color]) -> AngularGradient {
-        AngularGradient(colors: colors, center: .center, startAngle: .degrees(-90), endAngle: .degrees(270))
-    }
-
     var body: some View {
         ZStack {
-            Circle()
-                .stroke(Theme.track, lineWidth: lineWidth)
-
-            // Premier tour
-            Circle()
-                .trim(from: 0, to: min(animatedProgress, 1))
-                .stroke(isGoalReached ? gradient([colors.goal, colors.goalLight]) : gradient([colors.water, colors.waterLight]),
-                        style: StrokeStyle(lineWidth: lineWidth, lineCap: .round))
-                .rotationEffect(.degrees(-90))
-
-            // Second tour au-delà de 100 %, plus foncé, comme les anneaux
-            // d'Activité. Avant, l'anneau restait plein : 130 % ressemblait à 100 %.
-            if animatedProgress > 1 {
-                Circle()
-                    .trim(from: 0, to: min(animatedProgress - 1, 1))
-                    .stroke(gradient([colors.goalLight, colors.goal]),
-                            style: StrokeStyle(lineWidth: lineWidth, lineCap: .round))
-                    .rotationEffect(.degrees(-90))
-                    .shadow(color: .black.opacity(0.25), radius: 2)
-            }
+            RingArcs(progress: animatedProgress, isGoalReached: isGoalReached, lineWidth: lineWidth, theme: theme)
 
             // Repère d'allure : « où devrais-je en être à cette heure-ci ? »
             // Sans lui, 15 % à 9 h du matin se lit comme un échec alors que tout va bien.
@@ -209,6 +186,46 @@ struct ProgressRingView: View {
             }
         }
         .font(Theme.Font.ringFootnote)
+    }
+}
+
+/// La piste et les deux tours de l'anneau, sans état : ce que dessine une progression.
+struct RingArcs: View {
+    let progress: Double
+    let isGoalReached: Bool
+    let lineWidth: CGFloat
+    var theme: RingTheme = .ocean
+
+    /// En diagonale, comme l'anneau d'eau de l'iPhone. Un dégradé angulaire
+    /// se referme sur lui-même : son départ et son arrivée faisaient une couture.
+    private func gradient(_ colors: [Color]) -> LinearGradient {
+        LinearGradient(colors: colors, startPoint: .topLeading, endPoint: .bottomTrailing)
+    }
+
+    var body: some View {
+        let colors = Theme.ringColors(theme)
+        let style = StrokeStyle(lineWidth: lineWidth, lineCap: .round)
+        ZStack {
+            Circle()
+                .stroke(Theme.track, lineWidth: lineWidth)
+
+            // Premier tour
+            Circle()
+                .trim(from: 0, to: min(progress, 1))
+                .stroke(isGoalReached ? gradient([colors.goal, colors.goalLight]) : gradient([colors.water, colors.waterLight]),
+                        style: style)
+                .rotationEffect(.degrees(-90))
+
+            // Second tour au-delà de 100 %, d'une teinte pleine plus foncée, comme
+            // sur iPhone. Avant, l'anneau restait plein : 130 % ressemblait à 100 %.
+            if progress > 1 {
+                Circle()
+                    .trim(from: 0, to: min(progress - 1, 1))
+                    .stroke(colors.goal.mix(with: .black, by: 0.2), style: style)
+                    .rotationEffect(.degrees(-90))
+                    .shadow(color: .black.opacity(0.25), radius: 2)
+            }
+        }
     }
 }
 
