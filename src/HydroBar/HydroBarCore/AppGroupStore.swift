@@ -452,7 +452,7 @@ struct AppGroupStore {
     }
 
     /// La file du conteneur partagé. L'app la vide, dans l'ordre des taps,
-    /// par `HydrationStore.consumePendingDrinks(from:)`.
+    /// par `HydrationStore.applyPending(_:from:goalOn:)`.
     static var pendingDrinks: PendingDrinkQueue { PendingDrinkQueue(defaults: defaults) }
 
     // MARK: - Read (called by widget TimelineProvider)
@@ -476,6 +476,9 @@ struct AppGroupStore {
 /// garde donc l'heure du tap, sans quoi un verre bu à 23 h 30 et lu à 8 h
 /// tomberait sur le mauvais jour.
 struct PendingDrink: Equatable {
+    /// Identifiant du tap, donné par la file ; la prise du journal le garde.
+    /// `nil` hors de la file, et pour une entrée dont la clé n'en porte pas.
+    fileprivate(set) var id: UUID?
     let date: Date
     let amountMl: Double
     /// Boisson de la touche, `nil` pour l'eau.
@@ -530,7 +533,7 @@ struct PendingDrink: Equatable {
 /// delta unique se lisait, s'additionnait et se réécrivait depuis deux
 /// processus (widget et app) : un tap tombé entre la lecture et l'écriture de
 /// l'autre était perdu. Ici, le widget n'écrit que des clés neuves et l'app
-/// ne retire que celles qu'elle a lues.
+/// ne retire que celles qu'elle a lues, une fois écrites au journal.
 struct PendingDrinkQueue {
     static let keyPrefix = "widget_pending_drink."
     /// Total sans date écrit par les widgets d'avant l'horodatage.
@@ -542,22 +545,39 @@ struct PendingDrinkQueue {
     var waiting: [PendingDrink] {
         defaults.dictionaryRepresentation()
             .filter { $0.key.hasPrefix(Self.keyPrefix) }
-            .compactMap { PendingDrink(storedValue: $0.value) }
+            .compactMap(Self.drink)
             .sorted { $0.date < $1.date }
     }
 
     func enqueue(_ drink: PendingDrink) {
-        defaults.set(drink.storedValue, forKey: Self.keyPrefix + UUID().uuidString)
+        defaults.set(drink.storedValue, forKey: Self.key(for: UUID()))
+    }
+
+    /// À appeler une fois la prise au journal.
+    func remove(id: UUID) {
+        defaults.removeObject(forKey: Self.key(for: id))
+    }
+
+    private static func key(for id: UUID) -> String { keyPrefix + id.uuidString }
+
+    /// `nil` pour une valeur illisible. Une clé que `remove(id:)` ne
+    /// retrouverait pas à l'identique ne donne pas d'identifiant.
+    private static func drink(key: String, value: Any) -> PendingDrink? {
+        guard var drink = PendingDrink(storedValue: value) else { return nil }
+        drink.id = UUID(uuidString: String(key.dropFirst(keyPrefix.count))).flatMap { self.key(for: $0) == key ? $0 : nil }
+        return drink
     }
 
     /// Retire et renvoie les prises en attente, de la plus ancienne à la plus
     /// récente. Une entrée illisible est retirée aussi, pour ne pas revenir à
     /// chaque lecture. L'ancien delta, s'il existe, devient une prise à `now`.
+    /// Un arrêt avant l'écriture du journal les perd : l'app ne s'en sert que
+    /// pour les entrées sans identifiant (`HydrationStore.waitingDrinks`).
     /// - Parameter keeping: les prises à laisser dans la file, sans y toucher.
     func consume(now: Date = Date(), keeping: (PendingDrink) -> Bool = { _ in false }) -> [PendingDrink] {
         var drinks: [PendingDrink] = []
         for (key, value) in defaults.dictionaryRepresentation() where key.hasPrefix(Self.keyPrefix) {
-            let drink = PendingDrink(storedValue: value)
+            let drink = Self.drink(key: key, value: value)
             if let drink, keeping(drink) { continue }
             defaults.removeObject(forKey: key)
             if let drink { drinks.append(drink) }

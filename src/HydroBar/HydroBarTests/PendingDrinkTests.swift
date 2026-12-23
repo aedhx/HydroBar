@@ -40,6 +40,13 @@ private func makeStore(at date: Date) -> (HydrationStore, Clock) {
     return (HydrationStore(calendar: utc, now: { clock.now }), clock)
 }
 
+private extension [PendingDrink] {
+    /// Sans l'identifiant que la file leur donne.
+    var taps: [PendingDrink] {
+        map { PendingDrink(date: $0.date, amountMl: $0.amountMl, drinkID: $0.drinkID, bottle: $0.bottle, bottleCapacityMl: $0.bottleCapacityMl) }
+    }
+}
+
 struct PendingDrinkTests {
 
     // MARK: - Encodage
@@ -91,7 +98,7 @@ struct PendingDrinkTests {
             let drink = PendingDrink(date: at(10), amountMl: 250)
             queue.enqueue(drink)
             queue.enqueue(drink)
-            #expect(queue.consume(now: at(12)) == [drink, drink])
+            #expect(queue.consume(now: at(12)).taps == [drink, drink])
         }
     }
 
@@ -113,7 +120,7 @@ struct PendingDrinkTests {
             queue.enqueue(PendingDrink(date: at(9), amountMl: 200))
             #expect(queue.consume(now: at(10)).count == 1)
             queue.enqueue(PendingDrink(date: at(10, 30), amountMl: 300))
-            #expect(queue.consume(now: at(11)) == [PendingDrink(date: at(10, 30), amountMl: 300)])
+            #expect(queue.consume(now: at(11)).taps == [PendingDrink(date: at(10, 30), amountMl: 300)])
         }
     }
 
@@ -121,7 +128,7 @@ struct PendingDrinkTests {
         withQueue { queue, defaults in
             defaults.set("pas une prise", forKey: PendingDrinkQueue.keyPrefix + "abîmée")
             queue.enqueue(PendingDrink(date: at(9), amountMl: 200))
-            #expect(queue.consume(now: at(10)) == [PendingDrink(date: at(9), amountMl: 200)])
+            #expect(queue.consume(now: at(10)).taps == [PendingDrink(date: at(9), amountMl: 200)])
             #expect(defaults.object(forKey: PendingDrinkQueue.keyPrefix + "abîmée") == nil)
         }
     }
@@ -133,7 +140,7 @@ struct PendingDrinkTests {
     @Test func aLegacyDeltaIsConsumedOnceAtNow() {
         withQueue { queue, defaults in
             defaults.set(300.0, forKey: PendingDrinkQueue.legacyDeltaKey)
-            #expect(queue.consume(now: at(12)) == [PendingDrink(date: at(12), amountMl: 300)])
+            #expect(queue.consume(now: at(12)).taps == [PendingDrink(date: at(12), amountMl: 300)])
             #expect(defaults.object(forKey: PendingDrinkQueue.legacyDeltaKey) == nil)
             #expect(queue.consume(now: at(13)).isEmpty)
         }
@@ -144,7 +151,7 @@ struct PendingDrinkTests {
             defaults.set(300.0, forKey: PendingDrinkQueue.legacyDeltaKey)
             queue.enqueue(PendingDrink(date: at(9), amountMl: 200))
             let drinks = queue.consume(now: at(12))
-            #expect(drinks == [PendingDrink(date: at(9), amountMl: 200), PendingDrink(date: at(12), amountMl: 300)])
+            #expect(drinks.taps == [PendingDrink(date: at(9), amountMl: 200), PendingDrink(date: at(12), amountMl: 300)])
         }
     }
 
@@ -225,9 +232,9 @@ struct PendingDrinkTests {
             entries.forEach(queue.enqueue)
             let (store, _) = makeStore(at: at(day: 16, 8))
             let goalOn: (Date) -> Double = { 1000 + 100 * Double(utc.component(.day, from: $0)) }
-            #expect(store.applyPending(store.consumePendingDrinks(from: queue), goalOn: goalOn).map(\.amountMl) == [250, 200, 400, 300, 100])
+            #expect(store.applyPending(store.waitingDrinks(in: queue), from: queue, goalOn: goalOn).map(\.amountMl) == [250, 200, 400, 300, 100])
             #expect(store.log.dailyGoals.mapValues(\.ml) == ["2026-09-13": 2300, "2026-09-14": 2400, "2026-09-15": 2500, "2026-09-16": 2600])
-            #expect(store.applyPending(store.consumePendingDrinks(from: queue), goalOn: goalOn).isEmpty)
+            #expect(store.applyPending(store.waitingDrinks(in: queue), from: queue, goalOn: goalOn).isEmpty)
             #expect(store.log.events.count == 5)
         }
     }
@@ -250,10 +257,10 @@ struct PendingDrinkTests {
     withQueue { queue, _ in
         queue.enqueue(PendingDrink(date: at(9), amountMl: 250))
         let readOnly = HydrationStore(log: .placeholder(forNewerVersion: 4), calendar: utc, now: { at(10) })
-        #expect(readOnly.consumePendingDrinks(from: queue).isEmpty)
+        #expect(readOnly.waitingDrinks(in: queue).isEmpty)
         // Toujours là pour une version qui sait écrire ce journal.
         let (store, _) = makeStore(at: at(10))
-        #expect(store.consumePendingDrinks(from: queue).map(\.amountMl) == [250])
+        #expect(store.applyPending(store.waitingDrinks(in: queue), from: queue, goalOn: { _ in 2000 }).map(\.amountMl) == [250])
         #expect(queue.consume(now: at(10)).isEmpty)
     }
 }

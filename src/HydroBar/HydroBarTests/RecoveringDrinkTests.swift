@@ -37,7 +37,7 @@ import Testing
     }
 
     private func apply(_ store: HydrationStore, _ queue: PendingDrinkQueue, recovering: Bool) -> [IntakeEvent] {
-        store.applyPending(store.consumePendingDrinks(from: queue, recovering: recovering), goalOn: { _ in 2000 })
+        store.applyPending(store.waitingDrinks(in: queue, recovering: recovering), from: queue, goalOn: { _ in 2000 })
     }
 
     // MARK: Attendre
@@ -116,7 +116,7 @@ import Testing
         let queue = PendingDrinkQueue(defaults: makeDefaults())
         queue.enqueue(PendingDrink(date: at(15, 9), amountMl: 300, drinkID: kombucha.id))
         queue.enqueue(PendingDrink(date: at(15, 9), amountMl: 250))
-        #expect(store.consumePendingDrinks(from: queue, recovering: true).isEmpty)
+        #expect(store.waitingDrinks(in: queue, recovering: true).isEmpty)
         #expect(queue.consume().count == 2)
     }
 

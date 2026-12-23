@@ -85,7 +85,7 @@ private final class FakeJournalHost: JournalHost {
 
     @discardableResult
     func applyPendingWidgetDrinks() -> Bool {
-        !journal.applyPending(journal.consumePendingDrinks(from: pendingDrinks), goalOn: { _ in 2000 }).isEmpty
+        !journal.applyPending(journal.waitingDrinks(in: pendingDrinks), from: pendingDrinks, goalOn: { _ in 2000 }).isEmpty
     }
 
     func addDrink(amount: Double, drink: DrinkKind, bottle: Int?) -> IntakeEvent? {

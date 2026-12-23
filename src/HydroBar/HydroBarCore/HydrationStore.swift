@@ -113,9 +113,9 @@ final class HydrationStore {
 
     /// Une prise de `drink` : l'eau ne porte ni boisson ni coefficient, les
     /// autres copient le leur (coefficient figé, spec § 3.3).
-    static func makeEvent(amountMl: Double, date: Date, bottle: Int? = nil, drink: DrinkKind) -> IntakeEvent {
+    static func makeEvent(id: UUID = UUID(), amountMl: Double, date: Date, bottle: Int? = nil, drink: DrinkKind) -> IntakeEvent {
         let isWater = drink.id == DrinkCatalog.waterID
-        return IntakeEvent(date: date, amountMl: amountMl, bottle: bottle,
+        return IntakeEvent(id: id, date: date, amountMl: amountMl, bottle: bottle,
                            drinkID: isWater ? nil : drink.id,
                            factor: isWater || drink.factor == 1 ? nil : drink.factor)
     }
@@ -158,17 +158,18 @@ final class HydrationStore {
     /// dans le futur, si l'horloge a reculé entre-temps). Une prise du jour
     /// note l'objectif du jour, comme `add` ; une prise d'un jour passé garde
     /// l'objectif de ce jour-là, comme `addPast`. Un niveau de gourde devient
-    /// ce qui manque pour l'atteindre, `nil` s'il l'est déjà.
+    /// ce qui manque pour l'atteindre, `nil` s'il l'est déjà. La prise garde
+    /// l'identifiant du tap : la même, relue après un arrêt, rend `nil`.
     /// - Parameter goalMl: l'objectif du jour de la prise, pas celui d'aujourd'hui.
     @discardableResult
     func addPending(_ drink: PendingDrink, goalMl: Double) -> IntakeEvent? {
         rollOverIfNewDay()
         let current = now()
-        guard !isReadOnly, drink.amountMl > 0, drink.amountMl.isFinite else { return nil }
+        guard !isReadOnly, drink.amountMl > 0, drink.amountMl.isFinite, !hasNoted(drink) else { return nil }
         let date = min(drink.date, current)
         let kind = DrinkCatalog.resolve(drink.drinkID, custom: log.customDrinks)
         guard let intake = pendingIntake(drink, on: date) else { return nil }
-        let event = Self.makeEvent(amountMl: intake.amountMl, date: date, bottle: intake.bottle, drink: kind)
+        let event = Self.makeEvent(id: drink.id ?? UUID(), amountMl: intake.amountMl, date: date, bottle: intake.bottle, drink: kind)
         log.add(event)
         if calendar.isDate(date, inSameDayAs: current) || log.goal(on: date, calendar: calendar) == nil {
             noteGoal(goalMl, on: date)
@@ -197,22 +198,45 @@ final class HydrationStore {
 
     /// Applique des prises en attente, chacune jugée sur l'objectif de son
     /// jour : une prise d'hier lue ce matin ne donne pas à hier l'objectif
-    /// d'aujourd'hui.
-    /// - Parameter goalOn: l'objectif prévu pour la journée d'une date.
+    /// d'aujourd'hui. Chacune quitte la file une fois le journal écrit, même
+    /// si elle n'y ajoute rien (déjà notée, niveau déjà atteint) ou si le
+    /// disque a refusé : elle est au journal en mémoire, et le widget
+    /// compterait en plus ce qui reste dans la file.
+    /// - Parameters:
+    ///   - drinks: `waitingDrinks(in:)`, sur la même file.
+    ///   - goalOn: l'objectif prévu pour la journée d'une date.
     @discardableResult
-    func applyPending(_ drinks: [PendingDrink], goalOn: (Date) -> Double) -> [IntakeEvent] {
-        drinks.compactMap { addPending($0, goalMl: goalOn(min($0.date, now()))) }
+    func applyPending(_ drinks: [PendingDrink], from queue: PendingDrinkQueue, goalOn: (Date) -> Double) -> [IntakeEvent] {
+        guard !isReadOnly else { return [] }
+        return drinks.compactMap { drink in
+            let event = addPending(drink, goalMl: goalOn(min(drink.date, now())))
+            if let id = drink.id { queue.remove(id: id) }
+            return event
+        }
     }
 
-    /// Retire de la file les prises du widget à appliquer. Journal en lecture
-    /// seule : la file reste intacte, elles attendent une version qui sait
-    /// l'écrire au lieu d'être refusées une à une, donc perdues.
+    /// Les prises du widget à appliquer, dans l'ordre des taps. Elles restent
+    /// dans la file jusqu'à `applyPending` : un arrêt entre les deux ne les
+    /// perd pas, et leur identifiant évite de les noter deux fois. Seules les
+    /// entrées sans identifiant en sortent dès maintenant : rien ne dirait, au
+    /// relancement, qu'elles sont déjà notées. Journal en lecture seule : la
+    /// file reste intacte, elles attendent une version qui sait l'écrire.
     /// - Parameter recovering: `JournalRecovery.mayReturnDrinks`. Une boisson
     ///   perso inconnue reste alors dans la file, sinon elle deviendrait de
     ///   l'eau pour de bon.
-    func consumePendingDrinks(from queue: PendingDrinkQueue, recovering: Bool = false) -> [PendingDrink] {
+    func waitingDrinks(in queue: PendingDrinkQueue, recovering: Bool = false) -> [PendingDrink] {
         guard !isReadOnly else { return [] }
-        return queue.consume(now: now(), keeping: { recovering && self.waitsForItsDrink($0) })
+        let waits = { recovering && self.waitsForItsDrink($0) }
+        let unidentified = queue.consume(now: now(), keeping: { $0.id != nil || waits($0) })
+        let identified = queue.waiting.filter { $0.id != nil && !waits($0) }
+        return (identified + unidentified).sorted { $0.date < $1.date }
+    }
+
+    /// Cette prise du widget est déjà au journal, ou l'a été avant d'être
+    /// supprimée : l'app s'est arrêtée avant de la retirer de la file.
+    func hasNoted(_ drink: PendingDrink) -> Bool {
+        guard let id = drink.id else { return false }
+        return log.deletedIDs[id.uuidString] != nil || log.events.contains { $0.id == id }
     }
 
     /// Écart en valeur absolue : au plus un jour après la touche. Une touche

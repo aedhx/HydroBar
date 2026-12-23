@@ -33,7 +33,8 @@ extension HydrationManager {
                                                      effective: effectiveRingTheme,
                                                      previous: previous.ringTheme)
         )
-        let waiting = isLogReadOnly ? [] : AppGroupStore.pendingDrinks.waiting
+        // Déjà au journal : l'app s'est arrêtée avant de les retirer de la file.
+        let waiting = isLogReadOnly ? [] : pendingDrinks.waiting.filter { !journal.hasNoted($0) }
         AppGroupStore.write(snapshot.counting(waiting, now: snapshot.lastUpdated))
         WidgetCenter.shared.reloadTimelines(ofKind: WidgetKeys.widgetKind)
         // La touche du Centre de contrôle affiche la première touche de l'app.
@@ -103,13 +104,14 @@ extension HydrationManager {
     /// Une prise du jour compte comme un ajout (pastille, rappels affichés,
     /// célébration) ; une prise d'un jour passé, comme une prise oubliée, sans
     /// notification d'objectif pour ce jour-là. Une boisson perso qu'iCloud
-    /// n'a pas encore rendue attend dans la file, relue chaque minute.
+    /// n'a pas encore rendue attend dans la file, relue chaque minute. Les
+    /// autres n'en sortent qu'une fois écrites au journal.
     /// - Returns: `true` si au moins une prise a été appliquée ; les rappels
     ///   sont alors déjà reprogrammés.
     @discardableResult
     func applyPendingWidgetDrinks() -> Bool {
         let recovering = JournalRecovery.mayReturnDrinks(in: .standard, syncAllowed: AppSync.gate.allowsSync)
-        let drinks = journal.consumePendingDrinks(from: AppGroupStore.pendingDrinks, recovering: recovering)
+        let drinks = journal.waitingDrinks(in: pendingDrinks, recovering: recovering)
         guard !drinks.isEmpty else { return false }
         // Une prise d'hier lue ce matin : la journée bascule d'abord.
         rollOverIfNewDay()
@@ -118,7 +120,7 @@ extension HydrationManager {
         let previousLastDrink = getLastWaterAddedDate()
         var latestTap: Date?
         var addedTodayMl = 0.0
-        for event in journal.applyPending(drinks, goalOn: { clampedGoal(plannedGoal(on: $0)) }) {
+        for event in journal.applyPending(drinks, from: pendingDrinks, goalOn: { clampedGoal(plannedGoal(on: $0)) }) {
             if journal.calendar.isDate(event.date, inSameDayAs: now) { addedTodayMl += event.hydratedMl }
             latestTap = max(latestTap ?? event.date, event.date)
         }
