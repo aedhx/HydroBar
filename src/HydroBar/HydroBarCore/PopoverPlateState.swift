@@ -124,6 +124,10 @@ struct PopoverPlateState: Equatable {
         isAnswered = true
     }
 
+    /// Le conseil n'était plus permis au moment du clic : rien n'est noté. La
+    /// lecture qui suit retire la plaque, et rien ne prend sa place.
+    mutating func refused() { isAnswered = true }
+
     mutating func dismissed() {
         isAnswered = true
         shown = nil

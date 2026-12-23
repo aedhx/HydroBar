@@ -85,20 +85,23 @@ Réglages › Coach le dit. Termine la pause avant les essais.
 
 ## Les deux ensemble
 
-22. ★ Éteins le coach sur l'iPhone → il s'éteint sur le Mac.
+22. ★ Éteins le coach sur l'iPhone → il s'éteint sur le Mac. Rallume-le sur l'iPhone → il se
+    rallume sur le Mac. Il doit être allumé pour l'essai 23.
 23. Demande le creux sur les deux appareils d'abord. Ensuite seulement, refuse-le sur l'un → en
     rouvrant HydroBar sur l'autre, il n'y est plus, et il ne revient pas de la journée. (Le
     demander après le refus l'effacerait.)
 24. Écris un moment à toi (« Autre moment ») → l'autre appareil n'en reçoit que l'heure, jamais tes
     mots. Sur cet autre appareil, ouvre l'éditeur : « Enregistrer » est grisé, et une phrase dit
     pourquoi.
-25. ★ **Une mise à jour ne perd rien.** À faire quand l'iPhone a la version du coach et que le Mac a
-    encore l'ancienne, avec la synchronisation allumée. Sur l'iPhone, éteins le coach et choisis un
-    moment. Ouvre HydroBar sur le Mac et attends « À jour ». Sur le Mac, coupe le Wi-Fi, note un
-    verre, puis quitte HydroBar. Demande alors à Claude d'installer la nouvelle version sur le Mac,
-    et rallume le Wi-Fi → le coach y est éteint, ton moment est là (son heure seulement, si tu l'as
-    écrit toi-même), et le verre arrive sur l'iPhone. Aucun verre supprimé ne revient. Rallume
-    ensuite le coach.
+25. ★ **Une mise à jour ne perd rien.** Cet essai ne se joue **qu'une fois** : une fois la nouvelle
+    version sur le Mac, il n'est plus possible. Lis-le en entier avant de commencer. À faire quand
+    l'iPhone a la version du coach et que le Mac a encore l'ancienne, avec la synchronisation
+    allumée. Sur l'iPhone, éteins le coach et choisis un moment. Ouvre HydroBar sur le Mac et
+    attends « À jour ». Sur le Mac, coupe le Wi-Fi, note un verre, puis quitte HydroBar et ne le
+    rouvre pas. HydroBar quitté, rallume le Wi-Fi : sans lui, Claude ne peut pas te répondre.
+    Demande-lui alors d'installer la nouvelle version sur le Mac et de l'ouvrir → le coach y est
+    éteint, ton moment est là (son heure seulement, si tu l'as écrit toi-même), et le verre arrive
+    sur l'iPhone. Aucun verre supprimé ne revient. Rallume ensuite le coach.
 
 ## Pour Claude : les commandes
 
@@ -143,5 +146,5 @@ Après la fusion :
   (`Coach`, `CoachLog`, `CoachPlateState`, `PopoverPlateState`, `PopoverHeight`, `HabitCue`,
   `HabitCueDraft`, `HabitCueEditing`, `Caffeine`) ;
 - rejouer `src/scripts/check-core-standalone.sh`, que la branche de la montre modifie ;
-- ajouter ce document au tableau de `docs/README.md`, à côté de `TESTFLIGHT_WATCH.md`. Il n'y
-  est pas encore, pour ne pas créer un conflit de plus.
+- dans le tableau de `docs/README.md`, garder les deux lignes : ce document et
+  `TESTFLIGHT_WATCH.md`.

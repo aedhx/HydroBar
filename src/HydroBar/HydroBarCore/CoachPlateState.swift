@@ -77,6 +77,7 @@ struct CoachPlateState: Equatable {
         isAnswered = true
     }
 
-    /// ✕ sur un conseil.
+    /// ✕ sur un conseil, ou « Boire » touché quand il n'est plus permis. Une
+    /// proposition déjà là reste.
     mutating func dismissed() { isAnswered = true }
 }

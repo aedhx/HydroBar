@@ -98,6 +98,42 @@ private let glass = IntakeEvent(date: now, amountMl: 200)
         }
     }
 
+    /// « Boire » touché quand le conseil n'est plus permis : rien n'est noté,
+    /// et le second clic ne tombe pas sur la touche suggérée.
+    @Test func nothingTakesThePlaceOfARefusedAdvice() {
+        var state = opened(dip, preset: true)
+        state.refused()
+        for _ in 0..<2 {
+            refresh(&state, nil)
+            #expect(state.content == nil && state.vacated == nil)
+        }
+        state.opened()
+        refresh(&state, nil)
+        #expect(state.content == .presetSuggestion(offer))
+    }
+
+    /// Journal ouvert : elle part d'elle-même, sa place reste.
+    @Test func aRefusedAdviceKeepsItsPlaceUnderAnOpenLog() {
+        var state = opened(dip, preset: true, isLogOpen: true)
+        state.refused()
+        refresh(&state, nil, isLogOpen: true)
+        #expect(state.content == nil)
+        #expect(state.vacated == .coach(.advice(dip)))
+        refresh(&state, nil)
+        #expect(state.content == nil && state.vacated == nil)
+    }
+
+    /// Le second clic sur « Boire » est refusé lui aussi : la question reste.
+    @Test func aRefusalAfterAnAcceptedDipKeepsTheCueOffer() {
+        for isLogOpen in [false, true] {
+            var state = opened(dip, preset: true, isLogOpen: isLogOpen)
+            state.accepted(dip, event: glass, canOfferCue: true, at: now)
+            state.refused()
+            refresh(&state, nil, events: [glass], isLogOpen: isLogOpen)
+            #expect(state.content == .coach(.cueOffer))
+        }
+    }
+
     /// Popover fermé avant de répondre : « En faire une habitude ? » attend la prochaine ouverture.
     @Test func theOfferSurvivesAReopening() {
         var state = opened(dip)

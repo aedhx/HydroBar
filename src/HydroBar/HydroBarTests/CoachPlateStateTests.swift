@@ -67,8 +67,11 @@ private func glass() -> IntakeEvent { IntakeEvent(date: Date(timeIntervalSince19
             #expect(state.content == .advice(weakDay))
             #expect(state.candidates(among: others) == others.union([.coach]))
         }
-        // La question sur l'habitude suit le geste : elle seule peut venir.
+        // La question sur l'habitude suit le geste : elle seule peut venir, et
+        // un second toucher sur « Boire », refusé, ne la retire pas.
         offered.accepted(dip, event: event, canOfferCue: true, at: now)
+        offered.dismissed()
+        #expect(offered.content == .cueOffer)
         #expect(offered.candidates(among: others) == [.coach])
         offered.opened()
         #expect(offered.content == .cueOffer)

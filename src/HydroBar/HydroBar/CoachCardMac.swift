@@ -118,7 +118,10 @@ struct PopoverPlateSlot: View {
         let event = manager.acceptCoachAdvice(advice, now: manager.displayedNow)
         // Rien noté : le conseil n'est plus permis, le popover se met à jour.
         guard event != nil || advice.amountMl == nil else {
-            return change { $0 = manager.refreshed($0, isLogOpen: isLogOpen, readsSuggestion: false) }
+            return change {
+                $0.refused()
+                $0 = manager.refreshed($0, isLogOpen: isLogOpen, readsSuggestion: false)
+            }
         }
         change { $0.accepted(advice, event: event, canOfferCue: manager.canOfferHabitCue, at: Date()) }
     }

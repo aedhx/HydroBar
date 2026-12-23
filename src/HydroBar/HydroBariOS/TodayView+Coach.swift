@@ -42,8 +42,12 @@ extension TodayView {
     private func acceptCoach(_ advice: CoachAdvice) {
         closePlateWindow()
         let event = manager.acceptCoachAdvice(advice, now: manager.displayedNow)
-        // Rien noté : le conseil n'est plus permis, l'écran se met à jour.
-        guard event != nil || advice.amountMl == nil else { return refreshCoach() }
+        // Rien noté : le conseil n'est plus permis, l'écran se met à jour, sans
+        // autre plaque sous un second toucher.
+        guard event != nil || advice.amountMl == nil else {
+            changeCoach { $0.dismissed() }
+            return refreshCoach()
+        }
         changeCoach { $0.accepted(advice, event: event, canOfferCue: manager.canOfferHabitCue, at: Date()) }
         // « Annuler », le versement haptique : comme un ajout par une touche.
         if let event { didAdd(event) }
