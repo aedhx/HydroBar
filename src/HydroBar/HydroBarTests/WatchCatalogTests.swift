@@ -111,27 +111,37 @@ import Foundation
 
     // MARK: - Siri
 
-    /// La montre n'accepte que la phrase exacte : celle que l'iPhone cite et
-    /// connaît, dans chaque langue.
-    @Test func theSiriPhrasesAreThoseOfTheIPhone() {
+    /// La montre n'accepte que la phrase exacte : la première est celle que
+    /// l'iPhone cite et connaît, les autres sont des variantes naturelles.
+    @Test func theFirstSiriPhraseIsTheOneOfTheIPhone() {
         let watch = SourceCatalog.strings(Self.shortcuts), phone = SourceCatalog.strings(SourceCatalog.appShortcuts)
-        let phrases = ["Log a drink in ${applicationName}", "Add water in ${applicationName}"]
-        #expect(watch.keys.sorted() == phrases.sorted())
-        for phrase in phrases {
-            for language in SourceCatalog.languages {
-                let value = SourceCatalog.value(watch, key: phrase, language: language)
-                #expect(value?.contains("${applicationName}") == true, "\(phrase) [\(language)]")
-                #expect(value == SourceCatalog.value(phone, key: phrase, language: language), "\(phrase) [\(language)]")
-            }
+        let first = "Add water in ${applicationName}"
+        #expect(declaredPhrases().first == first)
+        for language in SourceCatalog.languages {
+            let value = SourceCatalog.value(watch, key: first, language: language)
+            #expect(value != nil && value == SourceCatalog.value(phone, key: first, language: language), "\(language)")
+        }
+    }
+
+    @Test func everySiriPhraseNamesTheAppAndIsSaidOnce() {
+        let watch = SourceCatalog.strings(Self.shortcuts)
+        #expect(watch.count == 4)
+        for language in SourceCatalog.languages {
+            let phrases = watch.keys.compactMap { SourceCatalog.value(watch, key: $0, language: language) }
+            #expect(phrases.count == watch.count && Set(phrases).count == phrases.count, "\(language)")
+            #expect(phrases.allSatisfy { $0.contains("${applicationName}") }, "\(language)")
         }
     }
 
     /// Une phrase absente du catalogue ne serait reconnue qu'en anglais.
     @Test func theCodeDeclaresThePhrasesOfTheCatalog() {
-        let code = SourceCatalog.source("HydroBarWatch/WatchIntents.swift")
-        let declared = code.matches(of: #/"([^"\n]*\\\(\.applicationName\)[^"\n]*)"/#)
+        #expect(declaredPhrases().sorted() == SourceCatalog.strings(Self.shortcuts).keys.sorted())
+    }
+
+    private func declaredPhrases() -> [String] {
+        SourceCatalog.source("HydroBarWatch/WatchIntents.swift")
+            .matches(of: #/"([^"\n]*\\\(\.applicationName\)[^"\n]*)"/#)
             .map { $0.1.replacingOccurrences(of: "\\(.applicationName)", with: "${applicationName}") }
-        #expect(declared.sorted() == SourceCatalog.strings(Self.shortcuts).keys.sorted())
     }
 
     // MARK: - Lire le code

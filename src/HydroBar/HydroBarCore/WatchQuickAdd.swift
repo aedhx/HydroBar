@@ -21,53 +21,33 @@ enum WatchQuickAdd {
         case notSaved
     }
 
-    /// Une demande : son heure, et l'identifiant de la prise.
-    struct Request {
-        /// L'heure d'un appui plus ancien ne dit plus rien de cette demande.
-        private static let longestDelay: TimeInterval = 60
-
-        let date: Date
-        let id: UUID
-
-        /// - Parameter precise: l'heure de l'appui sur le bouton Action, seul cas
-        ///   où le système la donne. Elle fait l'identifiant : le même appui
-        ///   exécuté deux fois reste une seule prise, jusque dans le journal de
-        ///   l'iPhone. Siri ne donne rien : chaque demande est une prise.
-        init(precise: Date?, now: Date) {
-            guard let precise, (0...Self.longestDelay).contains(now.timeIntervalSince(precise)) else {
-                date = now
-                id = UUID()
-                return
-            }
-            date = precise
-            id = Self.id(of: precise)
-        }
-
-        private static func id(of press: Date) -> UUID {
-            var bytes = Array("HydroBar".utf8)
-            withUnsafeBytes(of: press.timeIntervalSinceReferenceDate.bitPattern.bigEndian) { bytes += $0 }
-            return bytes.withUnsafeBytes { UUID(uuid: $0.loadUnaligned(as: uuid_t.self)) }
-        }
-    }
-
     struct Answer {
+        enum Outcome {
+            case added
+            /// Ajoutée, et c'est elle qui a fait passer l'objectif.
+            case reachedGoal
+            /// Retirée pendant l'attente, au poignet ou sur l'iPhone.
+            case removed
+        }
+
         let drink: WatchDrink
         let snapshot: HydrationSnapshot
-        /// C'est cette prise qui a fait passer l'objectif.
-        let reachesGoal: Bool
+        let outcome: Outcome
     }
 
     /// La quantité et la boisson de la première touche de l'app, où qu'en soit
-    /// la couronne de l'écran.
+    /// la couronne de l'écran. Chaque exécution est une prise : rien ne permet
+    /// de reconnaître une relance, et perdre un vrai verre serait pire.
     /// - Returns: la file enregistrée, et la prise.
-    static func note(_ request: Request, in ledger: WatchLedger?, calendar: Calendar,
+    static func note(at now: Date, in ledger: WatchLedger?, calendar: Calendar,
                      save: (WatchLedger) throws -> Void) throws -> (ledger: WatchLedger, drink: WatchDrink) {
         guard var edited = ledger else { throw Refusal.locked }
-        guard let snapshot = edited.snapshot(at: request.date, calendar: calendar) else { throw Refusal.noState }
+        guard let snapshot = edited.snapshot(at: now, calendar: calendar) else { throw Refusal.noState }
         let key = WatchPick().key(in: snapshot)
-        let pending = PendingDrink(date: request.date, amountMl: key.ml, drinkID: key.isWater ? nil : key.drinkID, id: request.id)
-        guard edited.add(ml: key.ml, drinkID: pending.drinkID, now: request.date, id: request.id) != nil,
-              let drink = WatchDrink(waiting: pending, in: snapshot) else { throw Refusal.notSaved }
+        let drinkID = key.isWater ? nil : key.drinkID
+        guard let id = edited.add(ml: key.ml, drinkID: drinkID, now: now),
+              let drink = WatchDrink(waiting: PendingDrink(date: now, amountMl: key.ml, drinkID: drinkID, id: id), in: snapshot)
+        else { throw Refusal.notSaved }
         do {
             try save(edited)
         } catch {
@@ -92,9 +72,18 @@ enum WatchQuickAdd {
     /// Calculée après l'attente : un état plus récent a pu arriver.
     static func answer(for drink: WatchDrink, in ledger: WatchLedger, at date: Date, calendar: Calendar) -> Answer? {
         guard let snapshot = ledger.snapshot(at: date, calendar: calendar) else { return nil }
-        let reachesGoal = ledger.holds(drink.id)
-            && GoalCelebration.justReached(previousTotalMl: snapshot.currentMl - drink.countedMl,
-                                           newTotalMl: snapshot.currentMl, goalMl: snapshot.targetMl)
-        return Answer(drink: drink, snapshot: snapshot, reachesGoal: reachesGoal)
+        return Answer(drink: drink, snapshot: snapshot, outcome: outcome(of: drink, in: ledger, snapshot: snapshot, at: date, calendar: calendar))
+    }
+
+    /// Une seconde demande a pu être notée pendant l'attente, et l'iPhone les
+    /// avoir déjà toutes les deux : l'objectif se juge sans les prises suivantes.
+    private static func outcome(of drink: WatchDrink, in ledger: WatchLedger, snapshot: HydrationSnapshot,
+                                at date: Date, calendar: Calendar) -> Answer.Outcome {
+        guard ledger.holds(drink.id) else { return .removed }
+        // La plus récente d'abord.
+        let later = ledger.drinks(at: date, calendar: calendar).prefix { $0.id != drink.id }
+        let total = snapshot.currentMl - later.map(\.countedMl).reduce(0, +)
+        let reachesGoal = GoalCelebration.justReached(previousTotalMl: total - drink.countedMl, newTotalMl: total, goalMl: snapshot.targetMl)
+        return reachesGoal ? .reachedGoal : .added
     }
 }

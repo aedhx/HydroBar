@@ -135,7 +135,7 @@ final class PhoneLink: NSObject {
 
     /// Le dernier contexte reçu reste lisible : il rattrape un état arrivé
     /// quand la montre ne pouvait pas encore l'enregistrer.
-    private func readLatestContext() {
+    func readLatestContext() {
         guard session.activationState == .activated,
               let state = WatchPayload.state(from: session.receivedApplicationContext) else { return }
         store.receive(state)

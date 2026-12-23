@@ -88,10 +88,10 @@ final class WatchStore: ObservableObject {
 
     /// Siri et le bouton Action. Contrairement à `add`, rien n'est noté si le
     /// disque refuse : la réponse le dit, et la personne recommencera.
-    func addFirstKey(_ request: WatchQuickAdd.Request) throws -> WatchDrink {
+    func addFirstKey(at date: Date) throws -> WatchDrink {
         loadIfNeeded()
         let shown = face
-        let noted = try WatchQuickAdd.note(request, in: ledger, calendar: calendar, save: write)
+        let noted = try WatchQuickAdd.note(at: date, in: ledger, calendar: calendar, save: write)
         ledger = noted.ledger
         publish(reloading: face != shown)
         undoLater = WatchUndoLater(drink: noted.drink.id, notedAt: .now)

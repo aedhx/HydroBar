@@ -19,14 +19,16 @@ struct AddFirstKeyIntent: AppIntent {
 
     @MainActor
     func perform() async throws -> some IntentResult & ProvidesDialog {
-        let request = WatchQuickAdd.Request(precise: systemContext.preciseTimestamp, now: Date())
-        let store = WatchStore.shared
+        let now = Date()
+        let store = WatchStore.shared, phone = PhoneLink.shared
         let drink = try await WatchQuickAdd.run {
-            try store.addFirstKey(request)
+            // La première touche a pu changer sur l'iPhone depuis le dernier état lu.
+            phone.readLatestContext()
+            return try store.addFirstKey(at: now)
         } connect: {
-            await PhoneLink.shared.connect(within: Self.longestWait)
+            await phone.connect(within: Self.longestWait)
         }
-        guard let answer = store.answer(for: drink, at: request.date) else { throw WatchQuickAdd.Refusal.noState }
+        guard let answer = store.answer(for: drink, at: now) else { throw WatchQuickAdd.Refusal.noState }
         return .result(dialog: "\(WatchText.answer(answer))")
     }
 }
@@ -48,13 +50,16 @@ extension WatchText {
         let snapshot = answer.snapshot
         let unit = snapshot.displayUnit
         var texts = [
-            String(format: String(localized: "Added: %1$@, %2$@.",
-                                  comment: "Watch: Siri's answer after logging a drink; the amount, then the drink. Followed by today's total"),
-                   unit.format(ml: answer.drink.ml), drinkName(answer.drink.name)),
+            answer.outcome == .removed
+                ? String(format: String(localized: "Drink removed: %@.", comment: "Watch: VoiceOver announcement; %@ is the amount and the drink"),
+                         drink(answer.drink, unit: unit))
+                : String(format: String(localized: "Added: %1$@, %2$@.",
+                                        comment: "Watch: Siri's answer after logging a drink; the amount, then the drink. Followed by today's total"),
+                         unit.format(ml: answer.drink.ml), drinkName(answer.drink.name)),
             String(format: String(localized: "Today: %@ of %@ (%lld%%).", comment: "Siri's answer; amounts and percentage of the daily goal"),
                    unit.format(ml: snapshot.currentMl), unit.format(ml: snapshot.targetMl), Int64(ProgressPercent.whole(snapshot.rawProgress))),
         ]
-        if answer.reachesGoal {
+        if answer.outcome == .reachedGoal {
             texts.append(String(localized: "Goal reached!",
                                 comment: "Watch: VoiceOver announcement when the drink just added reaches the goal"))
         }
@@ -63,14 +68,18 @@ extension WatchText {
 }
 
 /// Siri sur la montre ne prend que les raccourcis de l'app de la montre, et la
-/// phrase exacte : les mêmes que sur l'iPhone. Le bouton Action les propose aussi.
+/// phrase exacte : celle de l'iPhone d'abord, puis d'autres façons de la dire.
+/// Chaque langue a les siennes, sans correspondance d'une langue à l'autre.
+/// Le bouton Action propose aussi ce raccourci.
 struct HydroBarWatchShortcuts: AppShortcutsProvider {
     static var appShortcuts: [AppShortcut] {
         AppShortcut(
             intent: AddFirstKeyIntent(),
             phrases: [
-                "Log a drink in \(.applicationName)",
                 "Add water in \(.applicationName)",
+                "Log water in \(.applicationName)",
+                "Log a glass in \(.applicationName)",
+                "Log a drink in \(.applicationName)",
             ],
             shortTitle: "Add a Drink",
             systemImageName: "drop.fill"
