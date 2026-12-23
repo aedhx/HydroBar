@@ -93,6 +93,7 @@ struct GoalsAheadTests {
 
 /// Les sept jours suivants, sans le bonus accepté aujourd'hui.
 @Test @MainActor func theAppPlansTheNextSevenGoals() throws {
+    precondition(TestIsolation.home != nil, "Écrirait dans les vrais réglages")
     let defaults = UserDefaults.standard, saved = defaults.object(forKey: GoalBonusState.key)
     defer { defaults.set(saved, forKey: GoalBonusState.key) }
     let manager = HydrationManager.shared, calendar = Calendar.current, now = Date()

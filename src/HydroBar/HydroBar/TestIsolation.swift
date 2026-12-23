@@ -41,10 +41,28 @@ enum TestIsolation {
         redirectDefaults()
 
         guard let defaults = UserDefaults(suiteName: nil) else { fatalError("Réglages de remplacement refusés") }
-        defaults.set(home.path, forKey: markerKey)
+        standard = defaults
+        stopUnlessIsolated(marking: defaults, with: home.path)
         // Réglages vides : sans cela, la fenêtre d'accueil s'ouvrirait à chaque passage.
         defaults.set(true, forKey: OnboardingGate.completedKey)
-        standard = defaults
+    }
+
+    /// Aucun test ne tourne sur les vrais réglages : la marque doit se relire
+    /// dans `UserDefaults.standard` et manquer dans les vrais, que
+    /// `CFPreferences`, non détourné, lit toujours. Sinon elle en est retirée
+    /// avant l'arrêt.
+    private static func stopUnlessIsolated(marking defaults: UserDefaults, with mark: String) {
+        defaults.set(mark, forKey: markerKey)
+        defaults.synchronize()
+        let app = kCFPreferencesCurrentApplication
+        CFPreferencesAppSynchronize(app)
+        let isInRealSettings = CFPreferencesCopyAppValue(markerKey as CFString, app) != nil
+        if !isInRealSettings, UserDefaults.standard.string(forKey: markerKey) == mark { return }
+        defaults.removeObject(forKey: markerKey)
+        defaults.synchronize()
+        CFPreferencesSetAppValue(markerKey as CFString, nil, app)
+        CFPreferencesAppSynchronize(app)
+        fatalError("Les tests utiliseraient les vrais réglages de l'app : arrêt")
     }
 
     /// Un dossier par processus : deux passages en parallèle ne se gênent pas,
