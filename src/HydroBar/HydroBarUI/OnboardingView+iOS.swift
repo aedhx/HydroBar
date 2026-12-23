@@ -380,10 +380,9 @@ extension PhoneOnboardingView {
                 .font(BrandFonts.text(13, relativeTo: .footnote))
                 .foregroundStyle(Brand.labelOnDark2)
                 .fixedSize(horizontal: false, vertical: true)
-            GoalOriginButton()
+            GoalOriginButton(minHeight: 44)
                 .font(BrandFonts.text(14, weight: .semibold, relativeTo: .footnote))
                 .foregroundStyle(Brand.waterLight)
-                .frame(minHeight: 32)
         }
         .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)

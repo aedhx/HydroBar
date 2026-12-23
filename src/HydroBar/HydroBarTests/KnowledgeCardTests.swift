@@ -98,26 +98,94 @@ import Foundation
         }
     }
 
-    /// Le repère des urines ne vaut pas après 65 ans ; les totaux européens
-    /// comprennent l'eau des aliments (écrit dans les 9 langues, relu ici en anglais).
-    @Test func theLimitsAreSaid() throws {
-        #expect(try #require(KnowledgeCard.card(.urine)).answerKey.contains("65"))
+    /// Les totaux européens comprennent l'eau des aliments ; le repère des
+    /// urines ne vaut pas après 65 ans et n'est pas un diagnostic.
+    @Test(.enabled(if: SourceCatalog.isReadable), arguments: languages)
+    func theLimitsAreSaid(_ language: String) throws {
+        let foodWater = ["en": "including the water in food", "de": "das wasser im essen eingerechnet",
+                         "es": "con el agua de los alimentos incluida", "fr": "eau des aliments comprise",
+                         "it": "compresa l'acqua degli alimenti", "ja": "食べ物に含まれる水分も合わせて",
+                         "nl": "inclusief het water in je eten", "pt": "incluindo a água dos alimentos",
+                         "zh-Hans": "包含食物中的水分"]
         for id in [KnowledgeCard.ID.needs, .pregnancy] {
-            #expect(try #require(KnowledgeCard.card(id)).answerKey.contains("including the water in food"))
+            #expect(try Self.answer(id, language).contains(try #require(foodWater[language])), "\(id)")
         }
+        let urine = try Self.answer(.urine, language)
+        #expect(urine.contains("65"))
+        #expect(["diagnos", "diagnós", "診断", "诊断"].contains(where: urine.contains))
     }
 
-    /// Les fiches sur l'app suivent son code : un taux ou une part modifiés
-    /// ici sans la fiche font échouer ce test.
-    @Test func theAppCardsMatchTheCode() throws {
-        let goal = Self.figures(try #require(KnowledgeCard.card(.goalMethod)).answerKey)
-        #expect(goal == [2, GoalSuggestion.millilitersPerKilogram, 50, UsageReason.active.goalSuggestionExtraMl].sorted())
+    /// Les fiches sur l'app suivent son code : un taux modifié ici sans la
+    /// fiche fait échouer ce test. Le supplément n'existe que pour une
+    /// réponse de l'accueil, citée telle qu'elle y est écrite.
+    @Test(.enabled(if: SourceCatalog.isReadable), arguments: languages)
+    func theGoalCardMatchesTheCode(_ language: String) throws {
+        let answer = try Self.answer(.goalMethod, language)
+        #expect(Self.figures(answer.replacingOccurrences(of: "1kg", with: "kg"))
+            == [2, GoalSuggestion.millilitersPerKilogram, 50, UsageReason.active.goalSuggestionExtraMl].sorted())
+        let strings = SourceCatalog.strings(SourceCatalog.localizable)
+        let reason = try #require(Self.text("I exercise or it's hot", language, strings))
+        #expect(answer.contains(reason.lowercased()))
+    }
 
-        let share = Self.figures(try #require(KnowledgeCard.card(.drinkShare)).answerKey)
-        #expect(share == Set(DrinkCatalog.builtIns.map { ($0.factor * 100).rounded() }).sorted())
+    /// Chaque boisson intégrée, par son nom, devant sa part à elle.
+    @Test(.enabled(if: SourceCatalog.isReadable), arguments: languages)
+    func theShareCardMatchesEveryDrink(_ language: String) throws {
+        let strings = SourceCatalog.strings(SourceCatalog.localizable)
+        let answer = try Self.answer(.drinkShare, language)
+        for drink in DrinkCatalog.builtIns where drink.id != "sparkling" {
+            let names = try #require(Self.text(drink.name, language, strings)).lowercased()
+                .components(separatedBy: CharacterSet(charactersIn: "/・"))
+                .map { $0.trimmingCharacters(in: .whitespaces) }
+            let found = try #require(names.compactMap { answer.range(of: $0) }.first, "\(drink.id) [\(language)]")
+            let share = answer[found.upperBound...].firstMatch(of: /(\d+)\s?%/)
+            #expect(share.flatMap { Double($0.1) } == (drink.factor * 100).rounded(), "\(drink.id) [\(language)]")
+        }
+        // Absente du texte : elle compte comme l'eau.
+        #expect(DrinkCatalog.builtIn("sparkling")?.factor == DrinkCatalog.water.factor)
+    }
+
+    /// L'avertissement renvoie au médecin pour un traitement ou une restriction.
+    @Test func theDisclaimerSendsToTheDoctor() {
+        #expect(KnowledgeCardText.disclaimer.contains(KnowledgeCardText.askYourDoctor))
+        #expect(KnowledgeCardText.disclaimer != KnowledgeCardText.askYourDoctor)
+    }
+
+    /// Onces et livres pour qui les utilise, calculées depuis les mêmes constantes.
+    @Test func theGoalCardConvertsForOunces() throws {
+        let american = Locale(identifier: "en_US")
+        #expect(KnowledgeCardText.goalUnits(unit: .cl, locale: Locale(identifier: "fr_FR")) == nil)
+        #expect(KnowledgeCardText.goalUnits(unit: .oz, locale: american) == "2 L ≈ 68 oz · 30 ml/kg ≈ 0.46 oz/lb · 500 ml ≈ 17 oz")
+        #expect(KnowledgeCardText.goalUnits(unit: .ozUK, locale: Locale(identifier: "en_GB"))
+            == "2 L ≈ 70 oz · 30 ml/kg ≈ 0.48 oz/lb · 500 ml ≈ 18 oz")
+    }
+
+    /// Profil médical : l'objectif vient du médecin, le lien sur le calcul
+    /// disparaît des réglages. Une seule propriété en décide.
+    @Test @MainActor func theGoalLinkHidesForAMedicalProfile() {
+        let defaults = UserDefaults.standard
+        let saved = defaults.object(forKey: UsageReasonGate.key)
+        defer { defaults.set(saved, forKey: UsageReasonGate.key) }
+        defaults.set(UsageReason.medical.rawValue, forKey: UsageReasonGate.key)
+        #expect(HydrationManager.shared.goalSuggestionsAreOff)
+        defaults.set(UsageReason.habit.rawValue, forKey: UsageReasonGate.key)
+        #expect(!HydrationManager.shared.goalSuggestionsAreOff)
+    }
+
+    @Test(.enabled(if: SourceCatalog.isReadable), arguments: ["HydroBariOS/HydrationSettingsForm.swift", "HydroBar/HydrationSettingsPage.swift"])
+    func theSettingsAskTheManagerBeforeTheGoalLink(_ path: String) {
+        let source = SourceCatalog.source(path)
+        #expect(source.components(separatedBy: "GoalOriginButton()").count == 2)
+        #expect(source.contains(/if !manager\.goalSuggestionsAreOff \{\s+GoalOriginButton\(\)/))
     }
 
     // MARK: - Outils
+
+    /// La réponse, en minuscules.
+    private static func answer(_ id: KnowledgeCard.ID, _ language: String) throws -> String {
+        let card = try #require(KnowledgeCard.card(id))
+        return try #require(text(card.answerKey, language, SourceCatalog.strings(SourceCatalog.localizable))).lowercased()
+    }
 
     /// La clé est le texte anglais.
     private static func text(_ key: String, _ language: String, _ strings: [String: Any]) -> String? {

@@ -58,7 +58,7 @@ extension KnowledgeCard {
             title: "How much caffeine a day?",
             answer: """
                 For healthy adults, up to 400 mg spread over the day raises no safety concern, according to the European Food \
-                Safety Authority. When pregnant or breastfeeding, the reference is 200 mg a day.
+                Safety Authority. When pregnant or breastfeeding, the reference is at most 200 mg a day.
                 """),
         .coffeeSleep: Wording(
             title: "Does late coffee affect sleep?",
@@ -77,7 +77,7 @@ extension KnowledgeCard {
             title: "Does alcohol hydrate?",
             answer: """
                 Better not to count on it: alcohol can cause dehydration. In a single trial of older men, wine and spirits led \
-                to more urine over 4 hours than drinks without alcohol; beer did not.
+                to more urine over 4 hours than drinks without alcohol.
                 """),
         .milk: Wording(
             title: "Does milk hydrate?",
@@ -106,8 +106,8 @@ extension KnowledgeCard {
         .tooMuch: Wording(
             title: "Can you drink too much?",
             answer: """
-                Yes, though it is rare: the kidneys clear at most 0.7 to 1 L an hour, and drinking much more than that in a \
-                short time can be dangerous. No daily maximum fits everyone.
+                Yes, though it is rare: the kidneys clear at most 0.7 to 1 L an hour, and drinking faster than that can be \
+                dangerous. No daily maximum fits everyone.
                 """),
         .noCatchUp: Wording(
             title: "What if I drank little today?",
@@ -124,8 +124,8 @@ extension KnowledgeCard {
         .thirst: Wording(
             title: "Is thirst enough?",
             answer: """
-                For most healthy people, yes: day to day, it is a good guide. It can weaken with age, and the French health \
-                insurance advises people over 55 to make sure they drink enough.
+                For most healthy people, yes: day to day, it is a good guide. Drink more when it's hot or you exercise, and \
+                make sure you drink enough as you age, because thirst can weaken.
                 """),
         .urine: Wording(
             title: "What does urine colour tell you?",
@@ -149,19 +149,20 @@ extension KnowledgeCard {
             title: "Headaches and focus?",
             answer: """
                 Lacking water can slightly reduce attention, but that does not prove that drinking more helps. For headaches, \
-                a trial of 102 adults noted slightly better daily comfort, without a clear drop in the number of days.
+                2 small trials in people prone to them disagree: one noted better daily comfort, the other no clear effect.
                 """),
         .habitTime: Wording(
             title: "How long does a habit take?",
             answer: """
-                Often about 2 months, not 21 days: studies find medians of 59 to 66 days. It varies widely, from 4 to 335 \
-                days, and the studies are still few.
+                Often about 2 months, not 21 days, and sometimes much longer. It varies widely from person to person, from 4 \
+                to 335 days, and studies are still few.
                 """),
         .goalMethod: Wording(
             title: "Where does my goal come from?",
             answer: """
-                You choose it; at first, it is 2 L. HydroBar can suggest one from your weight: 30 ml per kilo, plus 500 ml if \
-                you exercise or it's hot, rounded to 50 ml, as a starting point and not medical advice.
+                You choose it; it starts at 2 L. During the first setup only, HydroBar can suggest one from your weight: 30 ml \
+                per kilo, plus 500 ml if you chose “I exercise or it's hot”, rounded to 50 ml, as a starting point and not \
+                medical advice.
                 """),
         .drinkShare: Wording(
             title: "How is a drink counted?",

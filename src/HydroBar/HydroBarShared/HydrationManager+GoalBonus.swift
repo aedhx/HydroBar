@@ -25,6 +25,10 @@ extension HydrationManager {
     /// Raison d'utilisation « médical » : ni calcul, ni proposition.
     var isMedicalProfile: Bool { UsageReasonGate.isMedical(defaults: .standard) }
 
+    /// Aucun objectif calculé à expliquer ni à proposer : seul point de
+    /// décision du lien « D'où vient ce chiffre ? » des réglages.
+    var goalSuggestionsAreOff: Bool { isMedicalProfile }
+
     /// La plage active d'aujourd'hui en dates (repli 8 h – 22 h).
     func todayActiveWindow(_ now: Date = Date()) -> ActiveWindow {
         let rules = dayRules(on: now)

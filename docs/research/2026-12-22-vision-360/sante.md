@@ -32,7 +32,7 @@ Grades: **A** guideline/regulator opinion or meta-analysis · **B** single RCT, 
 20. To avoid losing sleep time, a 107 mg coffee was modelled at ≥8.8 h before bed. A, modelled estimate · https://pubmed.ncbi.nlm.nih.gov/36870101/
 
 **Self-observation, exercise, habit**
-21. Pale yellow urine is a reasonable everyday sign (NHS). In athletes colour correlates only moderately with concentration (r≈0.7); in people ≥65 it is **not** accurate enough to use. A/C · https://pubmed.ncbi.nlm.nih.gov/27225436/ · https://pmc.ncbi.nlm.nih.gov/articles/PMC8069841
+21. Pale yellow urine is a reasonable everyday sign (NHS). In athletes colour correlates only moderately with concentration (r≈0.7); in people ≥65 it is **not** accurate enough to use. A/C · athletes (median age 20): https://pmc.ncbi.nlm.nih.gov/articles/PMC8069841 · people ≥65: https://pubmed.ncbi.nlm.nih.gov/27225436/
 22. Thirst suits most healthy people (fact 3) but weakens with age. B · https://www.ameli.fr/assure/sante/themes/alimentation/alimentation-adulte/alimentation-adulte-types-aliments/eau
 23. Sweat rate varies widely; weigh before and after exercise. Aim to avoid losing >2% of body weight; do not gain weight. Formula: (weight before − after, kg) + drunk (L) − urine (L), ÷ hours. A (formula is standard practice, not quoted) · https://pubmed.ncbi.nlm.nih.gov/17277604/
 24. Making an "if situation, then drink" plan helps goals in general (d≈0.65, not hydration-specific); monitoring progress helps too (d=0.40). A, indirect · https://cancercontrol.cancer.gov/brp/research/constructs/implementation-intentions · https://pubmed.ncbi.nlm.nih.gov/26479070/

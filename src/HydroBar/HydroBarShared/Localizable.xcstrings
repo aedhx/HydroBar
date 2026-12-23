@@ -37244,7 +37244,7 @@
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Valores de referência europeus, incluindo a água dos alimentos: cerca de 2,3 L por dia na gravidez e 2,7 L durante a amamentação. Seu médico ou sua parteira pode indicar um valor mais adequado para você."
+            "value" : "Valores de referência europeus, incluindo a água dos alimentos: cerca de 2,3 L por dia na gravidez e 2,7 L durante a amamentação. Seu médico ou sua obstetriz pode indicar um valor mais adequado para você."
           }
         },
         "zh-Hans" : {
@@ -37525,60 +37525,6 @@
         }
       }
     },
-    "For healthy adults, up to 400 mg spread over the day raises no safety concern, according to the European Food Safety Authority. When pregnant or breastfeeding, the reference is 200 mg a day." : {
-      "comment" : "Knowledge card “caffeineLimit”, answer (260 characters at most; keep every figure)",
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Für gesunde Erwachsene sind laut der Europäischen Behörde für Lebensmittelsicherheit bis zu 400 mg, über den Tag verteilt, unbedenklich. In Schwangerschaft und Stillzeit liegt der Richtwert bei 200 mg am Tag."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "En adultos sanos, hasta 400 mg repartidos a lo largo del día no plantean problemas de seguridad, según la Autoridad Europea de Seguridad Alimentaria. Durante el embarazo o la lactancia, la referencia es de 200 mg al día."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Chez un adulte en bonne santé, jusqu'à 400 mg répartis dans la journée ne posent pas de problème de sécurité, selon l'Autorité européenne de sécurité des aliments. Pendant la grossesse ou l'allaitement, le repère est de 200 mg par jour."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Per gli adulti sani, fino a 400 mg distribuiti nella giornata non destano preoccupazioni, secondo l'Autorità europea per la sicurezza alimentare. In gravidanza o durante l'allattamento il riferimento è di 200 mg al giorno."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "健康な成人なら、1日の中で分けてとる場合、400mgまでは安全上の懸念はないと欧州食品安全機関は述べています。妊娠中・授乳中の目安は1日200mgです。"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Voor gezonde volwassenen is tot 400 mg, verspreid over de dag, geen reden tot zorg, volgens de Europese Autoriteit voor voedselveiligheid. Tijdens zwangerschap of borstvoeding is de richtwaarde 200 mg per dag."
-          }
-        },
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Para adultos saudáveis, até 400 mg distribuídos ao longo do dia não levantam preocupações, segundo a Autoridade Europeia para a Segurança dos Alimentos. Na gravidez ou na amamentação, a referência é de 200 mg por dia."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "欧洲食品安全局认为，健康成年人每天分次摄入不超过 400 毫克，没有安全方面的顾虑。怀孕或哺乳期间的参考值是每天 200 毫克。"
-          }
-        }
-      }
-    },
     "Does late coffee affect sleep?" : {
       "comment" : "Knowledge card “coffeeSleep”, question",
       "extractionState" : "manual",
@@ -37592,19 +37538,19 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "¿El café de la tarde afecta al sueño?"
+            "value" : "¿Tomar café tarde afecta al sueño?"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Le café du soir gêne-t-il le sommeil ?"
+            "value" : "Le café tardif gêne-t-il le sommeil ?"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Il caffè la sera disturba il sonno?"
+            "value" : "Il caffè bevuto tardi disturba il sonno?"
           }
         },
         "ja" : {
@@ -37682,7 +37628,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "对一些成年人会有影响，尤其是临睡前喝。一项汇总 24 项研究的分析认为，最后一杯咖啡宜在睡前约 9 小时喝完；这只是估算，不是规定。"
+            "value" : "对一些成年人会有影响，尤其是临睡前喝。一项汇总 24 项研究的分析认为，最后一杯咖啡最好在睡前约 9 小时喝完；这只是估算，不是规定。"
           }
         }
       }
@@ -37845,60 +37791,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "酒能补水吗？"
-          }
-        }
-      }
-    },
-    "Better not to count on it: alcohol can cause dehydration. In a single trial of older men, wine and spirits led to more urine over 4 hours than drinks without alcohol; beer did not." : {
-      "comment" : "Knowledge card “alcohol”, answer (260 characters at most; keep every figure)",
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Darauf solltest du nicht setzen: Alkohol kann den Körper austrocknen. In einer einzigen Studie mit älteren Männern führten Wein und Spirituosen in 4 Stunden zu mehr Urin als Getränke ohne Alkohol, Bier dagegen nicht."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mejor no contar con ello: el alcohol puede deshidratar. En un único ensayo con hombres mayores, el vino y los licores hicieron orinar más durante 4 horas que las bebidas sin alcohol; la cerveza, no."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mieux vaut ne pas compter dessus : l'alcool peut déshydrater. Dans un seul essai, chez des hommes âgés, le vin et les spiritueux ont fait uriner davantage en 4 heures que des boissons sans alcool ; la bière, non."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Meglio non farci conto: l'alcol può disidratare. In un unico studio su uomini anziani, vino e superalcolici hanno fatto urinare di più nell'arco di 4 ore rispetto a bevande senza alcol; la birra no."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "あてにしないほうがよいでしょう。アルコールは脱水の原因になることがあり、高齢の男性を対象にした1件だけの試験では、ワインと蒸留酒は4時間の尿の量がノンアルコールの飲み物より多く、ビールでは差がありませんでした。"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Reken er liever niet op: alcohol kan je uitdrogen. In één onderzoek met oudere mannen gaven wijn en sterkedrank in 4 uur meer urine dan drankjes zonder alcohol; bier niet."
-          }
-        },
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Melhor não contar com isso: o álcool pode desidratar. Em um único estudo com homens idosos, vinho e destilados fizeram urinar mais ao longo de 4 horas do que bebidas sem álcool; a cerveja, não."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "最好别指望它：酒精可能导致脱水。仅有的一项针对老年男性的试验显示，在 4 小时内，葡萄酒和烈酒带来的尿量多于无酒精饮品，啤酒则没有差别。"
           }
         }
       }
@@ -38389,60 +38281,6 @@
         }
       }
     },
-    "Yes, though it is rare: the kidneys clear at most 0.7 to 1 L an hour, and drinking much more than that in a short time can be dangerous. No daily maximum fits everyone." : {
-      "comment" : "Knowledge card “tooMuch”, answer (260 characters at most; keep every figure)",
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ja, auch wenn es selten ist: Die Nieren scheiden höchstens 0,7 bis 1 L pro Stunde aus, und in kurzer Zeit viel mehr zu trinken kann gefährlich sein. Eine Tageshöchstmenge, die für alle gilt, gibt es nicht."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sí, aunque es raro: los riñones eliminan como mucho de 0,7 a 1 L por hora, y beber mucho más en poco tiempo puede ser peligroso. No hay un máximo diario válido para todos."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Oui, même si c'est rare : les reins éliminent au plus 0,7 à 1 L par heure, et boire bien davantage en peu de temps peut être dangereux. Aucun maximum par jour ne vaut pour tout le monde."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sì, anche se è raro: i reni eliminano al massimo da 0,7 a 1 L all'ora, e bere molto di più in poco tempo può essere pericoloso. Non esiste un massimo giornaliero valido per tutti."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "まれですが、あります。腎臓が排出できるのは1時間に最大0.7〜1Lほどで、短時間にそれを大きく超えて飲むと危険なことがあり、すべての人に当てはまる1日の上限はありません。"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ja, al is het zeldzaam: de nieren verwerken hooguit 0,7 tot 1 L per uur, en veel meer drinken in korte tijd kan gevaarlijk zijn. Er is geen dagelijks maximum dat voor iedereen geldt."
-          }
-        },
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sim, embora seja raro: os rins eliminam no máximo de 0,7 a 1 L por hora, e beber muito mais do que isso em pouco tempo pode ser perigoso. Não existe um máximo diário que sirva para todos."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "会，虽然很少见：肾脏每小时最多排出 0.7 到 1 升，短时间内喝得远超这个量可能有危险。没有适用于所有人的每日上限。"
-          }
-        }
-      }
-    },
     "What if I drank little today?" : {
       "comment" : "Knowledge card “noCatchUp”, question",
       "extractionState" : "manual",
@@ -38528,7 +38366,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "一度にたくさん飲まず、いつものペースに戻すだけで大丈夫です。腎臓が排出できるのは1時間に最大0.7〜1Lほどなので、少しずつ間をあけて飲み、また明日から続けましょう。"
+            "value" : "腎臓が排出できるのは1時間に最大0.7〜1Lほどなので、一度にたくさん飲まず、いつものペースに戻して少しずつ飲みましょう。明日はまた新しい一日です。"
           }
         },
         "nl" : {
@@ -38709,60 +38547,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "口渴了再喝够吗？"
-          }
-        }
-      }
-    },
-    "For most healthy people, yes: day to day, it is a good guide. It can weaken with age, and the French health insurance advises people over 55 to make sure they drink enough." : {
-      "comment" : "Knowledge card “thirst”, answer (260 characters at most; keep every figure)",
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Für die meisten gesunden Menschen ja: Im Alltag ist er ein guter Wegweiser. Er kann mit dem Alter nachlassen, und die französische Krankenversicherung rät Menschen über 55, auf ausreichendes Trinken zu achten."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Para la mayoría de las personas sanas, sí: en el día a día es una buena guía. Puede disminuir con la edad, y el seguro de salud francés aconseja a los mayores de 55 años que procuren beber lo suficiente."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pour la plupart des personnes en bonne santé, oui : au quotidien, c'est un bon guide. Elle peut diminuer avec l'âge, et l'Assurance maladie conseille après 55 ans de veiller à boire suffisamment."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Per la maggior parte delle persone sane, sì: ogni giorno è una buona guida. Può diminuire con l'età, e l'assicurazione sanitaria francese consiglia a chi ha più di 55 anni di assicurarsi di bere abbastanza."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "健康な人の多くにとって、ふだんはよい目安になります。年齢とともに渇きを感じにくくなることがあり、フランスの健康保険は55歳を過ぎたら十分に飲むよう気をつけることをすすめています。"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Voor de meeste gezonde mensen wel: van dag tot dag is het een goede gids. Dorst kan met de jaren afnemen, en de Franse zorgverzekering raadt mensen boven de 55 aan erop te letten dat ze genoeg drinken."
-          }
-        },
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Para a maioria das pessoas saudáveis, sim: no dia a dia, é um bom guia. Ela pode diminuir com a idade, e o seguro de saúde francês aconselha quem tem mais de 55 anos a cuidar para beber o suficiente."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "对大多数健康的人来说够了：日常生活中，口渴是不错的信号。口渴感可能随年龄减弱，法国医疗保险机构建议 55 岁以上的人留意喝够水。"
           }
         }
       }
@@ -39145,60 +38929,6 @@
         }
       }
     },
-    "Lacking water can slightly reduce attention, but that does not prove that drinking more helps. For headaches, a trial of 102 adults noted slightly better daily comfort, without a clear drop in the number of days." : {
-      "comment" : "Knowledge card “headacheFocus”, answer (260 characters at most; keep every figure)",
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Wassermangel kann die Aufmerksamkeit leicht senken, doch das beweist nicht, dass mehr Trinken hilft. Bei Kopfschmerzen fand eine Studie mit 102 Erwachsenen etwas mehr Wohlbefinden im Alltag, aber nicht klar weniger Schmerztage."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "La falta de agua puede reducir un poco la atención, pero eso no prueba que beber más ayude. Para el dolor de cabeza, un ensayo con 102 adultos observó algo más de bienestar diario, sin una bajada clara del número de días."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Manquer d'eau peut réduire un peu l'attention, mais cela ne prouve pas que boire plus aide. Pour les maux de tête, un essai sur 102 adultes a noté un quotidien un peu plus confortable, sans baisse nette du nombre de jours."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "La mancanza d'acqua può ridurre un po' l'attenzione, ma questo non prova che bere di più aiuti. Per il mal di testa, uno studio su 102 adulti ha notato un po' più di benessere quotidiano, senza un calo netto del numero di giorni."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "水分が足りないと注意力が少し下がることがありますが、多く飲めばよくなるという証明にはなりません。頭痛については、成人102人の試験で日々の過ごしやすさが少し上がったものの、頭痛の日数ははっきり減りませんでした。"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Te weinig water kan je aandacht iets verminderen, maar dat bewijst niet dat meer drinken helpt. Bij hoofdpijn zag een onderzoek met 102 volwassenen iets meer comfort in het dagelijks leven, zonder duidelijk minder hoofdpijndagen."
-          }
-        },
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "A falta de água pode reduzir um pouco a atenção, mas isso não prova que beber mais ajude. Para a dor de cabeça, um estudo com 102 adultos notou um pouco mais de conforto no dia a dia, sem queda clara no número de dias."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "缺水会让注意力略微下降，但这并不能证明多喝水就有帮助。关于头痛，一项 102 名成年人参加的试验发现日常感受略有改善，头痛天数却没有明显减少。"
-          }
-        }
-      }
-    },
     "How long does a habit take?" : {
       "comment" : "Knowledge card “habitTime”, question",
       "extractionState" : "manual",
@@ -39253,60 +38983,6 @@
         }
       }
     },
-    "Often about 2 months, not 21 days: studies find medians of 59 to 66 days. It varies widely, from 4 to 335 days, and the studies are still few." : {
-      "comment" : "Knowledge card “habitTime”, answer (260 characters at most; keep every figure)",
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Oft etwa 2 Monate, nicht 21 Tage: Studien finden Medianwerte von 59 bis 66 Tagen. Die Spanne ist groß, von 4 bis 335 Tagen, und es gibt noch wenige Studien."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "A menudo unos 2 meses, no 21 días: los estudios dan medianas de 59 a 66 días. Varía mucho, de 4 a 335 días, y los estudios aún son pocos."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Souvent 2 mois environ, et non 21 jours : les études trouvent des médianes de 59 à 66 jours. L'écart est grand, de 4 à 335 jours, et les études sont encore peu nombreuses."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Spesso circa 2 mesi, non 21 giorni: gli studi trovano mediane da 59 a 66 giorni. Varia molto, da 4 a 335 giorni, e gli studi sono ancora pochi."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "21日ではなく、2か月ほどかかることが多いようです。研究での中央値は59〜66日ですが、4日から335日までと個人差が大きく、研究の数もまだ多くありません。"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Vaak ongeveer 2 maanden, geen 21 dagen: studies vinden medianen van 59 tot 66 dagen. Het loopt sterk uiteen, van 4 tot 335 dagen, en er zijn nog weinig studies."
-          }
-        },
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Muitas vezes cerca de 2 meses, e não 21 dias: os estudos encontram medianas de 59 a 66 dias. Varia muito, de 4 a 335 dias, e os estudos ainda são poucos."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "通常约 2 个月，而不是 21 天：研究得出的中位数为 59 到 66 天。个体差异很大，从 4 天到 335 天不等，而且相关研究还不多。"
-          }
-        }
-      }
-    },
     "Where does my goal come from?" : {
       "comment" : "Knowledge card “goalMethod”, question",
       "extractionState" : "manual",
@@ -39357,60 +39033,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "我的目标是怎么来的？"
-          }
-        }
-      }
-    },
-    "You choose it; at first, it is 2 L. HydroBar can suggest one from your weight: 30 ml per kilo, plus 500 ml if you exercise or it's hot, rounded to 50 ml, as a starting point and not medical advice." : {
-      "comment" : "Knowledge card “goalMethod”, answer (260 characters at most; keep every figure)",
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Du legst es fest; am Anfang sind es 2 L. HydroBar kann dir eins anhand deines Gewichts vorschlagen: 30 ml pro Kilo, plus 500 ml bei Sport oder Hitze, auf 50 ml gerundet, als Ausgangspunkt und nicht als medizinischer Rat."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Lo eliges tú; al principio es de 2 L. HydroBar puede sugerirte uno según tu peso: 30 ml por kilo, más 500 ml si haces deporte o hace calor, redondeado a 50 ml, como punto de partida y no como consejo médico."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Vous le choisissez ; au départ, il est de 2 L. HydroBar peut en proposer un d'après votre poids : 30 ml par kilo, plus 500 ml si vous faites du sport ou s'il fait chaud, arrondi à 50 ml, comme point de départ et non comme avis médical."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Lo scegli tu; all'inizio è di 2 L. HydroBar può suggerirtene uno in base al peso: 30 ml per chilo, più 500 ml se fai sport o fa caldo, arrotondato a 50 ml, come punto di partenza e non come consiglio medico."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "目標は自分で決められ、最初は2Lです。HydroBarは体重から目安を提案でき、体重1kgあたり30mlに、運動する・暑い場合は500mlを足し、50ml単位に丸めますが、これは出発点で医学的なアドバイスではありません。"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Je kiest het zelf; in het begin is het 2 L. HydroBar kan er een voorstellen op basis van je gewicht: 30 ml per kilo, plus 500 ml als je sport of het warm is, afgerond op 50 ml, als vertrekpunt en niet als medisch advies."
-          }
-        },
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Você escolhe; no início, são 2 L. O HydroBar pode sugerir um a partir do seu peso: 30 ml por quilo, mais 500 ml se você faz exercício ou está calor, arredondado para 50 ml, como ponto de partida e não como conselho médico."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "目标由你决定，最初是 2 升。HydroBar 可以根据体重给出建议：每公斤 30 毫升，如果你运动或天气炎热再加 500 毫升，并按 50 毫升取整；这只是参考，并非医疗建议。"
           }
         }
       }
@@ -39735,6 +39357,384 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "这些卡片仅供参考，不能代替医生的建议。"
+          }
+        }
+      }
+    },
+    "For healthy adults, up to 400 mg spread over the day raises no safety concern, according to the European Food Safety Authority. When pregnant or breastfeeding, the reference is at most 200 mg a day." : {
+      "comment" : "Knowledge card “caffeineLimit”, answer (260 characters at most; keep every figure)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Für gesunde Erwachsene sind laut der Europäischen Behörde für Lebensmittelsicherheit bis zu 400 mg, über den Tag verteilt, unbedenklich. In Schwangerschaft und Stillzeit liegt der Richtwert bei höchstens 200 mg am Tag."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En adultos sanos, hasta 400 mg repartidos a lo largo del día no plantean problemas de seguridad, según la Autoridad Europea de Seguridad Alimentaria. Durante el embarazo o la lactancia, la referencia es de 200 mg al día como máximo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chez un adulte en bonne santé, jusqu'à 400 mg répartis dans la journée ne posent pas de problème de sécurité, selon l'Autorité européenne de sécurité des aliments. Pendant la grossesse ou l'allaitement, le repère est d'au plus 200 mg par jour."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Per gli adulti sani, fino a 400 mg distribuiti nella giornata non destano preoccupazioni, secondo l'Autorità europea per la sicurezza alimentare. In gravidanza o durante l'allattamento il riferimento è di 200 mg al giorno al massimo."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "健康な成人なら、1日の中で分けてとる場合、400mgまでは安全上の懸念はないと欧州食品安全機関は述べています。妊娠中・授乳中の目安は1日200mgまでです。"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Voor gezonde volwassenen is tot 400 mg, verspreid over de dag, geen reden tot zorg, volgens de Europese Autoriteit voor voedselveiligheid. Tijdens zwangerschap of borstvoeding is de richtwaarde hooguit 200 mg per dag."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Para adultos saudáveis, até 400 mg distribuídos ao longo do dia não levantam preocupações, segundo a Autoridade Europeia para a Segurança dos Alimentos. Na gravidez ou na amamentação, a referência é de no máximo 200 mg por dia."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "欧洲食品安全局认为，健康成年人每天分次摄入不超过 400 毫克，没有安全方面的顾虑。怀孕或哺乳期间的参考值是每天最多 200 毫克。"
+          }
+        }
+      }
+    },
+    "Better not to count on it: alcohol can cause dehydration. In a single trial of older men, wine and spirits led to more urine over 4 hours than drinks without alcohol." : {
+      "comment" : "Knowledge card “alcohol”, answer (260 characters at most; keep every figure)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Darauf solltest du nicht setzen: Alkohol kann den Körper austrocknen. In einer einzigen Studie mit älteren Männern führten Wein und Spirituosen in 4 Stunden zu mehr Urin als Getränke ohne Alkohol."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mejor no contar con ello: el alcohol puede deshidratar. En un único ensayo con hombres mayores, el vino y los licores hicieron orinar más durante 4 horas que las bebidas sin alcohol."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mieux vaut ne pas compter dessus : l'alcool peut déshydrater. Dans un seul essai, chez des hommes âgés, le vin et les spiritueux ont fait uriner davantage en 4 heures que des boissons sans alcool."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Meglio non farci conto: l'alcol può disidratare. In un unico studio su uomini anziani, vino e superalcolici hanno fatto urinare di più nell'arco di 4 ore rispetto a bevande senza alcol."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "あてにしないほうがよいでしょう。アルコールは脱水の原因になることがあり、高齢の男性を対象にした1件だけの試験では、ワインと蒸留酒は4時間の尿の量がノンアルコールの飲み物より多くなりました。"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reken er liever niet op: alcohol kan je uitdrogen. In één onderzoek met oudere mannen gaven wijn en sterkedrank in 4 uur meer urine dan drankjes zonder alcohol."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Melhor não contar com isso: o álcool pode desidratar. Em um único estudo com homens idosos, vinho e destilados fizeram urinar mais ao longo de 4 horas do que bebidas sem álcool."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最好别指望它：酒精可能导致脱水。仅有的一项针对老年男性的试验显示，在 4 小时内，葡萄酒和烈酒带来的尿量多于无酒精饮品。"
+          }
+        }
+      }
+    },
+    "Yes, though it is rare: the kidneys clear at most 0.7 to 1 L an hour, and drinking faster than that can be dangerous. No daily maximum fits everyone." : {
+      "comment" : "Knowledge card “tooMuch”, answer (260 characters at most; keep every figure)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ja, auch wenn es selten ist: Die Nieren scheiden höchstens 0,7 bis 1 L pro Stunde aus, und schneller zu trinken kann gefährlich sein. Eine Tageshöchstmenge, die für alle gilt, gibt es nicht."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sí, aunque es raro: los riñones eliminan como mucho de 0,7 a 1 L por hora, y beber más rápido que eso puede ser peligroso. No hay un máximo diario válido para todos."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oui, même si c'est rare : les reins éliminent au plus 0,7 à 1 L par heure, et dépasser ce rythme peut être dangereux. Aucun maximum par jour ne vaut pour tout le monde."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sì, anche se è raro: i reni eliminano al massimo da 0,7 a 1 L all'ora, e superare questo ritmo può essere pericoloso. Non esiste un massimo giornaliero valido per tutti."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "まれですが、あります。腎臓が排出できるのは1時間に最大0.7〜1Lほどで、それを超えるペースで飲むと危険なことがあり、すべての人に当てはまる1日の上限はありません。"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ja, al is het zeldzaam: de nieren verwerken hooguit 0,7 tot 1 L per uur, en sneller drinken dan dat kan gevaarlijk zijn. Er is geen dagelijks maximum dat voor iedereen geldt."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sim, embora seja raro: os rins eliminam no máximo de 0,7 a 1 L por hora, e ultrapassar esse ritmo pode ser perigoso. Não existe um máximo diário que sirva para todos."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "会，虽然很少见：肾脏每小时最多排出 0.7 到 1 升，喝水速度超过这个量可能有危险。没有适用于所有人的每日上限。"
+          }
+        }
+      }
+    },
+    "For most healthy people, yes: day to day, it is a good guide. Drink more when it's hot or you exercise, and make sure you drink enough as you age, because thirst can weaken." : {
+      "comment" : "Knowledge card “thirst”, answer (260 characters at most; keep every figure)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Für die meisten gesunden Menschen ja: Im Alltag ist er ein guter Wegweiser. Trink mehr bei Hitze oder Sport, und achte mit zunehmendem Alter darauf, genug zu trinken, denn der Durst kann nachlassen."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Para la mayoría de las personas sanas, sí: en el día a día es una buena guía. Bebe más cuando hace calor o haces deporte, y con la edad procura beber lo suficiente, porque la sed puede disminuir."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pour la plupart des personnes en bonne santé, oui : au quotidien, c'est un bon guide. Buvez davantage s'il fait chaud ou si vous faites du sport, et veillez à boire assez avec l'âge, car la soif peut diminuer."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Per la maggior parte delle persone sane, sì: ogni giorno è una buona guida. Bevi di più quando fa caldo o fai sport, e con l'età fai attenzione a bere abbastanza, perché la sete può diminuire."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "健康な人の多くにとって、ふだんはよい目安になります。暑い日や運動するときは多めに飲み、年齢を重ねると渇きを感じにくくなることがあるため、十分に飲むよう気をつけましょう。"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Voor de meeste gezonde mensen wel: van dag tot dag is het een goede gids. Drink meer als het warm is of als je sport, en let er met de jaren op dat je genoeg drinkt, want dorst kan afnemen."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Para a maioria das pessoas saudáveis, sim: no dia a dia, é um bom guia. Beba mais quando faz calor ou você faz exercício e, com a idade, cuide para beber o suficiente, porque a sede pode diminuir."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "对大多数健康的人来说够了：日常生活中，口渴是不错的信号。天热或运动时要多喝一些；随着年龄增长，口渴感可能减弱，要留意喝够水。"
+          }
+        }
+      }
+    },
+    "Lacking water can slightly reduce attention, but that does not prove that drinking more helps. For headaches, 2 small trials in people prone to them disagree: one noted better daily comfort, the other no clear effect." : {
+      "comment" : "Knowledge card “headacheFocus”, answer (260 characters at most; keep every figure)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wassermangel kann die Aufmerksamkeit leicht senken, doch das beweist nicht, dass mehr Trinken hilft. Zu Kopfschmerzen sind sich 2 kleine Studien mit Betroffenen nicht einig: Die eine sah mehr Wohlbefinden im Alltag, die andere keine klare Wirkung."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La falta de agua puede reducir un poco la atención, pero eso no prueba que beber más ayude. Sobre el dolor de cabeza, 2 ensayos pequeños con personas propensas no coinciden: uno observó más bienestar diario, el otro ningún efecto claro."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Manquer d'eau peut réduire un peu l'attention, mais cela ne prouve pas que boire plus aide. Pour les maux de tête, 2 petits essais chez des personnes qui y sont sujettes ne concordent pas : l'un note un quotidien plus confortable, l'autre aucun effet net."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La mancanza d'acqua può ridurre un po' l'attenzione, ma questo non prova che bere di più aiuti. Sul mal di testa, 2 piccoli studi su persone che ne soffrono non concordano: uno ha notato più benessere quotidiano, l'altro nessun effetto chiaro."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "水分が足りないと注意力が少し下がることがありますが、多く飲めばよくなるという証明にはなりません。頭痛については、頭痛が起きやすい人を対象にした2件の小さな試験で結果が分かれ、一方は日々の過ごしやすさが上がり、もう一方でははっきりした効果がありませんでした。"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Te weinig water kan je aandacht iets verminderen, maar dat bewijst niet dat meer drinken helpt. Over hoofdpijn zijn 2 kleine onderzoeken bij mensen die er vaak last van hebben het niet eens: het ene zag meer comfort, het andere geen duidelijk effect."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A falta de água pode reduzir um pouco a atenção, mas isso não prova que beber mais ajude. Sobre a dor de cabeça, 2 pequenos estudos com pessoas propensas a ela não concordam: um notou mais conforto no dia a dia, o outro nenhum efeito claro."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "缺水会让注意力略微下降，但这并不能证明多喝水就有帮助。关于头痛，2 项针对易头痛人群的小型试验结果不一致：一项发现日常感受有所改善，另一项没有发现明显效果。"
+          }
+        }
+      }
+    },
+    "Often about 2 months, not 21 days, and sometimes much longer. It varies widely from person to person, from 4 to 335 days, and studies are still few." : {
+      "comment" : "Knowledge card “habitTime”, answer (260 characters at most; keep every figure)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oft etwa 2 Monate, nicht 21 Tage, und manchmal viel länger. Das ist von Mensch zu Mensch sehr verschieden, von 4 bis 335 Tagen, und es gibt noch wenige Studien."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A menudo unos 2 meses, no 21 días, y a veces mucho más. Varía mucho de una persona a otra, de 4 a 335 días, y los estudios aún son pocos."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Souvent 2 mois environ, et non 21 jours ; parfois bien plus. L'écart est grand d'une personne à l'autre, de 4 à 335 jours, et les études sont encore peu nombreuses."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spesso circa 2 mesi, non 21 giorni, e a volte molto di più. Varia molto da persona a persona, da 4 a 335 giorni, e gli studi sono ancora pochi."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "21日ではなく2か月ほどかかることが多く、もっと長くかかることもあります。4日から335日までと個人差が大きく、研究の数もまだ多くありません。"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vaak ongeveer 2 maanden, geen 21 dagen, en soms veel langer. Het verschilt sterk van persoon tot persoon, van 4 tot 335 dagen, en er zijn nog weinig studies."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Muitas vezes cerca de 2 meses, e não 21 dias, e às vezes bem mais. Varia muito de pessoa para pessoa, de 4 a 335 dias, e os estudos ainda são poucos."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "通常约 2 个月，而不是 21 天，有时会长得多。个体差异很大，从 4 天到 335 天不等，而且相关研究还不多。"
+          }
+        }
+      }
+    },
+    "You choose it; it starts at 2 L. During the first setup only, HydroBar can suggest one from your weight: 30 ml per kilo, plus 500 ml if you chose “I exercise or it's hot”, rounded to 50 ml, as a starting point and not medical advice." : {
+      "comment" : "Knowledge card “goalMethod”, answer (260 characters at most; keep every figure)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Du legst es fest; am Anfang sind es 2 L. Nur beim Einrichten kann HydroBar eins nach Gewicht vorschlagen: 30 ml pro Kilo, plus 500 ml, wenn du „Ich treibe Sport oder es ist heiß“ gewählt hast, auf 50 ml gerundet, als Ausgangspunkt, nicht als ärztlicher Rat."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lo eliges tú; al principio es de 2 L. Solo en la configuración inicial, HydroBar puede sugerir uno según tu peso: 30 ml por kilo, más 500 ml si elegiste «Hago deporte o hace calor», redondeado a 50 ml, como punto de partida y no como consejo médico."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vous le choisissez ; au départ, il est de 2 L. Au premier lancement seulement, HydroBar peut en proposer un selon votre poids : 30 ml par kilo, plus 500 ml si vous avez choisi « Je fais du sport ou il fait chaud », arrondi à 50 ml, sans valeur d'avis médical."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lo scegli tu; all'inizio è di 2 L. Solo alla prima configurazione, HydroBar può suggerirne uno in base al peso: 30 ml per chilo, più 500 ml se hai scelto «Faccio sport o fa caldo», arrotondato a 50 ml, come punto di partenza e non come consiglio medico."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "目標は自分で決められ、最初は2Lです。HydroBarが体重から目安を提案するのは初回設定のときだけで、体重1kgあたり30mlに、「運動する・暑い」を選んだ場合は500mlを足し、50ml単位に丸めますが、これは出発点で医学的なアドバイスではありません。"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Je kiest het zelf; in het begin is het 2 L. Alleen bij de eerste instelling kan HydroBar er een voorstellen op basis van je gewicht: 30 ml per kilo, plus 500 ml als je ‘Ik sport of het is warm’ koos, afgerond op 50 ml, als vertrekpunt, niet als medisch advies."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Você escolhe; no início, são 2 L. Só na configuração inicial, o HydroBar pode sugerir um pelo seu peso: 30 ml por quilo, mais 500 ml se você escolheu “Faço exercício ou está calor”, arredondado para 50 ml, como ponto de partida e não como conselho médico."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "目标由你决定，最初是 2 升。只有在首次设置时，HydroBar 才会根据体重给出建议：每公斤 30 毫升，如果你选择了“我运动或天气炎热”再加 500 毫升，并按 50 毫升取整；这只是参考，并非医疗建议。"
           }
         }
       }

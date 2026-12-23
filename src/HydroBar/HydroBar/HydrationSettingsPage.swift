@@ -63,9 +63,11 @@ struct HydrationSettingsPage: View {
                             .font(.system(size: 20, weight: .medium, design: .rounded))
                             .foregroundStyle(.secondary)
                     }
-                    GoalOriginButton()
-                        .buttonStyle(.link)
-                        .font(.subheadline)
+                    if !manager.goalSuggestionsAreOff {
+                        GoalOriginButton()
+                            .buttonStyle(.link)
+                            .font(.subheadline)
+                    }
                 }
 
                 Spacer(minLength: 0)

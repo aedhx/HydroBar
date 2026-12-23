@@ -59,7 +59,7 @@ struct KnowledgeCard: Identifiable, Equatable {
         .tooMuch: [.efsaWater, .nioshHeat],
         .noCatchUp: [.efsaWater, .nioshHeat],
         .beforeBed: [.urologyPatients, .guysAndStThomas],
-        .thirst: [.nationalAcademies, .ameliWater],
+        .thirst: [.nationalAcademies, .medlinePlus],
         .urine: [.nhsDrinks, .urineInOlderPeople],
         .weight: [.waterTrials],
         .skinDetox: [.hydrationReview],
@@ -86,6 +86,7 @@ private extension KnowledgeCard.Source {
     static let nioshHeat = Self("CDC, NIOSH", 2017, "https://stacks.cdc.gov/view/cdc/45851")
     static let ameliWater = Self("Assurance maladie", 2026,
                                  "https://www.ameli.fr/assure/sante/themes/alimentation/alimentation-adulte/alimentation-adulte-types-aliments/eau")
+    static let medlinePlus = Self("MedlinePlus", 2023, "https://medlineplus.gov/dehydration.html")
     static let urologyPatients = Self("European Association of Urology", 2026,
                                       "https://patients.uroweb.org/condition/nocturia/treatment-options-nocturia/self-management-of-nocturia-symptoms")
     static let sportsMedicine = Self("American College of Sports Medicine", 2007, "https://pubmed.ncbi.nlm.nih.gov/17277604/")

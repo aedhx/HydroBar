@@ -20,6 +20,9 @@ struct HydrationSettingsForm: View {
                           valueMl: manager.defaultTargetMl, rangeMl: HydrationLimits.goal) {
                     manager.targetMl = $0
                 }
+                if !manager.goalSuggestionsAreOff {
+                    GoalOriginButton()
+                }
                 Picker(selection: Binding(get: { manager.selectedUnit }, set: { manager.selectedUnit = $0 })) {
                     ForEach(AppUnit.allCases, id: \.self) { unit in
                         Text(verbatim: unit.pickerLabel).tag(unit)
@@ -27,7 +30,6 @@ struct HydrationSettingsForm: View {
                 } label: {
                     Text("Unit", comment: "Settings row: unit used to display amounts")
                 }
-                GoalOriginButton()
             } footer: {
                 Text("If you're on treatment or a fluid restriction, ask your doctor.",
                      comment: "Medical note under the daily goal setting")

@@ -60,12 +60,19 @@ private struct KnowledgeCardRow: View {
 /// La réponse, puis ses sources : un lien chacune.
 struct KnowledgeCardAnswer: View {
     let card: KnowledgeCard
+    @AppStorage("selectedUnit") private var unit = AppUnit.cl.rawValue
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             Text(verbatim: card.answer)
                 .fixedSize(horizontal: false, vertical: true)
                 .textSelection(.enabled)
+            if card.id == .goalMethod, let units = KnowledgeCardText.goalUnits(unit: AppUnit(rawValue: unit) ?? .cl) {
+                Text(verbatim: units)
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
             ForEach(card.sources, id: \.url) { source in
                 Link(destination: source.url) {
                     Text(verbatim: KnowledgeCardText.source(source))
@@ -73,7 +80,7 @@ struct KnowledgeCardAnswer: View {
                         .multilineTextAlignment(.leading)
                         .fixedSize(horizontal: false, vertical: true)
                         #if os(iOS)
-                        .frame(minHeight: 32)
+                        .frame(minHeight: 44)
                         .contentShape(Rectangle())
                         #endif
                 }
@@ -94,6 +101,9 @@ struct KnowledgeCardAnswer: View {
 /// une feuille (iPhone) ou une bulle (Mac, jamais une nouvelle fenêtre).
 /// La police, la couleur et le style du bouton viennent de l'écran.
 struct GoalOriginButton: View {
+    /// Hauteur touchable hors d'une liste : 44 pt. Dans un formulaire, la
+    /// ligne entière répond déjà et cette hauteur la ferait gonfler.
+    var minHeight: CGFloat?
     @State private var isShown = KnowledgeDebug.showsGoalOrigin
 
     var body: some View {
@@ -102,6 +112,10 @@ struct GoalOriginButton: View {
                 Text(verbatim: KnowledgeCardText.goalOrigin)
                     .multilineTextAlignment(.leading)
                     .fixedSize(horizontal: false, vertical: true)
+                    #if os(iOS)
+                    .frame(minHeight: minHeight)
+                    .contentShape(Rectangle())
+                    #endif
             }
             #if os(macOS)
             .popover(isPresented: $isShown, arrowEdge: .bottom) {
@@ -174,9 +188,32 @@ enum KnowledgeCardText {
                comment: "Link under the daily goal: opens the card that explains it")
     }
 
+    /// Ce que valent les fiches, puis à qui s'adresser.
     static var disclaimer: String {
-        String(localized: "These cards inform. They do not replace medical advice.",
-               comment: "Footer of the knowledge cards")
+        AlsoPageText.joined([
+            String(localized: "These cards inform. They do not replace medical advice.",
+                   comment: "Footer of the knowledge cards"),
+            askYourDoctor,
+        ])
+    }
+
+    /// La phrase déjà écrite sous l'objectif des réglages.
+    static var askYourDoctor: String {
+        String(localized: "If you're on treatment or a fluid restriction, ask your doctor.",
+               comment: "Medical note under the daily goal setting")
+    }
+
+    /// Les chiffres de la fiche `goalMethod` en onces et en livres, pour qui
+    /// compte ainsi ; `nil` sinon. Que des nombres et des unités : rien à traduire.
+    static func goalUnits(unit: AppUnit, locale: Locale = .current) -> String? {
+        guard unit == .oz || unit == .ozUK || GoalSuggestion.prefersPounds(locale: locale) else { return nil }
+        let ounce = unit == .ozUK ? AppUnit.ozUK : .oz
+        func ounces(_ ml: Double, digits: Int = 0) -> String {
+            ounce.fromMl(ml).formatted(.number.precision(.fractionLength(digits)).locale(locale))
+        }
+        let rate = GoalSuggestion.millilitersPerKilogram, extra = UsageReason.active.goalSuggestionExtraMl
+        let perPound = ounces(rate * GoalSuggestion.kilogramsPerPound, digits: 2)
+        return "2 L ≈ \(ounces(2_000)) oz · \(Int(rate)) ml/kg ≈ \(perPound) oz/lb · \(Int(extra)) ml ≈ \(ounces(extra)) oz"
     }
 
     /// « Source : EFSA, 2017 ».
