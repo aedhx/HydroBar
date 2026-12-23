@@ -18,6 +18,7 @@
 		7E2B00000000000000000032 /* HydroBariOSWidgetExtension.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 7E2B00000000000000000002 /* HydroBariOSWidgetExtension.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		7E2D00000000000000000020 /* AppGroupStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7E1A000200000001 /* AppGroupStore.swift */; };
 		7E2D00000000000000000021 /* RingFill.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7E1A000200000002 /* RingFill.swift */; };
+		7E2D00000000000000000022 /* WatchGlance.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7E1A000200000003 /* WatchGlance.swift */; };
 		7E2D000000000000000000A1 /* RingTheme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7E1A0002000000A1 /* RingTheme.swift */; };
 		7E2D000000000000000000A2 /* WallpaperStyle.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7E1A0002000000A2 /* WallpaperStyle.swift */; };
 		7E2D00000000000000000032 /* HydroBarWatchWidgetExtension.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 7E2D00000000000000000002 /* HydroBarWatchWidgetExtension.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
@@ -126,6 +127,7 @@
 		7E1A000200000001 /* AppGroupStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = AppGroupStore.swift; path = HydroBarCore/AppGroupStore.swift; sourceTree = SOURCE_ROOT; };
 		7E2A00000000000000000002 /* HydroBar.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = HydroBar.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		7E1A000200000002 /* RingFill.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = RingFill.swift; path = HydroBarCore/RingFill.swift; sourceTree = SOURCE_ROOT; };
+		7E1A000200000003 /* WatchGlance.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = WatchGlance.swift; path = HydroBarCore/WatchGlance.swift; sourceTree = SOURCE_ROOT; };
 		7E2B00000000000000000002 /* HydroBariOSWidgetExtension.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = HydroBariOSWidgetExtension.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		7E79EE3D2F1683FE00D2D070 /* HydroBar.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = HydroBar.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		7E79EE4E2F1683FF00D2D070 /* HydroBarTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = HydroBarTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -339,6 +341,7 @@
 			children = (
 				7E1A000200000001 /* AppGroupStore.swift */,
 				7E1A000200000002 /* RingFill.swift */,
+				7E1A000200000003 /* WatchGlance.swift */,
 				7E1A0002000000A1 /* RingTheme.swift */,
 				7E1A0002000000A2 /* WallpaperStyle.swift */,
 			);
@@ -779,6 +782,7 @@
 			files = (
 				7E2D00000000000000000020 /* AppGroupStore.swift in Sources */,
 				7E2D00000000000000000021 /* RingFill.swift in Sources */,
+				7E2D00000000000000000022 /* WatchGlance.swift in Sources */,
 				7E2D000000000000000000A1 /* RingTheme.swift in Sources */,
 				7E2D000000000000000000A2 /* WallpaperStyle.swift in Sources */,
 			);

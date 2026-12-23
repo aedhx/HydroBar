@@ -46,6 +46,6 @@ struct WatchComplicationMark {
         // Sans l'heure du calcul, qui change à chaque état.
         let streak = shown.streak.map { "\($0.current),\($0.todayRegular),\($0.paused)" } ?? ""
         return [IntakeLog.dayKey(for: shown.lastUpdated, calendar: calendar), "\(ProgressPercent.whole(shown.rawProgress))",
-                "\(shown.targetMl)", shown.unit, streak].joined(separator: "|")
+                "\(shown.targetMl)", "\(WatchGlance.nextGoalMl(of: shown, after: shown.lastUpdated, calendar: calendar))", shown.unit, streak].joined(separator: "|")
     }
 }

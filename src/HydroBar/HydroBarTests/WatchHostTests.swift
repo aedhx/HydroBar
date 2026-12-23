@@ -89,13 +89,14 @@ private final class FakeWatchHost: WatchHost {
     var targetMl = 2000.0
     var unit = "cl"
     var streak: StreakSnapshot?
+    var goalsAhead: [String: Double]?
 
     func shownSnapshot(now: Date) -> HydrationSnapshot {
         let shownMl = journal.todayTotal + holdMl
         return HydrationSnapshot(currentMl: shownMl, targetMl: targetMl, unit: unit, lastUpdated: now,
                           weekHistory: [HistoryEntrySnapshot(date: utc.startOfDay(for: now), amountMl: shownMl, targetMl: targetMl)],
                           drinks: [SnapshotDrink(id: "coffee", name: "Coffee", symbol: "mug.fill", tintHex: 0xa9744f, factor: 0.8)],
-                          streak: streak)
+                          streak: streak, goalsAhead: goalsAhead)
     }
 
     func flushPendingWrites() {
@@ -457,6 +458,19 @@ private final class FakeWatchHost: WatchHost {
         mark.noteShown(try state(of: host))
         host.targetMl = 2500
         // 0 % avant comme après.
+        #expect(mark.isNews(try state(of: host)))
+    }
+
+    /// L'entrée de minuit est déjà dessinée : un objectif changé pour demain
+    /// ne se verrait sinon qu'au prochain envoi. Les jours d'après attendent.
+    @Test func theGoalOfTomorrowIsNews() throws {
+        let host = try FakeWatchHost()
+        let mark = complication(of: host)
+        host.goalsAhead = ["2026-09-16": 2000]
+        mark.noteShown(try state(of: host))
+        host.goalsAhead = ["2026-09-16": 2000, "2026-09-17": 1500]
+        #expect(mark.isNews(try state(of: host)) == false)
+        host.goalsAhead = ["2026-09-16": 1500]
         #expect(mark.isNews(try state(of: host)))
     }
 

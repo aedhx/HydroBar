@@ -18,27 +18,27 @@ struct WatchEntry: TimelineEntry {
 }
 
 struct WatchTimelineProvider: TimelineProvider {
-    /// Les chiffres d'exemple : ici, masqués par le système, et dans la galerie.
-    func placeholder(in context: Context) -> WatchEntry { WatchEntry(date: Date(), snapshot: .placeholder) }
+    /// En attendant : la goutte. Le système ne masquerait pas la jauge du
+    /// rectangle ; les chiffres d'exemple restent dans la galerie.
+    func placeholder(in context: Context) -> WatchEntry { WatchEntry(date: Date(), snapshot: nil) }
 
     func getSnapshot(in context: Context, completion: @escaping (WatchEntry) -> Void) {
         let now = Date()
-        let shown = context.isPreview ? .placeholder : AppGroupStore.written()?.asOf(now)
+        let shown = context.isPreview ? .placeholder : AppGroupStore.reading().snapshot?.asOf(now)
         completion(WatchEntry(date: now, snapshot: shown))
     }
 
     func getTimeline(in context: Context, completion: @escaping (Timeline<WatchEntry>) -> Void) {
-        let plan = WatchGlance.plan(for: AppGroupStore.written(), now: Date(), calendar: .current)
+        let plan = WatchGlance.plan(for: AppGroupStore.reading(), now: Date(), calendar: .current)
         completion(Timeline(entries: plan.moments.map { WatchEntry(date: $0.date, snapshot: $0.snapshot) },
                             policy: .after(plan.nextReading)))
     }
 
     /// La montre ne lit pas `TimelineEntry.relevance`, réservé à l'iPhone.
     func relevance() async -> WidgetRelevance<Void> {
-        guard let interval = WatchGlance.relevance(of: AppGroupStore.written(), now: Date(), calendar: .current) else {
-            return WidgetRelevance([])
-        }
-        return WidgetRelevance([WidgetRelevanceAttribute(context: .date(from: interval.start, to: interval.end))])
+        WidgetRelevance(WatchGlance.relevance(of: AppGroupStore.reading().snapshot, now: Date(), calendar: .current).map {
+            WidgetRelevanceAttribute(context: .date(from: $0.start, to: $0.end))
+        })
     }
 }
 
@@ -90,8 +90,9 @@ private struct CornerComplication: View {
     let snapshot: HydrationSnapshot
 
     var body: some View {
-        Text(verbatim: snapshot.displayUnit.format(ml: snapshot.currentMl))
+        Text(verbatim: WatchGlance.corner(snapshot))
             .font(.headline)
+            .lineLimit(1)
             .minimumScaleFactor(0.6)
             .privacySensitive()
             .widgetCurvesContent()

@@ -99,6 +99,8 @@ struct GoalsAheadTests {
     defaults.set(GoalBonusState(day: DayKey.string(for: now, calendar: calendar), ml: 400).encoded(), forKey: GoalBonusState.key)
     let goals = manager.goalsAhead(from: now)
     #expect(goals.count == 7)
+    // Ce que reçoivent la montre et les widgets.
+    #expect(manager.shownSnapshot(now: now).goalsAhead == goals)
     #expect(goals[DayKey.string(for: now, calendar: calendar)] == nil)
     for day in 1...7 {
         let date = try #require(calendar.date(byAdding: .day, value: day, to: now))

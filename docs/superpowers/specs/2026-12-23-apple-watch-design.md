@@ -44,7 +44,7 @@ Fond noir (économe, et il disparaît dans le cadre), teinté du haut par l'anne
 
 ## 5. Complications et pile intelligente
 
-Un seul type, quatre formats : cercle (jauge et pourcentage), coin (jauge courbe et total), rectangle (total, objectif, jauge, série), ligne (« 1,25 / 2 L »). Un tap ouvre l'app sur la touche d'ajout. Deux entrées, maintenant et minuit, comme les widgets.
+Un seul type, quatre formats : cercle (jauge et pourcentage), coin (jauge courbe et total), rectangle (« 145 / 200 cl », pourcentage et série, jauge), ligne (« 1,4 / 2 L », avec les décimales de toute l'app). Un tap ouvre l'app sur la touche d'ajout. Deux entrées, maintenant et minuit, comme les widgets ; l'iPhone envoie les objectifs des 7 jours suivants. Chiffres masqués, la jauge reste visible.
 
 Écarté pour cette version : un bouton d'ajout dans la complication. Son code tournerait dans l'extension, qui ne peut pas parler à l'iPhone : la prise attendrait l'ouverture de l'app, et l'iPhone rappellerait quand même de boire.
 

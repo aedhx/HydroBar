@@ -61,7 +61,10 @@ final class WatchStore: ObservableObject {
     }
 
     /// Ce que la complication montre en ce moment.
-    var face: WatchFace? { snapshot(at: Date()).map(WatchFace.init) }
+    var face: WatchFace? {
+        let now = Date()
+        return snapshot(at: now).map { WatchFace($0, at: now, calendar: calendar) }
+    }
 
     func snapshot(at date: Date) -> HydrationSnapshot? { ledger?.snapshot(at: date, calendar: calendar) }
 

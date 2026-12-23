@@ -59,20 +59,27 @@ struct RectangularComplication: View {
     @Environment(\.isLuminanceReduced) private var isDimmed
 
     var body: some View {
-        let unit = snapshot.displayUnit
         let tint = snapshot.tint(isDimmed: isDimmed)
         VStack(alignment: .leading, spacing: 1) {
             Label {
-                Text(verbatim: unit.format(ml: snapshot.currentMl))
-                    .privacySensitive()
+                // Sans la place pour l'objectif, le total seul, comme en ligne.
+                ViewThatFits(in: .horizontal) {
+                    Text(verbatim: WatchGlance.total(snapshot))
+                    Text(verbatim: snapshot.displayUnit.format(ml: snapshot.currentMl))
+                }
+                .privacySensitive()
             } icon: {
                 Image(systemName: "drop.fill")
                     .foregroundStyle(tint)
                     .widgetAccentable()
             }
             .font(totalFont)
+            // Servie la première : les deux lignes se partageraient la hauteur à
+            // parts égales, et celle-ci rétrécirait.
+            .layoutPriority(1)
             HStack(spacing: 4) {
-                Text(verbatim: "/ " + unit.format(ml: snapshot.targetMl))
+                Text(verbatim: ProgressPercent.localized(snapshot.rawProgress))
+                    .monospacedDigit()
                     .privacySensitive()
                 Spacer(minLength: 0)
                 if let streak = snapshot.streak { ComplicationStreak(streak: streak) }

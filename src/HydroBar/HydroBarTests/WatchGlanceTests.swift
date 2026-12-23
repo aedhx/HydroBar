@@ -23,9 +23,9 @@ struct WatchGlanceTests {
     }
 
     private func snapshot(_ ml: Double = 1450, target: Double = 2000, unit: AppUnit = .cl,
-                          streak: StreakSnapshot? = nil, on date: Date) -> HydrationSnapshot {
+                          goalsAhead: [String: Double]? = nil, streak: StreakSnapshot? = nil, on date: Date) -> HydrationSnapshot {
         HydrationSnapshot(currentMl: ml, targetMl: target, unit: unit.rawValue, lastUpdated: date, weekHistory: [],
-                          streak: streak)
+                          streak: streak, goalsAhead: goalsAhead)
     }
 
     private func withDefaults(_ body: (UserDefaults) throws -> Void) throws {
@@ -37,14 +37,21 @@ struct WatchGlanceTests {
 
     // MARK: - Lire l'état
 
-    /// Jamais les chiffres d'exemple : rien d'écrit, ou illisible, se dit.
+    /// Jamais les chiffres d'exemple. Le système écrit les réglages dans un
+    /// fichier : là sans se lire, la montre n'est pas encore déverrouillée.
     @Test func nothingWrittenIsNotTheExample() throws {
+        let file = FileManager.default.temporaryDirectory.appendingPathComponent("WatchGlanceTests-\(UUID().uuidString).plist")
+        defer { try? FileManager.default.removeItem(at: file) }
         try withDefaults { defaults in
-            #expect(AppGroupStore.written(in: defaults) == nil)
+            func reading() -> WatchGlance.Reading { AppGroupStore.reading(in: defaults, file: file) }
+            #expect(reading().name == "nothing")
+            try Data().write(to: file)
+            #expect(reading().name == "unreadable")
+            try FileManager.default.removeItem(at: file)
             defaults.set(Data("{".utf8), forKey: AppGroupStore.Key.snapshot)
-            #expect(AppGroupStore.written(in: defaults) == nil)
+            #expect(reading().name == "unreadable")
             defaults.set(try JSONEncoder().encode(snapshot(330, on: at(15, 9))), forKey: AppGroupStore.Key.snapshot)
-            #expect(AppGroupStore.written(in: defaults)?.currentMl == 330)
+            #expect(reading().snapshot?.currentMl == 330)
         }
     }
 
@@ -52,9 +59,10 @@ struct WatchGlanceTests {
 
     @Test func theDayStartsOverAtMidnight() {
         let streak = StreakSnapshot(current: 12, todayRegular: true, paused: false, computedOn: at(15, 9))
-        let plan = WatchGlance.plan(for: snapshot(streak: streak, on: at(15, 9)), now: at(15, 18), calendar: utc)
+        let plan = WatchGlance.plan(for: .state(snapshot(target: 2400, goalsAhead: ["2026-09-16": 2000], streak: streak, on: at(15, 9))), now: at(15, 18), calendar: utc)
         #expect(plan.moments.map(\.date) == [at(15, 18), at(16)])
         #expect(plan.moments.map(\.snapshot?.currentMl) == [1450, 0])
+        #expect(plan.moments.map(\.snapshot?.targetMl) == [2400, 2000])
         #expect(plan.moments.map(\.snapshot?.streak?.current) == [12, 12])
         #expect(plan.moments.map(\.snapshot?.streak?.todayRegular) == [true, false])
         #expect(plan.nextReading == at(16))
@@ -62,29 +70,33 @@ struct WatchGlanceTests {
 
     /// Un état d'hier lu ce matin : pas son total.
     @Test func yesterdaysTotalIsNeverShown() {
-        let plan = WatchGlance.plan(for: snapshot(on: at(14, 22)), now: at(15, 8), calendar: utc)
+        let plan = WatchGlance.plan(for: .state(snapshot(on: at(14, 22))), now: at(15, 8), calendar: utc)
         #expect(plan.moments.map(\.snapshot?.currentMl) == [0, 0])
     }
 
-    /// Pas d'état, ou montre pas encore déverrouillée, ce que rien ne
-    /// distingue : relire bientôt.
-    @Test func withoutAStateItLooksAgainSoon() {
-        let plan = WatchGlance.plan(for: nil, now: at(15, 8), calendar: utc)
+    /// Montre pas encore déverrouillée : bientôt lisible. Rien reçu : l'app
+    /// rechargera la complication elle-même, inutile de relire sans fin.
+    @Test(arguments: [(WatchGlance.Reading.unreadable, 15.0), (.nothing, 60)])
+    func withoutAStateItLooksAgain(reading: WatchGlance.Reading, minutes: Double) {
+        let plan = WatchGlance.plan(for: reading, now: at(15, 8), calendar: utc)
         #expect(plan.moments.map(\.date) == [at(15, 8)])
         #expect(plan.moments[0].snapshot == nil)
-        #expect(plan.nextReading > at(15, 8) && plan.nextReading <= at(15, 9))
+        #expect(plan.nextReading == at(15, 8).addingTimeInterval(minutes * 60))
     }
 
     // MARK: - Pile intelligente
 
-    @Test func itMattersUntilTheGoalIsReached() {
-        func interval(_ ml: Double, on date: Date) -> DateInterval? {
+    /// Objectif atteint : plus rien aujourd'hui, mais demain compte, l'app ne
+    /// tournera peut-être pas d'ici là.
+    @Test func itMattersUntilTheGoalIsReachedAndTomorrow() {
+        func intervals(_ ml: Double, on date: Date) -> [DateInterval] {
             WatchGlance.relevance(of: snapshot(ml, on: date), now: at(15, 18), calendar: utc)
         }
-        #expect(interval(1450, on: at(15, 17)) == DateInterval(start: at(15, 18), end: at(16)))
-        #expect(interval(2000, on: at(15, 17)) == nil)
-        #expect(interval(2000, on: at(14, 17)) != nil)
-        #expect(WatchGlance.relevance(of: nil, now: at(15, 18), calendar: utc) == nil)
+        let today = DateInterval(start: at(15, 18), end: at(16)), tomorrow = DateInterval(start: at(16), end: at(17))
+        #expect(intervals(1450, on: at(15, 17)) == [today, tomorrow])
+        #expect(intervals(2000, on: at(15, 17)) == [tomorrow])
+        #expect(intervals(2000, on: at(14, 17)) == [today, tomorrow])
+        #expect(WatchGlance.relevance(of: nil, now: at(15, 18), calendar: utc) == [])
     }
 
     // MARK: - Textes
@@ -95,6 +107,16 @@ struct WatchGlanceTests {
         #expect(WatchGlance.total(snapshot(1500, unit: .liter, on: at(15)), locale: french) == "1,5 / 2 L")
         let ounces = snapshot(AppUnit.oz.toMl(128), target: AppUnit.oz.toMl(80), unit: .oz, on: at(15))
         #expect(WatchGlance.total(ounces, locale: Locale(identifier: "en_US")) == "128 / 80 oz")
+    }
+
+    /// Un nombre coupé se lirait comme un autre : l'unité s'en va d'abord, puis
+    /// le total laisse la place au pourcentage.
+    @Test(arguments: [(1450.0, AppUnit.cl, "145 cl"), (1450, .liter, "1,4 L"), (2450, .ml, "2 450 ml"),
+                      (12450, .ml, "12 450"), (12455, .cl, "1 245,5"), (123_456_789, .ml, "9999%")])
+    func theCornerKeepsAWholeNumber(ml: Double, unit: AppUnit, text: String) {
+        let corner = WatchGlance.corner(snapshot(ml, target: 1000, unit: unit, on: at(15)), locale: Locale(identifier: "fr_FR"))
+        #expect(corner.replacing(#/[\u{202f}\u{a0}]/#, with: " ") == text)
+        #expect(corner.count <= 8)
     }
 
     /// VoiceOver lit l'unité en toutes lettres, avec les décimales de l'écran.
@@ -111,5 +133,15 @@ struct WatchGlanceTests {
     @Test func theImperialOunceKeepsItsNumber() {
         let spoken = WatchGlance.spoken(ml: AppUnit.ozUK.toMl(20), unit: .ozUK, locale: Locale(identifier: "en_GB"))
         #expect(spoken.hasPrefix("20 ") && spoken.contains("ounces"))
+    }
+}
+
+private extension WatchGlance.Reading {
+    var name: String {
+        switch self {
+        case .state: return "state"
+        case .unreadable: return "unreadable"
+        case .nothing: return "nothing"
+        }
     }
 }
