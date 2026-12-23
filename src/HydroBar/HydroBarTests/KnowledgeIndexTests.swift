@@ -102,7 +102,7 @@ import Foundation
         #expect(closest("J'ai bu moins aujourd'hui, que faire ?", "fr").contains(.noCatchUp))
     }
 
-    /// 12 questions neuves par langue : le résultat des listes, sans modèle.
+    /// 12 questions neuves par langue : le résultat des listes.
     /// Au premier essai, avant toute retouche, 55 sur 108 en premier et 62 dans les trois premières.
     @Test func freshQuestionsStayUnderstood() async {
         var understood = 0

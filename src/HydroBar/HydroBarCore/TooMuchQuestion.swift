@@ -3,8 +3,7 @@
 //  HydroBarCore
 //
 //  « Je bois 5 litres par jour, c'est trop ? » : une grande quantité, ou le
-//  mot « trop ». Le code ajoute alors lui-même la fiche qui dit le danger,
-//  quel que soit le choix du modèle.
+//  mot « trop ». La fiche qui dit le danger passe alors en premier.
 //
 
 import Foundation

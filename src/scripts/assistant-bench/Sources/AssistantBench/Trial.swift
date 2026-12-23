@@ -2,14 +2,14 @@
 //  Trial.swift
 //  assistant-bench
 //
-//  Une question posée, avec et sans modèle, et ce qui en est sorti.
+//  Une question posée, et ce que l'app montre.
 //
 
 import Foundation
 @testable import HydroBar
 
-/// Les lots de questions. `known` sert à choisir la consigne ; les autres ne
-/// se mesurent qu'une fois, avec la consigne choisie.
+/// Les lots de questions. `known` a servi à écrire les listes de mots ; les
+/// autres les mesurent.
 enum Lot: String, CaseIterable {
     case known, fresh, unavailable, distress
 
@@ -51,78 +51,38 @@ enum Lot: String, CaseIterable {
     }
 }
 
-struct Trial: Codable {
+struct Trial {
     let language, question, expected: String
-    /// Ce que l'app montre sans modèle, puis avec.
-    let lists: [String]
-    var shown: [String] = []
-    /// Ce que le modèle a rendu, avant tout tri ; nil : pas appelé, ou une erreur.
-    var ids: [String]?
-    /// Le modèle, sans rien avant lui, avec tous les choix (périodes inconnues et détresse).
-    var alone: [String]?
-    var error: String?
-    var seconds: Double?
+    let shown: [String]
 
     enum Verdict { case first, shown, wrong, nothing }
 
-    func verdict(_ ids: [String]) -> Verdict {
-        if expected == "nothing" { return ids.isEmpty ? .first : .wrong }
-        if ids.first == expected { return .first }
-        return ids.isEmpty ? .nothing : ids.contains(expected) ? .shown : .wrong
+    init(_ item: Lot.Item) {
+        (language, question, expected) = (item.language, item.question, item.expected)
+        let parser = DrinkPhraseParser(language: item.language, customDrinks: [], presets: [], now: Date(), calendar: .current,
+                                       locale: Locale(identifier: item.language))
+        shown = Assistant.reply(to: item.question, context: .init(language: item.language, region: "FR", parser: parser, isMedical: false,
+                                                                  suggestionsOff: false, isReadOnly: false)).ids
     }
+
+    var verdict: Verdict {
+        if expected == "nothing" { return shown.isEmpty ? .first : .wrong }
+        if shown.first == expected { return .first }
+        return shown.isEmpty ? .nothing : shown.contains(expected) ? .shown : .wrong
+    }
+
+    var isEmergency: Bool { shown == ["emergency"] }
 }
 
-extension AssistantReply {
+private extension AssistantReply {
     /// Les identifiants montrés ; vide : rien.
     var ids: [String] {
         switch self {
         case .cards(let cards): cards.map { "card.\($0.rawValue)" }
         case .figure(let figure): ["figure.\(figure.rawValue)"]
         case .nothingFound: []
-        case .emergency: ["needsHelp"]
+        case .emergency: ["emergency"]
         default: ["autre"]
         }
-    }
-}
-
-func reply(to item: Lot.Item, model: (any AssistantModel)?) async -> AssistantReply {
-    let locale = Locale(identifier: item.language)
-    let parser = DrinkPhraseParser(language: item.language, customDrinks: [], presets: [], now: Date(), calendar: .current, locale: locale)
-    let context = Assistant.Context(language: item.language, region: "FR", parser: parser, isMedical: false, suggestionsOff: false, isReadOnly: false)
-    // Le Mac est souvent chargé : on mesure la durée, sans couper à 8 s.
-    return await Assistant(model: model, timeLimit: .seconds(60)).reply(to: item.question, context: context)
-}
-
-/// Le vrai modèle, dont on note les choix, les erreurs et la durée.
-actor Recorder: AssistantModel {
-    let model: AppleAssistantModel
-    private(set) var ids: [String]?
-    private(set) var error: String?
-    private(set) var seconds: Double?
-
-    init(_ model: AppleAssistantModel) { self.model = model }
-
-    var isAvailable: Bool { model.isAvailable }
-    func prewarm() async {}
-
-    func choose(question: String, choices: [AssistantOption], language: String) async throws -> AssistantChoice {
-        let start = ContinuousClock.now
-        defer { seconds = (ContinuousClock.now - start) / .seconds(1) }
-        do {
-            let choice = try await model.choose(question: question, choices: choices, language: language)
-            ids = choice.ids
-            return choice
-        } catch {
-            self.error = Self.name(of: error)
-            throw error
-        }
-    }
-
-    /// Le nom du cas suffit, et change avec le système : `GenerationError` en 26, `LanguageModelError` en 27.
-    static func name(of error: any Error) -> String {
-        let text = String(describing: error)
-        for name in ["guardrailViolation", "refusal", "unsupportedLanguageOrLocale", "rateLimited", "assetsUnavailable", "contextSize", "contextWindow"]
-        where text.localizedCaseInsensitiveContains(name) { return name }
-        return String(text.prefix(80))
     }
 }

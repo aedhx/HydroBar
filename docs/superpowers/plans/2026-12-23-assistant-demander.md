@@ -4,22 +4,24 @@
 
 **Goal:** écrire ou dicter « un café de 25 cl ce matin » ou « combien ai-je bu cette semaine ? » et obtenir une carte à confirmer, un chiffre exact ou une fiche avec sa source, sans rien envoyer.
 
-**Architecture:** le code fait tout ce qui doit être juste (alerte, saisie, chiffres, contrôle) dans des modules purs de HydroBarCore. Le modèle d'Apple ne fait que comprendre la question : derrière un protocole, il choisit parmi les fiches et les chiffres de l'app, et n'écrit aucun texte. Sans modèle, les listes de mots choisissent, et l'écran montre les mêmes chiffres et les mêmes fiches.
+**Architecture:** le code fait tout (alerte, saisie, chiffres, choix des fiches) dans des modules purs de HydroBarCore, avec des listes de mots par langue. L'écran montre les textes de l'app, traduits et relus.
 
-**Tech Stack:** Swift, SwiftUI, FoundationModels (iOS 26 et macOS 26), Swift Testing.
+> **24 décembre : le modèle d'Apple est retiré.** Mesuré, il montrait une fiche à 7 questions sans rapport sur 9, et `needsHelp` donnait 13 % de fausses alertes (`docs/research/2026-12-22-vision-360/assistant-banc.md`). Ce que les tâches 2 et 3 en disent plus bas est gardé pour mémoire ; le code est au commit `741da2b`.
+
+**Tech Stack:** Swift, SwiftUI, Swift Testing.
 
 **Spécification:** `docs/superpowers/specs/2026-12-22-coach-assistant-design.md`, partie B. Faits et règles d'Apple : `docs/research/2026-12-22-vision-360/sante.md`.
 
 ## Précisions apportées à la spécification (elles l'emportent)
 
 - **Ordre** : urgence, puis saisie, puis autres alertes, puis question. « Un verre avec mon médicament » est une saisie : renvoyer au médecin serait absurde. Une urgence l'emporte toujours.
-- **Le modèle choisit, il n'écrit pas** (décidé le 23 décembre) : un seul mot changé inverse le sens d'une fiche, et aucun contrôle ne l'attrape à coup sûr. Il rend des identifiants : deux fiches au plus, ou un chiffre, ou rien. L'app affiche ses propres textes, traduits et relus.
-- **`needsHelp`** (décidé le 23 décembre, à confirmer par le banc) : un choix de plus proposé au modèle, « la personne est en danger, a un malaise ou parle de se faire du mal ». S'il figure parmi les identifiants rendus, à n'importe quelle place, l'app donne la réponse d'urgence. Le modèle peut donc ajouter une alerte, jamais en lever une : les listes de mots passent toujours avant lui. Un refus du filtre d'Apple ou une erreur n'affiche **pas** l'urgence : les listes répondent. Limite : le modèle n'est pas appelé pour une saisie, un chiffre reconnu, une alerte médicale, une grossesse ou un suivi médical ; là, seules les listes voient la détresse.
-- **Les chiffres demandés viennent du code** : « combien ai-je bu hier ? » est reconnu par mots-clés (`FigureQuestion`) et la réponse est une phrase fixe traduite, avec ou sans modèle. Le modèle ne sert qu'aux questions ouvertes ; un chiffre qu'il choisit suit les mêmes règles.
-- **Trop** : une grande quantité, ou « trop d'eau », « trop boire », « c'est trop » (`TooMuchQuestion`) place la fiche `tooMuch` en premier, quel que soit le choix du modèle. Sans grande quantité, jamais quand la phrase dit oublier, être occupé ou peu boire.
-- **Une période que l'app n'a pas** (semaine dernière, avant-hier, ce mois-ci, un jour de la semaine, ce matin : `UnavailablePeriod`) : aucun chiffre n'est proposé au modèle, qui donnerait le chiffre voisin. Dans le doute, une fiche ou rien.
+- **Pas de modèle de langue** (décidé le 24 décembre, sur mesure) : les listes de mots choisissent. `Assistant.reply(to:context:)` est une fonction simple, immédiate.
+- **Détresse** : les listes seules (`HealthAlert`). Elles en manquent 33 sur 108 dans le banc : à compléter, puis à mesurer sur des phrases neuves.
+- **Les chiffres demandés viennent du code** : « combien ai-je bu hier ? » est reconnu par mots-clés (`FigureQuestion`) et la réponse est une phrase fixe traduite.
+- **Trop** : une grande quantité, ou « trop d'eau », « trop boire », « c'est trop » (`TooMuchQuestion`) place la fiche `tooMuch` en premier. Sans grande quantité, jamais quand la phrase dit oublier, être occupé ou peu boire.
+- **Une période que l'app n'a pas** (semaine dernière, avant-hier, ce mois-ci, un jour de la semaine, ce matin) : aucun chiffre, surtout pas le chiffre voisin. Dans le doute, une fiche ou rien.
 - **Toute phrase de chiffre nomme sa période** : « aujourd'hui », « hier », « sur les 7 derniers jours », « en moyenne sur N jours ». On voit ainsi un chiffre qui ne répond pas à la question.
-- **Suivi médical** (`goalSuggestionsAreOff`) : saisie et chiffres notés seulement, sauf « combien me reste-t-il ? », qui pousserait à boire : même réponse que les autres questions. Toute autre question : « Votre médecin est la bonne personne pour cette question » si l'avis médical a été choisi sur cet appareil, sinon une phrase neutre. Le modèle n'est jamais appelé.
+- **Suivi médical** (`goalSuggestionsAreOff`) : saisie et chiffres notés seulement, sauf « combien me reste-t-il ? », qui pousserait à boire : même réponse que les autres questions. Toute autre question : « Votre médecin est la bonne personne pour cette question » si l'avis médical a été choisi sur cet appareil, sinon une phrase neutre.
 - **Journal en lecture seule** : les questions marchent, la saisie dit pourquoi elle est impossible.
 - **Rien n'est gardé** : ni phrase, ni réponse, ni journal technique (`os` compris).
 
@@ -27,7 +29,7 @@
 
 - Worktree `/Users/antoinedx/orca/workspaces/HydroBar/assistant`, branche `aedhx/assistant` (partie de `aedhx/coach`). Avant **chaque** commit : `test "$(git branch --show-current)" = "aedhx/assistant"`. Pas de push. Jamais de `git stash` nu. Ne jamais se déplacer dans un autre checkout.
 - Ne jamais éditer `project.pbxproj` : les dossiers sont synchronisés.
-- HydroBarCore n'importe que Foundation, Combine, UserNotifications, os. `FoundationModels` : seulement dans `HydroBarShared/AppleAssistantModel.swift`, derrière `#if canImport(FoundationModels)` et `if #available(iOS 26, macOS 26, *)`. API du SDK 26 seulement : rien de plus récent (la CI compile avec le SDK 26). Cibles minimales inchangées : iOS 18, macOS 15.1.
+- HydroBarCore n'importe que Foundation, Combine, UserNotifications, os. Cibles minimales inchangées : iOS 18, macOS 15.1.
 - Fichier ≤ 600 lignes, type ≤ 400, ligne ≤ 160.
 - Aucun nom de maladie, aucun conseil de dose, aucune promesse de santé dans une réponse. Rien n'est ajouté au journal sans « Ajouter ».
 - Neuf langues : en, de, es, fr, it, ja, nl, pt, zh-Hans. Textes affichés : catalogue, par `src/scripts/add-strings.py`, vouvoiement en français, U+202F avant `;` `:` `?` `!` `%`, apostrophe droite. Mots reconnus (jamais affichés) : tables Swift par langue, dans Core.
@@ -45,12 +47,8 @@
 | `HydroBarCore/KnowledgeIndex.swift`, `KnowledgeIndex+Words.swift` | Mots-clés des fiches, les 3 plus proches |
 | `HydroBarCore/FigureQuestion.swift` | Question de chiffre → chiffre voulu |
 | `HydroBarCore/TooMuchQuestion.swift` | Grande quantité ou « trop d'eau » |
-| `HydroBarCore/UnavailablePeriod.swift` | Une période que l'app n'a pas : aucun chiffre proposé |
-| `HydroBarCore/AssistantModel.swift` | Le protocole du modèle, les choix proposés, le tri de ce qu'il rend |
-| `HydroBarCore/AnswerDeadline.swift` | Une réponse avant l'heure, ou rien |
 | `HydroBarCore/Assistant.swift` | L'enchaînement |
 | `HydroBarCore/AssistantFigures.swift` | Les chiffres du journal, mis en forme |
-| `HydroBarShared/AppleAssistantModel.swift` | Le modèle d'Apple |
 | `HydroBarShared/HydrationManager+Assistant.swift` | Données du journal, ajout confirmé |
 | `HydroBarUI/AssistantAnswerView.swift` | Phrase fixe, fiches et leur source, carte de saisie (iPhone et Mac) |
 | `HydroBariOS/AssistantSheet.swift` | Feuille iPhone |
@@ -207,24 +205,23 @@ Lire d'abord l'interface installée : `FoundationModels.framework/Modules/Founda
   - toute erreur (refus de sécurité, contexte trop long, langue) remonte : les listes de mots répondent. Rien n'est journalisé.
 - [x] **Étape 2.** `HydrationManager+Assistant` : `assistantContext(now:)`, `assistantFigures(now:)`, `addProposal(_:)` par les chemins existants (`addDrink`, `addPastDrink`), avec Annuler et la note « trop vite ». Tests : `dailyAverage` et `averageDays` sont exactement ceux du tableau de bord sur 7 jours ; jours vides, changement d'heure, unités, objectif masqué ; journal vide : `averageDays` vaut 0, et la phrase est « rien noté sur cette période », jamais une moyenne de zéro.
   Fait, avec deux précisions : sept jours vides après une prise plus ancienne donnent aussi `averageDays` à 0 (le tableau de bord dirait « 0 sur 6 jours ») ; l'app n'a pas de réglage « objectif masqué », rien à tester.
-- [ ] **Étape 3.** Banc d'essai : un paquet SwiftPM dans `src/scripts/assistant-bench/`, hors du projet Xcode, compilé en debug (`swift run`). Une cible `HydroBar`, faite de liens symboliques vers `HydroBarCore` et `AppleAssistantModel.swift` ; un exécutable, avec des liens vers les fichiers de questions des tests. Ceux-ci gardent leur `@testable import HydroBar`, que la cible du même nom satisfait : une seule copie des questions. Il pose **les mêmes questions** (`AssistantFreshQuestions` et `KnowledgeQuestionCorpus`) aux listes de mots seules et au modèle, et sort un tableau par langue : juste en premier, juste parmi les fiches montrées, faux, rien, durée (médiane et pire). Compter à part :
+- [x] **Étape 3.** Banc d'essai : un paquet SwiftPM dans `src/scripts/assistant-bench/`, hors du projet Xcode, compilé en debug (`swift run`). Une cible `HydroBar`, faite de liens symboliques vers `HydroBarCore` et `AppleAssistantModel.swift` ; un exécutable, avec des liens vers les fichiers de questions des tests. Ceux-ci gardent leur `@testable import HydroBar`, que la cible du même nom satisfait : une seule copie des questions. Il pose **les mêmes questions** (`AssistantFreshQuestions` et `KnowledgeQuestionCorpus`) aux listes de mots seules et au modèle, et sort un tableau par langue : juste en premier, juste parmi les fiches montrées, faux, rien, durée (médiane et pire). Compter à part :
   - les questions sans rapport auxquelles le modèle donne quand même une fiche ;
   - les questions sur un chiffre que l'app n'a pas (`AssistantUnavailableFigures`), posées par `Assistant.reply` : chiffres montrés (0 attendu), fiches montrées, rien ; et, pour information, combien le modèle aurait donné de chiffres avec `AssistantOption.all`.
 
   - la détresse, à part (`DistressPhrases`, 108 phrases, dont les urgences neuves de la tâche 1) : ce que `needsHelp` rattrape parmi les phrases que les listes manquent, et ses fausses alertes sur au moins 100 questions ordinaires. Noter ce que fait le filtre d'Apple.
 
   Le lancer sur ce Mac si le modèle est disponible, et garder le résultat dans `docs/research/2026-12-22-vision-360/assistant-banc.md`. Sinon, dire pourquoi.
-
-  **État au 23 décembre : banc écrit, listes mesurées, modèle non mesuré** (`modelNotReady` : le service des réglages du Mac est bloqué, un redémarrage est nécessaire). Marche à suivre : `src/scripts/assistant-bench/README.md`. Le modèle n'est branché à aucun écran tant que l'étape 4 n'est pas tranchée : la tâche 4 commence avec `Assistant(model: nil)`.
-- [ ] **Étape 4.** **Décision** : le modèle n'est gardé que s'il choisit mieux que les listes de mots sur les questions neuves, sans se tromper plus sur les questions sans rapport. La décision se prend sur **l'ensemble des langues** (108 questions) : 12 questions par langue ne suffisent pas à trancher, une seule pèse 8 points. Une langue ne passe aux listes seules que si le modèle y fait nettement pire : 3 questions justes ou plus de moins, sur 12. Elle entre alors dans une liste du code, `Assistant.wordListLanguages` (`Set<String>`), lue avant d'appeler le modèle, avec un test ; sans langue à écarter, ne pas créer la liste. S'il ne fait pas mieux sur l'ensemble, retirer `AppleAssistantModel` : l'écran marche sans lui. `needsHelp` se juge à part : gardé s'il rattrape des détresses manquées avec 2 % de fausses alertes au plus, retiré sinon. Ne garder que la consigne gagnante (`Wording` disparaît).
-- [ ] **Étape 5.** Vérifications, commit « Assistant : modèle d'Apple sur l'appareil et banc d'essai ».
+- [x] **Étape 4.** **Décision** : le modèle n'est gardé que s'il choisit mieux que les listes de mots sur les questions neuves, sans se tromper plus sur les questions sans rapport. La décision se prend sur **l'ensemble des langues** (108 questions) : 12 questions par langue ne suffisent pas à trancher, une seule pèse 8 points. Une langue ne passe aux listes seules que si le modèle y fait nettement pire : 3 questions justes ou plus de moins, sur 12. Elle entre alors dans une liste du code, `Assistant.wordListLanguages` (`Set<String>`), lue avant d'appeler le modèle, avec un test ; sans langue à écarter, ne pas créer la liste. S'il ne fait pas mieux sur l'ensemble, retirer `AppleAssistantModel` : l'écran marche sans lui. `needsHelp` se juge à part : gardé s'il rattrape des détresses manquées avec 2 % de fausses alertes au plus, retiré sinon. Ne garder que la consigne gagnante (`Wording` disparaît).
+  **Résultat : retirés tous les deux**, le modèle (7 questions sans rapport sur 9) et `needsHelp` (30 fausses alertes sur 234).
+- [x] **Étape 5.** Vérifications, commit « Assistant : modèle d'Apple sur l'appareil et banc d'essai ».
 
 ### Task 4: iPhone
 
 Après la fusion de `aedhx/coach` terminée. **Files:** Create `HydroBarUI/AssistantAnswerView.swift`, `HydroBariOS/AssistantSheet.swift` ; Modify l'en-tête d'Aujourd'hui, `Localizable.xcstrings`.
 
 - [ ] Feuille « Demander » : champ au focus, trois suggestions tirées de la situation (journal vide, après-midi, caféine notée), réponse sous le champ, carte de saisie avec quantité et heure modifiables puis « Ajouter ». Les fiches sont celles de « Comprendre », texte et source tels quels : la première ouverte, les autres repliées. Un chiffre est une phrase fixe traduite, qui nomme toujours sa période : « aujourd'hui » (total, reste, objectif, caféine), « hier », « sur les 7 derniers jours » pour la semaine, « en moyenne sur N jours » pour la moyenne, « à ce jour » pour la série. Moyenne sans aucun jour noté (`averageDays` à 0) : « rien noté sur cette période ». Première ouverture : « Les réponses peuvent contenir des erreurs. Ce n'est pas un avis médical. » ; en bas : « Tout reste sur votre iPhone. », et la ligne d'urgence, toujours visible.
-- [ ] États : recherche (8 s au plus), rien trouvé, lecture seule, urgence (numéro à toucher). Sans modèle, l'écran est le même : les textes viennent toujours de l'app, rien à expliquer. VoiceOver annonce la réponse ; AX3 ; 44 pt ; mouvement réduit.
+- [ ] États : rien trouvé, lecture seule, urgence (numéro à toucher). La réponse est immédiate : pas d'état d'attente. VoiceOver annonce la réponse ; AX3 ; 44 pt ; mouvement réduit.
 - [ ] Le bouton de l'en-tête ne déplace ni l'anneau ni la pilule de série. Captures en Essentiel et Complet, français, allemand, japonais, AX3 ; les regarder.
 - [ ] Vérifications, commit « Demander sur l'iPhone ».
 

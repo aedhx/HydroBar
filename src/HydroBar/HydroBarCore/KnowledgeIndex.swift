@@ -2,9 +2,8 @@
 //  KnowledgeIndex.swift
 //  HydroBarCore
 //
-//  Les fiches proches d'une question, par listes de mots, quand le modèle
-//  est absent, trop lent ou sans choix. Rien ne correspond : aucune fiche,
-//  plutôt qu'une fiche au hasard.
+//  Les fiches proches d'une question, par listes de mots. Rien ne correspond :
+//  aucune fiche, plutôt qu'une fiche au hasard.
 //
 
 import Foundation

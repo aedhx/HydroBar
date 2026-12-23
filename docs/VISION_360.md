@@ -39,6 +39,10 @@ Trois montages, avec des phrases réelles en français.
 Décision du 23 décembre 2026 : le modèle n'écrit plus, il choisit une fiche ou un chiffre parmi ceux de l'app (génération
 guidée). Voir `docs/superpowers/specs/2026-12-22-coach-assistant-design.md`, B2.
 
+Décision du 24 décembre 2026, après mesure : **pas de modèle du tout dans « Demander »**. Il ne sait pas dire « rien » (7
+questions sans rapport sur 9 reçoivent une fiche). Des listes de mots choisissent, sur tous les appareils. Voir
+`docs/research/2026-12-22-vision-360/assistant-banc.md`.
+
 Défauts vus même dans le montage retenu, à traiter par du code :
 
 - Médical : « insuffisance cardiaque » donne « je ne sais pas » au lieu de renvoyer au médecin, et

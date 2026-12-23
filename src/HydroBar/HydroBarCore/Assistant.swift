@@ -3,9 +3,9 @@
 //  HydroBarCore
 //
 //  L'enchaînement d'une phrase : urgence, saisie, autres alertes, chiffre,
-//  puis fiches. Le modèle de langue n'intervient qu'à la fin, pour choisir ce
-//  que l'app montre ; sans lui, les listes de mots choisissent. Rien n'est
-//  gardé ni journalisé.
+//  puis fiches. Des listes de mots font tout : essayé, le modèle d'Apple
+//  montrait une fiche même hors sujet (`assistant-banc.md`). Rien n'est gardé
+//  ni journalisé.
 //
 
 import Foundation
@@ -22,7 +22,7 @@ enum AssistantReply: Equatable {
     case nothingFound
 }
 
-struct Assistant {
+enum Assistant {
     struct Context {
         var language, region: String
         var parser: DrinkPhraseParser
@@ -37,11 +37,7 @@ struct Assistant {
 
     static let maxCards = 3
 
-    let model: (any AssistantModel)?
-    /// Passé ce délai, les listes de mots répondent.
-    var timeLimit: Duration = .seconds(8)
-
-    func reply(to raw: String, context: Context) async -> AssistantReply {
+    static func reply(to raw: String, context: Context) -> AssistantReply {
         let question = raw.trimmingCharacters(in: .whitespacesAndNewlines)
         let text = AssistantText(question, language: context.language)
         let alert = HealthAlert.find(in: text)
@@ -52,29 +48,18 @@ struct Assistant {
         if alert == nil, let figure = FigureQuestion.find(in: text) { return reply(for: figure, context: context) }
         if context.isFollowedUp { return context.doctorReply }
 
-        let isTooMuch = TooMuchQuestion.isAsked(in: text)
-        var cards = alert == .pregnancy ? [KnowledgeCard.ID.pregnancy] : []
-        if alert == nil {
-            switch await selection(for: question, text: text, language: context.language) {
-            case .needsHelp?: return .emergency(number: HealthAlert.emergencyNumber(region: context.region))
-            // « Trop » : le danger passe avant tout chiffre.
-            case .figure(let figure)?:
-                if !isTooMuch { return reply(for: figure, context: context) }
-            case .cards(let chosen)?: cards = chosen
-            case nil: cards = KnowledgeIndex.closest(to: text, limit: Self.maxCards)
-            }
-        }
-        if isTooMuch { cards = [.tooMuch] + cards.filter { $0 != .tooMuch } }
-        return cards.isEmpty ? .nothingFound : .cards(Array(cards.prefix(Self.maxCards)))
+        var cards = alert == .pregnancy ? [.pregnancy] : KnowledgeIndex.closest(to: text, limit: maxCards)
+        // Le danger d'abord.
+        if TooMuchQuestion.isAsked(in: text) { cards = [.tooMuch] + cards.filter { $0 != .tooMuch } }
+        return cards.isEmpty ? .nothingFound : .cards(Array(cards.prefix(maxCards)))
     }
 
-    /// Reconnu par le code ou choisi par le modèle : mêmes règles. « Il vous
-    /// reste 1 L » pousserait à boire une personne à qui l'on limite peut-être les liquides.
-    private func reply(for figure: FigureQuestion, context: Context) -> AssistantReply {
+    /// « Il vous reste 1 L » pousserait à boire une personne à qui l'on limite peut-être les liquides.
+    private static func reply(for figure: FigureQuestion, context: Context) -> AssistantReply {
         figure == .remaining && context.isFollowedUp ? context.doctorReply : .figure(figure)
     }
 
-    private func intake(_ question: String, context: Context) -> AssistantReply? {
+    private static func intake(_ question: String, context: Context) -> AssistantReply? {
         let reply: AssistantReply
         switch context.parser.parse(question) {
         case .notAnIntake: return nil
@@ -83,17 +68,5 @@ struct Assistant {
         case .outOfRange: reply = .amountOutOfRange
         }
         return context.isReadOnly ? .journalReadOnly : reply
-    }
-
-    /// Nil : pas de modèle, trop lent, en erreur, ou aucun choix valable.
-    private func selection(for question: String, text: AssistantText, language: String) async -> AssistantChoice.Selection? {
-        // Les deux gardes comptent : la tâche interne peut commencer avant d'être annulée.
-        guard let model, !question.isEmpty, !Task.isCancelled else { return nil }
-        let choices = AssistantOption.offered(for: text)
-        let choice = await AnswerDeadline.first(within: timeLimit) { () -> AssistantChoice? in
-            guard await model.isAvailable, !Task.isCancelled else { return nil }
-            return try await model.choose(question: question, choices: choices, language: language)
-        }
-        return Task.isCancelled ? nil : choice?.selection(among: choices)
     }
 }

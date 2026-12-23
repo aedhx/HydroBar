@@ -4,7 +4,7 @@
 //
 //  12 questions par langue, écrites avant toute retouche des listes de mots,
 //  avec la fiche ou le chiffre attendu. Elles mesurent, elles ne se
-//  retouchent pas ; le banc d'essai les pose aussi au modèle.
+//  retouchent pas.
 //
 
 @testable import HydroBar

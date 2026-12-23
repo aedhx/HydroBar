@@ -5,7 +5,7 @@ import PackageDescription
 // leur `@testable import HydroBar`, servent ici telles quelles.
 let package = Package(
     name: "assistant-bench",
-    platforms: [.macOS("26.0")],
+    platforms: [.macOS("15.1")],
     targets: [
         .target(name: "HydroBar"),
         .executableTarget(name: "AssistantBench", dependencies: ["HydroBar"]),
