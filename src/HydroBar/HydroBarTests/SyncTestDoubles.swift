@@ -32,6 +32,9 @@ final class SyncFakeDriver: SyncEngineDriving {
     private(set) var fetchCount = 0
     private(set) var sendCount = 0
     private(set) var pending: [CKRecord.ID] = []
+    var pendingSaves: [CKRecord.ID] { pending }
+    /// La file rangée dans l'état du moteur : reprise avec lui, une fois.
+    var queueInState: [CKRecord.ID] = []
     /// La vraie implémentation ouvre le conteneur ici : une barrière fermée
     /// ne doit jamais y arriver.
     private(set) var statusChecks = 0
@@ -60,6 +63,8 @@ final class SyncFakeDriver: SyncEngineDriving {
         isRunning = true
         startCount += 1
         startedWithState = stateData
+        if stateData != nil { enqueueSaves(queueInState) }
+        queueInState = []
     }
     func stop() { isRunning = false; pending.removeAll() }
     func ensureZone() { zoneRequests += 1 }

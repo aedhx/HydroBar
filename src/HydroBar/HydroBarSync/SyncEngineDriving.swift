@@ -75,6 +75,8 @@ protocol SyncEngineDriving: AnyObject {
     func stop()
     func ensureZone()
     func enqueueSaves(_ ids: [CKRecord.ID])
+    /// Les fiches de notre zone encore dans la file du moteur.
+    var pendingSaves: [CKRecord.ID] { get }
     /// Réduit les prochains lots ; `false` au plancher.
     func reduceBatchSize() -> Bool
     func fetchChanges() async throws
@@ -145,6 +147,10 @@ final class CloudSyncEngine: SyncEngineDriving {
     func enqueueSaves(_ ids: [CKRecord.ID]) {
         guard !ids.isEmpty else { return }
         engine?.state.add(pendingRecordZoneChanges: ids.map { .saveRecord($0) })
+    }
+
+    var pendingSaves: [CKRecord.ID] {
+        engine.map { Self.savesToSend($0.state.pendingRecordZoneChanges, scope: .all) } ?? []
     }
 
     /// Les fiches à construire pour cet envoi. Celles d'une autre zone,

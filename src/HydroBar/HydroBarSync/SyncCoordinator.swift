@@ -222,6 +222,7 @@ final class SyncCoordinator: ObservableObject {
             guard host.writeSyncBackup() else { return setState(.error) }
             store.backupDone = true
         }
+        prepareReread()
         driver.start(stateData: store.engineState)
         let waiting = store.takePendingRecordNames()
         driver.enqueueSaves(waiting.map { CKRecord.ID(recordName: $0, zoneID: RecordCodec.zoneID) })
@@ -233,11 +234,12 @@ final class SyncCoordinator: ObservableObject {
     /// Récupère puis envoie. Après la récupération d'un démarrage, tout ce
     /// qu'iCloud ne connaît pas part : à la première synchro, c'est tout le
     /// journal ; ensuite, un filet pour ce qu'aucun changement n'a annoncé.
-    private func syncRound(afterStart: Bool = false) async {
+    func syncRound(afterStart: Bool = false) async {
         let generation = runGeneration
         let fetched = await fetch()
         // Arrêté ou relancé pendant la récupération : ce tour n'a plus cours.
         guard driver.isRunning, generation == runGeneration else { return }
+        if fetched, isRereadDue { return await rereadEverything() }
         if fetched {
             flushWaiting()
             if afterStart || !store.firstSyncDone {
@@ -252,7 +254,7 @@ final class SyncCoordinator: ObservableObject {
     /// récupération ratée s'arrête là (`fetchFailure`), sans boucle.
     func finishFirstSync() {
         Task { [weak self] in
-            guard let self, driver.isRunning, callsInFlight == 0, !store.firstSyncDone else { return }
+            guard let self, driver.isRunning, callsInFlight == 0, !store.firstSyncDone || isRereadDue else { return }
             await syncRound()
         }
     }
