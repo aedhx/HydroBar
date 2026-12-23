@@ -104,6 +104,39 @@ struct SafetyNoteDisplayTests {
         #expect(display.update(Scene(note: nil)) == Self.nothing)
     }
 
+    @Test func theAnnouncementWaitsForTheSheetToLeave() {
+        var display = opened()
+        _ = display.update(Scene(note: .fastIntake, isHidden: true))
+        // La feuille descend encore : la note a sa place, sans être lue.
+        #expect(display.update(Scene(note: .fastIntake, isReturning: true)) == Self.nothing)
+        #expect(display.shown == .fastIntake)
+        #expect(display.update(Scene(note: .fastIntake)) == Effects(scrollsToTop: false, announces: .fastIntake))
+        // Déjà lue : le retour suivant ne la relit pas.
+        _ = display.update(Scene(note: .fastIntake, isHidden: true))
+        _ = display.update(Scene(note: .fastIntake, isReturning: true))
+        #expect(display.update(Scene(note: .fastIntake)) == Self.nothing)
+    }
+
+    @Test func aNoteGoneOrReplacedWhileTheSheetLeavesIsNotRead() {
+        var closed = opened()
+        _ = closed.update(Scene(note: .fastIntake, isHidden: true))
+        _ = closed.update(Scene(note: .fastIntake, isReturning: true))
+        _ = closed.update(Scene(note: nil, isReturning: true))
+        #expect(closed.update(Scene(note: nil)) == Self.nothing)
+
+        var replaced = opened()
+        _ = replaced.update(Scene(note: .fastIntake, isHidden: true))
+        #expect(replaced.update(Scene(note: .wellAboveGoal, isReturning: true)) == Self.nothing)
+        #expect(replaced.update(Scene(note: .wellAboveGoal)) == Effects(scrollsToTop: false, announces: .wellAboveGoal))
+
+        // Une autre feuille s'ouvre avant la fin : l'attente reprend.
+        var covered = opened()
+        _ = covered.update(Scene(note: .fastIntake, isHidden: true))
+        _ = covered.update(Scene(note: .fastIntake, isReturning: true))
+        #expect(covered.update(Scene(note: .fastIntake, isHidden: true)) == Self.nothing)
+        #expect(covered.update(Scene(note: .fastIntake)) == Effects(scrollsToTop: false, announces: .fastIntake))
+    }
+
     @Test func aNoteAlreadyThereAtLaunchStaysQuiet() {
         // Au lancement : à l'écran dès le premier rendu, sans remontée ni annonce,
         // ni alors ni au prochain changement.

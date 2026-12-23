@@ -6,8 +6,8 @@
 //  vitre et se fait lire par VoiceOver (spec Cartes en feutrine § 2.5).
 //  Pendant « Maintenir pour ajouter », l'objectif peut être dépassé en plein
 //  appui : une note nouvelle attend le relâchement, rien ne bouge sous le
-//  doigt. Sous une feuille, elle prend sa place mais attend le retour pour
-//  être lue. Pur : l'écran décrit la scène et applique la réponse.
+//  doigt. Sous une feuille, elle prend sa place mais attend la fin du retour
+//  pour être lue. Pur : l'écran décrit la scène et applique la réponse.
 //
 
 import Foundation
@@ -23,6 +23,9 @@ struct SafetyNoteDisplay: Equatable {
         var isHolding = false
         /// Une feuille ou une autre page couvre l'écran.
         var isHidden = false
+        /// Elle vient de partir : elle descend encore, et VoiceOver parlerait
+        /// par-dessus son propre retour à l'écran.
+        var isReturning = false
         /// Un ajout vient d'être fait ici (la plaque « Annuler » est là).
         var addedHere = false
     }
@@ -64,7 +67,7 @@ struct SafetyNoteDisplay: Equatable {
         // ici, jamais pour une prise venue du Mac ou l'heure qui passe. Une
         // taille de texte qui la déplace en haut la remontre aussi.
         effects.scrollsToTop = isNew ? scene.isInScroll && scene.addedHere : movedIntoScroll
-        if isUnread, !scene.isHidden {
+        if isUnread, !scene.isHidden, !scene.isReturning {
             isUnread = false
             effects.announces = note
         }

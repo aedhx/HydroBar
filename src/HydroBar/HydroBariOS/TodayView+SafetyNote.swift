@@ -30,7 +30,23 @@ extension TodayView {
 
     var safetyScene: SafetyNoteDisplay.Scene {
         SafetyNoteDisplay.Scene(note: manager.safetyNote, isInScroll: dynamicTypeSize.isAccessibilitySize,
-                                isHolding: isHolding, isHidden: isHidden, addedHere: addUndo.event != nil)
+                                isHolding: isHolding, isHidden: isHidden, isReturning: awaitsSafetyReturn,
+                                addedHere: addUndo.event != nil)
+    }
+
+    /// L'écran se couvre ou se découvre. Au retour, l'annonce attend que la
+    /// feuille soit partie ; la fin de l'attente change `safetyScene`, et la
+    /// règle repasse : une note partie ou déjà lue entre-temps se tait.
+    func safetyCoverChanged() {
+        safetyReturnTask?.cancel()
+        // Posé dès que l'écran se couvre : au retour, la règle passe avant ceci.
+        awaitsSafetyReturn = true
+        guard !isHidden else { return }
+        safetyReturnTask = Task { @MainActor in
+            try? await Task.sleep(for: .milliseconds(500))
+            guard !Task.isCancelled else { return }
+            awaitsSafetyReturn = false
+        }
     }
 
     /// Applique la règle : la note se montre ou s'en va avec les plaques, la

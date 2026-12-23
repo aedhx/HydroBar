@@ -12,6 +12,17 @@ import SwiftUI
 /// La plaque « Annuler » et la vitre (spec Correctifs perso § 5), à part pour
 /// garder le corps de `TodayView` sous la limite de longueur du lint.
 extension TodayView {
+    var isGoalReached: Bool {
+        GoalReach.isReached(amountMl: manager.currentMl, goalMl: manager.targetMl)
+    }
+
+    /// Un ajout fait ici : la plaque « Annuler », le versement haptique et le compte des astuces.
+    func didAdd(_ event: IntakeEvent) {
+        addUndo.offer(event, manager: manager)
+        HapticsService.shared.play(HapticPatterns.pour(volumeMl: event.amountMl))
+        TipLedger.noteInAppAdd()
+    }
+
     /// Courbe commune de la plaque « Annuler », de son emplacement et du
     /// défilement compensé (celle d'`AddUndoPlate`).
     static var plateCurve: Animation { Brand.uiCurve(0.3) }

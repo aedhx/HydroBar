@@ -83,6 +83,9 @@ struct TodayView: View {
     @State var plateWindow = TodayPlateWindow()
     /// La note de sécurité à l'écran, et ce qui attend (`updateSafetyNote`).
     @State var safetyDisplay: SafetyNoteDisplay
+    /// Vrai tant que l'écran est couvert et une demi-seconde après (`safetyCoverChanged`).
+    @State var awaitsSafetyReturn = false
+    @State var safetyReturnTask: Task<Void, Never>?
     /// Vrai après un passage en arrière-plan, jusqu'au retour au premier plan.
     @State var wasBackgrounded = false
     @Environment(\.scenePhase) private var scenePhase
@@ -116,10 +119,6 @@ struct TodayView: View {
         // `-HBToday editkey` ouvre aussi l'éditeur de la première touche.
         if debug == "editkey" { _editedKey = State(initialValue: EditedKey(index: 0)) }
         #endif
-    }
-
-    private var isGoalReached: Bool {
-        GoalReach.isReached(amountMl: manager.currentMl, goalMl: manager.targetMl)
     }
 
     /// Ce qui cache l'écran Aujourd'hui. Une feuille ajoutée plus bas s'ajoute ici.
@@ -167,6 +166,7 @@ struct TodayView: View {
         // Après une feuille, on attend la fin de sa descente.
         .onChange(of: isHidden) {
             playPendingBurst(after: 0.35)
+            safetyCoverChanged()
             // Une feuille ou une autre page couvre l'écran : la plaque s'en va.
             // Au retour, la priorité des plaques ponctuelles reprend.
             if isHidden { addUndo.withdraw() } else { returnedToToday() }
@@ -511,13 +511,6 @@ struct TodayView: View {
         DispatchQueue.main.asyncAfter(deadline: .now() + DropEffect.lifetime) {
             drops.removeAll { $0.id == drop.id }
         }
-    }
-
-    /// Un ajout fait ici : la plaque « Annuler », le versement haptique et le compte des astuces.
-    private func didAdd(_ event: IntakeEvent) {
-        addUndo.offer(event, manager: manager)
-        HapticsService.shared.play(HapticPatterns.pour(volumeMl: event.amountMl))
-        TipLedger.noteInAppAdd()
     }
 
     /// Joue une fois la fête en attente, l'écran découvert. Le jour est déjà
