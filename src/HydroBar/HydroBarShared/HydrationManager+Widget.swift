@@ -33,7 +33,7 @@ extension HydrationManager {
                                                      effective: effectiveRingTheme,
                                                      previous: previous.ringTheme)
         )
-        // Déjà au journal : l'app s'est arrêtée avant de les retirer de la file.
+        // Celles que le journal connaît déjà sont dans son total.
         let waiting = isLogReadOnly ? [] : pendingDrinks.waiting.filter { !journal.hasNoted($0) }
         AppGroupStore.write(snapshot.counting(waiting, now: snapshot.lastUpdated))
         WidgetCenter.shared.reloadTimelines(ofKind: WidgetKeys.widgetKind)

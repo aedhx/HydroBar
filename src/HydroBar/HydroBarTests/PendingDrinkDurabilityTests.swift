@@ -7,6 +7,7 @@
 //  fois. Le fichier et la file sont vrais, dans un dossier et un domaine jetables.
 //
 
+import Combine
 import Foundation
 import Testing
 @testable import HydroBar
@@ -148,22 +149,89 @@ import Testing
 
     // MARK: - Écriture impossible
 
-    /// Disque plein : la prise est au journal en mémoire, et partira avec la
-    /// prochaine écriture. Encore dans la file, le widget la compterait en plus.
-    @Test func aFullDiskNeverCountsTwice() throws {
-        // Un fichier à la place du dossier : toute écriture échoue.
-        let blocker = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
-        try Data().write(to: blocker)
-        let store = HydrationStore(persistence: IntakeLogStore(directory: blocker), calendar: utc, now: { at(15, 10) })
+    /// Un fichier à la place du dossier : toute écriture échoue, jusqu'à ce
+    /// qu'on le retire.
+    private func fillDisk() throws { try Data().write(to: file.directory) }
+    private func freeDisk() throws { try FileManager.default.removeItem(at: file.directory) }
+
+    /// Disque plein : la prise est au journal en mémoire, comptée une fois. Elle
+    /// attend dans la file que le disque accepte.
+    @Test func aFullDiskKeepsTheDrinkWithoutCountingItTwice() throws {
+        try fillDisk()
+        let store = launch(at: at(15, 10))
         var failures = 0
         store.onSaveError = { _ in failures += 1 }
         queue.enqueue(PendingDrink(date: at(15, 9), amountMl: 250))
         #expect(apply(store).map(\.amountMl) == [250])
         #expect(failures == 1)
-        #expect(storedKeys.isEmpty)
+        #expect(queue.waiting.map(store.hasNoted) == [true])
         #expect(apply(store).isEmpty)
+        #expect(failures == 2)
+        #expect(queue.waiting.count == 1)
         #expect(store.todayTotal == 250)
+
+        try freeDisk()
+        #expect(apply(store).isEmpty)
+        #expect(failures == 2)
+        #expect(storedKeys.isEmpty)
+        #expect(store.todayTotal == 250)
+        #expect(launch(at: at(15, 11)).log.events.map(\.amountMl) == [250])
     }
+
+    @Test func aStopWhileTheDiskIsFullLosesNothing() throws {
+        try fillDisk()
+        queue.enqueue(PendingDrink(date: at(15, 9), amountMl: 250))
+        #expect(apply(launch(at: at(15, 10))).count == 1)
+        try freeDisk()
+        let relaunched = launch(at: at(16, 8))
+        #expect(relaunched.log.events.isEmpty)
+        #expect(apply(relaunched).map(\.date) == [at(15, 9)])
+        #expect(storedKeys.isEmpty)
+        #expect(launch(at: at(16, 9)).log.events.map(\.amountMl) == [250])
+    }
+
+    /// Supprimée pendant que le disque refuse : elle sort de la file sans
+    /// attendre, sinon un arrêt la ferait revenir.
+    @Test func aDrinkDeletedWhileTheDiskIsFullDoesNotComeBack() throws {
+        try fillDisk()
+        queue.enqueue(PendingDrink(date: at(15, 9), amountMl: 250))
+        queue.enqueue(PendingDrink(date: at(15, 9, 30), amountMl: 300))
+        let store = launch(at: at(15, 10))
+        let deleted = try #require(apply(store).first)
+        #expect(store.remove(id: deleted.id) != nil)
+        #expect(apply(store).isEmpty)
+        #expect(queue.waiting.map(\.amountMl) == [300])
+
+        try freeDisk()
+        let relaunched = launch(at: at(15, 11))
+        #expect(apply(relaunched).map(\.amountMl) == [300])
+        #expect(relaunched.log.events.map(\.amountMl) == [300])
+        #expect(storedKeys.isEmpty)
+    }
+
+    // MARK: - Ordre
+
+    /// À l'instant où la prise s'annonce, elle est déjà dans le fichier et
+    /// encore dans la file : aucun arrêt ne tombe entre les deux.
+    @Test func theFileIsWrittenBeforeTheQueueIsEmptied() {
+        queue.enqueue(PendingDrink(date: at(15, 9), amountMl: 250))
+        queue.enqueue(PendingDrink(date: at(15, 9, 30), amountMl: 300))
+        let store = launch(at: at(15, 10))
+        var seen: [UUID] = []
+        let subscription = store.changes.sink { change in
+            guard case .added(let event) = change else { return }
+            seen.append(event.id)
+            #expect(self.launch(at: self.at(15, 10)).log.events.contains { $0.id == event.id })
+            #expect(self.queue.waiting.contains { $0.id == event.id })
+        }
+        let applied = apply(store)
+        subscription.cancel()
+        #expect(seen.count == 2)
+        #expect(seen == applied.map(\.id))
+        #expect(storedKeys.isEmpty)
+    }
+
+    // MARK: - Déjà au journal
 
     /// Après un arrêt juste avant le retrait, l'instantané ne compte pas en
     /// plus du journal une prise qu'il contient déjà.

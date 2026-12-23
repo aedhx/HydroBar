@@ -56,6 +56,8 @@ final class HydrationStore {
 
     private let persistence: IntakeLogStore?
     private let now: () -> Date
+    /// La dernière écriture a échoué : le fichier est en retard sur la mémoire.
+    private var hasUnsavedChanges = false
     private var undoStack: [UndoAction] = []
     /// Début de la journée à laquelle appartient la pile d'annulation.
     private var currentDay: Date
@@ -199,18 +201,22 @@ final class HydrationStore {
     /// Applique des prises en attente, chacune jugée sur l'objectif de son
     /// jour : une prise d'hier lue ce matin ne donne pas à hier l'objectif
     /// d'aujourd'hui. Chacune quitte la file une fois le journal écrit, même
-    /// si elle n'y ajoute rien (déjà notée, niveau déjà atteint) ou si le
-    /// disque a refusé : elle est au journal en mémoire, et le widget
-    /// compterait en plus ce qui reste dans la file.
+    /// si elle n'y ajoute rien (déjà notée, niveau déjà atteint). Si le disque
+    /// refuse, elle y reste, et l'appel suivant réessaie d'écrire.
     /// - Parameters:
     ///   - drinks: `waitingDrinks(in:)`, sur la même file.
     ///   - goalOn: l'objectif prévu pour la journée d'une date.
     @discardableResult
     func applyPending(_ drinks: [PendingDrink], from queue: PendingDrinkQueue, goalOn: (Date) -> Double) -> [IntakeEvent] {
         guard !isReadOnly else { return [] }
+        if hasUnsavedChanges { save() }
         return drinks.compactMap { drink in
             let event = addPending(drink, goalMl: goalOn(min(drink.date, now())))
-            if let id = drink.id { queue.remove(id: id) }
+            // Supprimée depuis : gardée, un arrêt avant l'écriture de sa pierre
+            // tombale la ferait revenir.
+            if let id = drink.id, !hasUnsavedChanges || log.deletedIDs[id.uuidString] != nil {
+                queue.remove(id: id)
+            }
             return event
         }
     }
@@ -233,7 +239,8 @@ final class HydrationStore {
     }
 
     /// Cette prise du widget est déjà au journal, ou l'a été avant d'être
-    /// supprimée : l'app s'est arrêtée avant de la retirer de la file.
+    /// supprimée. Encore dans la file, elle attend l'écriture du fichier, ou
+    /// l'app s'est arrêtée avant de l'en retirer.
     func hasNoted(_ drink: PendingDrink) -> Bool {
         guard let id = drink.id else { return false }
         return log.deletedIDs[id.uuidString] != nil || log.events.contains { $0.id == id }
@@ -387,6 +394,7 @@ final class HydrationStore {
     func replaceLog(_ newLog: IntakeLog, persist: Bool) {
         isUnavailable = false
         log = newLog
+        hasUnsavedChanges = false
         undoStack.removeAll()
         if persist { save() }
     }
@@ -405,7 +413,9 @@ final class HydrationStore {
         guard let persistence, !isReadOnly else { return }
         do {
             try persistence.save(log)
+            hasUnsavedChanges = false
         } catch {
+            hasUnsavedChanges = true
             onSaveError?(error)
         }
     }
