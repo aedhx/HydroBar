@@ -104,6 +104,15 @@ struct TodayLogView: View {
         .accessibilityHint(Text(verbatim: CoachText.caffeineHint))
     }
 
+    /// « 12:35 PM » demande plus de place que « 12:35 » : ailleurs, elle revient
+    /// à la quantité (« +20 cl · compte 16 cl »), qui était coupée.
+    private static var timeWidth: CGFloat {
+        switch Locale.current.hourCycle {
+        case .oneToTwelve, .zeroToEleven: 64
+        default: 44
+        }
+    }
+
     private func row(for event: IntakeEvent) -> some View {
         HStack(spacing: 10) {
             Group {
@@ -116,7 +125,8 @@ struct TodayLogView: View {
             }
             .font(Theme.Font.mono)
             .foregroundColor(.secondary)
-            .frame(width: 64, alignment: .leading)
+            .fixedSize()
+            .frame(minWidth: Self.timeWidth, alignment: .leading)
 
             let drink = manager.drink(withID: event.drinkID)
             HStack(spacing: 5) {
@@ -125,6 +135,7 @@ struct TodayLogView: View {
                 Text(verbatim: manager.logAmountText(for: event))
                     .font(Theme.Font.bodyMedium)
                     .lineLimit(1)
+                    .minimumScaleFactor(0.8)
             }
 
             Spacer()
