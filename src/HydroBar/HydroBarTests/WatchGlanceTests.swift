@@ -22,10 +22,10 @@ struct WatchGlanceTests {
         utc.date(from: DateComponents(year: 2026, month: 9, day: day, hour: hour))!
     }
 
-    private func snapshot(_ ml: Double = 1450, target: Double = 2000, next: Double? = nil, unit: AppUnit = .cl,
+    private func snapshot(_ ml: Double = 1450, target: Double = 2000, unit: AppUnit = .cl,
                           streak: StreakSnapshot? = nil, on date: Date) -> HydrationSnapshot {
         HydrationSnapshot(currentMl: ml, targetMl: target, unit: unit.rawValue, lastUpdated: date, weekHistory: [],
-                          streak: streak, nextTargetMl: next)
+                          streak: streak)
     }
 
     private func withDefaults(_ body: (UserDefaults) throws -> Void) throws {
@@ -52,21 +52,18 @@ struct WatchGlanceTests {
 
     @Test func theDayStartsOverAtMidnight() {
         let streak = StreakSnapshot(current: 12, todayRegular: true, paused: false, computedOn: at(15, 9))
-        let plan = WatchGlance.plan(for: snapshot(target: 2500, next: 2000, streak: streak, on: at(15, 9)), now: at(15, 18), calendar: utc)
+        let plan = WatchGlance.plan(for: snapshot(streak: streak, on: at(15, 9)), now: at(15, 18), calendar: utc)
         #expect(plan.moments.map(\.date) == [at(15, 18), at(16)])
         #expect(plan.moments.map(\.snapshot?.currentMl) == [1450, 0])
-        // Le bonus du jour ne passe pas minuit.
-        #expect(plan.moments.map(\.snapshot?.targetMl) == [2500, 2000])
         #expect(plan.moments.map(\.snapshot?.streak?.current) == [12, 12])
         #expect(plan.moments.map(\.snapshot?.streak?.todayRegular) == [true, false])
         #expect(plan.nextReading == at(16))
     }
 
-    /// Un état d'hier lu ce matin : ni son total, ni son objectif.
+    /// Un état d'hier lu ce matin : pas son total.
     @Test func yesterdaysTotalIsNeverShown() {
-        let plan = WatchGlance.plan(for: snapshot(target: 2500, next: 2000, on: at(14, 22)), now: at(15, 8), calendar: utc)
+        let plan = WatchGlance.plan(for: snapshot(on: at(14, 22)), now: at(15, 8), calendar: utc)
         #expect(plan.moments.map(\.snapshot?.currentMl) == [0, 0])
-        #expect(plan.moments.map(\.snapshot?.targetMl) == [2000, 2000])
     }
 
     /// Pas d'état, ou montre pas encore déverrouillée, ce que rien ne
@@ -114,48 +111,5 @@ struct WatchGlanceTests {
     @Test func theImperialOunceKeepsItsNumber() {
         let spoken = WatchGlance.spoken(ml: AppUnit.ozUK.toMl(20), unit: .ozUK, locale: Locale(identifier: "en_GB"))
         #expect(spoken.hasPrefix("20 ") && spoken.contains("ounces"))
-    }
-}
-
-// MARK: - Objectif du lendemain
-
-struct NextTargetTests {
-    private let utc: Calendar = {
-        var calendar = Calendar(identifier: .gregorian)
-        calendar.timeZone = TimeZone(identifier: "UTC")!
-        return calendar
-    }()
-
-    private func at(_ day: Int, _ hour: Int = 0) -> Date {
-        utc.date(from: DateComponents(year: 2026, month: 9, day: day, hour: hour))!
-    }
-
-    private func evening(next: Double? = 2000) -> HydrationSnapshot {
-        HydrationSnapshot(currentMl: 1200, targetMl: 2500, unit: "cl", lastUpdated: at(15, 22), weekHistory: [],
-                          streak: StreakSnapshot(current: 3, todayRegular: false, paused: false, computedOn: at(16, 0)),
-                          nextTargetMl: next)
-    }
-
-    @Test func theGoalOfTheDayStopsAtMidnight() {
-        #expect(evening().asOf(at(15, 23), calendar: utc).targetMl == 2500)
-        let morning = evening().asOf(at(16, 7), calendar: utc)
-        #expect(morning.targetMl == 2000)
-        // La montre passe par `asOf` à l'écriture, puis à la lecture.
-        #expect(morning.asOf(at(16, 8), calendar: utc).targetMl == 2000)
-        #expect(evening(next: nil).asOf(at(16, 7), calendar: utc).targetMl == 2500)
-    }
-
-    /// Un verre noté depuis le widget après minuit : l'objectif, la case du
-    /// jour et la moitié qui rend le jour régulier sont ceux du matin.
-    @Test func aGlassAfterMidnightCountsAgainstTheMorningGoal() throws {
-        let after = try #require(evening().adding(ml: 1000, drinkID: nil, now: at(16, 7), calendar: utc))
-        #expect(after.targetMl == 2000)
-        #expect(after.weekHistory.last?.targetMl == 2000)
-        #expect(after.streak?.todayRegular == true)
-        #expect(after.nextTargetMl == 2000)
-    }
-
-    @Test func anotherTotalKeepsIt() {
-        #expect(evening().withTotal(500, on: at(15, 22), calendar: utc).nextTargetMl == 2000)
     }
 }

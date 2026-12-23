@@ -12,8 +12,6 @@ import Foundation
 struct WatchFace: Equatable {
     private let totalMl: Double
     private let targetMl: Double
-    /// Celui de l'entrée de minuit, dessinée d'avance.
-    private let nextTargetMl: Double?
     private let unit: String
     /// Sans l'heure du calcul, qui change à chaque état.
     private let streak: StreakSnapshot?
@@ -24,7 +22,6 @@ struct WatchFace: Equatable {
     init(_ snapshot: HydrationSnapshot) {
         totalMl = snapshot.currentMl.rounded()
         targetMl = snapshot.targetMl.rounded()
-        nextTargetMl = snapshot.nextTargetMl?.rounded()
         unit = snapshot.unit
         streak = snapshot.streak.map { StreakSnapshot(current: $0.current, todayRegular: $0.todayRegular, paused: $0.paused) }
         ringTheme = snapshot.ringTheme

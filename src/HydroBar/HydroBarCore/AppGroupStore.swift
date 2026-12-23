@@ -192,8 +192,6 @@ struct HydrationSnapshot: Codable {
     /// connaît pas, comptées à 100 %. La série ne s'y fie pas. L'app ne
     /// l'écrit qu'avec les touches encore en attente (`counting`).
     var estimatedMl: Double?
-    /// Objectif prévu pour le lendemain, sans le bonus du jour. Absent des anciens instantanés.
-    var nextTargetMl: Double?
 
     var progress: Double { min(currentMl / max(targetMl, 1.0), 1.0) }
     var rawProgress: Double { currentMl / max(targetMl, 1.0) }
@@ -225,7 +223,7 @@ struct HydrationSnapshot: Codable {
         guard !calendar.isDate(lastUpdated, inSameDayAs: date) else { return self }
         return HydrationSnapshot(
             currentMl: 0,
-            targetMl: nextTargetMl ?? targetMl,
+            targetMl: targetMl,
             unit: unit,
             lastUpdated: lastUpdated,
             weekHistory: weekHistory,
@@ -234,7 +232,7 @@ struct HydrationSnapshot: Codable {
             drinks: drinks,
             // Hier régulier reste dans la série ; aujourd'hui recommence en cours.
             streak: streak.map { StreakSnapshot(current: $0.current, todayRegular: false, paused: $0.paused, computedOn: $0.computedOn) },
-            ringTheme: ringTheme, nextTargetMl: nextTargetMl
+            ringTheme: ringTheme
         )
     }
 
@@ -255,12 +253,12 @@ struct HydrationSnapshot: Codable {
         let total = base.currentMl + ml * (factor ?? 1)
         let estimated = (base.estimatedMl ?? 0) + (factor == nil ? ml : 0)
         var week = weekHistory.filter { !calendar.isDate($0.date, inSameDayAs: now) }
-        week.append(HistoryEntrySnapshot(date: calendar.startOfDay(for: now), amountMl: total, targetMl: base.targetMl))
-        return HydrationSnapshot(currentMl: total, targetMl: base.targetMl, unit: unit, lastUpdated: now,
+        week.append(HistoryEntrySnapshot(date: calendar.startOfDay(for: now), amountMl: total, targetMl: targetMl))
+        return HydrationSnapshot(currentMl: total, targetMl: targetMl, unit: unit, lastUpdated: now,
                                  weekHistory: Array(week.suffix(7)), presetsMl: presetsMl, presets: presets,
                                  drinks: drinks,
-                                 streak: base.streak?.afterTap(totalMl: total - estimated, goalMl: base.targetMl, now: now, calendar: calendar),
-                                 ringTheme: ringTheme, estimatedMl: estimated > 0 ? estimated : nil, nextTargetMl: nextTargetMl)
+                                 streak: base.streak?.afterTap(totalMl: total - estimated, goalMl: targetMl, now: now, calendar: calendar),
+                                 ringTheme: ringTheme, estimatedMl: estimated > 0 ? estimated : nil)
     }
 
     /// L'instantané de l'app, avec les touches du jour qui sont encore dans la

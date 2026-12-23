@@ -145,7 +145,6 @@ extension HydrationSnapshot {
         week.append(HistoryEntrySnapshot(date: calendar.startOfDay(for: date), amountMl: total, targetMl: targetMl))
         return HydrationSnapshot(currentMl: total, targetMl: targetMl, unit: unit, lastUpdated: lastUpdated,
                                  weekHistory: Array(week.suffix(7)), presetsMl: presetsMl, presets: presets,
-                                 drinks: drinks, streak: streak, ringTheme: ringTheme, estimatedMl: estimatedMl,
-                                 nextTargetMl: nextTargetMl)
+                                 drinks: drinks, streak: streak, ringTheme: ringTheme, estimatedMl: estimatedMl)
     }
 }

@@ -79,10 +79,6 @@ private func withKeys(_ keys: [String], _ body: () -> Void) {
         #expect(manager.plannedGoal(on: now) == GoalBonusState.adjustedGoal(base, raw: manager.goalBonusRaw, on: now, calendar: .current))
         #expect(manager.plannedGoal(on: now) > base)
         #expect(manager.plannedGoal(on: tomorrow) == manager.scheduledGoal(on: tomorrow))
-        // Les widgets et la montre reçoivent les deux : le bonus s'arrête à minuit.
-        let shown = manager.shownSnapshot(now: now)
-        #expect(shown.targetMl == manager.clampedGoal(manager.plannedGoal(on: now)))
-        #expect(shown.nextTargetMl == manager.clampedGoal(manager.scheduledGoal(on: tomorrow)))
 
         // « Retirer » ferme le jour : plus de bonus.
         UserDefaults.standard.set(GoalBonusState.closedValue(on: now, calendar: .current), forKey: GoalBonusState.key)
