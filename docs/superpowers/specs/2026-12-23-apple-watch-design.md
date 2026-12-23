@@ -21,7 +21,11 @@ Conséquences assumées : l'app iPhone est nécessaire ; une prise faite sur le 
 
 **iPhone → montre : `WatchState`**, l'état complet, envoyé par `updateApplicationContext` (seul le dernier compte) après chaque écriture de l'instantané des widgets, et en réponse à chaque envoi de la montre. Contenu : `version` (1), `sentAt`, l'instantané `HydrationSnapshot` déjà partagé avec les widgets, les prises du jour (identifiant, heure, volume, part comptée, nom, symbole, teinte), et les identifiants des derniers gestes reçus.
 
-**Montre → iPhone : `WatchOutbox`**, la file **entière** des gestes non confirmés, dans l'ordre. iPhone joignable : `sendMessage`, qui réveille l'app iPhone ; sinon, ou en cas d'échec : `transferUserInfo`, après annulation des envois encore en attente. Un geste ne quitte la file que lorsqu'un `WatchState` le confirme.
+**Complication** : le même état part aussi par `transferCurrentComplicationUserInfo`, qui réveille la montre, un nombre limité de fois par jour. Donc seulement quand la complication montrerait autre chose (jour, pourcentage, objectif, unité, série), et de nouveau à l'état suivant si l'envoi échoue.
+
+**Accueil de l'iPhone pas terminé** : aucun état n'est envoyé et aucun geste n'est appliqué ni confirmé. Un verre au journal ferait croire l'app déjà réglée, et l'accueil ne s'ouvrirait plus. L'état part dès la fin de l'accueil. Une app déjà réglée (prises, objectif ou touches, d'ici ou d'iCloud) n'attend pas.
+
+**Montre → iPhone : `WatchOutbox`**, la file **entière** des gestes non confirmés, dans l'ordre. iPhone joignable : `sendMessage`, qui réveille l'app iPhone ; sinon, ou en cas d'échec : `transferUserInfo`, après annulation des envois encore en attente. Un geste ne quitte la file que lorsqu'un `WatchState` le confirme. Hors de l'écran (Siri, bouton Action), on compte surtout sur `transferUserInfo` ; qu'il réveille l'app iPhone est une supposition, à vérifier sur une montre.
 
 Comme chaque envoi porte toute la file, et que chaque geste a un identifiant, un doublon, un ordre inversé ou un envoi perdu ne change pas le résultat.
 
@@ -33,14 +37,14 @@ Comme chaque envoi porte toute la file, et que chaque geste a un identifiant, un
 
 Fond noir (économe, et il disparaît dans le cadre), teinté du haut par l'anneau. Typographie et anneau de la marque.
 
-1. **Aujourd'hui.** L'anneau d'eau, le total et l'objectif dessous, une grande touche « + 25 cl » en bas. La couronne change la quantité, cran par cran, parmi celles des touches de l'app et les volumes courants. Le geste « toucher deux fois » (pouce et index) déclenche la touche. Au départ : la première touche de l'app, avec sa boisson. Tourner la couronne garde la boisson.
+1. **Aujourd'hui.** L'anneau d'eau, le total et l'objectif dessous, une grande touche « + 25 cl » en bas. La couronne change la quantité, cran par cran, parmi celles des touches de l'app et les volumes courants. Le geste « toucher deux fois » (pouce et index) déclenche la touche. Au départ : la première touche de l'app, avec sa boisson. Tourner la couronne garde la boisson. Après plus d'une heure hors de l'écran, ou un autre jour, la touche redevient la première de l'app.
    Après un ajout : l'eau monte, une vibration, et la ligne du total devient « Annuler » pendant 5 secondes. La touche garde sa place et son sens : deux taps rapides notent deux verres, jamais une annulation.
 2. **Boissons** (bouton en haut à gauche) : les touches de l'app, icône, nom, volume. Un tap note et referme.
 3. **Journal** (bouton en haut à droite) : les prises du jour, la plus récente en haut. Balayer pour supprimer. Une prise pas encore transmise porte une petite horloge. Pied : la série, si elle est affichée sur l'iPhone.
 
-**Premier lancement, sans état reçu** : « Ouvrez HydroBar sur votre iPhone pour commencer. » Rien à noter tant que l'objectif est inconnu.
+**Premier lancement, sans état reçu** : « Ouvrez HydroBar sur votre iPhone pour commencer. » Rien à noter tant que l'objectif est inconnu, donc tant que l'accueil de l'iPhone n'est pas terminé.
 
-**Écran toujours allumé** : l'anneau et le total, sans la touche ni animation. Pas d'ondulation permanente : l'eau ne bouge qu'à l'ajout. « Réduire les animations » : elle passe directement à son niveau.
+**Écran toujours allumé** : l'anneau et le total, sans la touche ni animation. Dans Boissons et Journal, les lignes restent mais leur contenu est masqué ; un tap n'y note rien. Pas d'ondulation permanente : l'eau ne bouge qu'à l'ajout. « Réduire les animations » : elle passe directement à son niveau.
 
 ## 5. Complications et pile intelligente
 
@@ -50,7 +54,7 @@ Un seul type, quatre formats : cercle (jauge et pourcentage), coin (jauge courbe
 
 ## 6. Siri et bouton Action
 
-« Ajouter de l'eau dans HydroBar » au poignet, et la même action pour le bouton Action de l'Ultra : la première touche de l'app. L'intention s'exécute dans l'app de la montre et passe par la même file.
+« Ajouter de l'eau dans HydroBar » au poignet, et la même action pour le bouton Action de l'Ultra : la première touche de l'app. L'intention s'exécute dans l'app de la montre et passe par la même file. « Annuler » s'affiche au retour sur l'écran Aujourd'hui, pendant 5 secondes, si ce retour a lieu dans les 30 secondes.
 
 ## 7. Rappels
 

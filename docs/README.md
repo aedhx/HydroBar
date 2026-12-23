@@ -7,7 +7,7 @@
 | [**ROADMAP_FONCTIONNALITES.md**](ROADMAP_FONCTIONNALITES.md) | 21 propositions classées valeur / effort, séquencées v1.3 → v1.6, avec **ce qui est intégrable aujourd'hui** et ce qui bloque le reste. Inclut ce qu'il vaut mieux **ne pas** faire. |
 | [**superpowers/specs/2026-12-13-hydrobar-ios-design.md**](superpowers/specs/2026-12-13-hydrobar-ios-design.md) | Spécification de l'app iPhone : décisions produit, architecture (dossiers partagés `HydroBarCore` / `HydroBarUI`), écrans, synchronisation iCloud, Apple Santé, HydroBar+. Les plans de mise en œuvre sont dans `superpowers/plans/`. |
 | [**TESTFLIGHT_IOS.md**](TESTFLIGHT_IOS.md) | Étapes manuelles pour envoyer l'app iPhone en TestFlight interne (App Store Connect, App Group, icône, archive) et vérifications à faire sur un vrai iPhone. |
-| [**TESTFLIGHT_WATCH.md**](TESTFLIGHT_WATCH.md) | Liste d'essais de l'app Apple Watch, à suivre avec une vraie montre : les 10 essais à faire en premier, les étapes Apple avant l'installation, ce qui n'a jamais tourné, et les conflits prévus à la fusion. |
+| [**TESTFLIGHT_WATCH.md**](TESTFLIGHT_WATCH.md) | Liste d'essais de l'app Apple Watch, à suivre avec une vraie montre : les essais à faire en premier, les étapes Apple avant l'installation, ce qui n'a jamais tourné, et les conflits prévus à la fusion. |
 | [**specs/DEEP_LINKS.md**](specs/DEEP_LINKS.md) | Spécification du schéma d'URL `hydrobar://` — **implémentée** : grammaire, sécurité, `x-callback-url`, codes d'erreur, code Swift et tests. |
 
 ## Par où commencer
