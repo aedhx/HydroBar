@@ -190,6 +190,22 @@ private final class ReminderDevice: ReminderPermissionHost, ReminderSnoozeHost {
     #expect(none.resumes == 0)
 }
 
+/// « Reprendre » sur l'autre appareil arrive en négatif. Lu comme avant
+/// (`> maintenant`, `> 0`), c'est « pas de pause », sans rien réécrire.
+@Test @MainActor func aResumeFromTheOtherDeviceReadsAsNoSnooze() throws {
+    let device = ReminderDevice(enabled: true, snoozedUntil: t0.addingTimeInterval(600))
+    let value = -t0.timeIntervalSince1970
+    #expect(device.settings.applyRemote(.init(key: "remindersSnoozedUntil", json: "\(value)", modifiedAt: t0)))
+    let received = try #require(device.settings.syncedValue(forKey: "remindersSnoozedUntil"))
+    #expect(Double(received.json) == value)
+    // `@AppStorage` se relit à la réception, comme `reloadSyncedStorage`.
+    device.snoozedUntilTimestamp = value
+    #expect(!(device.snoozedUntilTimestamp > t0.timeIntervalSince1970))
+    device.resumeRemindersIfSnoozeEnded(now: t0.addingTimeInterval(660))
+    #expect(device.resumes == 0)
+    #expect(device.snoozedUntilTimestamp == value)
+}
+
 @Test @MainActor func aNewSnoozeFromTheOtherDeviceEndsOnItsOwn() {
     let device = ReminderDevice(enabled: true, snoozedUntil: t0.addingTimeInterval(-60))
     device.resumeRemindersIfSnoozeEnded(now: t0)

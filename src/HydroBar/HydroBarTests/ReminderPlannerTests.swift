@@ -139,6 +139,83 @@ private func context(now: Date, lastDrink: Date, interval: Int = 60,
     #expect(ReminderPlanner.upcoming(old, limit: 2) == [at(16, 30), at(20, 30)])
 }
 
+// MARK: « Reprendre »
+
+private func resumed(now: Date, lastDrink: Date, at resumedAt: Date, behind: Bool = false) -> ReminderPlanner.Context {
+    var input = context(now: now, lastDrink: lastDrink, interval: 60, behind: behind)
+    input.resumedAt = resumedAt
+    return input
+}
+
+/// Reprise à 14 h : aucun rappel n'est parti à 14 h, le premier attend un
+/// intervalle entier, et un recalcul garde la suite.
+@Test func resumingByHandWaitsOneWholeInterval() {
+    let dates = [at(15), at(16, 30), at(18, 30)]
+    #expect(ReminderPlanner.upcoming(resumed(now: at(14), lastDrink: at(9), at: at(14)), limit: 3) == dates)
+    #expect(ReminderPlanner.upcoming(resumed(now: at(16), lastDrink: at(9), at: at(14)), limit: 2) == Array(dates.dropFirst()))
+    // Trois jours sans rien : pareil.
+    #expect(ReminderPlanner.upcoming(resumed(now: at(14), lastDrink: at(day: 12, 9), at: at(14)), limit: 3) == dates)
+    #expect(!ReminderPlanner.isDue(resumed(now: at(14, 30), lastDrink: at(9), at: at(14))))
+    #expect(ReminderPlanner.isDue(resumed(now: at(15), lastDrink: at(9), at: at(14))))
+}
+
+@Test func resumingNeverMovesAReminderStillToCome() {
+    // Verre à 13 h 30 : 14 h 30 était déjà après la reprise.
+    let recent = resumed(now: at(14), lastDrink: at(13, 30), at: at(14))
+    #expect(ReminderPlanner.upcoming(recent, limit: 2) == [at(14, 30), at(16)])
+    #expect(!ReminderPlanner.countsFromResume(recent))
+    // Un verre depuis, ou un autre jour : la reprise ne compte plus.
+    #expect(ReminderPlanner.upcoming(resumed(now: at(17), lastDrink: at(16), at: at(14)), limit: 1) == [at(18, 30)])
+    let nextDay = resumed(now: at(day: 16, 7), lastDrink: at(9), at: at(14))
+    #expect(ReminderPlanner.upcoming(nextDay, limit: 2) == [at(day: 16, 8), at(day: 16, 9, 30)])
+}
+
+@Test func beingBehindTightensTheReminderAfterAResume() {
+    let behind = resumed(now: at(14), lastDrink: at(9), at: at(14), behind: true)
+    #expect(ReminderPlanner.countsFromResume(behind))
+    #expect(ReminderPlanner.upcoming(behind, limit: 2) == [at(14, 40), at(16, 10)])
+}
+
+// MARK: Appels
+
+private func afterCall(from start: Date, to end: Date, lastDrink: Date = at(9), previous: Date? = nil) -> Bool {
+    var input = context(now: end, lastDrink: lastDrink, interval: 30)
+    input.afterCall = previous
+    return ReminderPlanner.missedDuringCall(startedAt: start, input)
+}
+
+/// Prise à 9 h, 30 min : rappels à 9 h 30, 10 h 15, 11 h 15 et 12 h 45.
+@Test func aCallWithoutAMissedReminderAddsNone() {
+    #expect(!afterCall(from: at(9, 35), to: at(9, 50)))
+    #expect(!afterCall(from: at(10, 20), to: at(10, 30)))
+    #expect(!afterCall(from: at(10, 40), to: at(11)))
+    #expect(!afterCall(from: at(12), to: at(12, 15)))
+}
+
+@Test func aReminderMissedDuringTheCallComesAfterIt() {
+    #expect(afterCall(from: at(9, 20), to: at(9, 50)))
+    #expect(afterCall(from: at(10, 20), to: at(12, 15)))
+    // Pile à la fin de l'appel ; pile au début, il a sonné.
+    #expect(afterCall(from: at(10), to: at(10, 15)))
+    #expect(!afterCall(from: at(10, 15), to: at(10, 30)))
+}
+
+@Test func aDrinkDuringTheCallCancelsTheReminder() {
+    #expect(!afterCall(from: at(10), to: at(10, 30), lastDrink: at(10, 5)))
+    #expect(!afterCall(from: at(10), to: at(12), lastDrink: at(10, 5)))
+}
+
+@Test func noReminderAfterACallThatEndsOutsideActiveHours() {
+    #expect(!afterCall(from: at(20), to: at(22, 30)))
+}
+
+/// Un rappel écarté parce que collé au précédent rappel d'après appel n'est pas
+/// « tombé » pendant l'appel suivant.
+@Test func aReminderAlreadyDroppedIsNotMissedAgain() {
+    #expect(afterCall(from: at(10, 10), to: at(10, 20)))
+    #expect(!afterCall(from: at(10, 10), to: at(10, 20), previous: at(10, 1)))
+}
+
 @Test func aGapNeverExceedsFourHours() {
     let dates = ReminderPlanner.upcoming(context(now: at(8), lastDrink: at(8), interval: 120), limit: 3)
     #expect(dates == [at(10), at(13), at(17)])

@@ -78,7 +78,7 @@ extension ReminderPermissionHost {
 // MARK: - Fin d'une pause des rappels
 
 protocol ReminderSnoozeHost: AnyObject {
-    /// Fin de la pause, en secondes depuis 1970 ; 0 sans pause. Synchronisée.
+    /// Fin de la pause, en secondes depuis 1970 ; 0 ou négatif sans pause. Synchronisée.
     var snoozedUntilTimestamp: Double { get }
     /// Dernière fin de pause déjà traitée sur cet appareil. En mémoire seulement.
     var handledSnoozeEnd: Double { get set }

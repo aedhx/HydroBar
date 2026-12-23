@@ -170,7 +170,7 @@ class HydrationManager: ObservableObject {
 
     // MARK: - Pause des rappels (F19)
 
-    /// Fin de la dernière pause, même passée, en secondes depuis 1970 ; 0 sans pause.
+    /// Fin de la dernière pause, même passée, en secondes depuis 1970 ; 0 sans pause ; négatif : « Reprendre ».
     @AppStorage("remindersSnoozedUntil") var snoozedUntilTimestamp: Double = 0
 
     /// Fin de pause déjà traitée ici (`resumeRemindersIfSnoozeEnded`).
@@ -540,6 +540,9 @@ class HydrationManager: ObservableObject {
     /// Premier rappel programmé. Une fois passé, le minuteur replanifie : la
     /// série programmée est finie, et l'allure a pu changer depuis.
     var nextPlannedReminder: Date?
+
+    /// Dernier rappel d'après appel, à venir ou passé (Mac).
+    var afterCallReminder: Date?
 
     /// Une notification une heure avant la fin de la journée, si l'objectif
     /// n'est pas atteint.

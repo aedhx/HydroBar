@@ -31,7 +31,7 @@ extension HydrationManager {
         /// notifications livrées avant la mise à jour.
         static let legacyDrinkAction = "DRINK_ACTION"
         static let lastCall = ReminderSchedule.lastCallIdentifier
-        static let afterCall = "AFTER_CALL"
+        static let afterCall = ReminderSchedule.afterCallIdentifier
         static let thread = "hydration-reminders"
         /// Date prévue d'un rappel, en secondes depuis 1970 : sert à ceux
         /// programmés en durée (voir `ReminderTrigger.dueDate`).
@@ -320,13 +320,12 @@ extension HydrationManager {
     /// Fin d'un appel : si un rappel est tombé pendant, il part maintenant,
     /// avec une minute de battement pour raccrocher.
     func callDidEnd() {
-        scheduleNotifications()
-        guard isJournalAvailable, remindersActive, !isQuietMode, !isUserAway,
-              ReminderPlanner.isDue(reminderContext(now: Date()))
-        else { return }
         let now = Date()
-        add(reminder: String(localized: "Call's over. Time for a glass?", comment: "Reminder sent right after a call"),
-            at: now.addingTimeInterval(60), now: now, identifier: NotificationID.afterCall, sound: true)
+        if isJournalAvailable, remindersActive, !isQuietMode, !isUserAway, let callStartedAt,
+           ReminderPlanner.missedDuringCall(startedAt: callStartedAt, reminderContext(now: now)) {
+            afterCallReminder = now.addingTimeInterval(ReminderPlanner.afterCallDelay)
+        }
+        scheduleNotifications()
     }
 
     // MARK: - Autorisation des notifications
@@ -402,11 +401,15 @@ extension HydrationManager {
         scheduleNotifications()
     }
 
-    /// « Reprendre » : la pause finit maintenant, sa fin reste connue.
+    /// « Reprendre » pendant une pause, noté en négatif : le compte repart d'ici.
+    /// Une version antérieure y lit « pas de pause », comme avec 0.
+    private var resumedAt: Date? {
+        snoozedUntilTimestamp < 0 ? Date(timeIntervalSince1970: -snoozedUntilTimestamp) : nil
+    }
+
     func resumeReminders() {
         objectWillChange.send()
-        snoozedUntilTimestamp = Date().timeIntervalSince1970
-        handledSnoozeEnd = snoozedUntilTimestamp
+        snoozedUntilTimestamp = -Date().timeIntervalSince1970
         scheduleNotifications()
     }
 
@@ -449,22 +452,28 @@ extension HydrationManager {
         let today = log.total(on: now, calendar: calendar)
         let lastDrink = ReminderPlanner.lastDrink(stored: getLastWaterAddedDate(), events: log.events, now: now) ?? now
         let rules = dayRules(on: now)
-        let behind = ReminderPlanner.isBehindAtTightened(lastDrink: lastDrink, intervalMinutes: rules.intervalMinutes,
-                                                         currentMl: today, targetMl: targetMl,
-                                                         startHour: rules.startHour, endHour: rules.endHour, calendar: calendar)
-        return ReminderPlanner.Context(
+        let isBehind = { (start: Date) in
+            self.adaptiveReminders && ReminderPlanner.isBehindAtTightened(
+                lastDrink: start, intervalMinutes: rules.intervalMinutes, currentMl: today, targetMl: self.targetMl,
+                startHour: rules.startHour, endHour: rules.endHour, calendar: calendar)
+        }
+        var context = ReminderPlanner.Context(
             now: now,
             lastDrink: lastDrink,
             intervalMinutes: reminderIntervalMinutes,
             activeStartHour: activeHoursStart,
             activeEndHour: activeHoursEnd,
             goalReachedToday: GoalReach.isReached(amountMl: today, goalMl: targetMl),
-            behindPace: adaptiveReminders && behind,
+            behindPace: isBehind(lastDrink),
             notBefore: lastSnoozeEnd,
+            resumedAt: resumedAt,
+            afterCall: afterCallReminder,
             calendar: calendar,
             dayRules: dayRulesProvider(now: now),
             spacesOut: adaptiveReminders
         )
+        if let resumedAt, ReminderPlanner.countsFromResume(context) { context.behindPace = isBehind(resumedAt) }
+        return context
     }
 
     // MARK: - Objectif atteint

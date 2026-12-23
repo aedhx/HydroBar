@@ -132,6 +132,40 @@ func theSpacingNeverMovesTheOneADayReminders(_ spacesOut: Bool, _ behind: Bool) 
     }
 }
 
+// MARK: - Après un appel
+
+private func afterCallInput(now: Date, lastDrink: Date = at(9), interval: Int = 30) -> ReminderSchedule.Input {
+    var after = input(now: now, lastDrink: lastDrink, interval: interval)
+    after.context.afterCall = at(10, 1)
+    return after
+}
+
+@Test func theReminderAfterACallKeepsRegularOnesAway() throws {
+    // Appel fini à 10 h ; rappels prévus à 10 h 15 et 11 h 15.
+    let planned = ReminderSchedule.plan(afterCallInput(now: at(10)), format: ml)
+    let after = try #require(planned.first { $0.kind == .afterCall })
+    #expect(after.date == at(10, 1))
+    #expect(after.identifier == "AFTER_CALL")
+    #expect(after.playsSound)
+    #expect(after.body == ReminderContent.afterCallBody)
+    #expect(planned.filter { $0.kind != .afterCall }.map(\.date).min() == at(11, 15))
+    // Une fois parti, un recalcul ne le renvoie pas et ne ramène pas 10 h 15.
+    let later = ReminderSchedule.plan(afterCallInput(now: at(10, 5)), format: ml)
+    #expect(!later.contains { $0.kind == .afterCall })
+    #expect(later.map(\.date).min() == at(11, 15))
+}
+
+@Test func aDrinkOrASnoozeCancelsTheReminderAfterACall() {
+    // Bu avant la minute de battement : le rappel d'après appel n'a plus d'objet.
+    let drank = ReminderSchedule.plan(afterCallInput(now: at(10).addingTimeInterval(30), lastDrink: at(10).addingTimeInterval(20),
+                                                     interval: 15), format: ml)
+    #expect(!drank.contains { $0.kind == .afterCall })
+    #expect(drank.map(\.date).min() == at(10, 15).addingTimeInterval(20))
+    var snoozed = afterCallInput(now: at(10).addingTimeInterval(30))
+    snoozed.context.notBefore = at(11)
+    #expect(!ReminderSchedule.plan(snoozed, format: ml).contains { $0.kind == .afterCall })
+}
+
 // MARK: - Journal indisponible
 
 @Test func remindersTurnedOffAreRemovedEvenWithoutAJournal() {

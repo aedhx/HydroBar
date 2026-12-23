@@ -26,6 +26,9 @@ struct CallSignal {
     static let confirmation: TimeInterval = 120
 
     private(set) var isInCall = false
+    /// Début du dernier appel : sa confirmation, d'où les rappels sont retenus.
+    /// Encore connu quand sa fin est annoncée.
+    private(set) var startedAt: Date?
     private var activeSince: Date?
 
     /// Renvoie `true` quand `isInCall` vient de changer.
@@ -40,6 +43,7 @@ struct CallSignal {
         activeSince = since
         guard !isInCall, now.timeIntervalSince(since) >= Self.confirmation else { return false }
         isInCall = true
+        startedAt = now
         return true
     }
 }
@@ -49,6 +53,7 @@ final class CallDetector {
 
     private var signal: CallSignal
     var isInCall: Bool { signal.isInCall }
+    var callStartedAt: Date? { signal.startedAt }
     /// Appelé sur le fil principal quand un appel commence ou se termine.
     var onChange: ((Bool) -> Void)?
 

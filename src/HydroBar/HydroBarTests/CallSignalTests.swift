@@ -41,6 +41,19 @@ struct CallSignalTests {
         #expect(signal.isInCall == false)
     }
 
+    /// Les rappels sont retenus à partir de la confirmation : ceux d'avant ont sonné.
+    @Test func theStartOfACallIsWhenRemindersAreHeld() {
+        var signal = CallSignal()
+        _ = signal.update(active: true, at: at(0))
+        #expect(signal.startedAt == nil)
+        _ = signal.update(active: true, at: at(CallSignal.confirmation))
+        _ = signal.update(active: true, at: at(600))
+        #expect(signal.startedAt == at(CallSignal.confirmation))
+        // Encore connu quand la fin est annoncée.
+        #expect(signal.update(active: false, at: at(900)) == true)
+        #expect(signal.startedAt == at(CallSignal.confirmation))
+    }
+
     @Test func dictationsSeparatedByPausesNeverAddUp() {
         var signal = CallSignal()
         var time: TimeInterval = 0

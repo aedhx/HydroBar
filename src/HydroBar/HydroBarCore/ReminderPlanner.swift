@@ -39,6 +39,12 @@ enum ReminderPlanner {
         /// Fin de la dernière pause (F19), même passée : aucun rappel avant, et
         /// le compte des rappels sans réponse repart d'elle.
         var notBefore: Date?
+        /// « Reprendre » pendant une pause : le compte repart d'ici. Rien n'a
+        /// sonné à cet instant, contrairement à la fin d'une pause.
+        var resumedAt: Date?
+        /// Rappel d'après appel (Mac), à venir ou passé : aucun rappel
+        /// ordinaire à quelques minutes de lui.
+        var afterCall: Date?
         var calendar: Calendar
         /// Règles propres à chaque journée (jours off). `nil` : tous les jours
         /// suivent la plage et l'intervalle ci-dessus.
@@ -68,6 +74,9 @@ enum ReminderPlanner {
     /// Une attente espacée ne dépasse jamais quatre heures.
     static let maximumGap: TimeInterval = 4 * 3_600
 
+    /// Le temps de raccrocher avant le rappel d'après appel.
+    static let afterCallDelay: TimeInterval = 60
+
     // MARK: - API
 
     /// Prochains rappels, dans l'ordre, tous postérieurs à `now`.
@@ -78,7 +87,7 @@ enum ReminderPlanner {
         // Borne de sécurité : deux journées de pas minimaux, plus la marge.
         for _ in 0..<1_000 {
             if result.count >= limit || candidate == never { break }
-            if candidate > context.now { result.append(candidate) }
+            if candidate > context.now, !isNextToAfterCall(candidate, context) { result.append(candidate) }
             // Le rappel de `candidate` est à son tour resté sans réponse.
             let wait = gap(afterUnanswered: unanswered + 1, at: candidate, context)
             let following = place(candidate.addingTimeInterval(wait), context)
@@ -95,6 +104,25 @@ enum ReminderPlanner {
         // Il faut aussi que maintenant soit un moment autorisé : un rappel
         // échu à 21 h ne doit pas allumer la pastille à 23 h.
         first(context) <= context.now && place(context.now, context) == context.now
+    }
+
+    /// Un rappel est-il tombé pendant l'appel commencé à `start` et qui finit
+    /// maintenant ? Une prise pendant l'appel y a déjà répondu ; hors des heures
+    /// actives, on se tait.
+    static func missedDuringCall(startedAt start: Date, _ context: Context) -> Bool {
+        guard context.lastDrink < start, place(context.now, context) == context.now else { return false }
+        var atStart = context
+        atStart.now = start
+        return upcoming(atStart, limit: 1).first.map { $0 <= context.now } ?? false
+    }
+
+    /// Une prise depuis la fin de l'appel a répondu : le rappel ne compte plus.
+    static func unansweredAfterCall(_ context: Context) -> Date? {
+        context.afterCall.flatMap { context.lastDrink < $0.addingTimeInterval(-afterCallDelay) ? $0 : nil }
+    }
+
+    private static func isNextToAfterCall(_ date: Date, _ context: Context) -> Bool {
+        unansweredAfterCall(context).map { abs(date.timeIntervalSince($0)) < ReminderSchedule.lastCallSpacing } ?? false
     }
 
     /// La prise dont partent les rappels : la plus récente entre la date
@@ -123,6 +151,18 @@ enum ReminderPlanner {
     /// n'impose pas de rejouer toute la période : la suite part du début de la
     /// journée, un point qui ne glisse pas avec l'heure.
     private static func first(_ context: Context) -> Date {
+        let date = firstSinceDrink(context)
+        guard let resumedAt = context.resumedAt, date <= resumedAt else { return date }
+        return place(resumedAt.addingTimeInterval(gap(afterUnanswered: 0, at: resumedAt, context)), context)
+    }
+
+    /// Le premier rappel part-il de « Reprendre » plutôt que de la prise ? Le
+    /// retard se juge alors à partir de là.
+    static func countsFromResume(_ context: Context) -> Bool {
+        context.resumedAt.map { firstSinceDrink(context) <= $0 } ?? false
+    }
+
+    private static func firstSinceDrink(_ context: Context) -> Date {
         let today = context.calendar.startOfDay(for: context.now)
         let yesterday = DayMath.day(-1, after: today, calendar: context.calendar) ?? today
         guard context.lastDrink >= yesterday else { return place(today, context) }

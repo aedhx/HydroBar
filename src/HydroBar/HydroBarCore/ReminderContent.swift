@@ -94,6 +94,12 @@ enum ReminderContent {
                comment: "Last call notification body, deliberately without an amount")
     }
 
+    // MARK: Après un appel
+
+    static var afterCallBody: String {
+        String(localized: "Call's over. Time for a glass?", comment: "Reminder sent right after a call")
+    }
+
     // MARK: Programmes
 
     /// « Au réveil » : un verre, jamais une quantité.

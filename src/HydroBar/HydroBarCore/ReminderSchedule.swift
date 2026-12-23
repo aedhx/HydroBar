@@ -17,6 +17,8 @@ struct PlannedReminder: Equatable {
         case wake
         /// Programme « Avant de dormir » (spec Santé § 5.2).
         case bedtime
+        /// Après un appel (Mac), s'il en a retenu un.
+        case afterCall
     }
 
     let kind: Kind
@@ -32,6 +34,7 @@ struct PlannedReminder: Equatable {
         case .lastCall: return ReminderSchedule.lastCallIdentifier
         case .wake: return ReminderSchedule.wakeIdentifier
         case .bedtime: return ReminderSchedule.bedtimeIdentifier
+        case .afterCall: return ReminderSchedule.afterCallIdentifier
         }
     }
 }
@@ -42,6 +45,7 @@ enum ReminderSchedule {
     static let lastCallIdentifier = "LAST_CALL"
     static let wakeIdentifier = "\(identifierPrefix)_WAKE"
     static let bedtimeIdentifier = "\(identifierPrefix)_BEDTIME"
+    static let afterCallIdentifier = "AFTER_CALL"
     static let maxPlanned = 6
     /// Pas deux notifications à quelques minutes d'écart.
     static let lastCallSpacing: TimeInterval = 20 * 60
@@ -140,6 +144,11 @@ enum ReminderSchedule {
         }
         if let bedtime {
             planned.append(PlannedReminder(kind: .bedtime, date: bedtime, body: ReminderContent.bedtimeBody, playsSound: true))
+        }
+        // Une pause, l'objectif ou la fin de la plage l'annulent.
+        if let afterCall = ReminderPlanner.unansweredAfterCall(input.context), afterCall > now,
+           ReminderPlanner.place(afterCall, input.context) == afterCall {
+            planned.append(PlannedReminder(kind: .afterCall, date: afterCall, body: ReminderContent.afterCallBody, playsSound: true))
         }
         return planned
     }

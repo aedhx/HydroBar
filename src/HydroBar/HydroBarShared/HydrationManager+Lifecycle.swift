@@ -132,6 +132,7 @@ extension HydrationManager {
 
     #if os(macOS)
     var isInCall: Bool { holdRemindersDuringCalls && CallDetector.shared.isInCall }
+    var callStartedAt: Date? { CallDetector.shared.callStartedAt }
 
     /// La détection ne tourne que si elle sert.
     func updateCallDetector() {
@@ -148,6 +149,7 @@ extension HydrationManager {
     #else
     /// iOS ne permet pas de savoir si un appel est en cours : jamais.
     var isInCall: Bool { false }
+    var callStartedAt: Date? { nil }
     func updateCallDetector() {}
     #endif
 }

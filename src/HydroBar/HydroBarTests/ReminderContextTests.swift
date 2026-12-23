@@ -36,6 +36,7 @@ private func withKeys(_ keys: [String], _ body: (UserDefaults) -> Void) {
         withKeys(["remindersSnoozedUntil"]) { defaults in
             let manager = HydrationManager.shared
             defaults.set(0.0, forKey: "remindersSnoozedUntil")
+            #expect(manager.reminderContext(now: Date()).resumedAt == nil)
             #expect(manager.reminderContext(now: Date()).notBefore == nil)
             let ended = Date(timeIntervalSince1970: (Date().timeIntervalSince1970 - 600).rounded())
             defaults.set(ended.timeIntervalSince1970, forKey: "remindersSnoozedUntil")
@@ -44,7 +45,8 @@ private func withKeys(_ keys: [String], _ body: (UserDefaults) -> Void) {
         }
     }
 
-    /// « Reprendre » finit la pause maintenant : le compte repart d'ici.
+    /// « Reprendre » finit la pause maintenant : le compte repart d'ici. Une
+    /// version sans ce signe lit une valeur négative comme « pas de pause ».
     @Test func resumingEndsTheSnoozeNow() {
         withKeys(["remindersSnoozedUntil"]) { defaults in
             let manager = HydrationManager.shared
@@ -52,8 +54,10 @@ private func withKeys(_ keys: [String], _ body: (UserDefaults) -> Void) {
             defaults.set(before.addingTimeInterval(3_600).timeIntervalSince1970, forKey: "remindersSnoozedUntil")
             manager.resumeReminders()
             #expect(manager.remindersSnoozedUntil == nil)
-            let end = manager.reminderContext(now: Date()).notBefore
-            #expect(end.map { abs($0.timeIntervalSince(before)) < 60 } == true)
+            #expect(manager.snoozedUntilTimestamp < 0)
+            let context = manager.reminderContext(now: Date())
+            #expect(context.notBefore == nil)
+            #expect(context.resumedAt.map { abs($0.timeIntervalSince(before)) < 60 } == true)
         }
     }
 }
