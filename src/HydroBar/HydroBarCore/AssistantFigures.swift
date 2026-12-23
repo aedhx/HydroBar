@@ -10,6 +10,8 @@ import Foundation
 
 struct AssistantFigures: Equatable, Sendable {
     let today, goal, remaining, yesterday: String
+    /// Comme l'anneau (`GoalReach`) : le reste, arrondi, ne suffit pas à le dire.
+    let goalIsReached: Bool
     /// Les 7 derniers jours, aujourd'hui compris, et non la semaine du
     /// calendrier : la phrase affichée le dit.
     let weekTotal: String
@@ -35,6 +37,7 @@ extension AssistantFigures {
         let todayMl = events.totalHydratedMl
         self.init(today: text(todayMl), goal: text(goalMl), remaining: text(max(goalMl - todayMl, 0)),
                   yesterday: text(week.allDays.dropLast().last?.hydratedMl ?? 0),
+                  goalIsReached: GoalReach.isReached(amountMl: todayMl, goalMl: goalMl),
                   weekTotal: text(week.totals.totalMl), dailyAverage: text(week.totals.averageDailyMl),
                   // Sept jours vides après une vieille prise : le tableau de bord dit « 0 sur 6 jours ».
                   averageDays: week.totals.trackedDays == 0 ? 0 : week.totals.eligibleDays,

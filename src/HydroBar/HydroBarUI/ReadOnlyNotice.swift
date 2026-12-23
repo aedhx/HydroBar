@@ -13,15 +13,17 @@ struct ReadOnlyNotice: View {
     /// Le fichier existe mais ne se lit pas ; sinon, il est trop récent.
     var isUnavailable = false
 
+    static func message(isUnavailable: Bool) -> String {
+        isUnavailable
+            ? String(localized: "HydroBar can't read your log right now. Logging will resume as soon as it can.",
+                     comment: "Notice when the log file exists but cannot be read for now")
+            : String(localized: "This data comes from a newer version of HydroBar. Update HydroBar on this device to keep logging.",
+                     comment: "Notice when the intake log was written by a newer version")
+    }
+
     var body: some View {
         Label {
-            if isUnavailable {
-                Text("HydroBar can't read your log right now. Logging will resume as soon as it can.",
-                     comment: "Notice when the log file exists but cannot be read for now")
-            } else {
-                Text("This data comes from a newer version of HydroBar. Update HydroBar on this device to keep logging.",
-                     comment: "Notice when the intake log was written by a newer version")
-            }
+            Text(verbatim: Self.message(isUnavailable: isUnavailable))
         } icon: {
             Image(systemName: isUnavailable ? "exclamationmark.triangle" : "arrow.down.app")
         }

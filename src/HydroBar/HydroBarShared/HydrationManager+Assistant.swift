@@ -37,3 +37,15 @@ extension HydrationManager {
             : addPastDrink(amount: proposal.ml, at: proposal.date, drink: drink)
     }
 }
+
+extension HydrationManager {
+    /// Ce dont dépendent les suggestions, lu à l'ouverture.
+    func assistantSituation(now: Date = Date()) -> AssistantSuggestion.Situation {
+        let calendar = Calendar.current
+        let yesterday = DayMath.day(-1, after: now, calendar: calendar).map { log.events(on: $0, calendar: calendar) } ?? []
+        return AssistantSuggestion.Situation(hour: calendar.component(.hour, from: now), todayIsEmpty: todayEvents.isEmpty,
+                                             hasYesterday: !yesterday.isEmpty, hasCaffeine: todayCaffeine != nil,
+                                             goalIsReached: GoalReach.isReached(amountMl: currentMl, goalMl: targetMl),
+                                             isFollowedUp: isMedicalProfile || goalSuggestionsAreOff, isReadOnly: isLogReadOnly)
+    }
+}

@@ -13,11 +13,22 @@ import SwiftUI
 /// Les fiches, une ligne chacune, toutes repliées. À poser dans une
 /// `Section` (iPhone) ou une colonne (Mac).
 struct KnowledgeCardRows: View {
-    let goalSuggestionsOff: Bool
-    @State private var expanded: Set<KnowledgeCard.ID> = KnowledgeDebug.expanded
+    private let cards: [KnowledgeCard]
+    @State private var expanded: Set<KnowledgeCard.ID>
+
+    init(goalSuggestionsOff: Bool) {
+        cards = KnowledgeCard.visible(goalSuggestionsOff: goalSuggestionsOff)
+        _expanded = State(initialValue: KnowledgeDebug.expanded)
+    }
+
+    /// Une réponse de « Demander » : ces fiches, la première ouverte.
+    init(answer ids: [KnowledgeCard.ID]) {
+        cards = ids.compactMap(KnowledgeCard.card)
+        _expanded = State(initialValue: Set(ids.prefix(1)))
+    }
 
     var body: some View {
-        ForEach(KnowledgeCard.visible(goalSuggestionsOff: goalSuggestionsOff)) { card in
+        ForEach(cards) { card in
             KnowledgeCardRow(card: card, isExpanded: Binding(
                 get: { expanded.contains(card.id) },
                 set: { isOpen in
@@ -58,9 +69,15 @@ private struct KnowledgeCardRow: View {
     }
 }
 
+extension EnvironmentValues {
+    /// La police des sources : celle de la marque dans « Demander ».
+    @Entry var knowledgeSourceFont = Font.footnote
+}
+
 /// La réponse, puis ses sources : un lien chacune.
 struct KnowledgeCardAnswer: View {
     let card: KnowledgeCard
+    @Environment(\.knowledgeSourceFont) private var sourceFont
     @AppStorage("selectedUnit") private var unit = AppUnit.cl.rawValue
 
     var body: some View {
@@ -70,14 +87,14 @@ struct KnowledgeCardAnswer: View {
                 .textSelection(.enabled)
             if card.id == .goalMethod, let units = KnowledgeCardText.goalUnits(unit: AppUnit(rawValue: unit) ?? .cl) {
                 Text(verbatim: units)
-                    .font(.footnote)
+                    .font(sourceFont)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
             ForEach(card.sources, id: \.url) { source in
                 Link(destination: source.url) {
                     Text(verbatim: KnowledgeCardText.source(source))
-                        .font(.footnote)
+                        .font(sourceFont)
                         .multilineTextAlignment(.leading)
                         .fixedSize(horizontal: false, vertical: true)
                         #if os(iOS)

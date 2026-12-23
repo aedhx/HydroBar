@@ -18,6 +18,8 @@ enum TodayCover: CaseIterable {
     case challenge
     /// L'éditeur du déclic (« En faire une habitude ? »).
     case habitCue
+    /// « Demander ».
+    case assistant
 }
 
 /// Tout ce dont dépend l'ouverture. La valeur entière identifie la tâche de

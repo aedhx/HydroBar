@@ -9,6 +9,16 @@
 
 import SwiftUI
 
+/// Une prise comprise par « Demander », à vérifier avant « Ajouter ».
+struct IntakeCheck {
+    let drinkID: String
+    /// Absente : à saisir, le champ prend le focus.
+    let ml: Double?
+    let date: Date
+    /// « Ajouter » : la quantité, la boisson et l'heure telles que corrigées.
+    let onConfirm: (_ ml: Double, _ drinkID: String, _ date: Date) -> Void
+}
+
 struct PastDrinkForm: View {
     @ObservedObject var manager: HydrationManager
     /// Jour du détail d'un jour (spec § 3.4) : seule l'heure se choisit, dans
@@ -17,6 +27,9 @@ struct PastDrinkForm: View {
     /// La quantité ajoutée (ml), avant `onDone` : l'iPhone joue le versement.
     let onAdded: (Double) -> Void
     let onDone: () -> Void
+    /// « Demander » : la prise comprise, à vérifier. Le formulaire la rend sans
+    /// rien ajouter lui-même.
+    let check: IntakeCheck?
 
     @State private var date: Date
     /// Lu au moment d'ajouter, pas à la validation du champ : sur macOS, un
@@ -25,25 +38,27 @@ struct PastDrinkForm: View {
     @State private var amountText = ""
     @State private var isInvalid = false
     /// Eau par défaut (spec § 3.5).
-    @State private var drinkID = DrinkCatalog.waterID
+    @State private var drinkID: String
 
-    init(manager: HydrationManager, day: Date? = nil, onAdded: @escaping (Double) -> Void = { _ in },
-         onDone: @escaping () -> Void) {
+    init(manager: HydrationManager, day: Date? = nil, check: IntakeCheck? = nil, onAdded: @escaping (Double) -> Void = { _ in },
+         onDone: @escaping () -> Void = {}) {
         self.manager = manager
         self.day = day
+        self.check = check
+        _drinkID = State(initialValue: check?.drinkID ?? DrinkCatalog.waterID)
         self.onAdded = onAdded
         self.onDone = onDone
         // Maintenant par défaut (sur l'iPhone, c'est aussi le chemin d'une
         // boisson typée bue à l'instant) ; midi pour un jour passé.
         // (`displayedNow` : l'heure réelle, sauf l'heure figée des captures en Debug.)
         let now = manager.displayedNow
-        _date = State(initialValue: day.map { DayDetail.defaultEntryDate(for: $0, now: now, calendar: .current) } ?? now)
+        _date = State(initialValue: check?.date ?? day.map { DayDetail.defaultEntryDate(for: $0, now: now, calendar: .current) } ?? now)
     }
 
     /// Un an en arrière suffit : au-delà, c'est une restauration (F4). Pour
     /// un jour donné : ce jour, sans dépasser maintenant.
     private var allowedDates: ClosedRange<Date> {
-        let now = Date()
+        let now = manager.displayedNow
         if let day, let range = DayDetail.allowedDates(for: day, now: now, calendar: .current) {
             return range
         }
@@ -57,6 +72,7 @@ struct PastDrinkForm: View {
     #if os(iOS)
     @ScaledMetric(relativeTo: .body) private var amountFieldWidth: CGFloat = 84
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @FocusState private var isTypingAmount: Bool
 
     /// À partir de xxLarge, les pastilles de date et d'heure ne tiennent plus
     /// à côté de leur libellé : chaque libellé passe au-dessus de sa commande.
@@ -67,7 +83,7 @@ struct PastDrinkForm: View {
     /// Les champs, les liaisons et `add()` sont ceux du Mac.
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            DrinkChipRow(manager: manager, selectedID: $drinkID)
+            DrinkChipRow(manager: manager, selectedID: $drinkID, firstID: check?.drinkID)
 
             // La date et la quantité commencent sur le même bord. Une date
             // longue (« 23 de dez. de 2026 ») fait aussi passer les libellés
@@ -96,17 +112,19 @@ struct PastDrinkForm: View {
             .frame(maxWidth: .infinity, alignment: .trailing)
         }
         .onAppear {
-            let preset = manager.quickPresets.first?.ml ?? 250
-            amountText = NumberInput.fieldText(manager.selectedUnit.fromMl(preset),
-                                               fractionDigits: manager.selectedUnit.inputFractionDigits)
+            guard let check else { amountText = fieldText(manager.quickPresets.first?.ml ?? 250); return }
+            amountText = check.ml.map(fieldText) ?? ""
+            isTypingAmount = check.ml == nil
         }
     }
 
     @ViewBuilder private var formButtons: some View {
-        Button { onDone() } label: {
-            pill(String(localized: "Cancel", comment: "Cancel button"), fill: Brand.pillFill)
+        if check == nil {
+            Button { onDone() } label: {
+                pill(String(localized: "Cancel", comment: "Cancel button"), fill: Brand.pillFill)
+            }
+            .buttonStyle(PressableStyle())
         }
-        .buttonStyle(PressableStyle())
         Button(action: add) {
             pill(String(localized: "Add", comment: "Past drink form: confirm"), fill: Brand.action)
         }
@@ -145,6 +163,7 @@ struct PastDrinkForm: View {
             TextField("", text: $amountText)
                 .textFieldStyle(.plain)
                 .keyboardType(.decimalPad)
+                .focused($isTypingAmount)
                 .font(BrandFonts.text(16, weight: .semibold, relativeTo: .subheadline))
                 .monospacedDigit()
                 .foregroundStyle(Brand.labelOnDark)
@@ -218,24 +237,26 @@ struct PastDrinkForm: View {
         .padding(8)
         .background(Color.primary.opacity(0.04))
         .cornerRadius(6)
-        .onAppear {
-            let preset = manager.quickPresets.first?.ml ?? 250
-            amountText = NumberInput.fieldText(manager.selectedUnit.fromMl(preset),
-                                               fractionDigits: manager.selectedUnit.inputFractionDigits)
-        }
+        .onAppear { amountText = fieldText(manager.quickPresets.first?.ml ?? 250) }
     }
     #endif
+
+    private func fieldText(_ ml: Double) -> String {
+        NumberInput.fieldText(manager.selectedUnit.fromMl(ml), fractionDigits: manager.selectedUnit.inputFractionDigits)
+    }
 
     private func add() {
         guard let value = NumberInput.parse(amountText) else {
             isInvalid = true
             return
         }
-        let ml = manager.mlValue(from: value)
+        // Quantité comprise laissée telle quelle : sans l'arrondi du champ (250 ml ≠ 8,5 oz).
+        let ml = check?.ml.flatMap { fieldText($0) == amountText ? $0 : nil } ?? manager.mlValue(from: value)
         guard HydrationLimits.single.contains(ml) else {
             isInvalid = true
             return
         }
+        if let check { return check.onConfirm(ml, drinkID, min(date, manager.displayedNow)) }
         manager.addPastDrink(amount: ml, at: min(date, Date()), drink: manager.drink(withID: drinkID))
         onAdded(ml)
         onDone()

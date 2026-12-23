@@ -56,6 +56,8 @@ struct DrinkBadge: View {
 struct DrinkChipRow: View {
     @ObservedObject var manager: HydrationManager
     @Binding var selectedID: String
+    /// La boisson comprise par « Demander », en tête : hors champ, on la validerait sans la voir.
+    var firstID: String?
     #if os(iOS)
     @ScaledMetric(relativeTo: .subheadline) private var badgeSize: CGFloat = 22
     #endif
@@ -65,7 +67,8 @@ struct DrinkChipRow: View {
         if !drinks.contains(where: { $0.id == selectedID }) {
             drinks.append(manager.drink(withID: selectedID))
         }
-        return drinks
+        guard let firstID else { return drinks }
+        return [manager.drink(withID: firstID)] + drinks.filter { $0.id != firstID }
     }
 
     var body: some View {
