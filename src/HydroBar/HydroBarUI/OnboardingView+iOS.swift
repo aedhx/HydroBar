@@ -20,6 +20,8 @@ struct PhoneOnboardingView: View {
     @Binding var remindersDenied: Bool
     /// La raison de l'étape 1, partagée avec OnboardingView.
     @Binding var reason: UsageReason?
+    /// La disposition d'Aujourd'hui, choisie à l'étape 4 et écrite à « Terminé ».
+    @Binding var layout: TodayLayout
     let stepCount: Int
     let goalSubtitle: String
     let presetsSubtitle: String
@@ -51,7 +53,7 @@ struct PhoneOnboardingView: View {
 
     /// Écrit à la main : avec des états `private`, l'implicite serait privé.
     init(manager: HydrationManager, step: Binding<Int>, weightText: Binding<String>, remindersDenied: Binding<Bool>,
-         reason: Binding<UsageReason?>,
+         reason: Binding<UsageReason?>, layout: Binding<TodayLayout>,
          stepCount: Int, goalSubtitle: String, presetsSubtitle: String,
          remindersSubtitle: String, remindersDeniedLabel: String, suggestedGoal: Double?,
          displayRange: @escaping (ClosedRange<Double>) -> ClosedRange<Double>,
@@ -63,6 +65,7 @@ struct PhoneOnboardingView: View {
         _weightText = weightText
         _remindersDenied = remindersDenied
         _reason = reason
+        _layout = layout
         self.stepCount = stepCount
         self.goalSubtitle = goalSubtitle
         self.presetsSubtitle = presetsSubtitle
@@ -90,10 +93,11 @@ struct PhoneOnboardingView: View {
                 // celle qui arrive ne se poussent pas.
                 ZStack(alignment: .topLeading) {
                     Group {
-                        switch OnboardingStep(rawValue: step) ?? .reason {
+                        switch OnboardingStep.at(step) {
                         case .reason: iosReasonStep
                         case .goal: iosGoalStep
                         case .presets: iosPresetsStep
+                        case .layout: iosLayoutStep
                         case .reminders: iosRemindersStep
                         case .also: iosAlsoStep
                         }
@@ -140,7 +144,7 @@ extension PhoneOnboardingView {
 
     // MARK: Progression
 
-    /// Le petit anneau d'eau, rempli d'un cinquième par étape, et « Step 1 of 5 ».
+    /// Le petit anneau d'eau, rempli d'une part égale par étape, et « Step 1 of 6 ».
     private var progressRow: some View {
         let label = String(format: String(localized: "Step %lld of %lld", comment: "Onboarding progress for VoiceOver"),
                            step + 1, stepCount)
@@ -510,7 +514,7 @@ extension PhoneOnboardingView {
         .accessibilityHidden(true)
     }
 
-    // MARK: Étape 4 — rappels
+    // MARK: Étape 5 — rappels (l'étape 4 est dans OnboardingLayoutStep+iOS.swift)
 
     private var iosRemindersStep: some View {
         stepLayout(title: String(localized: "Reminders", comment: "Onboarding step title"),
@@ -636,7 +640,7 @@ extension PhoneOnboardingView {
 
     // MARK: Utilitaires iPhone
 
-    /// Mise en page commune aux cinq étapes : le titre en haut, au même
+    /// Mise en page commune aux six étapes : le titre en haut, au même
     /// endroit d'une étape à l'autre, et le bloc interactif au milieu de la
     /// place qui reste. Quand le contenu dépasse (Dynamic Type, clavier), les
     /// marges tombent à leur minimum et l'étape défile.

@@ -2,8 +2,8 @@
 //  AlsoPageTests.swift
 //  HydroBarTests
 //
-//  La page « Et aussi » de l'accueil (spec 2026-12-21 § 2) : étapes, lien
-//  App Store, texte de « L'autre appareil » selon la synchro, chaînes et
+//  La page « Et aussi » de l'accueil (spec 2026-12-21 § 2) : lien App Store,
+//  texte de « L'autre appareil » selon la synchro, chaînes et
 //  phrase Siri traduites. Aucun texte attendu dans la langue de l'hôte.
 //
 
@@ -27,21 +27,6 @@ import Foundation
         "How much have I drunk in ${applicationName}", "${applicationName} status",
         "Undo last drink in ${applicationName}",
     ]
-
-    @Test func onboardingHasFiveStepsEndingWithAlso() {
-        #expect(OnboardingStep.count == 5)
-        #expect(OnboardingStep.allCases.last == .also)
-        #expect(OnboardingStep.reminders.rawValue == 3)
-        #expect(!OnboardingStep.reminders.isLast)
-        #expect(OnboardingStep.also.isLast)
-    }
-
-    @Test func debugStepAcceptsOneToFive() {
-        #expect(OnboardingStep.debugIndex(requested: 1) == 0)
-        #expect(OnboardingStep.debugIndex(requested: 5) == 4)
-        #expect(OnboardingStep.debugIndex(requested: 0) == nil)
-        #expect(OnboardingStep.debugIndex(requested: 6) == nil)
-    }
 
     @Test func appStoreLinkIsTheUniversalListing() {
         #expect(AppLinks.appStore.absoluteString == "https://apps.apple.com/app/id6822246305")

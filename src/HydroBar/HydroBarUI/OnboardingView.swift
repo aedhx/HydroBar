@@ -6,11 +6,12 @@
 //  menu avec un objectif de 2 000 ml et des presets arbitraires, sans
 //  explication, et demandait d'emblée l'autorisation des notifications.
 //
-//  Cinq écrans : la raison (« Qu'est-ce qui vous amène ? »), l'objectif
-//  (avec la suggestion de F21, ajustée par la raison), les presets, les
-//  rappels, et « Et aussi » (trois choses à savoir, rien à régler, spec
-//  2026-12-21). C'est au quatrième, et seulement si l'utilisateur active les
-//  rappels, que l'autorisation des notifications est demandée.
+//  La raison (« Qu'est-ce qui vous amène ? »), l'objectif (avec la suggestion
+//  de F21, ajustée par la raison), les presets, l'écran Aujourd'hui (iPhone
+//  seulement, spec 2026-12-22 § 2.2), les rappels, et « Et aussi » (trois
+//  choses à savoir, rien à régler, spec 2026-12-21) : cinq écrans sur Mac, six
+//  sur iPhone (`OnboardingStep`). C'est à l'étape des rappels, et seulement si
+//  l'utilisateur les active, que l'autorisation des notifications est demandée.
 //
 
 import SwiftUI
@@ -34,6 +35,11 @@ struct OnboardingView: View {
     /// La raison choisie à l'étape 1 ; `nil` tant que rien n'est choisi.
     /// Elle n'est enregistrée qu'à « Terminé » (`finishOnboarding`).
     @State private var reason: UsageReason?
+    #if os(iOS)
+    /// La disposition d'Aujourd'hui montrée à l'étape 4 : Essentiel à la
+    /// première installation. Enregistrée elle aussi à « Terminé ».
+    @State private var layout = TodayLayout.onboardingDraft(stored: UserDefaults.standard.string(forKey: TodayLayout.key))
+    #endif
 
     private let stepCount = OnboardingStep.count
 
@@ -45,10 +51,12 @@ struct OnboardingView: View {
             // l'étape défile alors, le pied et la fenêtre restent fixes.
             ScrollView(.vertical) {
                 Group {
-                    switch OnboardingStep(rawValue: step) ?? .reason {
+                    switch OnboardingStep.at(step) {
                     case .reason: reasonStep
                     case .goal: goalStep
                     case .presets: presetsStep
+                    // Absente de `OnboardingStep.mac` : jamais atteinte ici.
+                    case .layout: EmptyView()
                     case .reminders: remindersStep
                     case .also: alsoStep
                     }
@@ -348,11 +356,15 @@ struct OnboardingView: View {
             : String(localized: "Next", comment: "Onboarding navigation")
     }
 
-    /// « Done » (ou « Voir les défis ») : la raison est enregistrée et `track`
-    /// masque la série, puis l'hôte ferme l'accueil (et écrit
-    /// hasCompletedOnboarding). Les défis s'ouvrent après, chez l'hôte.
+    /// « Done » (ou « Voir les défis ») : la raison est enregistrée, `track`
+    /// masque la série, l'iPhone garde la disposition d'Aujourd'hui, puis
+    /// l'hôte ferme l'accueil (et écrit hasCompletedOnboarding). Les défis
+    /// s'ouvrent après, chez l'hôte.
     private func finishOnboarding(showingChallenges: Bool = false) {
         manager.completeOnboarding(with: reason)
+        #if os(iOS)
+        UserDefaults.standard.set(layout.encoded(), forKey: TodayLayout.key)
+        #endif
         if showingChallenges { onShowChallenges?() }
         onFinish()
     }
@@ -383,7 +395,7 @@ struct OnboardingView: View {
         manager.setPresetVolume(manager.mlValue(from: displayValue), at: index)
     }
 
-    /// Debug : `-HBOnboardingStep 1…5` ouvre l'accueil à une étape donnée
+    /// Debug : `-HBOnboardingStep 1…6` (5 sur Mac) ouvre l'accueil à une étape donnée
     /// (iPhone et Mac), et `-HBUsageReason forget|habit|active|medical|track`
     /// y présélectionne une raison, pour les captures et la recette.
     private func applyDebugStep() {
@@ -411,6 +423,7 @@ extension OnboardingView {
                             weightText: $weightText,
                             remindersDenied: $remindersDenied,
                             reason: $reason,
+                            layout: $layout,
                             stepCount: stepCount,
                             goalSubtitle: goalSubtitle,
                             presetsSubtitle: presetsSubtitle,

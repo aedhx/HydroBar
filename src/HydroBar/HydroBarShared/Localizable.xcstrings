@@ -36607,7 +36607,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mit den Getränken von heute, der Challenge, den Bonus-Vorschlägen und der Protokollvorschau."
+            "value" : "Mit den Getränken von heute, der Challenge, den Bonus-Vorschlägen und der Vorschau des Protokolls."
           }
         },
         "es" : {
@@ -36637,7 +36637,7 @@
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Met de drankjes van vandaag, de uitdaging, de bonusvoorstellen en het logboekvoorbeeld."
+            "value" : "Met de drankjes van vandaag, de uitdaging, de bonussen en het voorbeeld van het logboek."
           }
         },
         "pt" : {
