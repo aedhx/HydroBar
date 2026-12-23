@@ -49,6 +49,14 @@ enum HealthAnswers {
         return moved
     }
 
+    /// Un « faux » reçu et retenu : la personne a répondu autre chose ailleurs.
+    /// Le repère d'ici s'efface, sinon un avis médical choisi plus tard sur
+    /// l'autre appareil s'afficherait ici.
+    static func didApplyRemote(_ key: String, in defaults: UserDefaults) {
+        guard key == UsageReasonStore.suggestionsOffKey, !defaults.bool(forKey: key) else { return }
+        defaults.removeObject(forKey: DeviceOnlyKeys.usageReasonMedical)
+    }
+
     private static func decode(_ data: Data) -> [StreakPause]? {
         try? JSONDecoder().decode([StreakPause].self, from: data)
     }

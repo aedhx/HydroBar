@@ -52,7 +52,7 @@ With **Hold during calls** turned on, HydroBar checks whether any app is current
 
 ## Focus
 
-If you add HydroBar's filter to a Focus, macOS tells HydroBar when that Focus starts and ends. HydroBar uses this only to change how reminders appear and which day type applies.
+If you add HydroBar's filter to a Focus, macOS tells HydroBar when that Focus starts and ends. HydroBar uses this only to change how reminders appear and which day type applies. In the direct download, **Sync with Focus Mode** asks for your permission to read whether a Focus is on, not which one, to change how reminders appear; HydroBar never stores or sends this.
 
 ## Exports and backups
 
@@ -63,7 +63,7 @@ When you export to CSV or back up to JSON, HydroBar writes the file where you ch
 You can use **Reset my day**, or delete individual drinks from today's log.
 
 - **On iPhone**, deleting HydroBar deletes the data it keeps on the iPhone.
-- **On Mac**, moving HydroBar to the Trash leaves its data in your Library folder. To delete it, also remove the folders whose names contain `com.adxcool.HydroBar` in `~/Library/Containers` and `~/Library/Group Containers`.
+- **On Mac**, moving HydroBar to the Trash leaves its data in your Library folder. To delete it too, with the Mac App Store version, remove the folders whose names contain `com.adxcool.HydroBar` in `~/Library/Containers` and `~/Library/Group Containers`; the Finder may show them simply as “HydroBar”. With the direct download, remove the `HydroBar` folder in `~/Library/Application Support` and the files whose names contain `com.adxcool.HydroBar` in `~/Library/Preferences`.
 - **In iCloud**, your data stays until you delete it from your iCloud settings.
 - **In Apple Health**, the water HydroBar wrote stays until you delete it: use **Remove HydroBar Data from Health** in Settings › Health before deleting the app, or the Health app afterwards.
 

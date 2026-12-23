@@ -384,6 +384,40 @@ private func exchange(_ one: Device, _ other: Device) {
         #expect(phone.reasons.reason == (last == .medical ? nil : last))
     }
 
+    // MARK: - Repère local
+
+    /// Les deux appareils avaient reçu « medical » d'une version antérieure :
+    /// chacun a son repère. Une autre réponse, reçue, l'efface ; l'avis médical
+    /// choisi ensuite sur l'iPhone reste un secret pour le Mac.
+    @Test func anAnswerElsewhereForgetsTheLocalMarker() {
+        let phone = Device(), mac = Device()
+        for device in [phone, mac] {
+            device.sync.applyRemote(.init(key: reasonKey, json: "\"medical\"", modifiedAt: t0))
+            #expect(!HealthAnswers.moveOffSync(device.sync).isEmpty)
+            #expect(device.isMedical)
+        }
+        phone.answer(.habit, after: 60)
+        exchange(phone, mac)
+        #expect(mac.reasons.reason == .habit)
+        phone.answer(.medical, after: 120)
+        exchange(phone, mac)
+        #expect(phone.isMedical)
+        #expect(!mac.isMedical)
+        #expect(mac.reasons.reason == nil)
+        #expect(phone.suggestionsAreOff && mac.suggestionsAreOff)
+    }
+
+    /// Une raison seule, une valeur égale, un « faux » plus ancien : rien de
+    /// tout cela n'est une nouvelle réponse.
+    @Test(arguments: [(reasonKey, "\"habit\"", 60.0), (offKey, "true", 60), (offKey, "false", -60)])
+    func theLocalMarkerSurvivesTheRest(key: String, json: String, seconds: Double) {
+        let phone = Device()
+        phone.answer(.medical, after: 0)
+        phone.receive([SyncMapper.settingRecord(key: key, json: json, modifiedAt: t0.addingTimeInterval(seconds))])
+        #expect(phone.defaults.bool(forKey: DeviceOnlyKeys.usageReasonMedical))
+        #expect(phone.isMedical)
+    }
+
     // MARK: - Drapeau seul
 
     /// Drapeau levé par l'autre appareil et raison restée ici : elle se lit
