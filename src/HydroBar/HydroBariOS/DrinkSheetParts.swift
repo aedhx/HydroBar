@@ -177,7 +177,7 @@ struct PastDrinkSection: View {
                 // Une seule surface, sans seconde vitre dans celle du journal
                 // (spec Correctifs perso § 1) : le puits plat du panneau du
                 // mode Modifier, la même marge de 14 pt sur les quatre côtés.
-                .padding(14)
+                .padding(LogFormFit.panelPadding)
                 .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(Brand.inset))
         } else {
             Button { isAdding = true } label: {
@@ -202,6 +202,6 @@ extension View {
         listRowBackground(Color.clear)
             .listRowSeparatorTint(Brand.hairline)
             .listRowSeparator(separator ? .visible : .hidden)
-            .listRowInsets(EdgeInsets(top: 8, leading: 18, bottom: 8, trailing: 18))
+            .listRowInsets(EdgeInsets(top: 8, leading: LogFormFit.rowInset, bottom: 8, trailing: LogFormFit.rowInset))
     }
 }

@@ -54,18 +54,21 @@ struct HoldToAddButton: View {
 
     private var drink: DrinkKind { manager.holdDrink(raw: holdDrinkRaw) }
 
-    /// Le libellé sans le nom de la boisson.
-    private var shortLabel: String {
-        isHolding ? "+" + manager.displayValue(for: manager.holdTotalMl)
-            : String(localized: "Hold to Add", comment: "Button to add water continuously while pressed")
+    // Au repos et pendant l'appui : le libellé, avec et sans le nom de la boisson.
+    private var restShortLabel: String {
+        String(localized: "Hold to Add", comment: "Button to add water continuously while pressed")
     }
 
-    private var label: String {
-        guard drink.id != DrinkCatalog.waterID else { return shortLabel }
-        if isHolding {
-            return String(format: String(localized: "%1$@ · %2$@", comment: "A key: the amount, then the drink name"),
-                          shortLabel, manager.drinkName(drink))
-        }
+    private var holdShortLabel: String { "+" + manager.displayValue(for: manager.holdTotalMl) }
+
+    private var holdLabel: String {
+        guard drink.id != DrinkCatalog.waterID else { return holdShortLabel }
+        return String(format: String(localized: "%1$@ · %2$@", comment: "A key: the amount, then the drink name"),
+                      holdShortLabel, manager.drinkName(drink))
+    }
+
+    private var restLabel: String {
+        guard drink.id != DrinkCatalog.waterID else { return restShortLabel }
         return String(format: String(localized: "Hold to Add · %@",
                                      comment: "Hold to Add button when it logs another drink than water; %@ is the drink name"),
                       manager.drinkName(drink))
@@ -128,7 +131,14 @@ struct HoldToAddButton: View {
     /// La zone du maintien : le libellé, le geste et l'action VoiceOver.
     private var holdArea: some View {
         // Le libellé porte la taille : le bouton grandit avec Dynamic Type.
-        fittedLabel
+        // Pendant l'appui, le libellé du repos garde sa place, caché : la
+        // hauteur de la touche ne change pas, l'écran ne bouge pas sous le doigt.
+        fittedLabel(restLabel, short: restShortLabel, allowsTwoLines: dynamicTypeSize >= .xxLarge)
+            .opacity(isHolding ? 0 : 1)
+            .frame(maxWidth: .infinity)
+            .overlay {
+                if isHolding { fittedLabel(holdLabel, short: holdShortLabel, allowsTwoLines: false) }
+            }
             .foregroundStyle(.white)
             .monospacedDigit()
             .multilineTextAlignment(.center)
@@ -147,7 +157,7 @@ struct HoldToAddButton: View {
                 if isHolding { sessionID += 1 } else { start() }
             }
             .accessibilityElement()
-            .accessibilityLabel(Text(verbatim: label))
+            .accessibilityLabel(Text(verbatim: isHolding ? holdLabel : restLabel))
             .accessibilityAddTraits(.isButton)
             // VoiceOver : un « appui » équivaut à maintenir une seconde, comme sur Mac.
             .accessibilityAction {
@@ -164,16 +174,15 @@ struct HoldToAddButton: View {
     /// tailles ordinaires, il perd le nom de la boisson plutôt que de prendre
     /// une seconde ligne à l'écran (la pastille la montre, VoiceOver la dit) ;
     /// à partir de xxLarge, deux lignes au plus, un mot n'est jamais coupé.
-    private var fittedLabel: some View {
+    /// Les essais sont écrits en dur : `ViewThatFits` plante sur un `ForEach`.
+    private func fittedLabel(_ full: String, short: String, allowsTwoLines: Bool) -> some View {
         ViewThatFits(in: .horizontal) {
-            ForEach(HoldLabelFit.fullLabelScales, id: \.self) { scale in
-                labelText(label, scale: scale).lineLimit(1)
-            }
-            if dynamicTypeSize >= .xxLarge {
-                labelText(label).lineLimit(2).minimumScaleFactor(HoldLabelFit.minimumTwoLineScale)
-            } else {
-                labelText(shortLabel).lineLimit(1).minimumScaleFactor(HoldLabelFit.minimumScale)
-            }
+            labelText(full).lineLimit(1)
+            labelText(full, scale: HoldLabelFit.middleFullLabelScale).lineLimit(1)
+            labelText(full, scale: HoldLabelFit.minimumFullLabelScale).lineLimit(1)
+            labelText(allowsTwoLines ? full : short)
+                .lineLimit(allowsTwoLines ? 2 : 1)
+                .minimumScaleFactor(allowsTwoLines ? HoldLabelFit.minimumTwoLineScale : HoldLabelFit.minimumScale)
         }
     }
 

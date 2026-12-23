@@ -17,12 +17,17 @@ enum HoldLabelFit {
     static let segmentWidth: CGFloat = 58
     static let maximumSegmentWidth: CGFloat = 78
     static let dividerWidth: CGFloat = 1
-    /// Du bord de l'écran au bord de la touche, de chaque côté.
-    static let screenMargin: CGFloat = 28
+    /// Du bord de l'écran à la vitre d'Aujourd'hui, puis de la vitre à la
+    /// touche, de chaque côté (`TodayView`).
+    static let paneMargin: CGFloat = 12
+    static let controlsMargin: CGFloat = 16
+    static let screenMargin = paneMargin + controlsMargin
 
-    /// Le libellé entier garde une ligne à l'une de ces tailles ; en dessous,
-    /// le nom de la boisson s'efface (sa pastille est sur la touche).
-    static let fullLabelScales: [CGFloat] = [1, 0.9, 0.8]
+    /// Le libellé entier garde une ligne à la taille d'origine ou à l'une de
+    /// ces deux échelles ; en dessous, le nom de la boisson s'efface (sa
+    /// pastille est sur la touche).
+    static let middleFullLabelScale: CGFloat = 0.9
+    static let minimumFullLabelScale: CGFloat = 0.8
     /// Sur une ligne, aux tailles de texte ordinaires.
     static let minimumScale: CGFloat = 0.65
     /// Sur deux lignes, à partir de xxLarge.

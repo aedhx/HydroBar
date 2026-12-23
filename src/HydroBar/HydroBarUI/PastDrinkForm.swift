@@ -120,7 +120,7 @@ struct PastDrinkForm: View {
     /// Libellé de la colonne de gauche ; VoiceOver lit celui de la commande.
     private func fieldLabel(_ title: Text) -> some View {
         title
-            .font(BrandFonts.text(16, weight: .medium, relativeTo: .subheadline))
+            .font(BrandFonts.text(LogFormFit.fontSize, weight: .medium, relativeTo: .subheadline))
             .foregroundStyle(Brand.labelOnDark2)
             .lineLimit(1)
             .minimumScaleFactor(LabeledFieldsLayout.minimumLabelScale - 0.05)
@@ -166,11 +166,11 @@ struct PastDrinkForm: View {
 
     private func pill(_ title: String, fill: Color) -> some View {
         Text(verbatim: title)
-            .font(BrandFonts.text(16, weight: .bold, relativeTo: .subheadline))
+            .font(BrandFonts.text(LogFormFit.fontSize, weight: .bold, relativeTo: .subheadline))
             .foregroundStyle(Color.white)
             .lineLimit(1)
-            .minimumScaleFactor(0.6)
-            .padding(.horizontal, 20)
+            .minimumScaleFactor(LogFormFit.minimumButtonScale)
+            .padding(.horizontal, LogFormFit.buttonPadding)
             .frame(minHeight: 44)
             .background(Capsule().fill(fill))
             .contentShape(Capsule())

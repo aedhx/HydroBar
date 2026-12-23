@@ -142,7 +142,7 @@ struct TodayView: View {
             header
             pane
         }
-        .padding(.horizontal, 12)
+        .padding(.horizontal, HoldLabelFit.paneMargin)
         .padding(.bottom, 4)
         .overlay { DropEffect(drops: drops) }
         .overlay {
@@ -485,7 +485,7 @@ struct TodayView: View {
                     .accessibilityHidden(isEditing)
             }
         }
-        .padding(.horizontal, 16)
+        .padding(.horizontal, HoldLabelFit.controlsMargin)
         .padding(.top, 14)
         .padding(.bottom, 16)
         .overlay(alignment: .top) {

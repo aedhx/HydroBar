@@ -60,7 +60,7 @@ struct DayDetailSheet: View {
             .modifier(KeyboardDoneToolbar())
             .cardSurface(.card, tint: .deep)
         }
-        .padding(.horizontal, 16)
+        .padding(.horizontal, LogFormFit.sheetMargin)
         .padding(.top, 20)
         .padding(.bottom, 12)
         .drinkUndoPlate(undo, manager: manager, isAddingPastDrink: addsPastDrink)
