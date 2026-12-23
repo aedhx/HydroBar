@@ -54,7 +54,8 @@ struct CircularComplication: View {
 struct RectangularComplication: View {
     let snapshot: HydrationSnapshot
     var totalFont = Font.headline
-    var detailFont = Font.caption
+    /// Dans une complication, `.caption` ne fait que 9 points : illisible au poignet.
+    var detailFont = Font.body
 
     @Environment(\.isLuminanceReduced) private var isDimmed
 
