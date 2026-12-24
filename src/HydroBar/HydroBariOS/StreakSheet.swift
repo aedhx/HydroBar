@@ -250,7 +250,7 @@ struct StreakDayDot: View {
             case .grace:
                 Image(systemName: "drop.fill").foregroundStyle(Brand.labelOnDark2.opacity(0.7))
             case .paused:
-                Capsule().fill(Brand.labelOnDark2.opacity(0.6)).frame(width: 12, height: 3)
+                Capsule().fill(Brand.labelOnDark2.opacity(isFelt ? 0.75 : 0.6)).frame(width: 12, height: 3)
             case .missed:
                 Circle().strokeBorder(Brand.labelOnDark.opacity(isFelt ? 0.55 : 0.25), lineWidth: 1.5).frame(width: 14, height: 14)
             case .inProgress:

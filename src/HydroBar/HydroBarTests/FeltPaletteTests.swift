@@ -57,6 +57,13 @@ import Testing
         }
     }
 
+    /// L'appui maintenu : la valeur, blanche, sur l'eau qui monte.
+    @Test func theHeldValueReads() {
+        for palette in [FeltPalette.day, .night] {
+            expect(0xFFFFFF, on: FeltPalette.holdVeil.over(palette.actionPressed), atLeast: 4.5, "appui, \(name(palette))")
+        }
+    }
+
     /// Le bouton principal porte un texte blanc, même enfoncé ; la pastille ✓, sa coche.
     @Test func fullPiecesCarryTheirText() {
         for palette in Self.palettes {

@@ -15,7 +15,7 @@ Maquette validée : `build/maquette/{jour,nuit}-{essentiel,complet}.png` (hors g
 ## 2. Où elle s'applique
 
 - iPhone : Aujourd'hui, tableau de bord, journal, série, défis, recherche de « Comprendre » (Réglages) et phrase du formulaire, verre « Cul sec », détail d'un jour, éditeur du déclic, accueil.
-- Mac : le popover entier (en-tête, Aujourd'hui, statistiques, « Demander »).
+- Mac : le popover entier (en-tête, Aujourd'hui, statistiques, formulaire et sa phrase).
 - Restent comme aujourd'hui : les Réglages (formulaires du système, iPhone et Mac), les widgets, la montre, les notifications, les cartes à partager (déjà en feutrine, couleurs fixes), l'icône de la barre des menus.
 
 ## 3. La matière
@@ -63,7 +63,7 @@ Accents aujourd'hui en `waterLight` : 1C67D0 le jour, 8FD0F7 la nuit.
 
 - Verre inchangé au pixel près : captures avant / après identiques.
 - Le mouvement reste fluide : pas de matière recalculée à chaque image ; seules l'eau et la découpe du boudin bougent.
-- « Augmenter le contraste » : la trame disparaît sous les textes, les coutures restent.
+- « Augmenter le contraste » : la trame disparaît sous les textes, les coutures restent ; sans grain pour les fondre, les ombres de l'eau sont lisses, sans marches.
 - Aucun fichier de réglage existant n'est renommé ni réécrit.
 - 9 langues pour chaque texte neuf (« Thème », « Verre », « Feutrine »).
 

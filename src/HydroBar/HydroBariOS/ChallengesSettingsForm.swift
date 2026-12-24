@@ -51,7 +51,7 @@ struct ChallengesSettingsForm: View {
             .feltRows()
         }
         .feltForm()
-        .navigationTitle(Text("Challenges", comment: "Settings section: calm challenges"))
+        .feltTitle(Text("Challenges", comment: "Settings section: calm challenges"))
         // Des alertes, comme le détail du défi : les deux boutons toujours visibles.
         .alert(Text("Give up this challenge?", comment: "Confirmation title before giving up a challenge"),
                isPresented: $confirmsGiveUp) {

@@ -57,7 +57,7 @@ struct PresetKeyEditor: View {
             }
         } label: {
             Label(Self.moveTitle(by: offset), systemImage: offset < 0 ? "arrow.left" : "arrow.right")
-                .feltText(manager.canMoveQuickPreset(at: index, by: offset) ? \.accent : \.ink2)
+                .feltText(\.accent, isDisabled: !manager.canMoveQuickPreset(at: index, by: offset))
         }
         .disabled(!manager.canMoveQuickPreset(at: index, by: offset))
     }
@@ -95,7 +95,7 @@ struct PresetKeyEditor: View {
                                 dismiss()
                             } label: {
                                 Text("Remove This Key", comment: "Button: remove a quick key (at least 3 stay)")
-                                    .feltText(manager.canRemoveQuickPreset ? \.danger : \.ink2)
+                                    .feltText(\.danger, isDisabled: !manager.canRemoveQuickPreset)
                             }
                             .disabled(!manager.canRemoveQuickPreset)
                         } footer: {
@@ -110,7 +110,7 @@ struct PresetKeyEditor: View {
             }
             .feltForm()
             .modifier(KeyboardDoneToolbar())
-            .navigationTitle(Text(String(format: String(localized: "Key %lld", comment: "iPhone key editor title with the key's position"),
+            .feltTitle(Text(String(format: String(localized: "Key %lld", comment: "iPhone key editor title with the key's position"),
                                          index + 1)))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

@@ -229,14 +229,14 @@ private struct FeltRingWater: View {
     /// La place du pourcentage : la couture, claire elle aussi, passe dessous.
     let number: CGSize
     @Environment(\.colorScheme) private var scheme
-    @Environment(\.colorSchemeContrast) private var contrast
+    @Environment(\.isFeltPlain) private var isPlain
     @Environment(\.displayScale) private var scale
     @Environment(\.drawsFeltAtOnce) private var atOnce
 
     var body: some View {
         let radius = size.holeRadius, tone = FeltPalette.of(scheme).hole
         ZStack {
-            RingImage(image: FeltRingMaterial.hole(size, tone: tone, isPlain: contrast == .increased, scale: scale, atOnce: atOnce), size: size) {
+            RingImage(image: FeltRingMaterial.hole(size, tone: tone, isPlain: isPlain, scale: scale, atOnce: atOnce), size: size) {
                 Circle().fill(Color(tone)).frame(width: 2 * radius, height: 2 * radius)
             }
             surface
@@ -247,11 +247,10 @@ private struct FeltRingWater: View {
     }
 
     private var surface: some View {
-        let isPlain = contrast == .increased
         let brush = FeltWaveBrush(waves: waves, tones: tones,
                                   cloths: waves.waves.isEmpty ? [] : FeltWaveBrush.cloths(tones, isPlain: isPlain, scale: scale, atOnce: atOnce),
                                   thread: Color(tones.edge ?? FeltPalette.of(scheme).actionStitch),
-                                  unit: size.diameter / 312, scale: scale, isSewn: size.isSewn)
+                                  unit: size.diameter / 312, scale: scale, isSewn: size.isSewn, isPlain: isPlain)
         return Canvas { context, canvas in
             context.translateBy(x: canvas.width / 2, y: canvas.height / 2)
             context.rotate(by: .radians(waves.tilt))

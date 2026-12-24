@@ -17,6 +17,8 @@ struct FeltWaveBrush {
     let thread: Color
     let unit, scale: CGFloat
     let isSewn: Bool
+    /// Contraste augmenté : la feutrine est lisse, l'ombre l'est aussi.
+    let isPlain: Bool
 
     @MainActor
     static func cloths(_ tones: RingFelt.Tones, isPlain: Bool, scale: CGFloat, atOnce: Bool) -> [CGImage?] {
@@ -45,7 +47,7 @@ struct FeltWaveBrush {
     /// L'ombre d'une vague sur celle de derrière.
     private func shade(_ crest: Path, in context: GraphicsContext) {
         // Sur le miel et l'or, une ombre bleue tournerait à l'olive : elle est brune.
-        FeltShade.draw(crest, tone: tones.edge?.hex ?? 0x050D29, unit: unit, in: context)
+        FeltShade.draw(crest, tone: tones.edge?.hex ?? 0x050D29, unit: unit, isSmooth: isPlain, in: context)
     }
 
     /// Les brins de la crête : ils glissent avec la vague, en deux tracés.
@@ -70,8 +72,18 @@ struct FeltWaveBrush {
 
 /// Une ombre douce le long d'un bord : quelques traits transparents plutôt qu'un flou par image.
 enum FeltShade {
-    static func draw(_ edge: Path, tone: UInt32 = 0x050D29, unit: CGFloat, in context: GraphicsContext) {
-        for (width, opacity) in [(21.0, 0.02), (17, 0.03), (13, 0.045), (9, 0.065), (5.5, 0.08), (2.5, 0.09)] {
+    typealias Stroke = (width: CGFloat, opacity: Double)
+    static let strokes: [Stroke] = [(21, 0.02), (17, 0.03), (13, 0.045), (9, 0.065), (5.5, 0.08), (2.5, 0.09)]
+    /// La même ombre en quatre fois plus de traits : sans le grain qui les fond, les six marches se verraient.
+    static let smooth: [Stroke] = strokes.indices.flatMap { rank in
+        let (width, opacity) = strokes[rank], next = rank + 1 < strokes.count ? strokes[rank + 1].width : 0
+        return (0..<4).map { step in
+            (width + (width - next) * (0.375 - 0.25 * CGFloat(step)), 1 - pow(1 - opacity, 0.25))
+        }
+    }
+
+    static func draw(_ edge: Path, tone: UInt32 = 0x050D29, unit: CGFloat, isSmooth: Bool, in context: GraphicsContext) {
+        for (width, opacity) in isSmooth ? smooth : strokes {
             context.stroke(edge, with: .color(Color(FeltTone(tone, alpha: opacity))), lineWidth: width * unit)
         }
     }

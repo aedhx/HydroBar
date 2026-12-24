@@ -121,14 +121,14 @@ enum FeltSea {
 private struct FeltSeaView: View {
     let width: CGFloat
     @Environment(\.colorScheme) private var scheme
-    @Environment(\.colorSchemeContrast) private var contrast
+    @Environment(\.isFeltPlain) private var isPlain
     @Environment(\.displayScale) private var scale
     @Environment(\.drawsFeltAtOnce) private var atOnce
 
     var body: some View {
         if width > 0 {
             let palette = FeltPalette.of(scheme)
-            let image = FeltSea.image(palette, width: width, isPlain: contrast == .increased, scale: scale, atOnce: atOnce)
+            let image = FeltSea.image(palette, width: width, isPlain: isPlain, scale: scale, atOnce: atOnce)
             FeltArrival(isReady: image != nil) {
                 if let image { Image(decorative: image, scale: scale) }
             } flat: {

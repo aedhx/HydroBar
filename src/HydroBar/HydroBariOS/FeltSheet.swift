@@ -21,8 +21,14 @@ extension View {
     /// Les lignes d'une ou plusieurs sections, sur la feutrine de la carte.
     func feltRows() -> some View { modifier(FeltRows()) }
 
+    /// Le titre de la page. Sous la Feutrine, dans la police du site et à l'encre, au milieu de la barre.
+    func feltTitle(_ title: Text) -> some View { modifier(FeltTitle(title: title)) }
+
     /// Un texte du formulaire, dans sa couleur de feutrine.
-    func feltText(_ role: KeyPath<FeltPalette, FeltTone>) -> some View { modifier(FeltText(role: role)) }
+    /// `isDisabled` : la même encre, effacée ; le système ne grise pas un texte qui a sa couleur.
+    func feltText(_ role: KeyPath<FeltPalette, FeltTone>, isDisabled: Bool = false) -> some View {
+        modifier(FeltText(role: role, isDisabled: isDisabled))
+    }
 
     /// Une feuille ouverte depuis un écran en Verre (les Réglages) reste en Verre.
     @ViewBuilder func sheetTheme(isFelt: Bool) -> some View {
@@ -60,6 +66,31 @@ private struct FeltSheetLook: ViewModifier {
     }
 }
 
+private struct FeltTitle: ViewModifier {
+    let title: Text
+    @Environment(\.isFelt) private var isFelt
+
+    func body(content: Content) -> some View {
+        if isFelt {
+            content
+                .navigationTitle(title)
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbar {
+                    ToolbarItem(placement: .principal) {
+                        title
+                            .font(BrandFonts.display(18, relativeTo: .headline))
+                            .foregroundStyle(Theme.label)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.7)
+                            .accessibilityAddTraits(.isHeader)
+                    }
+                }
+        } else {
+            content.navigationTitle(title)
+        }
+    }
+}
+
 private struct FeltFormLook: ViewModifier {
     @Environment(\.isFelt) private var isFelt
 
@@ -85,10 +116,11 @@ private struct FeltRows: ViewModifier {
 
 private struct FeltText: ViewModifier {
     let role: KeyPath<FeltPalette, FeltTone>
+    let isDisabled: Bool
     @Environment(\.isFelt) private var isFelt
     @Environment(\.colorScheme) private var scheme
 
     func body(content: Content) -> some View {
-        if isFelt { content.foregroundStyle(Color(FeltPalette.of(scheme)[keyPath: role])) } else { content }
+        if isFelt { content.foregroundStyle(Color(FeltPalette.of(scheme)[keyPath: role]).opacity(isDisabled ? 0.45 : 1)) } else { content }
     }
 }

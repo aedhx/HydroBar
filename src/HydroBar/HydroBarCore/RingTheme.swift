@@ -165,6 +165,9 @@ struct FeltPalette {
         control: cream(0.12), controlRim: cream(0.16), keyRim: cream(0.12), rim: cream(0.10), hairline: cream(0.16), skyControl: 0x323C80,
         inset: cream(0.06), pill: cream(0.12), emptyCell: cream(0.12), well: cream(0.12), glass: 0x5A6BC0)
 
+    /// L'eau qui monte dans « Maintenir pour ajouter » : un voile blanc sous la valeur, blanche elle aussi.
+    static let holdVeil = FeltTone(0xFFFFFF, alpha: 0.16)
+
     private static func ink(_ alpha: Double) -> FeltTone { FeltTone(0x14255C, alpha: alpha) }
     private static func cream(_ alpha: Double) -> FeltTone { FeltTone(0xFBF3E1, alpha: alpha) }
 }

@@ -66,7 +66,8 @@ struct EmergencyLine: View {
         EmergencyLink(number: number) {
             EmergencyLabel(text: HealthAlertText.line(number: number))
                 .font(BrandFonts.text(14, weight: .semibold, relativeTo: .footnote))
-                .foregroundStyle(Theme.label2)
+                // Le gris secondaire du système n'y ferait que 3,4:1.
+                .foregroundStyle(Color.primary.opacity(0.7))
                 .padding(.vertical, 6)
                 .frame(maxWidth: .infinity, minHeight: 44)
                 .contentShape(Rectangle())

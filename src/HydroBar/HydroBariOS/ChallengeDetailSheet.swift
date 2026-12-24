@@ -101,7 +101,7 @@ struct ChallengeDetailSheet: View {
             .feltRows()
         }
         .feltForm()
-        .navigationTitle(Text(verbatim: ChallengeText.name(progress.id)))
+        .feltTitle(Text(verbatim: ChallengeText.name(progress.id)))
         // Une alerte et non une feuille d'actions : rattachée au bouton, la
         // feuille d'actions d'iOS masque son bouton Annuler (recette : seul
         // « Abandonner » s'affichait). L'alerte montre toujours les deux.

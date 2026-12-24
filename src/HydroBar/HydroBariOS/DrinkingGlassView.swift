@@ -114,7 +114,7 @@ struct DrinkingGlassView: View {
                         .frame(maxWidth: .infinity, minHeight: 52)
                         .background {
                             PieceFill(RoundedRectangle(cornerRadius: 14, style: .continuous), Brand.action,
-                                      felt: FeltFill(.key, \.action, lift: .button))
+                                      felt: FeltFill(.key, \.action, lift: .button, stitch: \.actionStitch))
                         }
                 }
                 .buttonStyle(PressableStyle())

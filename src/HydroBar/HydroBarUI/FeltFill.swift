@@ -9,6 +9,20 @@
 
 import SwiftUI
 
+private struct KeepsFeltGrainKey: EnvironmentKey { static let defaultValue = false }
+
+extension EnvironmentValues {
+    /// Un aperçu posé dans les Réglages, où le contraste est relevé pour les gris du système :
+    /// sa trame reste, sauf si la personne a demandé « Augmenter le contraste ».
+    var keepsFeltGrain: Bool {
+        get { self[KeepsFeltGrainKey.self] }
+        set { self[KeepsFeltGrainKey.self] = newValue }
+    }
+
+    /// Sans trame (« Augmenter le contraste »).
+    var isFeltPlain: Bool { colorSchemeContrast == .increased && !keepsFeltGrain }
+}
+
 /// La découpe d'une pièce. Les coins sont des arcs de cercle, comme les bords préparés.
 enum FeltShape: Hashable {
     case rounded(CGFloat), capsule
@@ -35,7 +49,7 @@ struct FeltFill: View {
     private let lift: FeltLift
     private let stitch: KeyPath<FeltPalette, FeltTone>?
     @Environment(\.colorScheme) private var scheme
-    @Environment(\.colorSchemeContrast) private var contrast
+    @Environment(\.isFeltPlain) private var isPlain
     @Environment(\.displayScale) private var scale
 
     /// Une couleur de la palette, de jour ou de nuit.
@@ -88,7 +102,7 @@ struct FeltFill: View {
     }
 
     private func piece(radius: CGFloat, height: CGFloat? = nil) -> FeltMaterial.Piece? {
-        FeltMaterial.piece(radius: radius, height: height, tone: tone, grain: contrast == .increased ? 0 : grain, lift: lift, scale: scale)
+        FeltMaterial.piece(radius: radius, height: height, tone: tone, grain: isPlain ? 0 : grain, lift: lift, scale: scale)
     }
 
     /// Sans image (plus de mémoire), l'aplat de la même couleur.
@@ -109,7 +123,7 @@ struct FeltCloth: View {
     private let role: KeyPath<FeltPalette, FeltTone>
     private let grain: Double
     @Environment(\.colorScheme) private var scheme
-    @Environment(\.colorSchemeContrast) private var contrast
+    @Environment(\.isFeltPlain) private var isPlain
     @Environment(\.displayScale) private var scale
     @Environment(\.drawsFeltAtOnce) private var atOnce
 
@@ -119,7 +133,7 @@ struct FeltCloth: View {
         let tone = FeltPalette.of(scheme)[keyPath: role]
         ZStack {
             Color(tone)
-            if let tile = FeltMaterial.cloth(tone, grain: contrast == .increased ? 0 : grain, scale: scale, atOnce: atOnce) {
+            if let tile = FeltMaterial.cloth(tone, grain: isPlain ? 0 : grain, scale: scale, atOnce: atOnce) {
                 Image(decorative: tile, scale: scale).resizable(resizingMode: .tile).transition(.opacity)
             }
         }

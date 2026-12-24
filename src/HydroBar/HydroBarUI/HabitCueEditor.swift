@@ -54,7 +54,7 @@ struct HabitCueEditor: View {
                         dismiss()
                     }
                     .disabled(cue == nil)
-                    .feltText(cue == nil ? \.skyInk2 : \.ink)
+                    .feltText(\.ink, isDisabled: cue == nil)
                 }
             }
         }

@@ -16,7 +16,7 @@ struct FeltGlass: View, Animatable {
     let bubbles: Bool
     @Environment(\.ringColors) private var ring
     @Environment(\.colorScheme) private var scheme
-    @Environment(\.colorSchemeContrast) private var contrast
+    @Environment(\.isFeltPlain) private var isPlain
     @Environment(\.displayScale) private var scale
     @Environment(\.drawsFeltAtOnce) private var atOnce
 
@@ -31,12 +31,12 @@ struct FeltGlass: View, Animatable {
     private static let fullest = 0.95
 
     var body: some View {
-        let palette = FeltPalette.of(scheme), isPlain = contrast == .increased
+        let palette = FeltPalette.of(scheme)
         let cloth = { FeltMaterial.cloth($0, grain: isPlain ? 0 : FeltFill.grain, scale: scale, atOnce: atOnce) }
         ZStack {
             FeltGlassBack(palette: palette, wall: cloth(palette.glass), hole: cloth(palette.hole), scale: scale)
             if level > 0 { water(palette, isPlain: isPlain) }
-            FeltGlassFront()
+            FeltGlassFront(isPlain: isPlain)
         }
     }
 
@@ -51,7 +51,7 @@ struct FeltGlass: View, Animatable {
             context.rotate(by: .radians(tilt))
             let waves = RingWaves(glassWidth: bounds.width, height: bounds.height, tilt: tilt, phase: phase, swell: amplitudeScale)
             FeltWaveBrush(waves: waves, tones: tones, cloths: cloths, thread: Color(tones.edge ?? palette.actionStitch),
-                          unit: bounds.width / 238, scale: scale, isSewn: true).draw(in: context)
+                          unit: bounds.width / 238, scale: scale, isSewn: true, isPlain: isPlain).draw(in: context)
             if bubbles { rise(in: context, width: bounds.width, depth: height) }
         }
     }
@@ -91,12 +91,24 @@ private struct FeltGlassBack: View {
             context.fill(outline, with: shading(wall, palette.glass))
             fray(outline, palette.glass, isLeft: false, in: context)
             context.fill(inside, with: shading(hole, palette.hole))
+            // En haut, où le verre s'ouvre : sans brins, le bord semblerait tranché.
+            rim(outline, palette.glass, in: context)
+            rim(inside, palette.hole, in: context)
         }
         .padding(-Self.bleed)
     }
 
     private func shading(_ cloth: CGImage?, _ tone: FeltTone) -> GraphicsContext.Shading {
         cloth.map { .tiledImage(Image(decorative: $0, scale: scale)) } ?? .color(Color(tone))
+    }
+
+    /// Les brins entre les deux bouts d'un tracé ouvert.
+    private func rim(_ path: Path, _ tone: FeltTone, in context: GraphicsContext) {
+        let corners = path.cgPath.flattened(threshold: 0.5).corners
+        guard let first = corners.first, let last = corners.last else { return }
+        var tufts = FeltTufts()
+        tufts.add(along: [first, last], isLeft: true)
+        tufts.draw(tone, in: context)
     }
 
     private func fray(_ path: Path, _ tone: FeltTone, isLeft: Bool, in context: GraphicsContext) {
@@ -108,11 +120,13 @@ private struct FeltGlassBack: View {
 
 /// L'ombre de la paroi sur l'eau et sur le fond.
 private struct FeltGlassFront: View {
+    let isPlain: Bool
+
     var body: some View {
         Canvas { context, size in
             let inside = FeltGlass.inside(in: size)
             context.clip(to: inside)
-            FeltShade.draw(inside, unit: 1.1, in: context)
+            FeltShade.draw(inside, unit: 1.1, isSmooth: isPlain, in: context)
         }
     }
 }

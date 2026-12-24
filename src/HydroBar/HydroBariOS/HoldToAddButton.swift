@@ -144,7 +144,7 @@ struct HoldToAddButton: View {
     private func water(_ fill: Double) -> some View {
         GeometryReader { proxy in
             Rectangle()
-                .fill(Color.white.opacity(isFelt ? 0.2 : 0.14))
+                .fill(isFelt ? Color(FeltPalette.holdVeil) : Color.white.opacity(0.14))
                 .overlay(alignment: .top) {
                     // Sous la Feutrine, une pièce posée sur l'autre : son ombre suffit, sans trait dans la valeur.
                     if isFelt {

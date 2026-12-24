@@ -65,7 +65,7 @@ struct DashboardPage: View {
 }
 
 /// Le bas de la page, au-dessus des points. Verre : la page s'arrête à eux.
-/// Feutrine : une carte coupée net s'y verrait ; elle passe dessous et se fond dans le ciel.
+/// Feutrine : une carte coupée net s'y verrait ; elle s'efface avant eux.
 private struct DashboardFoot: ViewModifier {
     @Environment(\.isFelt) private var isFelt
     /// Le fondu, au-dessus de la place des points.
@@ -75,23 +75,13 @@ private struct DashboardFoot: ViewModifier {
         if isFelt {
             content
                 .contentMargins(.bottom, PageDots.height, for: .scrollContent)
-                .overlay(alignment: .bottom) {
-                    Color.clear
-                        .frame(height: PageDots.height + Self.fade)
-                        // Jusqu'au bord de l'écran : la page défile aussi sous la barre d'accueil.
-                        .background {
-                            FeltCloth(\.sky)
-                                .mask {
-                                    VStack(spacing: 0) {
-                                        LinearGradient(colors: [.clear, .black], startPoint: .top, endPoint: .bottom)
-                                            .frame(height: Self.fade)
-                                        Color.black
-                                    }
-                                }
-                                .ignoresSafeArea(edges: .bottom)
-                        }
-                        .allowsHitTesting(false)
-                        .accessibilityHidden(true)
+                // Un masque, pas du ciel peint : la mer d'Aujourd'hui passe derrière pendant le glissement.
+                .mask {
+                    VStack(spacing: 0) {
+                        Color.black.ignoresSafeArea(edges: .top)
+                        LinearGradient(colors: [.black, .clear], startPoint: .top, endPoint: .bottom).frame(height: Self.fade)
+                        Color.clear.frame(height: PageDots.height)
+                    }
                 }
         } else {
             content.padding(.bottom, PageDots.height)
