@@ -138,17 +138,21 @@
   .desk { position: relative; isolation: isolate; border-radius: 22px; overflow: hidden; background: var(--wallpaper); box-shadow: inset 0 2px 14px rgba(0, 0, 0, .28); }
 
   /* Apparition des contenus à leur entrée dans la fenêtre. */
-  .js [data-reveal] { opacity: 0; transform: translateY(14px); filter: blur(6px); transition: opacity .8s var(--ease-out), transform 1s var(--ease-out), filter .8s var(--ease-out); transition-delay: calc(var(--i, 0) * 70ms); }
-  .js [data-reveal].in { opacity: 1; transform: none; filter: none; }
+  .js [data-reveal] { opacity: 0; transform: translateY(8px); transition: opacity .45s var(--ease-out), transform .45s var(--ease-out); transition-delay: calc(var(--i, 0) * 40ms); }
+  .js [data-reveal].in { opacity: 1; transform: none; }
 
-  /* ---------- Boutons ---------- */
+  /* Hors de la fenêtre, les boucles (mer, goutte, bulles, curseur) s'arrêtent. */
+  .still, .still *, .still *::before, .still *::after { animation-play-state: paused !important; }
+
+  /* ---------- Boutons ----------
+     Les survols sont réservés à la souris : au doigt, ils resteraient collés. */
   .btn { display: inline-flex; align-items: center; gap: 10px; min-height: 56px; padding: 0 28px; border-radius: 14px; font: 650 18px/1 var(--text); text-decoration: none; cursor: pointer; border: 0; transition: transform .25s var(--ease-out), background-color .2s, box-shadow .25s; }
-  .btn:hover { transform: translateY(-2px); }
+  @media (hover: hover) and (pointer: fine) { .btn:hover { transform: translateY(-2px); } }
   .btn:active { transform: translateY(0) scale(.97); transition-duration: .08s; }
   .btn { position: relative; }
   .btn::after { content: ""; position: absolute; inset: 5px; border-radius: 10px; border: 2px dashed rgba(251, 243, 225, .62); pointer-events: none; }
   .btn-light, .btn-blue { background: var(--felt), var(--navy); color: var(--cream); box-shadow: 0 6px 12px rgba(5, 13, 41, .34); }
-  .btn-light:hover, .btn-blue:hover { background: var(--felt), #1d3480; box-shadow: 0 12px 20px rgba(5, 13, 41, .36); }
+  @media (hover: hover) and (pointer: fine) { .btn-light:hover, .btn-blue:hover { background: var(--felt), #1d3480; box-shadow: 0 12px 20px rgba(5, 13, 41, .36); } }
   .btn[aria-disabled="true"] { background: transparent; color: #fff; box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, .6); cursor: default; transform: none; }
   /* Le badge du Mac App Store. Tant que l'app n'est pas en ligne, il annonce son
      arrivée et ne mène nulle part ; avec APP_STORE_URL, il devient le lien. */
@@ -156,12 +160,13 @@
   .mas svg { width: 26px; height: 26px; flex: none; margin-top: -3px; }
   .mas span { display: grid; text-align: left; font: 500 11px/1.15 var(--mac); letter-spacing: .01em; }
   .mas b { font: 600 20px/1.1 var(--mac); letter-spacing: -.01em; }
-  a.mas:hover { transform: translateY(-2px); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .5), 0 10px 26px rgba(0, 0, 0, .4); }
+  @media (hover: hover) and (pointer: fine) { a.mas:hover { transform: translateY(-2px); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .5), 0 10px 26px rgba(0, 0, 0, .4); } }
+  a.mas:not([aria-disabled="true"]):active { transform: scale(.97); transition-duration: .08s; }
   .mas[aria-disabled="true"] { cursor: default; }
   .mas[aria-disabled="true"] svg, .mas[aria-disabled="true"] b { opacity: .78; }
   .link-arrow { display: inline-flex; align-items: center; gap: 8px; font-weight: 600; text-decoration: none; }
   .link-arrow svg { width: 18px; height: 18px; transition: transform .3s var(--ease-out); }
-  .link-arrow:hover svg { transform: translateY(3px); }
+  @media (hover: hover) and (pointer: fine) { .link-arrow:hover svg { transform: translateY(3px); } }
 
   /* ---------- Barre de menus du site ---------- */
   .menubar {
@@ -172,16 +177,19 @@
   .menubar::after { content: ""; position: absolute; inset: auto 0 4px; height: 2px; background: repeating-linear-gradient(90deg, #8fd0f7 0 11px, transparent 11px 19px); opacity: .75; pointer-events: none; }
   .menubar .brand { display: flex; align-items: center; gap: 9px; font: 760 17px var(--display); text-decoration: none; letter-spacing: -.01em; }
   .menubar .brand img { width: auto; height: 27px; transition: transform .5s var(--spring); }
-  .menubar .brand:hover img { transform: rotate(-8deg) scale(1.1); }
+  @media (hover: hover) and (pointer: fine) { .menubar .brand:hover img { transform: rotate(-8deg) scale(1.1); } }
   .menubar nav ul { display: flex; gap: 22px; list-style: none; margin: 0; padding: 0; }
   .menubar nav a { position: relative; text-decoration: none; opacity: .92; padding: 4px 0; }
   .menubar nav a::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 1.5px; background: currentColor; transform: scaleX(0); transform-origin: left; transition: transform .35s var(--ease-out); }
-  .menubar nav a:hover { opacity: 1; }
-  .menubar nav a:hover::after, .menubar nav a[aria-current="true"]::after { transform: scaleX(1); }
+  @media (hover: hover) and (pointer: fine) { .menubar nav a:hover { opacity: 1; } }
+  .menubar nav a[aria-current="true"]::after { transform: scaleX(1); }
+  @media (hover: hover) and (pointer: fine) { .menubar nav a:hover::after { transform: scaleX(1); } }
   .menubar .status { margin-left: auto; display: flex; align-items: center; gap: 14px; }
   /* L'icône de HydroBar : un clic ouvre ou ferme le popover, comme dans la vraie barre. */
-  .menubar .mini { position: relative; display: grid; place-items: center; width: 30px; height: 24px; padding: 0; border: 0; border-radius: 6px; background: transparent; cursor: pointer; transition: background-color .2s; }
-  .menubar .mini:hover, .menubar .mini[aria-expanded="true"] { background: rgba(255, 255, 255, .2); }
+  .menubar .mini { position: relative; display: grid; place-items: center; width: 30px; height: 24px; padding: 0; border: 0; border-radius: 6px; background: transparent; cursor: pointer; transition: background-color .2s, transform .25s var(--ease-out); }
+  .menubar .mini:active { transform: scale(.92); transition-duration: .08s; }
+  .menubar .mini[aria-expanded="true"] { background: rgba(255, 255, 255, .2); }
+  @media (hover: hover) and (pointer: fine) { .menubar .mini:hover { background: rgba(255, 255, 255, .2); } }
   .menubar .mini circle { transition: stroke-dashoffset .6s var(--ease-out), stroke .4s; }
   .menubar .mini.flash svg { animation: flash .5s var(--ease-out); }
   @keyframes flash { 30% { transform: scale(1.28); } }
@@ -194,7 +202,7 @@
   .menubar.on-call .cam { opacity: 1; transform: none; }
   .menubar .clock { min-width: 8.5em; text-align: right; }
   .menubar .get { min-height: 35px; padding: 0 18px; border-radius: 11px; font-size: 15px; font-weight: 750; background: var(--felt), var(--yellow); color: var(--navy); box-shadow: 0 3px 8px rgba(5, 13, 41, .45); }
-  .menubar .get:hover { background: var(--felt), #ffdc85; }
+  @media (hover: hover) and (pointer: fine) { .menubar .get:hover { background: var(--felt), #ffdc85; } }
   .menubar .get::after { inset: 3px; border-width: 1.5px; border-radius: 8px; border-color: rgba(20, 37, 92, .5); }
   @media (max-width: 900px) { .menubar nav, .menubar .clock { display: none; } }
 
@@ -267,17 +275,19 @@
   .dl > summary { list-style: none; }
   .dl > summary::-webkit-details-marker { display: none; }
   .dl .chev { width: 18px; height: 18px; margin-right: -6px; transition: transform .3s var(--ease-out); }
-  .dl[open] .chev { transform: rotate(180deg); }
+  .dl[open]:not(.closing) .chev { transform: rotate(180deg); }
   .dl[open] > summary { transform: none; background: #005ec2; }
-  .dl-menu { position: absolute; z-index: 10; top: calc(100% + 8px); left: 0; width: min(380px, calc(100vw - 40px)); padding: 6px; border-radius: 14px; color: #fff; background: #2a2c36; box-shadow: 0 24px 60px rgba(0, 0, 0, .4), inset 0 1px 0 rgba(255, 255, 255, .2), inset 0 0 0 1px rgba(255, 255, 255, .12); transform-origin: 24px 0; animation: menu-in .22s var(--ease-out); }
-  @keyframes menu-in { from { opacity: 0; transform: translateY(-6px) scale(.97); } }
+  .dl-menu { position: absolute; z-index: 10; top: calc(100% + 8px); left: 0; width: min(380px, calc(100vw - 40px)); padding: 6px; border-radius: 14px; color: #fff; background: #2a2c36; box-shadow: 0 24px 60px rgba(0, 0, 0, .4), inset 0 1px 0 rgba(255, 255, 255, .2), inset 0 0 0 1px rgba(255, 255, 255, .12); transform-origin: 28px 0; }
+  .dl.closing .dl-menu { pointer-events: none; }
   .dl-item { display: grid; grid-template-columns: 24px 1fr auto; gap: 14px; align-items: center; padding: 11px 12px; border-radius: 9px; text-decoration: none; transition: background-color .15s; }
   .dl-item + .dl-item { margin-top: 2px; }
-  .dl-item:hover, .dl-item:focus-visible { background: var(--action); outline: none; }
+  .dl-item:focus-visible { background: var(--action); outline: none; }
+  @media (hover: hover) and (pointer: fine) { .dl-item:hover { background: var(--action); outline: none; } }
   .dl-item svg { width: 22px; height: 22px; }
   .dl-item b { display: block; font: 650 16px/1.25 var(--text); }
   .dl-item small { display: block; margin-top: 2px; font-size: 13px; line-height: 1.35; color: var(--label-on-dark-2); }
-  .dl-item:hover small, .dl-item:focus-visible small { color: rgba(255, 255, 255, .88); }
+  .dl-item:focus-visible small { color: rgba(255, 255, 255, .88); }
+  @media (hover: hover) and (pointer: fine) { .dl-item:hover small { color: rgba(255, 255, 255, .88); } }
   .dl-item em { font: 650 14px var(--text); font-style: normal; font-variant-numeric: tabular-nums; }
   .hero-copy .meta { max-width: 26em; margin-top: 16px; font-size: 15px; color: var(--fg-2); font-weight: 500; }
   .story.past-hero .hero-copy { opacity: 0; transform: translateY(-60%); pointer-events: none; }
@@ -294,10 +304,10 @@
   .hp-device { display: block; zoom: var(--hp-z, .6); transition: transform .5s var(--ease-out); }
   .hp-device .phone { box-shadow: 0 0 0 1.5px #3b3e48, inset 0 0 0 1.5px #24272e, 0 50px 90px rgba(0, 10, 40, .5), 0 14px 30px rgba(0, 10, 40, .3); }
   .hp-device .phone button { cursor: inherit; pointer-events: none; }
-  .hero-phone:hover .hp-device { transform: translateY(-6px); }
+  @media (hover: hover) and (pointer: fine) { .hero-phone:hover .hp-device { transform: translateY(-6px); } }
   .hp-tag { order: -1; display: inline-flex; align-items: center; gap: 8px; padding: 11px 17px; border-radius: 12px; font: 700 15px/1.2 var(--text); white-space: nowrap; color: var(--navy); background: var(--felt), var(--cream); outline: 2px dashed var(--thread); outline-offset: -6px; box-shadow: 0 7px 13px rgba(5, 13, 41, .3); rotate: -3deg; }
   .hp-tag svg { width: 15px; height: 15px; transition: transform .3s var(--ease-out); }
-  .hero-phone:hover .hp-tag svg { transform: translateY(3px); }
+  @media (hover: hover) and (pointer: fine) { .hero-phone:hover .hp-tag svg { transform: translateY(3px); } }
   .js .hero-phone { animation: phone-in 1s var(--ease-out) .75s both; }
   @keyframes phone-in { from { opacity: 0; transform: translateY(40px); } }
   .story.past-hero .hero-phone, .stage.scene-closed .hero-phone { opacity: 0; transform: translateY(40px); visibility: hidden; pointer-events: none; transition: opacity .3s, transform .5s var(--ease-out), visibility 0s .5s; }
@@ -309,10 +319,10 @@
 
   /* ---------- Le mouvement mené par anime.js (classe .anim) ----------
      Les entrées CSS cèdent la place ; les lignes découpées des titres gardent
-     leurs jambages hors de la découpe. */
-  .anim .hero-copy > *, .anim .pop-anchor, .anim .hero-phone, .anim .dl-menu { animation: none; }
+     leurs jambages hors de la découpe, sans changer la hauteur du titre. */
+  .anim .hero-copy > *, .anim .pop-anchor, .anim .hero-phone { animation: none; }
   .popover { transform-origin: var(--arrow, 50%) 0; }
-  .anim h1 span:has(> [data-line]), .anim h2 span:has(> [data-line]), .anim h3 span:has(> [data-line]) { padding: .08em 0 .16em; margin: -.08em 0 -.16em; }
+  .anim h1 span:has(> [data-line]), .anim h2 span:has(> [data-line]), .anim h3 span:has(> [data-line]) { overflow: visible !important; clip-path: inset(-.08em 0 -.16em); }
   /* Le premier remplissage de l'anneau prend son temps. */
   .filling .halo .arc, .filling .p-ring .arc, .filling .menubar .mini circle { transition-duration: 1.5s; transition-timing-function: cubic-bezier(.16, 1, .3, 1); }
 
@@ -377,7 +387,7 @@
   .p-title { font-size: 15px; font-weight: 600; }
   .p-ic { display: grid; place-items: center; width: 24px; height: 24px; margin: -4px; border-radius: 6px; color: var(--p-ink-2); transition: color .2s, background-color .2s, transform .3s var(--ease-out); }
   .p-ic svg { width: 15px; height: 15px; }
-  button.p-ic:hover { background: rgba(255, 255, 255, .1); color: var(--p-ink); }
+  @media (hover: hover) and (pointer: fine) { button.p-ic:hover { background: rgba(255, 255, 255, .1); color: var(--p-ink); } }
   button.p-ic:active { transform: scale(.9); }
   button.p-ic[aria-pressed="true"] { color: var(--water); }
   .p-body { padding: 16px 0; display: flex; flex-direction: column; align-items: center; gap: 24px; }
@@ -419,34 +429,34 @@
   .p-chip svg { width: 12px; height: 12px; }
   .p-presets { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
   .popover .p-preset { text-align: center; padding: 10px 0; border-radius: 8px; background: rgba(10, 132, 255, .2); font-size: 13px; font-weight: 500; font-variant-numeric: tabular-nums; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .06); transition: background-color .2s, transform .25s var(--ease-out), box-shadow .2s; }
-  .popover .p-preset:hover { background: rgba(10, 132, 255, .34); transform: translateY(-1px); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .14), 0 6px 14px rgba(0, 0, 0, .18); }
+  @media (hover: hover) and (pointer: fine) { .popover .p-preset:hover { background: rgba(10, 132, 255, .34); transform: translateY(-1px); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .14), 0 6px 14px rgba(0, 0, 0, .18); } }
   .popover .p-preset:active { transform: scale(.95); transition-duration: .06s; }
   .popover .p-preset.hit { animation: hit .6s var(--ease-out); }
   @keyframes hit { 0% { background: var(--water); transform: scale(.94); } 100% { background: rgba(10, 132, 255, .2); } }
   /* « Hold to Add » se remplit comme un verre tant qu'on le tient. */
   .popover .p-hold { position: relative; display: grid; place-items: center; width: 100%; height: 40px; border-radius: 8px; background: var(--water); font-size: 14px; font-weight: 600; color: #fff; overflow: hidden; user-select: none; -webkit-user-select: none; touch-action: none; transition: transform .25s var(--ease-out), filter .2s; }
-  .popover .p-hold:hover { filter: brightness(1.08); }
+  @media (hover: hover) and (pointer: fine) { .popover .p-hold:hover { filter: brightness(1.08); } }
   .popover .p-hold.holding { transform: scale(.985); }
   .p-hold .fill { position: absolute; inset: 0; background: linear-gradient(180deg, #8fe1ff, #4bbcff); transform: scaleY(var(--held, 0)); transform-origin: bottom; transition: transform .25s var(--ease-out); }
   .p-hold.holding .fill { transition: none; }
   .p-hold .lbl { position: relative; font-variant-numeric: tabular-nums; }
   .popover .p-log { display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 500; color: var(--p-ink-2); transition: color .2s; }
-  .popover .p-log:hover { color: var(--p-ink); }
+  @media (hover: hover) and (pointer: fine) { .popover .p-log:hover { color: var(--p-ink); } }
   .p-log svg { width: 9px; height: 9px; transition: transform .3s var(--ease-out); }
   .p-log[aria-expanded="true"] svg { transform: rotate(90deg); }
   .p-rows { list-style: none; margin: 10px 0 0; padding: 0; max-height: 118px; overflow-y: auto; scrollbar-width: thin; scrollbar-color: rgba(255, 255, 255, .25) transparent; }
   .p-rows[hidden] { display: none; }
-  .p-rows li { display: flex; align-items: center; gap: 10px; padding: 5px 0; border-top: 1px solid var(--p-hair); font-size: 12px; font-variant-numeric: tabular-nums; animation: row-in .4s var(--ease-out) both; animation-delay: calc(var(--n, 0) * 35ms); }
-  @keyframes row-in { from { opacity: 0; transform: translateX(-8px); } }
+  .p-rows li { display: flex; align-items: center; gap: 10px; padding: 5px 0; border-top: 1px solid var(--p-hair); font-size: 12px; font-variant-numeric: tabular-nums; }
+  .p-rows li.out { pointer-events: none; overflow: hidden; }
   .p-rows .t { color: var(--p-ink-2); width: 62px; }
   .p-rows .a { flex: 1; font-weight: 500; }
   .popover .p-rows button { width: 18px; height: 18px; border-radius: 50%; color: var(--p-ink-2); font-size: 14px; line-height: 1; transition: background-color .2s, color .2s; }
-  .popover .p-rows button:hover { background: rgba(255, 69, 58, .25); color: #ff6961; }
+  @media (hover: hover) and (pointer: fine) { .popover .p-rows button:hover { background: rgba(255, 69, 58, .25); color: #ff6961; } }
   .p-rows .empty { color: var(--p-ink-2); border: 0; }
   .popover .p-reset { display: inline-flex; gap: 5px; align-items: center; font-size: 11px; color: #a1a1a8; margin: 0 0 4px; transition: color .2s; }
-  .popover .p-reset:hover { color: var(--p-ink); }
+  @media (hover: hover) and (pointer: fine) { .popover .p-reset:hover { color: var(--p-ink); } }
   .p-reset svg { width: 11px; height: 11px; transition: transform .5s var(--ease-out); }
-  .p-reset:hover svg { transform: rotate(-200deg); }
+  @media (hover: hover) and (pointer: fine) { .p-reset:hover svg { transform: rotate(-200deg); } }
 
   /* Statistiques */
   .p-kpis { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
@@ -473,7 +483,7 @@
   .p-week .plot i { flex: 1; height: calc(var(--v) / 1.5 * 100%); min-height: 3px; border-radius: 3px 3px 0 0; background-color: var(--goal); transform-origin: bottom; transition: filter .2s; }
   .p-week .plot i.under { background-color: var(--water); }
   .p-week .plot i.none { background-color: rgba(255, 255, 255, .16); }
-  .p-week .plot i:hover { filter: brightness(1.2); }
+  @media (hover: hover) and (pointer: fine) { .p-week .plot i:hover { filter: brightness(1.2); } }
   .p-week .plot::after { content: ""; position: absolute; left: 0; right: 0; bottom: calc(100% / 1.5); border-top: 1px dashed rgba(235, 235, 245, .5); }
   .p-week .axis { position: relative; height: 112px; font-size: 9px; color: var(--p-ink-2); font-variant-numeric: tabular-nums; }
   .p-week .axis span { position: absolute; left: 0; transform: translateY(50%); }
@@ -491,7 +501,7 @@
   .p-heat { display: grid; grid-template-columns: repeat(7, 1fr); gap: 7px; }
   .p-heat b { font-size: 10px; font-weight: 500; color: var(--p-ink-2); text-align: center; }
   .p-heat i { aspect-ratio: 1; border-radius: 6px; background: rgba(48, 209, 88, var(--a)); transition: transform .2s var(--ease-out); }
-  .p-heat i:hover { transform: scale(1.12); }
+  @media (hover: hover) and (pointer: fine) { .p-heat i:hover { transform: scale(1.12); } }
   .p-heat i.zero { background: rgba(255, 255, 255, .09); }
   .p-heat i.out { background: none; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .14); }
   .p-legend { display: flex; justify-content: flex-end; align-items: center; gap: 4px; margin-top: 8px; font-size: 10px; color: var(--p-ink-2); }
@@ -501,10 +511,10 @@
   .p-year { height: 110px; display: flex; align-items: flex-end; gap: 7px; position: relative; padding-bottom: 16px; }
   .p-year .bar { flex: 1; height: calc(var(--v) * 87px); border-radius: 3px 3px 0 0; position: relative; background: var(--water); transform-origin: bottom; transition: filter .2s; }
   .p-year .bar.met { background: var(--goal); }
-  .p-year .bar:hover { filter: brightness(1.25); }
+  @media (hover: hover) and (pointer: fine) { .p-year .bar:hover { filter: brightness(1.25); } }
   .p-year .bar span { position: absolute; bottom: -16px; left: 0; right: 0; text-align: center; font-size: 10px; color: var(--p-ink-2); }
   .p-year .bar b { position: absolute; bottom: calc(100% + 5px); left: 50%; padding: 2px 6px; border-radius: 5px; font-size: 10px; font-weight: 600; white-space: nowrap; background: rgba(20, 22, 28, .92); opacity: 0; transform: translate(-50%, 4px); transition: opacity .2s, transform .25s var(--ease-out); pointer-events: none; z-index: 1; }
-  .p-year .bar:hover b { opacity: 1; transform: translate(-50%, 0); }
+  @media (hover: hover) and (pointer: fine) { .p-year .bar:hover b { opacity: 1; transform: translate(-50%, 0); } }
   .p-year .goal-line { position: absolute; left: 0; right: 0; bottom: calc(16px + 87px); border-top: 1px dashed rgba(235, 235, 245, .45); }
   .js .p-year .bar { transform: scaleY(0); }
   .js .in .p-year .bar, .js .p-view .p-year .bar { transform: none; transition: transform .8s var(--ease-out) calc(var(--n) * 45ms + 150ms), filter .2s; }
@@ -551,7 +561,7 @@
   .dial svg { width: 100%; height: 100%; overflow: visible; }
   .dial .active { transition: stroke-dasharray .9s var(--ease-out), stroke-dashoffset .9s var(--ease-out); }
   .dial .dot { animation: dot-in .5s var(--spring) both; animation-delay: calc(var(--n) * 28ms + 250ms); transform-box: fill-box; transform-origin: center; }
-  @keyframes dot-in { from { opacity: 0; transform: scale(0); } }
+  @keyframes dot-in { from { opacity: 0; transform: scale(.5); } }
   .dial-center { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; gap: 4px; }
   .dial-center strong { font: 760 clamp(34px, 4vw, 54px)/1 var(--display); letter-spacing: -.03em; }
   .dial-center span { color: var(--ink-2); font-weight: 500; }
@@ -561,7 +571,8 @@
   .seg { position: relative; display: inline-grid; grid-template-columns: 1fr 1fr; padding: 5px; border-radius: 14px; background: var(--felt), var(--cream); box-shadow: 0 5px 10px rgba(5, 13, 41, .2); margin-top: 36px; }
   .seg::before { content: ""; position: absolute; top: 5px; bottom: 5px; left: 5px; width: calc(50% - 5px); border-radius: 10px; background: var(--felt), var(--navy); box-shadow: 0 2px 6px rgba(0, 0, 0, .14); transition: transform .45s var(--ease-out); }
   .seg[data-kind="off"]::before { transform: translateX(100%); }
-  .seg button { position: relative; font: 650 16px var(--text); color: var(--ink-2); background: none; border: 0; padding: 12px 22px; border-radius: 10px; cursor: pointer; transition: color .3s; }
+  .seg button { position: relative; font: 650 16px var(--text); color: var(--ink-2); background: none; border: 0; padding: 12px 22px; border-radius: 10px; cursor: pointer; transition: color .3s, transform .25s var(--ease-out); }
+  .seg button:active { transform: scale(.96); transition-duration: .08s; }
   .seg button[aria-pressed="true"] { color: #fff; }
   .ways { list-style: none; padding: 0; margin: 44px 0 0; display: grid; gap: 22px; }
   .ways li { display: grid; grid-template-columns: 180px 1fr; gap: 20px; padding-top: 22px; border-top: 2.5px dashed var(--line); }
@@ -592,7 +603,7 @@
   .bottle-band .lede { color: var(--label-on-dark-2); }
   .marks { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 36px; }
   .marks button { font: 800 22px var(--display); min-width: 72px; height: 60px; padding: 0 20px; border-radius: 14px; border: 0; background: var(--felt), var(--cream); outline: 2px dashed var(--thread); outline-offset: -7px; box-shadow: 0 6px 12px rgba(5, 13, 41, .34); color: var(--navy); cursor: pointer; transition: background-color .2s, transform .25s var(--ease-out), color .2s; }
-  .marks button:hover { background: var(--felt), #fff; transform: translateY(-2px); }
+  @media (hover: hover) and (pointer: fine) { .marks button:hover { background: var(--felt), #fff; transform: translateY(-2px); } }
   .marks button:active { transform: scale(.95); transition-duration: .06s; }
   .marks button[aria-pressed="true"] { background: var(--felt), var(--sea-1); outline-color: #fff; }
   .bottle-status { margin-top: 20px; min-height: 1.6em; color: var(--label-on-dark-2); font-weight: 500; }
@@ -615,13 +626,14 @@
   .everywhere .rows > div { padding: 26px 0; border-top: 2.5px dashed var(--line); }
   .everywhere p { color: var(--ink-2); margin-top: 10px; }
   .code { position: relative; margin: 16px 0 0; padding: 14px 92px 14px 18px; border-radius: 12px; background: var(--fill); overflow-x: auto; font: 500 15px/1.6 ui-monospace, "SF Mono", Menlo, monospace; }
-  .code button { position: absolute; right: 8px; top: 50%; transform: translateY(-50%); padding: 6px 12px; border: 0; border-radius: 8px; font: 650 13px var(--text); background: var(--fill); cursor: pointer; transition: background-color .2s, color .2s; }
-  .code button:hover { background: var(--action); color: #fff; }
+  .code button { position: absolute; right: 8px; top: 50%; transform: translateY(-50%); min-width: 74px; padding: 6px 12px; border: 0; border-radius: 8px; font: 650 13px var(--text); background: var(--fill); cursor: pointer; transition: background-color .2s, color .2s, transform .25s var(--ease-out); }
+  .code button:active { transform: translateY(-50%) scale(.95); transition-duration: .08s; }
+  @media (hover: hover) and (pointer: fine) { .code button:hover { background: var(--action); color: #fff; } }
   .code button.done { background: var(--goal); color: #06310f; }
   kbd { display: inline-block; font: 650 14px var(--text); padding: 3px 8px; border-radius: 7px; background: var(--fill); box-shadow: inset 0 0 0 1px var(--line), 0 2px 0 var(--line); transition: transform .12s, box-shadow .12s, background-color .2s; }
   kbd.down { transform: translateY(2px); box-shadow: inset 0 0 0 1px var(--line), 0 0 0 var(--line); background: var(--action); color: #fff; }
   .try { display: inline-flex; align-items: center; gap: 8px; margin-top: 14px; padding: 0; border: 0; background: none; font-weight: 700; text-align: left; color: var(--navy); text-decoration: underline; text-underline-offset: .22em; cursor: pointer; }
-  .try:hover { text-decoration: underline; text-underline-offset: .22em; }
+  @media (hover: hover) and (pointer: fine) { .try:hover { text-decoration: underline; text-underline-offset: .22em; } }
   /* Le bureau : le menu de l'icône et le widget, vivants. */
   .mac-patch { position: sticky; top: 80px; }
   .mac-desk { min-height: 480px; padding: 22px; }
@@ -629,19 +641,19 @@
   .menu { position: absolute; right: 22px; top: 22px; min-width: 232px; padding: 5px; border-radius: 10px; color: #f5f5f7; font: 13px/1.3 var(--mac); background: rgba(44, 46, 56, .78); backdrop-filter: blur(40px) saturate(180%); -webkit-backdrop-filter: blur(40px) saturate(180%); box-shadow: 0 18px 50px rgba(0, 0, 0, .45), inset 0 0 0 1px rgba(255, 255, 255, .12); }
   .menu .item { display: flex; justify-content: space-between; gap: 24px; width: 100%; padding: 4px 12px; border: 0; border-radius: 5px; background: none; text-align: left; font: inherit; color: inherit; }
   .menu button.item { cursor: pointer; }
-  .menu .item:not(.dim):hover { background: var(--water); color: #fff; }
-  .menu .item:not(.dim):hover .key { color: #fff; }
+  @media (hover: hover) and (pointer: fine) { .menu .item:not(.dim):hover { background: var(--water); color: #fff; } }
+  @media (hover: hover) and (pointer: fine) { .menu .item:not(.dim):hover .key { color: #fff; } }
   .menu .item.dim { color: rgba(235, 235, 245, .35); }
   .menu .sep { height: 1px; margin: 5px 10px; background: rgba(255, 255, 255, .12); }
   .menu .key { color: rgba(235, 235, 245, .62); }
   .widget { position: absolute; left: 22px; bottom: 22px; width: 176px; height: 176px; border-radius: 22px; padding: 14px; color: #f5f5f7; font-family: var(--mac); background: rgba(28, 30, 38, .66); backdrop-filter: blur(40px) saturate(180%); -webkit-backdrop-filter: blur(40px) saturate(180%); box-shadow: 0 16px 50px rgba(0, 0, 0, .35), inset 0 0 0 1px rgba(255, 255, 255, .1); display: flex; flex-direction: column; align-items: center; gap: 10px; transition: transform .5s var(--ease-out); }
-  .widget:hover { transform: translateY(-3px) rotate(-.6deg); }
+  @media (hover: hover) and (pointer: fine) { .widget:hover { transform: translateY(-3px) rotate(-.6deg); } }
   .widget .wr { position: relative; width: 100px; height: 100px; }
   .widget .wr svg { position: absolute; inset: 0; }
   .widget .wr circle.arc { transition: stroke-dashoffset .9s var(--spring), stroke .4s; }
   .widget .wr b { position: absolute; inset: 0; display: grid; place-items: center; font: 700 22px var(--rounded); font-variant-numeric: tabular-nums; }
   .widget button { width: 100%; padding: 8px 0; border: 0; border-radius: 10px; background: rgba(10, 132, 255, .28); font: 600 13px var(--mac); color: inherit; cursor: pointer; transition: background-color .2s, transform .2s var(--ease-out); }
-  .widget button:hover { background: rgba(10, 132, 255, .45); }
+  @media (hover: hover) and (pointer: fine) { .widget button:hover { background: rgba(10, 132, 255, .45); } }
   .widget button:active { transform: scale(.95); }
   @media (max-width: 560px) { .mac-desk { min-height: 560px; } .menu { right: 12px; top: 12px; } .widget { left: 12px; bottom: 12px; } }
 
@@ -702,7 +714,7 @@
   .ph-presets { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
   .phone button { border: 0; cursor: pointer; color: #fff; -webkit-tap-highlight-color: transparent; }
   .ph-presets button { height: 42px; border-radius: 14px; font: 700 15px var(--display); background: rgba(10, 132, 255, .25); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .14); transition: background-color .2s, transform .25s var(--ease-out); }
-  .ph-presets button:hover { background: rgba(10, 132, 255, .4); }
+  @media (hover: hover) and (pointer: fine) { .ph-presets button:hover { background: rgba(10, 132, 255, .4); } }
   .ph-presets button:active { transform: scale(.94); transition-duration: .06s; }
   .ph-presets button.hit { animation: hit .5s var(--ease-out); }
   .ph-hold { position: relative; display: grid; place-items: center; width: 100%; height: 44px; margin-top: 8px; border-radius: 14px; overflow: hidden; font: 700 15px var(--display); background: var(--action); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .16); user-select: none; -webkit-user-select: none; touch-action: none; transition: transform .25s var(--ease-out); }
@@ -717,7 +729,8 @@
   .shots-head h3 { font-size: clamp(28px, 3vw, 40px); letter-spacing: -.02em; }
   .shots-nav { display: flex; gap: 10px; }
   .shots-nav button { display: grid; place-items: center; width: 48px; height: 48px; padding: 0; border: 0; border-radius: 50%; color: var(--navy); background: var(--felt), var(--cream); outline: 2px dashed var(--thread); outline-offset: -6px; box-shadow: 0 5px 10px rgba(5, 13, 41, .35); cursor: pointer; transition: transform .25s var(--ease-out), opacity .25s; }
-  .shots-nav button:hover { transform: translateY(-2px); }
+  @media (hover: hover) and (pointer: fine) { .shots-nav button:hover { transform: translateY(-2px); } }
+  .shots-nav button:active { transform: scale(.94); transition-duration: .08s; }
   .shots-nav button:disabled { opacity: .4; cursor: default; transform: none; }
   .shots-nav button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
   .shots-nav svg { width: 22px; height: 22px; }
@@ -774,10 +787,10 @@
   .faq { max-width: 860px; margin-top: 48px; }
   .faq details { border-top: 2.5px dashed var(--line); }
   .faq details:last-child { border-bottom: 2.5px dashed var(--line); }
-  .faq summary { list-style: none; cursor: pointer; padding: 26px 48px 26px 0; font: 680 21px/1.3 var(--display); position: relative; transition: padding-left .35s var(--ease-out); }
-  .faq summary:hover { padding-left: 8px; }
+  .faq summary { list-style: none; cursor: pointer; padding: 26px 48px 26px 0; font: 680 21px/1.3 var(--display); position: relative; }
+  @media (hover: hover) and (pointer: fine) { .faq summary:hover::after { border-color: var(--action); } }
   .faq summary::-webkit-details-marker { display: none; }
-  .faq summary::after { content: ""; position: absolute; right: 8px; top: 50%; width: 12px; height: 12px; border-right: 2.5px solid var(--ink-2); border-bottom: 2.5px solid var(--ink-2); transform: translateY(-70%) rotate(45deg); transition: transform .35s var(--ease-out); }
+  .faq summary::after { content: ""; position: absolute; right: 8px; top: 50%; width: 12px; height: 12px; border-right: 2.5px solid var(--ink-2); border-bottom: 2.5px solid var(--ink-2); transform: translateY(-70%) rotate(45deg); transition: transform .35s var(--ease-out), border-color .2s; }
   .faq details[open] summary::after { transform: translateY(-25%) rotate(225deg); }
   .faq details p { color: var(--ink-2); padding: 0 0 28px; max-width: 44em; }
   /* La réponse se déplie au lieu d'apparaître d'un coup, là où le navigateur le permet. */
@@ -804,11 +817,19 @@
   footer .wrap { display: flex; flex-wrap: wrap; gap: 14px 28px; align-items: center; }
   footer nav { display: flex; flex-wrap: wrap; gap: 22px; margin-left: auto; }
   footer a { text-decoration: none; transition: color .2s; }
-  footer a:hover { color: #fff; text-decoration: underline; }
+  @media (hover: hover) and (pointer: fine) { footer a:hover { color: #fff; text-decoration: underline; } }
 
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { transition-duration: .01ms !important; transition-delay: 0s !important; animation-duration: .01ms !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; }
+    /* Plus rien ne bouge, mais ce qui paraît ou s'en va garde un fondu court. */
+    .js [data-reveal], .hero-copy, .hero-phone, .event-text, .event .note, .pop-anchor, .halo-center, .day-rail, .stars { transition: opacity .18s ease-out, visibility .18s !important; }
+    .heaven { transition: background-color .18s ease-out !important; }
+    .faq details::details-content { transition: opacity .18s ease-out !important; }
+    .p-view, .dial-center.swap > *, .bottle-status.swap { animation: fade .18s ease-out !important; }
+    .mb-toast.show { animation: toast-fade 1.5s ease-out !important; }
   }
+  @keyframes fade { from { opacity: 0; } }
+  @keyframes toast-fade { 0%, 100% { opacity: 0; transform: translate(-50%, 0); } 12%, 85% { opacity: 1; transform: translate(-50%, 0); } }
 </style>
 </head>
 <body>
@@ -1513,7 +1534,26 @@
     const dl = $('.js-dl'), summary = $('summary', dl);
     const store = $('.js-dl-store', dl);
     if (APP_STORE_URL) store.href = APP_STORE_URL; else store.remove();
-    const close = (refocus) => { if (!dl.open) return; dl.open = false; if (refocus) summary.focus(); };
+    // Le menu s'ouvre depuis le bouton et se referme par le même chemin, un peu
+    // plus vite ; un clic en cours de route le fait repartir dans l'autre sens.
+    // Mouvement réduit : le fondu seul.
+    const menu = $('.dl-menu', dl), HIDDEN = { opacity: 0, transform: calm.matches ? 'none' : 'translateY(-4px) scale(.98)' };
+    const isOpen = () => dl.open && !dl.classList.contains('closing');
+    let fx = null;
+    function slide(shown) {
+      const from = dl.classList.contains('closing') || !shown ? { opacity: getComputedStyle(menu).opacity, transform: getComputedStyle(menu).transform } : HIDDEN;
+      if (fx) fx.cancel();
+      dl.open = true;
+      dl.classList.toggle('closing', !shown);
+      fx = menu.animate([from, shown ? { opacity: 1, transform: 'none' } : HIDDEN], { duration: shown ? 220 : 140, easing: 'cubic-bezier(.16, 1, .3, 1)', fill: shown ? 'none' : 'forwards' });
+      fx.onfinish = () => { if (!shown) { dl.open = false; dl.classList.remove('closing'); fx.cancel(); } fx = null; };
+    }
+    const close = (refocus) => {
+      if (!isOpen()) return;
+      slide(false);
+      if (refocus) summary.focus();
+    };
+    summary.addEventListener('click', (e) => { e.preventDefault(); if (isOpen()) close(false); else slide(true); });
     dl.addEventListener('toggle', () => { if (dl.open) $('.dl-item', dl).focus({ preventScroll: true }); });
     dl.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') { e.preventDefault(); close(true); return; }
@@ -1656,10 +1696,48 @@
         paintCaption(shown.minutes, total);
       }
       el.logLbl.textContent = `Today's log (${entries.length})`;
-      el.log.innerHTML = entries.length
-        ? entries.map((e, i) => ({ e, i })).reverse().map(({ e, i }, n) =>
-          `<li style="--n:${n}"><span class="t">${fmtTime(e.t)}</span><span class="a">${fmt(e.ml)}</span><button type="button" data-i="${i}" aria-label="Remove ${fmt(e.ml)} logged at ${fmtTime(e.t)}">×</button></li>`).join('')
-        : '<li class="empty">Nothing logged yet today.</li>';
+      paintLog(entries);
+    }
+
+    // Le journal garde ses lignes d'une fois sur l'autre : seule celle qu'on
+    // ajoute entre, seule celle qu'on retire sort.
+    function paintLog(entries) {
+      const still = el.log.hidden || !el.log.firstElementChild;
+      const kept = new Map($$('li:not(.out)', el.log).map((li) => [li.dataset.key, li]));
+      const nth = {};
+      const rows = entries.map((e, i) => {
+        const k = `${e.t}-${e.ml}`;
+        nth[k] = (nth[k] || 0) + 1; // deux verres identiques à la même minute
+        return { ...e, i, key: `${k}-${nth[k]}` };
+      }).reverse();
+      if (!rows.length) rows.push({ key: 'empty' });
+      let at = null; // la dernière ligne posée
+      rows.forEach(({ t, ml, i, key }) => {
+        let li = kept.get(key);
+        kept.delete(key);
+        if (!li) {
+          li = document.createElement('li');
+          li.dataset.key = key;
+          if (key === 'empty') { li.className = 'empty'; li.textContent = 'Nothing logged yet today.'; }
+          else li.innerHTML = `<span class="t">${fmtTime(t)}</span><span class="a">${fmt(ml)}</span><button type="button" aria-label="Remove ${fmt(ml)} logged at ${fmtTime(t)}">×</button>`;
+          if (at) at.after(li); else el.log.prepend(li);
+          if (!still) slideRow(li, true);
+        }
+        if (key !== 'empty') $('button', li).dataset.i = i;
+        at = li;
+      });
+      kept.forEach((li) => {
+        if (still || calm.matches) { li.remove(); return; }
+        li.classList.add('out');
+        slideRow(li, false).onfinish = () => li.remove();
+      });
+    }
+    function slideRow(li, enter) {
+      if (calm.matches) return li.animate({ opacity: [0, 1] }, { duration: 180, easing: 'ease-out' });
+      const c = getComputedStyle(li);
+      const shut = { height: 0, paddingTop: 0, paddingBottom: 0, opacity: 0, overflow: 'hidden' };
+      const open = { height: c.height, paddingTop: c.paddingTop, paddingBottom: c.paddingBottom, opacity: 1, overflow: 'hidden' };
+      return li.animate(enter ? [shut, open] : [open, shut], { duration: enter ? 320 : 180, easing: 'cubic-bezier(.16, 1, .3, 1)', fill: enter ? 'none' : 'forwards' });
     }
 
     function toast(text) {
@@ -1754,10 +1832,24 @@
 
     // Journal du jour
     const logBtn = $('.js-log-btn'), log = $('.js-log');
+    let logMove = null;
     logBtn.addEventListener('click', () => {
       const open = logBtn.getAttribute('aria-expanded') !== 'true';
       logBtn.setAttribute('aria-expanded', String(open));
-      log.hidden = !open;
+      if (calm.matches) {
+        log.hidden = !open;
+        if (open) log.animate({ opacity: [0, 1] }, { duration: 180, easing: 'ease-out' });
+        return;
+      }
+      // Le popover s'agrandit au lieu de sauter ; un second clic repart d'où on en est.
+      const at = { height: 0, marginTop: 0, opacity: 0 };
+      if (!log.hidden) { const c = getComputedStyle(log); Object.assign(at, { height: c.height, marginTop: c.marginTop, opacity: c.opacity }); }
+      if (logMove) logMove.cancel();
+      log.hidden = false;
+      const full = getComputedStyle(log);
+      const to = open ? { height: full.height, marginTop: full.marginTop, opacity: 1 } : { height: 0, marginTop: 0, opacity: 0 };
+      logMove = log.animate([{ ...at, overflow: 'hidden' }, { ...to, overflow: 'hidden' }], { duration: open ? 280 : 200, easing: 'cubic-bezier(.16, 1, .3, 1)' });
+      logMove.onfinish = () => { logMove = null; if (!open) log.hidden = true; };
     });
     log.addEventListener('click', (e) => {
       const b = e.target.closest('button[data-i]');
@@ -1994,11 +2086,47 @@
     addEventListener('load', () => { measure(); onScroll(); });
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { measure(); onScroll(); });
 
+    // Un lien du menu vers une section proche défile ; au-delà de deux écrans, la
+    // page s'efface, se pose et revient, sans jouer la journée au passage.
+    const page = $('#top');
+    let trip = null;
+    function goTo(y, hash) {
+      if (trip) trip.cancel();
+      if (Math.abs(y() - scrollY) < innerHeight * 2) {
+        if (hash) return false; // le navigateur s'en charge
+        scrollTo({ top: y(), behavior: calm.matches ? 'auto' : 'smooth' });
+        return true;
+      }
+      const out = trip = page.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 120, easing: 'ease-out', fill: 'forwards' });
+      out.onfinish = () => {
+        const root = document.documentElement;
+        root.style.scrollBehavior = 'auto';
+        if (hash) location.hash = hash; // l'historique et la reprise au clavier suivent
+        scrollTo({ top: y(), behavior: 'instant' });
+        root.style.scrollBehavior = '';
+        cancelAnimationFrame(raf); raf = 0; last = 0;
+        current = target = clamp((scrollY - top) / span, 0, 1);
+        if (scrollY <= top + span + innerHeight) apply(current);
+        onScroll();
+        trip = page.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200, easing: 'ease-out' });
+        out.cancel();
+      };
+      return true;
+    }
+    $$('a[href^="#"]').forEach((a) => {
+      const hash = a.getAttribute('href'), node = hash.length > 1 && document.getElementById(hash.slice(1));
+      if (!node || hash === '#day') return;
+      a.addEventListener('click', (e) => {
+        if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+        if (goTo(() => Math.max(node.getBoundingClientRect().top + scrollY - 66, 0), hash)) e.preventDefault();
+      });
+    });
+
     // L'icône de la barre de menus ouvre et ferme le popover, comme la vraie.
     miniBtn.addEventListener('click', () => {
       if (hydro.mode !== 'live' || scrollY > innerHeight * .5) {
         popOpenLive = true;
-        scrollTo({ top: 0, behavior: calm.matches ? 'auto' : 'smooth' });
+        goTo(() => 0);
       } else {
         popOpenLive = !popOpenLive;
       }
@@ -2008,7 +2136,7 @@
     // « Voir une journée » : se place au début de la journée.
     $$('a[href="#day"]').forEach((a) => a.addEventListener('click', (e) => {
       e.preventDefault();
-      scrollTo({ top: top + span * (HERO + .012), behavior: calm.matches ? 'auto' : 'smooth' });
+      goTo(() => top + span * (HERO + .012));
     }));
   })();
 
@@ -2030,7 +2158,7 @@
         h.style.transition = 'none';
         h.classList.add('in');
         A.animate(lines, {
-          y: ['118%', '0%'], duration: 1000, ease: 'out(4)', delay: A.stagger(90),
+          y: ['118%', '0%'], duration: 700, ease: 'out(4)', delay: A.stagger(70),
           onComplete: () => { split.revert(); h.style.transition = ''; },
         });
       });
@@ -2042,6 +2170,13 @@
       io.unobserve(e.target);
     }), { rootMargin: '0px 0px -12% 0px', threshold: .12 });
     items.forEach((n) => io.observe(n));
+  })();
+
+  // ---------- Les boucles ne tournent que sous les yeux ----------
+  (() => {
+    if (!('IntersectionObserver' in window)) return;
+    const io = new IntersectionObserver((entries) => entries.forEach((e) => e.target.classList.toggle('still', !e.isIntersecting)));
+    $$('.sea, .bottle, .typed').forEach((n) => io.observe(n));
   })();
 
   // ---------- Cadran des jours ----------
@@ -2453,7 +2588,7 @@
     const others = [...copy.children].filter((n) => n !== h1);
     const pop = $('.js-popover'), device = $('.js-hero-phone .hp-device'), tag = $('.js-hero-phone .hp-tag');
     const heroCopyPhone = $('.js-hero-phone .phone');
-    const clean = (nodes) => nodes.forEach((n) => ['opacity', 'transform', 'filter'].forEach((p) => n.style.removeProperty(p)));
+    const clean = (nodes) => nodes.forEach((n) => ['opacity', 'transform'].forEach((p) => n.style.removeProperty(p)));
 
     // Tout part caché ; le titre attend que ses lignes soient découpées.
     h1.style.opacity = 0;
@@ -2465,8 +2600,8 @@
     heroCopyPhone.dispatchEvent(new Event('hb:empty'));
 
     const play = (lines) => createTimeline({ defaults: { ease: 'out(4)', duration: 1000 } })
-      .add(lines, { y: ['118%', '0%'] }, stagger(90, { start: 80 }))
-      .add(others, { opacity: [0, 1], y: [16, 0], filter: ['blur(6px)', 'blur(0px)'], duration: 800 }, stagger(80, { start: 380 }))
+      .add(lines, { y: ['118%', '0%'], duration: 700 }, stagger(70, { start: 40 }))
+      .add(others, { opacity: [0, 1], y: [8, 0], duration: 450 }, stagger(40, { start: 160 }))
       .add(pop, { opacity: [0, 1], scale: [.84, 1], y: [-14, 0], ease: spring({ bounce: .24, duration: 700 }) }, 520)
       .call(() => {
         story.classList.add('filling');
@@ -2492,17 +2627,6 @@
     // Filet de sécurité : si le découpage n'arrive pas, tout s'affiche.
     setTimeout(() => { if (!started) { started = true; split.revert(); h1.style.removeProperty('opacity'); clean([...others, pop, device, tag]); hydro.paintIntake(hydro.live.entries, { celebrate: false }); heroCopyPhone.dispatchEvent(new Event('hb:pour')); } }, 1200);
 
-  })();
-
-  // ---------- Le menu de téléchargement s'ouvre sur un ressort ----------
-  (() => {
-    if (!motion) return;
-    const dl = $('.js-dl'), menu = $('.dl-menu', dl);
-    dl.addEventListener('toggle', () => {
-      if (!dl.open) return;
-      A.animate(menu, { opacity: [0, 1], scale: [.94, 1], y: [-6, 0], ease: A.spring({ bounce: .2, duration: 380 }) });
-    });
-    menu.style.transformOrigin = '28px 0';
   })();
 </script>
 </body>
