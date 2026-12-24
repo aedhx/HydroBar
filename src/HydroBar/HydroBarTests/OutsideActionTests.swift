@@ -226,12 +226,27 @@ import Testing
     /// Le widget dit son refus avec son propre catalogue.
     @Test(.enabled(if: SourceCatalog.isReadable))
     func theWidgetRefusalIsTranslatedInItsOwnCatalog() {
-        let key = WidgetTapError.amountOutOfRange.localizedStringResource.key
+        let key = "Invalid or out-of-range amount."
+        #expect(String(localized: WidgetTapError.amountOutOfRange.localizedStringResource) == String(localized: "Invalid or out-of-range amount."))
         let strings = SourceCatalog.strings("HydroBarWidget/Localizable.xcstrings")
         for language in SourceCatalog.languages {
             #expect(SourceCatalog.value(strings, key: key, language: language)?.isEmpty == false, "\(language)")
         }
         #expect(SourceCatalog.source("HydroBarWidget/AddWaterIntent.swift").contains("throw WidgetTapError.amountOutOfRange"))
+    }
+
+    /// Raccourcis et Siri affichent un refus sans nos textes : une clé y resterait
+    /// en anglais. La ressource ne porte donc que la phrase déjà traduite.
+    @Test func refusalsLeaveTheAppAlreadyTranslated() {
+        let refusals: [any CustomLocalizedStringResourceConvertible] = [
+            HydroBarIntentError.amountOutOfRange, HydroBarIntentError.presetNotFound, HydroBarIntentError.nothingToUndo,
+            HydroBarIntentError.daysOffDisabled, HydroBarIntentError.notLogged,
+            JournalRefusal.unavailable, JournalRefusal.newerVersion, WidgetTapError.amountOutOfRange,
+        ]
+        for refusal in refusals {
+            #expect(refusal.localizedStringResource.key == "%@")
+            #expect(String(localized: refusal.localizedStringResource).count > 5)
+        }
     }
 
     @Test(.enabled(if: SourceCatalog.isReadable))

@@ -289,7 +289,8 @@ struct HydrationSnapshot: Codable {
 enum WidgetTapError: Error, CustomLocalizedStringResourceConvertible {
     case amountOutOfRange
 
-    var localizedStringResource: LocalizedStringResource { "Invalid or out-of-range amount." }
+    /// Traduite avant de partir : Raccourcis n'a pas nos textes.
+    var localizedStringResource: LocalizedStringResource { "\(String(localized: "Invalid or out-of-range amount."))" }
 }
 
 struct HistoryEntrySnapshot: Codable {
