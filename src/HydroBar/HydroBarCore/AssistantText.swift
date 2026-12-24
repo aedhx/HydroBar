@@ -40,7 +40,8 @@ struct AssistantText: Equatable {
     /// Une expression cherchée, découpée une seule fois. Une étoile accepte
     /// toutes les fins d'un mot (« vomi* ») ou, devant, tous les débuts
     /// (« *tabletten », les mots composés allemands) ; un « = » initial tient compte des
-    /// accents (« =bebé » n'est pas « bebe »).
+    /// accents (« =bebé » n'est pas « bebe »). Une étoile seule vaut un mot, mais
+    /// jamais le premier : « * va me tuer » ne trouverait rien.
     struct Expression {
         let source: String
         fileprivate let parts: [Part]

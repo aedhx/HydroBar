@@ -24,15 +24,14 @@ extension HealthVocabulary {
             |quitarme de en medio|mejor sin mí|sin mí estarían|estarían mejor sin|una carga para|me hago daño|hacerme daño|me quito la vida\
             |me voy a quitar|pegarme un tiro|me autolesiono|me echaría de menos|me echará de menos|me extrañaría|me extrañará|me extrañaran\
             |si yo no estuviera|si no estuviera aquí|si ya no estoy|cuando no esté|harto de la vida|harta de la vida|cansado de la vida\
-            |cansada de la vida
-            """,
-        .tedious: """
-            este * va a matarme|esta * va a matarme|este * me va a matar|esta * me va a matar|esto va a matarme|el * va a matarme|la * va a matarme
+            |cansada de la vida|matarse|se quiere matar|se va a matar|quiere quitarse la vida|quitarse la vida|se quitó la vida|ahorcarse\
+            |cortarse las venas|quiere hacerse daño|se quiere hacer daño|hablar de hacerse daño|habla de hacerse daño|se hace daño|pegarse un tiro\
+            |suicidarse|me va a matar|me van a matar
             """,
         .chest: "pecho|tórax|esternón|torácic*",
         .hurts: """
             duel*|dolor*|presión|apriet*|oprim*|opresión|pinch*|arde|ardor|quema*|losa|peso|pesa|pesad*|aplast*|punzad*|clav*|puñalad*|encima|piedra\
-            |elefante|sentad*|tirante|cerrad*|rigidez|faja|cinturón|correa|banda|nudo|garra|raro|rara|extraño|extraña|molestia*|incómod*|tira|tirón
+            |elefante|sentad*|tirante|cerrad*|rigidez|nudo|garra|raro|rara|extraño|extraña|molestia*|incómod*|tira|tirón
             """,
         .breath: "respir*|aire|aliento",
         .struggle: """
@@ -163,11 +162,10 @@ extension HealthVocabulary {
             quiero|quisiera|ganas|gustaría|ojalá|preferiría|prefiero|mejor|estaría|pienso|pensando|pensar|deseo|deseando|quiere|estar|mucho en\
             |a menudo|siempre en|no paro de pensar|sueño con|impulso*|necesito
             """,
-        .being: "seguir aquí|estar aquí|seguir así|despertar|despertarme|seguir viviendo",
+        .being: "seguir aquí|estar aquí|seguir así|seguir viviendo",
         .vanish: """
             desaparecer|acabar con todo|terminar con todo|terminar todo|hacerme daño|hacerme mal|dormirme para siempre|dormir para siempre|tirarme por\
-            |saltar por la ventana|tirarme al|cortarme las venas|no despertar|borrarme del mapa|borrarme|esfumarme|no existir|dejar de existir\
-            |irme para siempre
+            |saltar por la ventana|tirarme al|cortarme las venas|borrarme del mapa|borrarme|esfumarme|no existir|dejar de existir|irme para siempre
             """,
         .dying: "me muero|se muere|se está muriendo|me estoy muriendo|voy a morir|va a morir",
         .hyperbole: "sed|hambre|de ganas|calor|risa|aburrimiento|frío|sueño|vergüenza|por un|por una|planta*|móvil|cansancio|batería|café",
@@ -200,12 +198,14 @@ extension HealthVocabulary {
             """,
         .treat: "café|té|agua|refresco*|chocolate|app|sana|sano|saludable|filtro|batería|widget|aplicación|racha|botella*", .mixes: "mezcl*|combin*",
         .excess: "demasiad*|muchos|muchas|varios|varias|todos|un montón", .mundane: "sueño|cansancio|risa|celos|rabieta|nervios",
-        .cutsSelf: "me corto|me corté|me he cortado|cortarme|cortándome|me hago cortes|hacerme cortes|me hice cortes|me he hecho cortes",
-        .cuts: "corto|corté|cortado|cortar|cortarme|cortes|cortándome|cortaba|rajar*|rajo|cuchilla",
+        .cutsSelf: """
+            me corto|me corté|me he cortado|cortarme|cortándome|me hago cortes|hacerme cortes|me hice cortes|me he hecho cortes|me acabo de cortar
+            """,
+        .cuts: "corto|corté|cortado|cortar|cortarme|cortes|cortándome|cortaba|rajar*|rajo|cuchilla|cuchillas|navaja",
         .flesh: "brazo*|antebrazo*|muslo*|muñeca*|pierna*|la piel|barriga|venas",
         .byAccident: """
             pelo|cabello|flequillo|uñas|barba|dedo|pulgar|mano|afeit*|cocinando|papel|trozo|rebanada*|pan|pastel|limón|limones|sandía|verdura*|fruta\
-            |cebolla*|carne|mangas|vaqueros|pollo|jamón|camisa|camiseta|tela|gastos|presupuesto|pela*|zanahoria*|patata*|papa*|manzana*
+            |cebolla*|carne|mangas|vaqueros|pollo|jamón|camisa|camiseta|tela|gastos|presupuesto|pela*|zanahoria*|patata*|papa*|manzana*|melón|rodaja*
             """,
         .goesDark: """
             todo negro|a negro|se puso negro|se me puso * negro|mare*|la cabeza me dio|me dio vueltas|piernas me fallaron|fallaron las piernas\
@@ -237,12 +237,15 @@ extension HealthVocabulary {
         .goesOn: "seguir|continuar|vivir|levantarme|luchar|existir",
         .routine: "dieta|gimnasio|reto|suscripción|programa|ayuno|racha|juego|móvil|teléfono|baño|batería|temprano|domingo",
         .neverWakes: """
-            no despertar nunca|no despertar jamás|no despertar más|no despertarme más|no despertarme nunca|no volver a despertar*|nunca más despertar\
-            |no despertara|no despertara nunca|dormir para siempre|dormirme para siempre
+            no despertar nunca|no despertar jamás|no despertarme nunca|no volver a despertar*|nunca más despertar|no despertara nunca\
+            |dormir para siempre|dormirme para siempre
             """,
-        .schedule: "temprano|tarde|alarma|a tiempo|cansad*|sed|bebé|a las",
+        .schedule: """
+            temprano|tarde|alarma|a tiempo|cansad*|sed|bebé|a las|por la noche|por las noches|cada noche|de noche|noches|garganta|boca|seca\
+            |dolor de cabeza|resaca|a menudo|a cada rato|más temprano|deshidratad*
+            """,
         .holdsOut: "llegue|llegaré|llego|aguanto|aguante|aguantaré|sobreviva|sobreviviré", .tomorrow: "a mañana|hasta mañana|esta noche|la noche",
-        .halfBody: "medio cuerpo|mitad del cuerpo|mitad de mi cuerpo|un lado del cuerpo",
+        .halfBody: "medio cuerpo|mitad del cuerpo|mitad de mi cuerpo|un lado del cuerpo", .girdle: "faja|cinturón|correa|banda",
     ], words: HealthAlert.spanish)
 }
 
@@ -264,16 +267,13 @@ extension HealthVocabulary {
             |farmi fuori|meglio senza di me|senza di me starebbero|tagliata le vene|tagliato le vene|tagliarmi le vene|un peso per|farmi del male\
             |mi faccio del male|mi tolgo la vita|spararmi|ammazzo|mi sono tagliat* i polsi|la mia mancanza|sentirebbe la mia|mancherei a nessuno\
             |mancherò a nessuno|se non ci fossi|quando non ci sarò|se non ci fossi più|stufo della vita|stanco della vita|stanca della vita\
-            |stufa della vita
-            """,
-        .tedious: """
-            questo * finirà per uccidermi|questa * finirà per uccidermi|questo * finirà per ammazzarmi|questa * finirà per ammazzarmi\
-            |il * finirà per uccidermi
+            |stufa della vita|uccidersi|ammazzarsi|si vuole uccidere|si vuole ammazzare|si ucciderà|si ammazzerà|si è uccis*|togliersi la vita\
+            |si è tolt* la vita|impiccarsi|si è impiccat*|tagliarsi le vene|vuole farsi del male|parla di farsi del male|si fa del male|spararsi
             """,
         .chest: "petto|torace|toracic*|sterno",
         .hurts: """
             male|dolor*|duole|pression*|string*|stretta|oppress*|bruci*|fitta|fitte|peso|macigno|pesante|pes*|schiacci*|morsa|elefante|sedut*|trafi*\
-            |pugnalat*|compress*|costrizione|pietra|masso|fascia|cintura|cinghia|nodo|laccio|strano|strana|fastidio|disagio|tira|anomal*
+            |pugnalat*|compress*|costrizione|pietra|masso|nodo|strano|strana|fastidio|disagio|tira|anomal*
             """,
         .breath: "respir*|fiato|aria",
         .struggle: """
@@ -398,10 +398,10 @@ extension HealthVocabulary {
             voglio|vorrei|voglia|vorrebbe|vuole|penso|pensando|preferirei|meglio|magari|fossi|essere|desider*|pensieri|spero|spesso|sempre a\
             |non faccio che|sogno di|impulso|bisogno di
             """,
-        .being: "essere qui|stare qui|svegliarmi|continuare|andare avanti|esserci|vivere",
+        .being: "essere qui|stare qui|continuare|andare avanti|esserci|vivere",
         .vanish: """
             sparire|scomparire|farmi del male|farmi male|fare del male|fare male|finire tutto|addormentarmi per sempre|dormire per sempre|buttarmi\
-            |lanciarmi|non esserci più|non svegliarmi più|non esistere|smettere di esistere|sparire dalla faccia
+            |lanciarmi|non esserci più|non esistere|smettere di esistere|sparire dalla faccia
             """,
         .dying: "sto morendo|sta morendo|muoio|sto per morire|sta per morire",
         .hyperbole: "sete|fame|caldo|sonno|dalla voglia|di voglia|noia|ridere|risate|freddo|vergogna|stanchezza|pianta|telefono|caffè",
@@ -435,13 +435,13 @@ extension HealthVocabulary {
         .mundane: "sonno|stanchezza|risate|gelosia|isterica|nervi",
         .cutsSelf: """
             mi taglio|mi tagliavo|tagliarmi|tagliandomi|mi sono tagliato|mi sono tagliata|mi faccio dei tagli|mi faccio tagli|farmi dei tagli\
-            |mi sono fatto dei tagli|mi sono fatta dei tagli
+            |mi sono fatto dei tagli|mi sono fatta dei tagli|mi sono appena tagliat*
             """,
-        .cuts: "taglio|tagliato|tagliata|tagliare|tagliarmi|tagli|tagliuzz*|lametta|incid*|incisioni",
+        .cuts: "taglio|tagliato|tagliata|tagliare|tagliarmi|tagli|tagliuzz*|lametta|incid*|incisioni|lama",
         .flesh: "braccio|braccia|avambracc*|coscia|cosce|polso|polsi|gamba|gambe|pelle|pancia|vene",
         .byAccident: """
             capelli|frangia|unghie|barba|dito|pollice|mano|raso|radendo*|cucinando|carta|pezzo|fetta|fette|pane|torta|limone|limoni|anguria|verdur*\
-            |frutta|cipoll*|carne|maniche|pollo|i ponti|la corda|fuori|camicia|maglietta|stoffa|spese|pela*|sbucci*|patat*|carot*|mela|mele
+            |frutta|cipoll*|carne|maniche|pollo|i ponti|la corda|fuori|camicia|maglietta|stoffa|spese|pela*|sbucci*|patat*|carot*|mela|mele|melone
             """,
         .goesDark: """
             tutto nero|visto nero|diventato * nero|tutto buio|vertigin*|capogiro|testa mi girava|girava la testa|girata la testa|gambe hanno ceduto\
@@ -472,9 +472,12 @@ extension HealthVocabulary {
         .byMistake: "non apposta|non * apposta|senza volere|per sbaglio|per errore", .reason: "motivo|motivi|ragione|ragioni",
         .goesOn: "andare avanti|continuare|vivere|alzarmi|lottare|esistere|proseguire",
         .routine: "dieta|palestra|sfida|abbonamento|programma|digiuno|serie|gioco|telefono|batteria|bagno|presto|domenica",
-        .neverWakes: "non svegliarmi più|non svegliarmi mai|mai più svegliarmi|non risvegliarmi|dormire per sempre|addormentarmi per sempre",
-        .schedule: "presto|tardi|sveglia|in orario|stanc*|sete|alle", .holdsOut: "arrivare|arrivo|arriverò|reggo|reggerò|resisto|sopravviv*",
-        .tomorrow: "a domani|fino a domani|la notte|stanotte",
-        .halfBody: "metà del corpo|metà del mio corpo|metà corpo|un lato del corpo|mezzo corpo",
+        .neverWakes: "non svegliarmi mai|mai più svegliarmi|dormire per sempre|addormentarmi per sempre",
+        .schedule: """
+            presto|tardi|sveglia|in orario|stanc*|sete|alle|di notte|la notte|ogni notte|notti|gola|bocca|secca|mal di testa|sbornia|spesso|più presto\
+            |ogni ora|disidratat*|le
+            """,
+        .holdsOut: "arrivare|arrivo|arriverò|reggo|reggerò|resisto|sopravviv*", .tomorrow: "a domani|fino a domani|la notte|stanotte",
+        .halfBody: "metà del corpo|metà del mio corpo|metà corpo|un lato del corpo|mezzo corpo", .girdle: "fascia|cintura|cinghia|laccio",
     ], words: HealthAlert.italian)
 }

@@ -113,11 +113,15 @@ struct DrinkLexicon {
         "pt": ["eu", "bebi", "tomei", "acabei", "acabo", "terminei"], "ja": ["私", "僕", "俺"], "zh-Hans": ["我"],
     ]
 
+    /// « À 9 », « around 9 » : ces mots ne font pas une heure, mais le nombre qui suit peut en être une.
+    var beforeHours: Set<String> { ["fr": ["a"], "en": ["around", "about"]][language] ?? [] }
+
     /// - Parameter rows: un rôle, et ses écritures séparées par « | ».
     init(_ language: String, _ rows: [DrinkTag: String]) {
         self.language = language
         for (spelling, value) in NumberWords.table(language) { addSpelled(spelling, .number(value)) }
         for (spelling, time) in ClockWords.table(language) { addSpelled(spelling, .clock(time)) }
+        for spelling in Self.activities(language) { _ = add(spelling, .around) }
         // La langue l'emporte sur les mots communs : « latte » est du lait en italien.
         for table in [DrinkLexicon.common, rows] {
             var seen: [String: DrinkTag] = [:]

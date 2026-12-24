@@ -15,6 +15,8 @@ struct DrinkPhraseItem: Equatable {
     var digits: String?
     /// « J'ai », « I », « bebí » : la personne parle d'elle.
     var isMine = false
+    /// Après « à » ou « around » : le nombre peut être une heure.
+    var mayBeHour = false
 
     private struct Candidate {
         let range: Range<Int>
@@ -49,11 +51,15 @@ struct DrinkPhraseItem: Equatable {
             used.formUnion(candidate.range)
         }
         return tokens.indices.compactMap { index in
+            var item: DrinkPhraseItem
             if let candidate = taken[index] {
-                let isMine = tokens[candidate.range].contains { lexicon.firstPerson.contains($0.text) }
-                return DrinkPhraseItem(tag: candidate.tag, isMine: isMine)
+                item = DrinkPhraseItem(tag: candidate.tag, isMine: tokens[candidate.range].contains { lexicon.firstPerson.contains($0.text) })
+            } else {
+                guard !used.contains(index) else { return nil }
+                item = single(tokens[index], locale: locale)
             }
-            return used.contains(index) ? nil : single(tokens[index], locale: locale)
+            item.mayBeHour = index > 0 && lexicon.beforeHours.contains(tokens[index - 1].text)
+            return item
         }
     }
 
@@ -126,6 +132,8 @@ struct DrinkPhraseItem: Equatable {
             case .unknown:
                 guard spare > 0 else { throw DrinkPhraseParser.Refusal.unclear }
                 spare -= 1
+                // « At work two half liters » : ce « at » n'annonce pas une heure.
+                if kept.last?.tag == .at { kept.removeLast() }
             default:
                 spare = 0
                 kept.append(item)

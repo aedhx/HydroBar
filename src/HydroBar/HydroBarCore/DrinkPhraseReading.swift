@@ -45,6 +45,8 @@ struct DrinkPhraseReading {
         (self.items, self.lexicon, self.isBritish, self.isAmerican) = (items, lexicon, isBritish, isAmerican)
     }
 
+    /// « A las una », « all'una ».
+    private static let saysOneAsArticle: Set<String> = ["es", "it", "pt"]
     private typealias Refusal = DrinkPhraseParser.Refusal
     private func tag(_ index: Int) -> DrinkTag? { items.indices.contains(index) ? items[index].tag : nil }
     func has(_ tag: DrinkTag) -> Bool { items.contains { $0.tag == tag } }
@@ -113,6 +115,7 @@ struct DrinkPhraseReading {
             return start + 1
         }
         guard let (value, next) = number(at: start) else { return start + 1 }
+        try refuseTwoReadings(value, at: start, next: next)
         if let clock = try readClock(value, at: start, next: next) { return clock }
         switch tag(next) {
         case .unit, .ounce, .pint:
@@ -129,7 +132,7 @@ struct DrinkPhraseReading {
             return next
         case .minute, .hour, .hourSpan, .dayUnit:
             return try readElapsed(value, unitAt: next)
-        case .number where value == value.rounded() && value >= 1 && isSizeOfCountable(at: next):
+        case .number where value == value.rounded() && value >= 1 && !isHour(value, at: start) && isSizeOfCountable(at: next):
             // « two 20 oz bottles »
             counts.append(Spot(value: value, range: start..<next))
             return next
@@ -140,16 +143,30 @@ struct DrinkPhraseReading {
         }
     }
 
+    /// « Um drei viertel Liter », « à vingt-trois quarts de litre », « 16時4分の1リットル » :
+    /// une heure puis une quantité, ou une fraction ? Dans le doute, rien.
+    private func refuseTwoReadings(_ value: Double, at start: Int, next: Int) throws {
+        // « À une, un demi-litre » : l'article était peut-être une heure.
+        let isLoneArticle = tag(start) == .article && (tag(start - 1) == .at && lexicon.language == "nl" || items[start].mayBeHour && lexicon.language == "fr")
+        if isLoneArticle, tag(start + 1)?.isNumber == true || [.article, .half, .pause].contains(tag(start + 1)) { throw Refusal.unclear }
+        if tag(start - 1) == .oclock, lexicon.language == "ja", value < 1, items[start].digits == nil { throw Refusal.unclear }
+        guard tag(start - 1) == .at, tag(start) != .article else { return }
+        let endsWithThree = value == 3 || value.truncatingRemainder(dividingBy: 10) == 3 && items[next - 1].digits == nil
+        guard value >= 1, !(endsWithThree && tag(next) == .number(0.25)) else { throw Refusal.unclear }
+    }
+
     /// La valeur, et l'indice de ce qui suit.
     private func number(at start: Int) -> (Double, Int)? {
         var index = start
+        // « A las una medio litro » : ici l'article est l'heure.
+        if tag(start) == .article, tag(start - 1) == .at, Self.saysOneAsArticle.contains(lexicon.language) { return (1, start + 1) }
         while tag(index) == .article, tag(index + 1)?.isNumber == true { index += 1 }
         if tag(index) == .article { return (1, index + 1) }
         if tag(index) == .half { return (0.5, index + 1) }
         guard case .number(var value)? = tag(index) else { return nil }
         index += 1
-        if case .number(let fraction)? = tag(index), fraction < 1 {
-            if items[index].digits != nil, items[index - 1].digits != nil, value >= 1 {
+        if case .number(let fraction)? = tag(index), fraction < 1, value >= 1, !isHour(value, at: start) {
+            if items[index].digits != nil, items[index - 1].digits != nil {
                 // « 1 1/2 »
                 value += fraction
                 index += 1
@@ -173,6 +190,11 @@ struct DrinkPhraseReading {
             if tag(noun)?.isCountable == true || tag(noun)?.isUnit == true || tag(noun) == .hourSpan || tag(noun) == .hour { index = noun }
         }
         return (value, index)
+    }
+
+    /// « À 9 demi-litre » : après « à », l'entier est une heure, jamais un multiplicateur.
+    private func isHour(_ value: Double, at start: Int) -> Bool {
+        (tag(start - 1) == .at || items[start].mayBeHour) && value == value.rounded() && value <= 24
     }
 
     private func isSizeOfCountable(at index: Int) -> Bool {
@@ -237,8 +259,7 @@ struct DrinkPhraseReading {
         let follower = tag(next)
         let isMarked = follower == .oclock || follower == .am || follower == .pm || follower == .colon || (follower == .hour && !saysAgo)
         let isAfterAt = tag(start - 1) == .at && !(follower?.takesNumber ?? false)
-        // « A las una », « all'una » : ici l'article est l'heure.
-        let isArticle = tag(start) == .article && !["es", "it", "pt"].contains(lexicon.language)
+        let isArticle = tag(start) == .article && !Self.saysOneAsArticle.contains(lexicon.language)
         guard isMarked || isAfterAt, !isArticle else { return nil }
         guard !saysAgo, tag(start - 1) != .lasting else { throw Refusal.unclear }
         var clock = Clock(hour: 0, isExact: items[next - 1].digits?.hasPrefix("0") == true)
@@ -259,6 +280,8 @@ struct DrinkPhraseReading {
             if tag(end) == .hour || tag(end) == .oclock { end += 1 }
         }
         if tag(end) == .andHalf || tag(end) == .half {
+            // « 1点半瓶水 » : une heure et demie, ou une demi-bouteille ?
+            if lexicon.language == "zh-Hans", case .container? = tag(end + 1) { throw Refusal.unclear }
             clock.minute = 30
             end += 1
         }

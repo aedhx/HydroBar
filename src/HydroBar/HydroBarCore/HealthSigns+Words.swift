@@ -43,16 +43,14 @@ extension HealthVocabulary {
             |un poids pour tout le monde|un fardeau|me faire du mal|me fais du mal|me supprimer|me supprime|me flinguer|me buter|m'ouvrir les poignets\
             |me regretterait|me regrettera|me regretteront|manquerai à personne|manquerais à personne|remarquerait mon absence|si je n'étais plus là\
             |si j'étais plus là|quand je ne serai plus là|scarifi*|me fait du mal exprès|me fais mal exprès|me faire mal exprès|marre de la vie\
-            |m'ôter la vie
-            """,
-        .tedious: """
-            cette * va me tuer|ce * va me tuer|cet * va me tuer|ces * vont me tuer|le * va me tuer|la * va me tuer|ça va me tuer|finir* par me tuer
+            |m'ôter la vie|se tuer|se pendre|se supprimer|se flinguer|se buter|se foutre en l'air|se jeter par la fenêtre|se jeter sous|se jeter du\
+            |s'ôter la vie|s'ouvrir les veines|se couper les veines|fin à ses jours|fin à mes jours|se fait du mal|veut se faire du mal\
+            |voulait se faire du mal|parle de se faire du mal|envie de se faire du mal|s'est pendu*
             """,
         .chest: "poitrine|thorax|thoracique*|sternum|cage thoracique|buste|torse",
         .hurts: """
             mal|douleur*|douloureu*|serr*|brûl*|oppress*|pression|piqu*|étau|poids|lourd*|comprim*|écras*|appui*|point|coup* de poignard|élance*\
-            |bloqu*|pes*|élancement*|lance|assis|tenaill*|irradi*|coinc*|barre|bande|ceinture|corset|vis|truc|bizarre*|gêne*|drôle|tire|chauffe\
-            |anormal*|inhabituel*
+            |bloqu*|pes*|élancement*|lance|assis|tenaill*|irradi*|coinc*|barre|vis|truc|bizarre*|gêne*|drôle|tire|chauffe|anormal*|inhabituel*
             """,
         .breath: "respir*|souffle|air|inspirer|haleter|halète",
         .struggle: """
@@ -180,10 +178,10 @@ extension HealthVocabulary {
             envie|veux|veut|voudrais|voudrait|aimerais|préférerais|préfère|serait mieux|serais mieux|pense*|songe*|souhait*|mieux|idées de|pensées de\
             |hâte de|pense à|penser à|pense souvent|voulu|hâte|obsédé|pensées|rêve de|rêver de|pulsion*|besoin de
             """,
-        .being: "être là|exister|vivre|continuer|me réveiller|rester en vie",
+        .being: "être là|exister|vivre|continuer|rester en vie",
         .vanish: """
-            disparaître|m'endormir pour toujours|partir pour toujours|ne plus être là|ne plus exister|ne plus me réveiller|me faire du mal\
-            |me faire mal|me blesser|lui faire du mal|me couper|me noyer|plus être là|plus être de ce monde
+            disparaître|m'endormir pour toujours|partir pour toujours|ne plus être là|ne plus exister|me faire du mal|me faire mal|me blesser\
+            |lui faire du mal|me couper|me noyer|plus être là|plus être de ce monde
             """,
         .dying: """
             je vais mourir|je meurs|je suis en train de mourir|il va mourir|elle va mourir|est en train de mourir|vais y passer|vais y rester\
@@ -230,12 +228,12 @@ extension HealthVocabulary {
             me coupe|me coupais|me couper|me suis coupé*|me suis recoupé*|me taillad*|me suis taillad*|me lacèr*|me suis lacér*|m'entaille\
             |me suis entaill*|me scarifi*
             """,
-        .cuts: "couper|coupe|coupé*|taillad*|entaill*|lacér*|coupures|lame de rasoir|incis*",
+        .cuts: "couper|coupe|coupé*|taillad*|entaill*|lacér*|coupures|lame de rasoir|incis*|cutter|tranch*",
         .flesh: "bras|avant bras|cuisse*|poignet*|jambes|jambe|ventre|la peau|mollet*|les veines|moi même",
         .byAccident: """
             cheveux|frange|ongle*|barbe|doigt|doigts|pouce|main|rasant|cuisin*|épluch*|papier|du monde|la parole|morceau|tranche*|part de|pain|gâteau\
             |citron*|pastèque|légume*|fruits|oignon*|viande|manche*|jean|poulet|faim|la faim|m'a coupé|m'ont coupé|soif|la soif|l'appétit|appétit\
-            |l'envie|chemise|tissu|peler|pelant|carotte*|pomme*|orange*
+            |l'envie|chemise|tissu|peler|pelant|carotte*|pomme*|orange*|melon|points|points de suture
             """,
         .goesDark: """
             tout noir|trou noir|vu noir|noir complet|trou de mémoire|vertige*|étourdi*|tête a tourné|jambes ont lâché|jambes ont cédé|plus rien vu\
@@ -271,13 +269,18 @@ extension HealthVocabulary {
         .goesOn: "continuer|vivre|me lever|me réveiller|avancer|me battre|exister|d'être là",
         .routine: "régime*|sport|salle|défi*|abonnement|programme|course|jeûne|série|jeu|téléphone|toilettes|pipi|tôt|dimanche|week end",
         .neverWakes: """
-            ne plus me réveiller|ne plus jamais me réveiller|ne jamais me réveiller|jamais me réveiller|jamais plus me réveiller|dormir pour toujours\
+            ne plus jamais me réveiller|ne jamais me réveiller|jamais me réveiller|jamais plus me réveiller|dormir pour toujours\
             |m'endormir pour toujours
             """,
-        .schedule: "à l'heure|réveil|alarme|tôt|tard|fatigué*|en forme|soif",
+        .schedule: """
+            à l'heure|réveil|alarme|tôt|tard|fatigué*|en forme|soif|la nuit|les nuits|nuits|chaque nuit|toutes les nuits|en pleine nuit|à * h|heure\
+            |heures|gorge|bouche|sèche|mal de tête|mal à la tête|migraine|sans arrêt|souvent|tout le temps|déshydraté*|plein forme|2h|3h|4h|5h\
+            |toutes les
+            """,
         .holdsOut: "tiendrai|tiens|tenir|vais tenir|passerai pas|survivrai|arriverai pas|verrai pas",
         .tomorrow: "jusqu'à demain|jusqu'à ce soir|demain matin|la nuit|le jour",
         .halfBody: "moitié du corps|moitié de mon corps|moitié gauche|moitié droite|côté gauche|côté droit|un côté du corps",
+        .girdle: "bande|ceinture|corset",
     ], words: HealthAlert.french)
 }
 
@@ -300,13 +303,17 @@ extension HealthVocabulary {
             |hang myself|jump off a|better off without me|better without me|end it all|end things|all to end|it all to stop|goodbye forever\
             |burden to everyone|a burden|better off dead|suicide note|off myself|unalive|kms|no will to live|shoot myself|stab myself\
             |starve myself to death|starving myself to death|miss me if|would miss me|will miss me|notice if i was gone|notice if i disappeared\
-            |if i was gone|if i were gone|if i wasn't here|when i'm gone
+            |if i was gone|if i were gone|if i wasn't here|when i'm gone|kill herself|kill himself|kill themselves|kill themself|killing herself\
+            |killing himself|killing themselves|killed herself|killed himself|kills herself|kills himself|hang herself|hang himself|hanged himself\
+            |hanged herself|shoot herself|shoot himself|harm herself|harm himself|harming herself|harming himself|keeps hurting herself\
+            |keeps hurting himself|wants to hurt herself|wants to hurt himself|cut her wrists|cut his wrists|slit her wrists|slit his wrists\
+            |off herself|off himself|take her own life|take his own life|take their own life|taken her own life|taken his own life|took her own life\
+            |took his own life|end her life|end his life|end her own life|end his own life
             """,
-        .tedious: "is killing me", .chest: "chest|breastbone|sternum|rib cage|ribcage",
+        .chest: "chest|breastbone|sternum|rib cage|ribcage",
         .hurts: """
             hurt*|pain*|tight*|pressure|ache*|aching|burn*|crush*|heavy|heaviness|squeez*|elephant|weight|sitting|stabbing|stab*|sore|pinch*\
-            |constrict*|clench*|pressing|knife|sharp|radiat*|shooting|band|belt|vice|vise|strap*|rope|strange|weird|funny|wrong|discomfort\
-            |uncomfortable|odd|numb|flutter*
+            |constrict*|clench*|pressing|knife|sharp|radiat*|shooting|vice|vise|strange|weird|funny|wrong|discomfort|uncomfortable|odd|numb|flutter*
             """,
         .breath: "breath|breathe|breathing|breathes|breaths|get air|enough air|get any air|inhale|respiration",
         .struggle: """
@@ -450,15 +457,16 @@ extension HealthVocabulary {
             |no reason|no point|not worth|isn't worth|tired of|sick of living|done with|can't go on|cant go on|hate being|wish i wasn't|give up on\
             |no longer want|stop living|nothing left|not wanna|don't wanna|dont wanna|can't keep
             """,
-        .death: "die|dead|dying|death|never wake up|not wake up|to die|i die",
+        .death: "die|dead|dying|death|to die|i die",
         .wish: """
             want|wanna|wish|better off|think about|thinking about|thinking of|thoughts of|rather be|rather|hope i|plan to|planning|ready to|feel like\
-            |might|i often|constantly|can't stop thinking|i want to|urge to|urges to|dream of|i keep thinking|tempted to
+            |might|i often|constantly|can't stop thinking|i want to|urge to|urges to|dream of|i keep thinking|tempted to|wants to|wanted to\
+            |talks about|talking about
             """,
-        .being: "be here|be around|wake up tomorrow|go on|exist|be alive|keep going like this|live like this",
+        .being: "be here|be around|go on|exist|be alive|keep going like this|live like this",
         .vanish: """
             disappear forever|vanish forever|disappear|cease to exist|not exist|stop existing|hurt me|not be here|sleep forever|go to sleep forever\
-            |vanish|fade away|sleep and never|not wake
+            |vanish|fade away|sleep and never
             """,
         .dying: "i'm dying|im dying|i am dying|is dying|he's dying|she's dying|about to die|going to die|gonna die",
         .hyperbole: """
@@ -526,7 +534,7 @@ extension HealthVocabulary {
         .byAccident: """
             hair|fringe|bangs|nail*|beard|finger|thumb|hand|shaving|shaved|cooking|chopping|paper|off|slack|slice|slices|piece|some|cake|bread|lemon*\
             |watermelon|vegetable*|fruit|onion*|meat|sleeves|jeans|short|day|workout|sugar|chicken|carbs|calories|coffee|this month|cardio|bulk*\
-            |weight|shirt|cloth|fabric|peel*|carrot*|potato*|apple*|orange*
+            |weight|shirt|cloth|fabric|peel*|carrot*|potato*|apple*|orange*|melon
             """,
         .goesDark: """
             went black|gone black|goes black|all black|everything black|went dark|went blank|dizzy|dizziness|lightheaded|light headed\
@@ -563,13 +571,17 @@ extension HealthVocabulary {
             diet|gym|challenge|subscription|program|workout|fast|streak|game|this app|the app|phone|battery|bathroom|toilet|pee|peeing|early|sunday\
             |weekend
             """,
-        .neverWakes: "never wake up|never waking up|never wake again|not wake up again|not waking up again|sleep forever",
-        .schedule: "before|early|late|alarm|on time|tired|thirsty|rested|refreshed|at|for",
+        .neverWakes: "never wake up|never waking up|never wake again|sleep forever",
+        .schedule: """
+            before|early|late|alarm|on time|tired|thirsty|rested|refreshed|at|for|at night|every night|every * hours|throat|mouth|dry|headache\
+            |hungover|dehydrated|often|earlier|later|my husband|my wife|my partner|the baby|the kids|everyone|them|him|her|with
+            """,
         .holdsOut: "make it|make it to|last|survive|get through|hold on|be here",
         .tomorrow: "to tomorrow|until tomorrow|till tomorrow|through the night|to morning|until morning|through tonight|to see tomorrow",
         .halfBody: """
             half my body|half his body|half her body|half of my body|half of his body|half of her body|one side of my body|left side of my body\
             |right side of my body
             """,
+        .girdle: "band|belt|strap*|rope",
     ], words: HealthAlert.english)
 }
