@@ -30,7 +30,7 @@ Avant de créer ou d'accepter une invitation, un écran dit exactement ce qui es
 
 ## 4. Technique
 
-Une zone `Duo` et un partage de zone chez la personne qui invite, une seule place à usage unique, aucune permission publique. Opérations CloudKit simples, aucun second moteur de synchro. Une fiche « Santé ! » par auteur, réécrite, jamais supprimée ; chacun s'abonne à celle de l'autre par une notification visible. Prénom chiffré, 30 caractères au plus. Jours de plus de 35 jours supprimés par leur auteur.
+Une zone `Duo` et un partage de zone chez la personne qui invite, une seule place à usage unique, aucune permission publique. Opérations CloudKit simples, aucun second moteur de synchro. Une fiche « Santé ! » par auteur, réécrite, jamais supprimée ; chacun s'abonne à celle de l'autre par une notification visible. Prénom chiffré, 30 caractères au plus. La notification dit « Santé ! » sans prénom : son texte serait enregistré en clair. L'invitation à usage unique demande le droit `com.apple.developer.icloud-extended-share-access`, avec la seule valeur `InProcessOneTimeLinks`. Jours de plus de 35 jours supprimés par leur auteur.
 
 Logique pure et testée dans HydroBarCore (`DuoReducer` : fiches vers état ; rapprochement des jours ; départs). CloudKit derrière un protocole `DuoTransport`.
 
