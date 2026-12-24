@@ -145,7 +145,10 @@ private func withJournal(_ log: IntakeLog = IntakeLog(), _ body: (HydrationManag
             let today = IntakeEvent(date: Date(), amountMl: 500), past = IntakeEvent(date: yesterday, amountMl: 500, drinkID: "juice")
             #expect(manager.datedAddedText(for: today) == manager.addedText(for: today))
             #expect(manager.datedAddedText(for: past) == manager.addedText(for: past) + " · " + AssistantAnswerText.day(yesterday))
-            #expect(manager.datedAddedText(for: past, namesDrink: false) == "+" + manager.displayValue(for: 500) + " · " + AssistantAnswerText.day(yesterday))
+            #expect(manager.datedAddedText(for: past, namesDrink: false) == manager.addedAmount(for: past) + " · " + AssistantAnswerText.day(yesterday))
+            // « +50 cl » ne se coupe pas en fin de ligne.
+            #expect(!manager.addedAmount(for: past).contains(" "))
+            #expect(manager.addedText(for: past).hasPrefix(manager.addedAmount(for: past)))
         }
     }
 

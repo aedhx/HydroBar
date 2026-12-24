@@ -142,6 +142,16 @@ import Foundation
         }
     }
 
+    /// Les listes se construisent hors du fil principal pendant qu'une question arrive : même réponse.
+    @Test func preparingWhileAskingChangesNothing() async {
+        let languages = ["fr", "en", "de", "es", "it", "ja", "nl", "pt", "zh-Hans"]
+        await withTaskGroup(of: Void.self) { group in
+            for language in languages { group.addTask { Assistant.prepare(language: language) } }
+        }
+        #expect(ask("Combien ai-je bu hier ?") == .figure(.yesterday))
+        #expect(ask("J'ai mal à la poitrine") == .emergency(number: "112"))
+    }
+
     /// Le danger d'abord.
     @Test func tooMuchComesFirst() {
         #expect(ask("Je bois 5 litres par jour, c'est trop ?") == .cards([.tooMuch, .needs]))

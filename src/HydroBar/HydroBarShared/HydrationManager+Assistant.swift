@@ -12,11 +12,19 @@ extension HydrationManager {
     /// À relire à chaque question. La langue est celle de l'app, la région et
     /// les nombres ceux de l'appareil.
     func assistantContext(now: Date = Date()) -> Assistant.Context {
-        let language = Bundle.main.preferredLocalizations.first ?? "en", locale = Locale.current
+        let language = Self.assistantLanguage, locale = Locale.current
         let parser = DrinkPhraseParser(language: language, customDrinks: customDrinks.filter { !$0.archived }, presets: quickPresets,
                                        now: now, calendar: .current, locale: locale)
         return Assistant.Context(language: language, region: locale.region?.identifier ?? "", parser: parser,
                                  isMedical: isMedicalProfile, suggestionsOff: goalSuggestionsAreOff, isReadOnly: isLogReadOnly)
+    }
+
+    private static var assistantLanguage: String { Bundle.main.preferredLocalizations.first ?? "en" }
+
+    /// À l'ouverture du champ : les listes de mots se construisent pendant la frappe.
+    static func prepareAssistant() {
+        let language = assistantLanguage
+        Task.detached(priority: .userInitiated) { Assistant.prepare(language: language) }
     }
 
     /// Ne pas appeler depuis un `body` : 14 jours du journal sont relus.

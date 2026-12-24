@@ -21,7 +21,8 @@ enum AssistantAnswer: Equatable {
     /// `ml` absent : la quantité reste à choisir.
     case intake(drinkID: String, ml: Double?, date: Date, isEstimated: Bool)
     case readOnly
-    case sentence(String)
+    /// `source` : la fiche dont les sources valent aussi pour ce chiffre.
+    case sentence(String, source: KnowledgeCard.ID? = nil)
     /// Dans l'ordre : la première ouverte.
     case cards([KnowledgeCard.ID])
     /// Rien trouvé : la liste des sujets.
@@ -39,7 +40,11 @@ enum AssistantAnswer: Equatable {
         case .amountOutOfRange: self = .sentence(AssistantAnswerText.outOfRange(unit: unit))
         case .askYourDoctor: self = .sentence(AssistantAnswerText.askYourDoctor)
         case .medicalModeNeutral: self = .sentence(AssistantAnswerText.neutral)
-        case .figure(let figure): self = .sentence(AssistantAnswerText.sentence(figure, figures()))
+        case .figure(let figure):
+            let figures = figures()
+            // Les teneurs du calcul viennent du même avis que la fiche.
+            self = .sentence(AssistantAnswerText.sentence(figure, figures),
+                             source: figure == .caffeine && figures.caffeineMg != nil ? .caffeineLimit : nil)
         case .cards(let ids): self = .cards(ids)
         case .nothingFound: self = .topics
         }
@@ -254,7 +259,8 @@ enum AssistantAnswerText {
             return AlsoPageText.joined([understood.compactMap(\.self).joined(separator: ", ") + ".", ml == nil ? amountTitle : checkTitle,
                                         intakeNote(isEstimated: isEstimated)])
         case .readOnly: return ReadOnlyNotice.current(manager).map { ReadOnlyNotice.message(isUnavailable: $0.isUnavailable) } ?? ""
-        case .sentence(let text): return text
+        case .sentence(let text, let source):
+            return AlsoPageText.joined([text] + (source.flatMap(KnowledgeCard.card)?.sources ?? []).map(KnowledgeCardText.source))
         case .cards(let ids): return ids.first.flatMap(KnowledgeCard.card).map { AlsoPageText.joined([$0.title, $0.answer]) } ?? ""
         case .topics: return AlsoPageText.joined([nothingFound, topicsTitle])
         }

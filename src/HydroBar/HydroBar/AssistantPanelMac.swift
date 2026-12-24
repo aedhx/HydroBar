@@ -126,6 +126,7 @@ struct AssistantPanelMac: View {
     // MARK: - Actions
 
     private func open() {
+        HydrationManager.prepareAssistant()
         suggestions = AssistantSuggestion.list(for: manager.assistantSituation(now: manager.displayedNow))
         showsNotice = !noticeSeen
         noticeSeen = true

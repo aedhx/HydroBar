@@ -59,6 +59,19 @@ enum Assistant {
         return cards.isEmpty ? .nothingFound : .cards(Array(cards.prefix(maxCards)))
     }
 
+    /// Construit d'avance les listes de mots, gardées ensuite : la première réponse
+    /// n'attend pas. À appeler hors du fil principal, à l'ouverture du champ.
+    static func prepare(language: String) {
+        // Un mot inconnu : la langue de l'app, puis l'anglais, sont lus en entier.
+        let text = AssistantText("hydrobar", language: language)
+        _ = HealthAlert.find(in: text)
+        _ = DrinkPhraseParser(language: language, customDrinks: [], presets: [], now: .distantPast, calendar: .current, locale: .current)
+            .parse(text.folded)
+        _ = FigureQuestion.find(in: text)
+        _ = KnowledgeIndex.closest(to: text)
+        _ = TooMuchQuestion.isAsked(in: text)
+    }
+
     /// « Il vous reste 1 L » pousserait à boire une personne à qui l'on limite peut-être les liquides.
     private static func reply(for figure: FigureQuestion, context: Context) -> AssistantReply {
         figure == .remaining && context.isFollowedUp ? context.doctorReply : .figure(figure)

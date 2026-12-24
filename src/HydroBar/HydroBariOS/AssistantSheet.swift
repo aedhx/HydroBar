@@ -66,6 +66,7 @@ struct AssistantSheet: View {
                 }
                 emergencyBar
             }
+            .modifier(PrivacyMask())
             .cardSurface(.card, tint: .deep)
             .padding(.horizontal, LogFormFit.sheetMargin)
             .padding(.top, 8)
@@ -205,6 +206,7 @@ struct AssistantSheet: View {
     // MARK: - Actions
 
     private func open() {
+        HydrationManager.prepareAssistant()
         showsNotice = !noticeSeen
         noticeSeen = true
         #if DEBUG
@@ -274,6 +276,31 @@ struct AssistantSheet: View {
         var text = AttributedString(AssistantAnswerText.announcement(answer, manager: manager))
         text.accessibilitySpeechAnnouncementPriority = .high
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { AccessibilityNotification.Announcement(text).post() }
+    }
+}
+
+/// Une question peut être intime : le sélecteur d'apps, et l'image qu'iOS y
+/// garde, ne montrent que la vitre vide. Rien n'est démonté : la saisie, le
+/// clavier et la carte corrigée restent.
+private struct PrivacyMask: ViewModifier {
+    @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    private var isHidden: Bool { scenePhase != .active }
+
+    func body(content: Content) -> some View {
+        content
+            // Pas zéro : le champ, jugé caché, perdrait le clavier. À un millième, rien ne se voit.
+            .mask { Rectangle().opacity(isHidden ? 0.001 : 1) }
+            .overlay {
+                Image(systemName: "text.bubble.fill")
+                    .font(.system(size: 44))
+                    .foregroundStyle(Brand.labelOnDark2.opacity(isHidden ? 0.4 : 0))
+                    .accessibilityHidden(true)
+                    .allowsHitTesting(false)
+            }
+            // Masqué d'un coup, avant l'image ; rendu en fondu.
+            .animation(isHidden || reduceMotion ? nil : Brand.uiCurve(0.2), value: isHidden)
     }
 }
 

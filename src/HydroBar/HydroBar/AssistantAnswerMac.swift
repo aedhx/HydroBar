@@ -24,7 +24,7 @@ struct AssistantAnswerMac: View {
         case .intake(let drinkID, let ml, let date, let isEstimated): intake(drinkID, ml: ml, date: date, isEstimated: isEstimated)
         // Journal revenu depuis : l'avis serait faux.
         case .readOnly: if manager.isLogReadOnly { ReadOnlyNotice(isUnavailable: !manager.isJournalAvailable) }
-        case .sentence(let text): title(text)
+        case .sentence(let text, let source): figure(text, source: source.flatMap(KnowledgeCard.card))
         case .cards(let ids): cards(KnowledgeCardRows(answer: ids))
         case .topics: topics
         }
@@ -39,6 +39,13 @@ struct AssistantAnswerMac: View {
             }
             PastDrinkForm(manager: manager, check: IntakeCheck(drinkID: drinkID, ml: ml, date: date, onConfirm: onAdd,
                                                                takesReturn: !isTypingQuestion))
+        }
+    }
+
+    private func figure(_ text: String, source: KnowledgeCard?) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            title(text)
+            if let source { KnowledgeSourceLinks(card: source).environment(\.knowledgeSourceFont, Theme.Font.caption) }
         }
     }
 

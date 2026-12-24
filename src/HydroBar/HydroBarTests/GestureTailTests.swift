@@ -72,5 +72,24 @@ import Testing
         #expect(AppDelegate.editedText(in: NSView()) == nil)
         #expect(AppDelegate.editedText(in: nil) == nil)
     }
+
+    /// Le champ apprend que son texte a changé : la question effacée ne part pas.
+    @Test func undoTellsTheField() {
+        final class Field: NSObject, NSTextViewDelegate {
+            let manager = UndoManager()
+            var changes = 0
+            func undoManager(for view: NSTextView) -> UndoManager? { manager }
+            func textDidChange(_ notification: Notification) { changes += 1 }
+        }
+        let text = NSTextView(), field = Field()
+        text.allowsUndo = true
+        text.delegate = field
+        AppDelegate.undoTyping(in: text)
+        #expect(field.changes == 0)
+        text.insertText("un café", replacementRange: NSRange(location: 0, length: 0))
+        field.changes = 0
+        AppDelegate.undoTyping(in: text)
+        #expect(text.string.isEmpty && field.changes >= 1)
+    }
 }
 #endif

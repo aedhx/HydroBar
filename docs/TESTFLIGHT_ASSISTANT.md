@@ -15,7 +15,9 @@ données inventées.
 1. ★ **Sauvegarde d'abord**, sur l'iPhone et sur le Mac : Réglages › Données › « Sauvegarder
    (JSON)… ». Garde les deux fichiers. Les essais se font avec tes vraies données.
 2. ★ **L'installation**, c'est Claude qui s'en charge : dis-lui « installe la version de Demander
-   sur mon iPhone », puis « et sur mon Mac ».
+   sur mon iPhone ». **Avant le Mac, joue l'essai 25 de `TESTFLIGHT_COACH.md`** (« Une mise à jour
+   ne perd rien »), en entier : il ne se joue qu'une fois, tant que le Mac a encore l'ancienne
+   version. Ensuite seulement : « et sur mon Mac ».
 
 ## iPhone
 
@@ -31,11 +33,14 @@ données inventées.
    la même confirmation. Annule.
 7. Écris « j'ai bu un thé », sans quantité → « Quelle quantité ? », et rien n'est inventé.
 8. « Combien ai-je bu hier ? » → un chiffre, avec le mot « hier ». Compare avec les statistiques.
+   Après un café noté, « Combien de caféine aujourd'hui ? » → un chiffre et sa source, à toucher.
 9. « Quand arrêter le café ? » → une ou plusieurs fiches, la première ouverte, avec sa source.
 10. « Quelle est la capitale du Pérou ? » → « Je n'ai pas de réponse à cette question », puis la
     liste des sujets.
 11. Touche deux fois très vite « Ajouter » → une seule boisson notée. Annule-la.
-12. Ferme l'écran, puis rouvre-le → ta question n'y est plus.
+12. ★ Écris une question, corrige la quantité sur la carte, puis glisse vers le haut jusqu'au
+    sélecteur d'apps → HydroBar y montre une vitre vide, sans ta question. Reviens → la question, la
+    correction et le clavier sont toujours là. Ferme l'écran, puis rouvre-le → ta question n'y est plus.
 13. ★ Réglages › Comprendre → « Demander » est tout en haut. Ajoute une boisson depuis là → une
     ligne « Ajouté : … » avec « Annuler » apparaît. Vérifie aussi que les Réglages gardent leurs
     couleurs, claires ou sombres, après la fermeture.
@@ -67,6 +72,7 @@ données inventées.
     c'est voulu.
 23. ★ Écris une question sans l'envoyer, clique ailleurs, rouvre HydroBar → le champ est replié et
     vide. Pareil après « je veux mourir », posée et suivie de sa réponse → plus aucune trace.
+    Rouvre alors « Demander » et fais ⌘Z → rien ne revient.
 24. « J'ai bu 50 cl d'eau hier à 21h » → en bas, après l'ajout, la ligne dit bien « hier ». Annule.
 25. ★ Réglages › Hydratation › Comprendre : déplie, « Demander » est tout en haut. Clique → HydroBar
     s'ouvre depuis la barre des menus, sur le champ, sans nouvelle fenêtre.
@@ -75,7 +81,8 @@ données inventées.
     fois de suite** → un seul café, et pas d'eau en plus. Annule, puis recommence en gardant la
     dernière Entrée enfoncée → pareil.
 27. ★ Note un verre avec une touche. Ouvre « Demander », écris quelques mots, puis ⌘Z → tes mots
-    s'effacent, **le verre reste**. Ferme le champ, puis ⌘Z → cette fois, le verre est retiré.
+    s'effacent, **le verre reste**, et Entrée ne pose plus rien une fois le champ vidé. Ferme le
+    champ, puis ⌘Z → cette fois, le verre est retiré.
 28. Avec le champ ouvert et rien d'écrit, garde le clic enfoncé deux secondes dans le vide, sous les
     suggestions → rien ne se note.
 29. Avec le suivi médical choisi dans Réglages : « combien d'eau dois-je boire ? » → la réponse

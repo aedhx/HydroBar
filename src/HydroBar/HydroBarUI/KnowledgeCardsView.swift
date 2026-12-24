@@ -91,27 +91,37 @@ struct KnowledgeCardAnswer: View {
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
-            ForEach(card.sources, id: \.url) { source in
-                Link(destination: source.url) {
-                    Text(verbatim: KnowledgeCardText.source(source))
-                        .font(sourceFont)
-                        .multilineTextAlignment(.leading)
-                        .fixedSize(horizontal: false, vertical: true)
-                        #if os(iOS)
-                        .frame(minHeight: 44)
-                        .contentShape(Rectangle())
-                        #endif
-                }
-                // Dans une ligne de formulaire, chaque lien garde son propre toucher.
-                #if os(iOS)
-                .buttonStyle(.borderless)
-                #else
-                .buttonStyle(.link)
-                #endif
-            }
+            KnowledgeSourceLinks(card: card)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .multilineTextAlignment(.leading)
+    }
+}
+
+/// « Source : EFSA, 2015 » : un lien par source, sous une fiche ou un chiffre.
+struct KnowledgeSourceLinks: View {
+    let card: KnowledgeCard
+    @Environment(\.knowledgeSourceFont) private var sourceFont
+
+    var body: some View {
+        ForEach(card.sources, id: \.url) { source in
+            Link(destination: source.url) {
+                Text(verbatim: KnowledgeCardText.source(source))
+                    .font(sourceFont)
+                    .multilineTextAlignment(.leading)
+                    .fixedSize(horizontal: false, vertical: true)
+                    #if os(iOS)
+                    .frame(minHeight: 44)
+                    .contentShape(Rectangle())
+                    #endif
+            }
+            // Dans une ligne de formulaire, chaque lien garde son propre toucher.
+            #if os(iOS)
+            .buttonStyle(.borderless)
+            #else
+            .buttonStyle(.link)
+            #endif
+        }
     }
 }
 

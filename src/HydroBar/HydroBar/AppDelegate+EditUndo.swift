@@ -12,7 +12,15 @@ extension AppDelegate {
     /// y défaire, il ne fait rien : jamais une boisson retirée derrière le champ.
     @objc func performEditUndo() {
         guard let text = Self.editedText(in: NSApp.keyWindow?.firstResponder) else { return performUndo() }
-        if text.undoManager?.canUndo == true { text.undoManager?.undo() }
+        Self.undoTyping(in: text)
+    }
+
+    /// `undo()` corrige l'éditeur sans prévenir le champ : la question effacée à
+    /// l'écran resterait dans l'app, prête à partir.
+    static func undoTyping(in text: NSTextView) {
+        guard let undoManager = text.undoManager, undoManager.canUndo else { return }
+        undoManager.undo()
+        text.didChangeText()
     }
 
     static func editedText(in responder: NSResponder?) -> NSTextView? {

@@ -161,6 +161,17 @@ private typealias Situation = AssistantSuggestion.Situation
         #expect(missing.hasPrefix(coffee) && missing.contains(AssistantAnswerText.amountTitle), "\(missing)")
     }
 
+    /// La caféine cite sa source, à l'écran comme à VoiceOver ; un chiffre du journal n'en a pas besoin.
+    @Test func caffeineCitesItsSource() {
+        let answer = { (figure: FigureQuestion, figures: AssistantFigures) in AssistantAnswer(.figure(figure), unit: .cl) { figures } }
+        let caffeine = answer(.caffeine, Self.figures())
+        #expect(caffeine == .sentence(AssistantAnswerText.sentence(.caffeine, Self.figures()), source: .caffeineLimit))
+        #expect(AssistantAnswerText.announcement(caffeine).contains("EFSA"))
+        for figure in FigureQuestion.allCases where figure != .caffeine {
+            #expect(answer(figure, Self.figures()) == .sentence(AssistantAnswerText.sentence(figure, Self.figures())))
+        }
+    }
+
     // MARK: Textes
 
     /// Tous les textes de l'écran, traduits et ponctués, sans jamais parler d'intelligence artificielle.

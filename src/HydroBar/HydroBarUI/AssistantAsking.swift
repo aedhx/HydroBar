@@ -142,7 +142,7 @@ extension HydrationManager {
     /// « +50 cl · Jus · hier » : sans le jour, l'ajout semblerait raté, l'anneau n'ayant pas bougé.
     /// - Parameter namesDrink: faux quand la place manque ; le jour, lui, reste.
     func datedAddedText(for event: IntakeEvent, namesDrink: Bool = true) -> String {
-        let text = namesDrink ? addedText(for: event) : "+" + displayValue(for: event.amountMl)
+        let text = namesDrink ? addedText(for: event) : addedAmount(for: event)
         return Calendar.current.isDate(event.date, inSameDayAs: displayedNow) ? text : text + " · " + AssistantAnswerText.day(event.date)
     }
 }
