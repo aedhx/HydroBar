@@ -30,7 +30,8 @@ The app sits in the macOS menu bar next to the clock, opened by a click, a globa
 - macOS 15.1 or later, Apple silicon and Intel. Control Center button requires macOS 26.
 - 9 languages: English, French, German, Spanish, Italian, Japanese, Dutch, Portuguese, Simplified Chinese.
 - Units: ml, cl, L, US and UK fl oz.
-- Not available: iPhone app, Apple Health sync (HealthKit is not available to Mac apps), drink types (on the roadmap).
+- iPhone app: in development, announced on the site as "Coming soon to iPhone" since December 2026, with no date, no price and no store link. What the site may show as built: the Today screen with its tilting water, Home Screen and Lock Screen widgets, a Control Center button, Siri and Shortcuts, the same reminders and days off, and the calm streak. Listed only as "Next": iCloud sync between Mac and iPhone, Apple Watch, Apple Health.
+- Not available: Apple Health sync (HealthKit is not available to Mac apps; it will come through the iPhone), drink types (on the roadmap).
 - Goal suggestion: about 30 ml per kg of body weight, presented as a starting point, not medical advice. HydroBar is not a medical device.
 
 ## Brand Commitments

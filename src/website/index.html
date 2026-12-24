@@ -3,21 +3,24 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>HydroBar · Drink enough water, right from your menu bar</title>
-<meta name="description" content="HydroBar is a hydration tracker for the Mac menu bar. One click logs a glass, a ring shows where your day stands, and reminders come only when they make sense. Free and open source as a direct download, €1.99 on the Mac App Store.">
+<title>HydroBar · Drink enough water, from your menu bar to your pocket</title>
+<meta name="description" content="HydroBar is a hydration tracker for the Mac menu bar. One click logs a glass, a ring shows where your day stands, and reminders come only when they make sense. Free and open source as a direct download, €1.99 on the Mac App Store. Coming soon to iPhone.">
 <link rel="canonical" href="https://hydrobar.adx.cool/">
-<meta name="theme-color" content="#3a6fc4">
+<meta name="theme-color" content="#14255c">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://hydrobar.adx.cool/">
-<meta property="og:title" content="HydroBar · Drink enough water, right from your menu bar">
-<meta property="og:description" content="A Mac menu bar app: one click logs a glass, reminders that respect your day, and nothing leaves your Mac. Free direct download, €1.99 on the Mac App Store.">
-<meta property="og:image" content="https://hydrobar.adx.cool/assets/og.jpg">
+<meta property="og:title" content="HydroBar · Drink enough water, from your menu bar to your pocket">
+<meta property="og:description" content="A Mac menu bar app: one click logs a glass, reminders that respect your day, and nothing leaves your Mac. Free direct download, €1.99 on the Mac App Store. Coming soon to iPhone.">
+<meta property="og:image" content="https://hydrobar.adx.cool/assets/og.jpg?v=3">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="HydroBar: Drink enough water, from your menu bar to your pocket. A smiling felt water drop on a stitched sea, with the iPhone app and the Mac popover both at 75%. Coming soon to iPhone.">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" type="image/png" href="assets/favicon-64.png">
 <link rel="apple-touch-icon" href="assets/icon-256.png">
 <link rel="preload" href="assets/fonts/bricolage-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/fonts/instrument-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="assets/wallpaper-blur.jpg" as="image">
+<link rel="preload" href="assets/felt/felt.webp" as="image">
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -49,29 +52,26 @@
     --goal: #30d158;          /* systemGreen */
     --goal-light: #66d4cf;    /* systemMint */
     --track: rgba(142, 142, 147, .3);
-    --action: #0068d6;        /* bleu des boutons portant du texte : contraste AA */
+    --action: #0068d6;        /* bleu des boutons de l'app : contraste AA */
     /* Le bureau et ses matières, comme le popover de l'app. */
     --wallpaper: url(assets/wallpaper.jpg) center / cover no-repeat, linear-gradient(150deg, #6aa98f, #3f86a6 40%, #3060c0 70%, #22389e);
     /* Le même fond d'écran, flouté et saturé une fois pour toutes (blur 28px,
        saturate 170 %) : le verre des fenêtres le montre au lieu de le recalculer
        à chaque image du défilement. */
     --wallpaper-blur: url(assets/wallpaper-blur.jpg) center / cover no-repeat, linear-gradient(150deg, #6aa98f, #3f86a6 40%, #3060c0 70%, #22389e);
-    --mat-dark: rgba(24, 26, 33, .62);
-    --mat-deep: rgba(14, 16, 22, .72);
-    --mat-light: rgba(250, 250, 252, .72);
+    /* La feutrine : une texture d'ombres et de lumières posée sur une couleur.
+       Bords déchirés, ombres et coutures : src/marketing/render-site-felt.cjs. */
+    --felt: url(assets/felt/felt.webp) 0 0 / 384px;
+    --navy: #14255c; --cream: #fbf3e1; --thread: #2b87e3;
+    --orange: #f79a63; --yellow: #ffcf5c; --mint: #8fd3b6; --pink: #f9b9a6; --sky: #a9dcf0; --night: #27306f;
+    --sea-1: #9fdcf2; --sea-2: #74c6ee; --sea-3: #2b87e3; --sea-4: #1b57b8;
     --glass: blur(28px) saturate(170%);
-    /* Le liseré du verre de l'app : un reflet en haut, un filet tout autour. */
-    --rim-dark: inset 0 1px 0 rgba(255, 255, 255, .26), inset 0 0 0 1px rgba(255, 255, 255, .12);
-    --rim-light: inset 0 1px 0 rgba(255, 255, 255, .9), inset 0 0 0 1px rgba(255, 255, 255, .55);
-    --drop-dark: 0 24px 60px rgba(0, 0, 0, .22);
-    --drop-light: 0 24px 60px rgba(0, 0, 0, .14);
     --label-on-dark: #ffffff;
-    --label-on-dark-2: #c9d6ee;   /* secondaire teinté du bleu des fenêtres */
-    --ink: #1d1d1f;
-    --ink-2: #48484d;
-    --fill: rgba(120, 120, 128, .14);   /* systemFill */
-    --line: rgba(60, 60, 67, .16);
-    --bar-light: rgba(250, 250, 252, .97);
+    --label-on-dark-2: #ecf1fd;
+    --ink: var(--navy);
+    --ink-2: #1c2a5e;
+    --fill: rgba(251, 243, 225, .6);
+    --line: rgba(20, 37, 92, .42);   /* fil des coutures sur feutrine claire */
     --blue: var(--water);
     --green: var(--goal);
     --display: "Bricolage Grotesque", ui-rounded, system-ui, sans-serif;
@@ -85,27 +85,13 @@
     color-scheme: light;
   }
   @media (max-width: 760px) { :root { --r: 24px; } }
-  @media (prefers-color-scheme: dark) {
-    :root:not([data-theme="light"]) {
-      --mat-light: rgba(36, 38, 46, .7);
-      --rim-light: var(--rim-dark);
-      --drop-light: var(--drop-dark);
-      --bar-light: rgba(36, 38, 46, .97);
-      --ink: #f5f5f7; --ink-2: #c9d6ee;
-      --fill: rgba(120, 120, 128, .32); --line: rgba(255, 255, 255, .12);
-      color-scheme: dark;
-    }
-  }
-
   /* ---------- Base ---------- */
   *, *::before, *::after { box-sizing: border-box; }
-  html { -webkit-text-size-adjust: 100%; scrollbar-color: var(--water) transparent; background: #3060c0; scroll-padding-top: 58px; interpolate-size: allow-keywords; }
+  html { -webkit-text-size-adjust: 100%; scrollbar-color: var(--water) transparent; background: var(--navy); scroll-padding-top: 66px; interpolate-size: allow-keywords; }
   @media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
-  /* Le bureau : une image fixe derrière toutes les fenêtres de verre. */
-  body::before { content: ""; position: fixed; inset: 0; z-index: -1; background: var(--wallpaper); }
   body { margin: 0; color: var(--ink); font: 400 18px/1.6 var(--text); -webkit-font-smoothing: antialiased; caret-color: var(--water); }
   ::selection { background: var(--water); color: #fff; }
-  h1, h2, h3 { font-family: var(--display); margin: 0; line-height: 1.02; letter-spacing: -.025em; text-wrap: balance; font-weight: 760; }
+  h1, h2, h3 { font-family: var(--display); margin: 0; line-height: 1; letter-spacing: -.032em; text-wrap: balance; font-weight: 800; }
   h2 { font-size: clamp(38px, 5.4vw, 80px); }
   h3 { font-size: 24px; letter-spacing: -.01em; line-height: 1.2; font-weight: 680; }
   p { margin: 0; text-wrap: pretty; }
@@ -118,40 +104,51 @@
   .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   section { position: relative; }
 
-  /* ---------- Les fenêtres de verre ----------
-     Chaque section est une fenêtre posée sur le bureau. Son verre est une
-     découpe (.glass) qui laisse voir un calque fixe : le fond d'écran déjà
-     flouté, teinté par la matière. Au défilement, rien n'est recalculé — le
-     calque ne bouge pas, seule la découpe se déplace. */
-  .pane { position: relative; isolation: isolate; border-radius: var(--r); --tint: var(--mat-dark); box-shadow: var(--drop-dark); }
-  .pane > .glass { position: absolute; inset: 0; z-index: -1; border-radius: inherit; clip-path: inset(0 round var(--r)); pointer-events: none; }
-  .pane > .glass::before { content: ""; position: fixed; inset: 0; background: linear-gradient(var(--tint), var(--tint)), var(--wallpaper-blur); }
-  .pane > .glass::after { content: ""; position: absolute; inset: 0; border-radius: inherit; box-shadow: var(--rim-dark); transition: background-color .6s; }
-  main > .pane, footer.pane { margin: 14px; }
-  footer.pane { margin-top: 0; }
-  @media (max-width: 760px) { main > .pane, footer.pane { margin: 8px; } footer.pane { margin-top: 0; } }
-  .light-section { --tint: var(--mat-light); box-shadow: var(--drop-light); padding-block: clamp(96px, 13vw, 176px); }
-  .light-section > .glass::after { box-shadow: var(--rim-light); }
-  .deep { --tint: var(--mat-deep); }
+  /* ---------- Les nappes de feutrine ----------
+     La page est un seul paysage cousu : chaque section est une nappe posée sur
+     la précédente. Son bord du haut (.edge) est une bande qui se répète :
+     l'ombre dessous, la feutrine déchirée, puis la couture. */
+  .pane { position: relative; --c: var(--sky); --s: #fff; background: linear-gradient(var(--veil, transparent) 0 0), var(--felt), var(--c); }
+  .edge { position: absolute; inset: -119px 0 auto; height: 120px; pointer-events: none; --e: url(assets/felt/edge-a.webp); --st: url(assets/felt/stitch-a.webp); background: url(assets/felt/shade-a.webp) var(--ex, 0) 0 / 1600px 120px repeat-x; }
+  .edge.b { --e: url(assets/felt/edge-b.webp); --st: url(assets/felt/stitch-b.webp); background-image: url(assets/felt/shade-b.webp); }
+  /* Le clip : sans lui, Safari laisse un fil d'un demi-pixel en haut des masques répétés. */
+  .edge::before, .edge::after { content: ""; position: absolute; inset: 0; clip-path: inset(2px 0 0); }
+  .edge::before { background: linear-gradient(var(--veil, transparent) 0 0), var(--felt), var(--c); -webkit-mask: var(--e) var(--ex, 0) 0 / 1600px 120px repeat-x; mask: var(--e) var(--ex, 0) 0 / 1600px 120px repeat-x; }
+  .edge::after { background: var(--s); -webkit-mask: var(--st) var(--ex, 0) 0 / 1600px 120px repeat-x; mask: var(--st) var(--ex, 0) 0 / 1600px 120px repeat-x; }
+  .light-section { padding-block: clamp(72px, 9vw, 120px) clamp(190px, 17vw, 250px); }
+  #days-off { --c: var(--yellow); }
+  /* Sur les nappes sombres, un voile de la même teinte calme le grain sous le texte clair. */
+  .bottle-band { --c: #16468f; --veil: rgba(22, 70, 143, .5); --s: #9fd6f7; }
+  #progress { --c: var(--pink); }
+  #everywhere { --c: var(--mint); }
+  .iphone-band { --c: var(--night); --veil: rgba(39, 48, 111, .4); --s: #ffe9a8; }
+  .privacy { --c: var(--cream); --s: var(--thread); }
+  #faq { --c: var(--sky); }
+  .close { --c: var(--orange); }
+  .shore .pane { height: 46px; }
+  footer.pane { --c: #143a8c; --veil: rgba(20, 58, 140, .4); --s: #8fd0f7; }
 
-  /* Une ouverture dans le verre : le bureau net, pour y poser l'interface de l'app. */
-  .desk { position: relative; isolation: isolate; border-radius: 22px; clip-path: inset(0 round 22px); }
-  .desk::before { content: ""; position: fixed; inset: 0; z-index: -1; background: var(--wallpaper); }
-  .desk::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .22), inset 0 2px 14px rgba(0, 0, 0, .28); }
+  /* Une pièce de feutrine cousue : cadres, étiquettes, boutons. */
+  .patch { position: relative; padding: 20px; border-radius: 40px; isolation: isolate; }
+  .patch::before { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; background: var(--felt), var(--cream); filter: url(#f-fray); }
+  .patch::after { content: ""; position: absolute; inset: 7px; border-radius: 33px; border: 2.5px dashed var(--thread); pointer-events: none; }
+  @media (max-width: 760px) { .patch { padding: 15px; border-radius: 32px; } .patch::after { inset: 5px; border-radius: 27px; } }
+
+  /* Dans le cadre, le bureau du Mac, pour y poser l'interface de l'app. */
+  .desk { position: relative; isolation: isolate; border-radius: 22px; overflow: hidden; background: var(--wallpaper); box-shadow: inset 0 2px 14px rgba(0, 0, 0, .28); }
 
   /* Apparition des contenus à leur entrée dans la fenêtre. */
-  .js [data-reveal] { opacity: 0; transform: translateY(20px); transition: opacity .7s var(--ease-out), transform .9s var(--ease-out); transition-delay: calc(var(--i, 0) * 70ms); }
-  .js [data-reveal].in { opacity: 1; transform: none; }
-  /* Un calque fixe ne supporte pas d'ancêtre transformé : le bureau n'apparaît qu'en fondu. */
-  .js .desk[data-reveal] { transform: none; }
+  .js [data-reveal] { opacity: 0; transform: translateY(14px); filter: blur(6px); transition: opacity .8s var(--ease-out), transform 1s var(--ease-out), filter .8s var(--ease-out); transition-delay: calc(var(--i, 0) * 70ms); }
+  .js [data-reveal].in { opacity: 1; transform: none; filter: none; }
 
   /* ---------- Boutons ---------- */
   .btn { display: inline-flex; align-items: center; gap: 10px; min-height: 56px; padding: 0 28px; border-radius: 14px; font: 650 18px/1 var(--text); text-decoration: none; cursor: pointer; border: 0; transition: transform .25s var(--ease-out), background-color .2s, box-shadow .25s; }
   .btn:hover { transform: translateY(-2px); }
   .btn:active { transform: translateY(0) scale(.97); transition-duration: .08s; }
-  .btn-light, .btn-blue { background: var(--action); color: #fff; box-shadow: 0 0 0 0 rgba(0, 104, 214, 0); }
-  .btn-light:hover, .btn-blue:hover { background: #005ec2; box-shadow: 0 10px 26px rgba(0, 60, 150, .34); }
-  .btn-dark { background: rgba(255, 255, 255, .14); color: #fff; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .22); }
+  .btn { position: relative; }
+  .btn::after { content: ""; position: absolute; inset: 5px; border-radius: 10px; border: 2px dashed rgba(251, 243, 225, .62); pointer-events: none; }
+  .btn-light, .btn-blue { background: var(--felt), var(--navy); color: var(--cream); box-shadow: 0 6px 12px rgba(5, 13, 41, .34); }
+  .btn-light:hover, .btn-blue:hover { background: var(--felt), #1d3480; box-shadow: 0 12px 20px rgba(5, 13, 41, .36); }
   .btn[aria-disabled="true"] { background: transparent; color: #fff; box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, .6); cursor: default; transform: none; }
   /* Le badge du Mac App Store. Tant que l'app n'est pas en ligne, il annonce son
      arrivée et ne mène nulle part ; avec APP_STORE_URL, il devient le lien. */
@@ -168,14 +165,13 @@
 
   /* ---------- Barre de menus du site ---------- */
   .menubar {
-    position: fixed; inset: 0 0 auto; z-index: 30; height: 44px; display: flex; align-items: center; gap: 28px;
-    padding: 0 max(22px, calc((100vw - 1640px) / 2));
-    font: 500 15px var(--text); color: #fff; background: rgba(28, 30, 38, .94);
-    transition: background-color .35s, color .35s;
+    position: fixed; inset: 0 0 auto; z-index: 30; height: 52px; display: flex; align-items: center; gap: 28px;
+    padding: 0 max(22px, calc((100vw - 1640px) / 2)) 6px;
+    font: 600 15px var(--text); color: var(--cream); background: var(--felt), var(--navy); box-shadow: 0 4px 12px rgba(5, 13, 41, .4);
   }
-  .menubar.light { color: var(--ink); background: var(--bar-light); box-shadow: 0 1px 0 var(--line); }
+  .menubar::after { content: ""; position: absolute; inset: auto 0 4px; height: 2px; background: repeating-linear-gradient(90deg, #8fd0f7 0 11px, transparent 11px 19px); opacity: .75; pointer-events: none; }
   .menubar .brand { display: flex; align-items: center; gap: 9px; font: 760 17px var(--display); text-decoration: none; letter-spacing: -.01em; }
-  .menubar .brand img { width: 22px; height: 22px; border-radius: 5px; transition: transform .5s var(--spring); }
+  .menubar .brand img { width: auto; height: 27px; transition: transform .5s var(--spring); }
   .menubar .brand:hover img { transform: rotate(-8deg) scale(1.1); }
   .menubar nav ul { display: flex; gap: 22px; list-style: none; margin: 0; padding: 0; }
   .menubar nav a { position: relative; text-decoration: none; opacity: .92; padding: 4px 0; }
@@ -186,7 +182,6 @@
   /* L'icône de HydroBar : un clic ouvre ou ferme le popover, comme dans la vraie barre. */
   .menubar .mini { position: relative; display: grid; place-items: center; width: 30px; height: 24px; padding: 0; border: 0; border-radius: 6px; background: transparent; cursor: pointer; transition: background-color .2s; }
   .menubar .mini:hover, .menubar .mini[aria-expanded="true"] { background: rgba(255, 255, 255, .2); }
-  .menubar.light .mini:hover, .menubar.light .mini[aria-expanded="true"] { background: var(--fill); }
   .menubar .mini circle { transition: stroke-dashoffset .6s var(--ease-out), stroke .4s; }
   .menubar .mini.flash svg { animation: flash .5s var(--ease-out); }
   @keyframes flash { 30% { transform: scale(1.28); } }
@@ -198,26 +193,51 @@
   .menubar .cam { width: 8px; height: 8px; border-radius: 50%; background: var(--goal); opacity: 0; transform: scale(.4); transition: opacity .3s, transform .4s var(--spring); margin-right: -6px; }
   .menubar.on-call .cam { opacity: 1; transform: none; }
   .menubar .clock { min-width: 8.5em; text-align: right; }
-  .menubar .get { min-height: 32px; padding: 0 14px; border-radius: 9px; font-size: 14px; }
+  .menubar .get { min-height: 35px; padding: 0 18px; border-radius: 11px; font-size: 15px; font-weight: 750; background: var(--felt), var(--yellow); color: var(--navy); box-shadow: 0 3px 8px rgba(5, 13, 41, .45); }
+  .menubar .get:hover { background: var(--felt), #ffdc85; }
+  .menubar .get::after { inset: 3px; border-width: 1.5px; border-radius: 8px; border-color: rgba(20, 37, 92, .5); }
   @media (max-width: 900px) { .menubar nav, .menubar .clock { display: none; } }
 
   /* ---------- L'histoire : l'app, puis la journée qui remplit son anneau ---------- */
-  .story { color: var(--label-on-dark); }
+  .story { --fg: var(--navy); --fg-2: var(--ink-2); color: var(--fg); display: flow-root; overflow: clip; }
+  .story[data-sky="night"] { --fg: var(--cream); --fg-2: #ecf1fd; }
+  .story .stage { background: none; }
+  /* Le ciel suit l'heure de la journée ; la mer, elle, monte avec ce qu'on boit. */
+  .heaven { position: absolute; inset: -66px -14px -14px; z-index: -1; background: var(--felt), var(--orange); transition: background-color 1.1s ease; }
+  .stage { isolation: isolate; }
+  .story[data-sky="morning"] .heaven { background-color: var(--yellow); }
+  .story[data-sky="noon"] .heaven { background-color: var(--sky); }
+  .story[data-sky="call"] .heaven { background-color: var(--mint); }
+  .story[data-sky="night"] .heaven { background-color: var(--night); }
+  .stars { position: absolute; inset: 0; width: 100%; height: 100%; fill: #ffe9a8; stroke: #ffe9a8; stroke-width: 6; stroke-linejoin: round; opacity: 0; transition: opacity .9s; }
+  .story[data-sky="night"] .stars, .iphone-band .stars { opacity: 1; }
+  .sea { position: absolute; inset: 0 -14px -14px; overflow: clip; overflow-clip-margin: 0; pointer-events: none; }
+  .sea.back { z-index: 1; } .sea.front { z-index: 3; }
+  .tide { position: absolute; inset: auto 0 0; height: 0; transform: translateY(calc(var(--full, 0) * -1 * var(--rise, 15vh) + var(--ebb, 0px))); transition: transform 1.4s var(--ease-out); }
+  .wv { position: absolute; left: 0; will-change: transform; width: calc(100% + 1600px); top: calc(var(--h) * -1); height: 60vh; background: var(--felt), var(--c); }
+  @media (prefers-reduced-motion: no-preference) { .wv { animation: drift var(--t, 90s) linear infinite; } .wv.back { animation-direction: reverse; } }
+  @keyframes sway { to { transform: translateX(-70px); } }
+  @keyframes drift { to { transform: translateX(-1600px); } }
+  /* Dans le héros, la mer reste basse : la place est au texte et aux boutons. */
+  .story:not(.past-hero) { --rise: 5vh; --ebb: 62px; }
+  .story:not(.past-hero) .sea.front { --ebb: 118px; }
+  .story.past-hero { --bx: 43.5%; }
+  .buoy { position: absolute; left: var(--bx, 37%); top: -246px; width: 112px; height: auto; transform-origin: 50% 90%; filter: drop-shadow(0 10px 10px rgba(5, 13, 41, .4)); transition: left 1.4s var(--ease-out); }
+  @media (prefers-reduced-motion: no-preference) { .buoy { animation: bob 5.5s ease-in-out infinite; } .story.goal .buoy { animation: bob 5.5s ease-in-out infinite, hop .55s var(--ease-out) 3; } }
+  @keyframes bob { 0%, 100% { rotate: -5deg; translate: 0 0; } 50% { rotate: 6deg; translate: 0 9px; } }
+  @keyframes hop { 50% { transform: translateY(-34px) scale(1.04, .98); } }
   .js .story { height: 660vh; }
   .stage {
     --pz: 1.2; --pop-left: 60%; --pop-top: -7px; --arrow: 160px; --pop-cx: 72%; --pop-cy: 42%;
-    --halo-d: max(calc((100vh - 72px) * 1.08), 760px);
-    min-height: calc(100vh - 72px); margin: 58px 14px 14px;
+    --halo-d: max(calc((100vh - 80px) * 1.08), 760px);
+    min-height: calc(100vh - 80px); margin: 66px 14px 14px;
   }
-  .js .stage { position: sticky; top: 58px; height: calc(100vh - 72px); }
-  .story.goal .stage > .glass::after { background-color: rgba(12, 84, 52, .26); }
-  @media (max-width: 760px) {
-    .stage { margin: 52px 8px 8px; min-height: calc(100svh - 60px); }
-    .js .stage { top: 52px; height: calc(100svh - 60px); }
+  .js .stage { position: sticky; top: 66px; height: calc(100vh - 80px); }
+  @media (max-width: 760px), (max-width: 1080px) and (orientation: portrait) {
+    .stage { margin: 60px 8px 8px; min-height: calc(100svh - 68px); }
+    .js .stage { top: 60px; height: calc(100svh - 68px); }
   }
-  /* Seul le grand anneau est rogné par la fenêtre ; le popover, lui, la dépasse
-     pour toucher la barre de menus. */
-  .stage-clip { position: absolute; inset: 0; border-radius: inherit; overflow: hidden; pointer-events: none; }
+  .stage-clip { position: absolute; inset: 0; pointer-events: none; }
 
   /* L'anneau de la barre de menus, à l'échelle de la page, derrière le popover. */
   .halo { position: absolute; width: var(--halo-d); height: var(--halo-d); left: calc(var(--pop-cx) - var(--halo-d) / 2); top: calc(var(--pop-cy) - var(--halo-d) / 2); }
@@ -227,48 +247,102 @@
   /* Le pourcentage de l'anneau, quand le popover n'est pas là pour le dire. */
   .halo-center { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; opacity: 0; transform: scale(.94); transition: opacity .3s, transform .6s var(--ease-out); }
   .scene-closed .halo-center { opacity: 1; transform: none; transition: opacity .5s .2s, transform .8s var(--ease-out) .2s; }
-  .halo-pct { font: 700 calc(var(--halo-d) * .2)/.86 var(--rounded); letter-spacing: -.04em; }
-  .halo-sub { margin-top: calc(var(--halo-d) * .025); font: 600 calc(var(--halo-d) * .024)/1.3 var(--text); color: var(--label-on-dark-2); }
+  .halo-pct { font: 800 calc(var(--halo-d) * .2)/.86 var(--display); letter-spacing: -.04em; }
+  .halo-sub { margin-top: calc(var(--halo-d) * .025); font: 600 calc(var(--halo-d) * .024)/1.3 var(--text); color: var(--fg-2); }
   .halo .arc { transition: stroke-dashoffset 1s var(--ease-out), opacity .3s; }
 
   .hero-copy, .event-text { position: absolute; left: max(24px, calc((100vw - 1240px) / 2)); width: min(520px, 36vw); }
-  .hero-copy { top: 50%; transform: translateY(-46%); transition: opacity .5s, transform .7s var(--ease-out); }
-  .hero-copy h1 { font-size: clamp(44px, 5.6vw, 88px); letter-spacing: -.035em; }
-  .hero-copy p { margin-top: 26px; font-size: clamp(18px, 1.5vw, 21px); color: var(--label-on-dark-2); max-width: 30em; }
-  .hero-copy .ctas { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 16px; margin-top: 40px; }
+  .hero-copy { top: 50%; transform: translateY(-55%); transition: opacity .5s, transform .7s var(--ease-out); }
+  .hero-copy h1 { font-size: clamp(42px, min(5.4vw, 8.2vh), 88px); letter-spacing: -.035em; }
+  .hero-copy p { margin-top: 24px; font-size: clamp(18px, 1.5vw, 21px); color: var(--fg-2); max-width: 30em; }
+  /* Fenêtre basse : le petit texte laisse la place à la mer. */
+  @media (max-height: 800px) { .hero-copy .meta { display: none; } .hero-copy { transform: translateY(-58%); } .story { --rise: 9vh; } }
+  .hero-copy .ctas { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; margin-top: 34px; }
   .hero-copy .link-arrow { flex-basis: 100%; margin-top: 10px; }
-  .hero-copy .meta { margin-top: 22px; font-size: 15px; color: var(--label-on-dark-2); }
+  /* Un seul bouton de téléchargement : il ouvre un menu à la macOS, le Store
+     d'un côté, le téléchargement direct gratuit de l'autre. */
+  .hero-copy { z-index: 4; }
+  .hero-copy .ctas { position: relative; z-index: 2; }
+  .dl { position: relative; }
+  .dl > summary { list-style: none; }
+  .dl > summary::-webkit-details-marker { display: none; }
+  .dl .chev { width: 18px; height: 18px; margin-right: -6px; transition: transform .3s var(--ease-out); }
+  .dl[open] .chev { transform: rotate(180deg); }
+  .dl[open] > summary { transform: none; background: #005ec2; }
+  .dl-menu { position: absolute; z-index: 10; top: calc(100% + 8px); left: 0; width: min(380px, calc(100vw - 40px)); padding: 6px; border-radius: 14px; color: #fff; background: #2a2c36; box-shadow: 0 24px 60px rgba(0, 0, 0, .4), inset 0 1px 0 rgba(255, 255, 255, .2), inset 0 0 0 1px rgba(255, 255, 255, .12); transform-origin: 24px 0; animation: menu-in .22s var(--ease-out); }
+  @keyframes menu-in { from { opacity: 0; transform: translateY(-6px) scale(.97); } }
+  .dl-item { display: grid; grid-template-columns: 24px 1fr auto; gap: 14px; align-items: center; padding: 11px 12px; border-radius: 9px; text-decoration: none; transition: background-color .15s; }
+  .dl-item + .dl-item { margin-top: 2px; }
+  .dl-item:hover, .dl-item:focus-visible { background: var(--action); outline: none; }
+  .dl-item svg { width: 22px; height: 22px; }
+  .dl-item b { display: block; font: 650 16px/1.25 var(--text); }
+  .dl-item small { display: block; margin-top: 2px; font-size: 13px; line-height: 1.35; color: var(--label-on-dark-2); }
+  .dl-item:hover small, .dl-item:focus-visible small { color: rgba(255, 255, 255, .88); }
+  .dl-item em { font: 650 14px var(--text); font-style: normal; font-variant-numeric: tabular-nums; }
+  .hero-copy .meta { max-width: 26em; margin-top: 16px; font-size: 15px; color: var(--fg-2); font-weight: 500; }
   .story.past-hero .hero-copy { opacity: 0; transform: translateY(-60%); pointer-events: none; }
   /* L'entrée : le titre, le texte, les boutons, puis le popover qui s'ouvre. */
   .js .hero-copy > * { animation: rise .9s var(--ease-out) both; animation-delay: calc(var(--i, 0) * 90ms + 80ms); }
   @keyframes rise { from { opacity: 0; transform: translateY(22px); } }
 
+  /* L'iPhone du héros : à côté du popover, un peu penché, avec sa propre eau.
+     layout() le place dans l'espace laissé entre le texte et le popover ; trop
+     étroit, il reste caché. Sur mobile, il passe devant le popover jusqu'au début
+     de la journée. */
+  .hero-phone { position: absolute; left: var(--hp-left, 0); top: var(--hp-top, 0); z-index: 2; display: grid; justify-items: center; gap: 14px; text-decoration: none; color: #fff; border-radius: 24px; transition: opacity .45s, transform .7s var(--ease-out), visibility 0s; }
+  .hero-phone[hidden] { display: none; }
+  .hp-device { display: block; zoom: var(--hp-z, .6); transition: transform .5s var(--ease-out); }
+  .hp-device .phone { box-shadow: 0 0 0 1.5px #3b3e48, inset 0 0 0 1.5px #24272e, 0 50px 90px rgba(0, 10, 40, .5), 0 14px 30px rgba(0, 10, 40, .3); }
+  .hp-device .phone button { cursor: inherit; pointer-events: none; }
+  .hero-phone:hover .hp-device { transform: translateY(-6px); }
+  .hp-tag { order: -1; display: inline-flex; align-items: center; gap: 8px; padding: 11px 17px; border-radius: 12px; font: 700 15px/1.2 var(--text); white-space: nowrap; color: var(--navy); background: var(--felt), var(--cream); outline: 2px dashed var(--thread); outline-offset: -6px; box-shadow: 0 7px 13px rgba(5, 13, 41, .3); rotate: -3deg; }
+  .hp-tag svg { width: 15px; height: 15px; transition: transform .3s var(--ease-out); }
+  .hero-phone:hover .hp-tag svg { transform: translateY(3px); }
+  .js .hero-phone { animation: phone-in 1s var(--ease-out) .75s both; }
+  @keyframes phone-in { from { opacity: 0; transform: translateY(40px); } }
+  .story.past-hero .hero-phone, .stage.scene-closed .hero-phone { opacity: 0; transform: translateY(40px); visibility: hidden; pointer-events: none; transition: opacity .3s, transform .5s var(--ease-out), visibility 0s .5s; }
+  @media (max-width: 760px), (max-width: 1080px) and (orientation: portrait) {
+    .hp-tag { font-size: 13px; padding: 9px 14px; }
+    /* L'iPhone mène sur mobile : le popover attend le début de la journée. */
+    .js .story.phone-lead:not(.past-hero) .pop-anchor { opacity: 0; visibility: hidden; pointer-events: none; animation: none; }
+  }
+
+  /* ---------- Le mouvement mené par anime.js (classe .anim) ----------
+     Les entrées CSS cèdent la place ; les lignes découpées des titres gardent
+     leurs jambages hors de la découpe. */
+  .anim .hero-copy > *, .anim .pop-anchor, .anim .hero-phone, .anim .dl-menu { animation: none; }
+  .popover { transform-origin: var(--arrow, 50%) 0; }
+  .anim h1 span:has(> [data-line]), .anim h2 span:has(> [data-line]), .anim h3 span:has(> [data-line]) { padding: .08em 0 .16em; margin: -.08em 0 -.16em; }
+  /* Le premier remplissage de l'anneau prend son temps. */
+  .filling .halo .arc, .filling .p-ring .arc, .filling .menubar .mini circle { transition-duration: 1.5s; transition-timing-function: cubic-bezier(.16, 1, .3, 1); }
+
   /* Sans JS : la journée se lit comme une liste. Avec JS : un seul moment à la fois. */
   .events { list-style: none; margin: 0; padding: 48px 24px 96px; }
   .event { padding: 32px 0; }
   html:not(.js) .event-text { position: static; width: auto; max-width: 34em; }
-  html:not(.js) .hero-copy { top: calc((100vh - 72px) / 2); }
+  html:not(.js) .hero-copy { top: calc((100vh - 80px) / 2); }
   html:not(.js) .events { padding: calc(100vh - 40px) max(24px, calc((100vw - 1240px) / 2)) 96px; }
   .js .events { padding: 0; }
   .js .event-panel { position: absolute; inset: 0; pointer-events: none; }
   .js .event { position: absolute; inset: 0; padding: 0; visibility: hidden; transition: visibility 0s .5s; }
-  .js .event.on { visibility: visible; transition: none; }
+  .js .event.on { visibility: visible; transition: none; z-index: 4; }
   .js .event-text { top: 50%; transform: translateY(-42%); opacity: 0; transition: opacity .45s, transform .7s var(--ease-out); }
   .js .event.on .event-text { opacity: 1; transform: translateY(-50%); }
-  .event time { display: block; font: 700 clamp(56px, 6vw, 92px)/.9 var(--rounded); letter-spacing: -.035em; font-variant-numeric: tabular-nums; }
-  .event time small { font-size: clamp(21px, 2.3vw, 35px); letter-spacing: 0; margin-left: .2em; color: var(--label-on-dark-2); }
-  .event .what { margin-top: 18px; font-size: clamp(18px, 1.5vw, 21px); color: var(--label-on-dark-2); max-width: 28em; }
-  .event .what strong { color: #fff; font-weight: 600; }
+  .event time { display: block; font: 800 clamp(56px, 6vw, 92px)/.9 var(--display); letter-spacing: -.035em; font-variant-numeric: tabular-nums; }
+  .event time small { font-size: clamp(21px, 2.3vw, 35px); letter-spacing: 0; margin-left: .2em; color: var(--fg-2); }
+  .event .what { margin-top: 18px; font-size: clamp(18px, 1.5vw, 21px); color: var(--fg-2); max-width: 28em; }
+  .event .what strong { color: var(--fg); font-weight: 700; }
   .event .held { margin-top: 26px; }
   /* Le fil de la journée : neuf moments, celui en cours plus long. */
   .day-rail { position: absolute; left: max(24px, calc((100vw - 1240px) / 2)); bottom: 34px; display: flex; gap: 6px; opacity: 0; transition: opacity .4s; }
   .story.past-hero .day-rail { opacity: 1; }
-  .day-rail i { width: 8px; height: 4px; border-radius: 2px; background: rgba(255, 255, 255, .28); transition: width .5s var(--ease-out), background-color .3s; }
-  .day-rail i.on { width: 30px; background: #fff; }
-  .day-rail i.done { background: rgba(255, 255, 255, .62); }
+  .day-rail { z-index: 5; }
+  .day-rail i { width: 10px; height: 5px; border-radius: 3px; background: rgba(251, 243, 225, .45); transition: width .5s var(--ease-out), background-color .3s; }
+  .day-rail i.on { width: 32px; background: var(--cream); }
+  .day-rail i.done { background: rgba(251, 243, 225, .8); }
 
   /* Notifications : recréations fidèles de macOS, à leur place en haut à droite. */
-  .note { width: min(400px, 100%); display: grid; grid-template-columns: 38px 1fr auto; gap: 12px; padding: 14px 16px; border-radius: 18px; background: rgba(48, 50, 60, .66); backdrop-filter: var(--glass); -webkit-backdrop-filter: var(--glass); color: #f5f5f7; box-shadow: 0 18px 40px rgba(0, 0, 0, .26), inset 0 1px 0 rgba(255, 255, 255, .2), inset 0 0 0 1px rgba(255, 255, 255, .12); font-family: var(--mac); margin-top: 26px; }
+  .note { width: min(400px, 100%); display: grid; grid-template-columns: 38px 1fr auto; gap: 12px; padding: 14px 16px; border-radius: 18px; background: linear-gradient(rgba(38, 44, 60, .82), rgba(34, 38, 56, .86)), var(--wallpaper-blur); color: #f5f5f7; box-shadow: 0 18px 40px rgba(0, 0, 0, .26), inset 0 1px 0 rgba(255, 255, 255, .2), inset 0 0 0 1px rgba(255, 255, 255, .12); font-family: var(--mac); margin-top: 26px; }
   .note img { width: 38px; height: 38px; border-radius: 9px; }
   .note b { font-size: 14px; font-weight: 650; }
   .note .body { font-size: 14px; line-height: 1.38; margin-top: 1px; }
@@ -281,7 +355,7 @@
   @keyframes caret { 50% { opacity: 0; } }
   .js .event .note { position: absolute; top: 14px; right: 14px; margin: 0; width: 400px; opacity: 0; transform: translateX(46px); transition: opacity .3s, transform .5s var(--ease-out); pointer-events: auto; }
   .js .event.on .note { opacity: 1; transform: none; transition: opacity .4s .12s, transform .7s var(--ease-out) .12s; }
-  .held { display: inline-flex; align-items: center; gap: 12px; padding: 12px 16px; border-radius: 14px; background: rgba(255, 255, 255, .1); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .14); font-weight: 600; }
+  .held { display: inline-flex; align-items: center; gap: 12px; padding: 14px 20px; border-radius: 14px; background: var(--felt), var(--cream); color: var(--navy); outline: 2px dashed var(--thread); outline-offset: -7px; box-shadow: 0 6px 12px rgba(5, 13, 41, .25); font-weight: 600; }
   .held svg { width: 22px; height: 22px; }
 
   /* ---------- Le popover de l'app, recréé à l'identique ---------- */
@@ -292,8 +366,8 @@
   .popover {
     --p-ink: #f5f5f7; --p-ink-2: rgba(235, 235, 245, .62); --p-hair: rgba(255, 255, 255, .1);
     position: relative; width: 320px; zoom: var(--pz); border-radius: 16px; color: var(--p-ink); font: 13px/1.3 var(--mac); text-align: left;
-    background: rgba(34, 36, 44, .8); backdrop-filter: blur(40px) saturate(180%); -webkit-backdrop-filter: blur(40px) saturate(180%);
-    box-shadow: 0 24px 70px rgba(0, 0, 0, .45), inset 0 1px 0 rgba(255, 255, 255, .22), inset 0 0 0 1px var(--p-hair);
+    background: linear-gradient(rgba(30, 34, 46, .86), rgba(28, 28, 46, .9)), var(--wallpaper-blur);
+    box-shadow: 0 20px 44px rgba(5, 13, 41, .5), inset 0 1px 0 rgba(255, 255, 255, .22), inset 0 0 0 1px var(--p-hair);
   }
   /* La flèche vers l'icône de la barre de menus. */
   .popover.has-arrow::before { content: ""; position: absolute; top: -6px; left: calc(var(--arrow) - 7px); width: 14px; height: 14px; background: rgba(54, 56, 66, .96); transform: rotate(45deg); border-radius: 3px 0 0 0; box-shadow: inset 1px 1px 0 rgba(255, 255, 255, .2); }
@@ -315,12 +389,20 @@
   .p-ring { position: relative; width: 180px; height: 180px; margin-top: 20px; }
   .p-ring svg.r { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
   .p-ring .arc, .p-ring .lap { transition: stroke-dashoffset .9s var(--spring), opacity .25s; }
-  .p-ring .tick { transform-origin: 90px 90px; }
   .p-ring .tick.behind rect { animation: pulse .9s ease-in-out 3; }
   @keyframes pulse { 50% { fill: #fff; transform: scaleX(1.9); } }
   .p-ring .tick rect { transform-box: fill-box; transform-origin: center; }
   .p-center { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; }
-  .p-check { width: 24px; height: 24px; margin-bottom: 0; display: none; }
+  /* Sur téléphone et tablette, chaque étape d'un filtre SVG coûte une image de la taille de l'anneau,
+     à 3x : vingt étapes sur le halo dépasseraient la mémoire que Safari accorde à un onglet.
+     On garde l'ombre teintée des arcs, en version légère ; le halo et les pistes restent plats. */
+  @media (max-width: 760px), (hover: none) and (pointer: coarse) {
+    [filter="url(#f-groove)"], .halo [filter] { filter: none; }
+    [filter="url(#f-lift)"] { filter: url(#f-lift-lite); }
+    [filter="url(#f-fray)"], [filter="url(#f-ring)"] { filter: url(#f-fray-lite); }
+    .patch::before { filter: none; box-shadow: 0 8px 18px rgba(5, 13, 41, .32); }
+  }
+  .p-check { width: 24px; height: 24px; margin-bottom: 0; display: none; filter: drop-shadow(0 2px 3px rgba(0, 40, 12, .4)); }
   .is-goal .p-check { display: block; animation: check-in .7s var(--spring) both; }
   @keyframes check-in { from { opacity: 0; transform: scale(.2) rotate(-30deg); } }
   .p-value { font: 700 32px/1 var(--rounded); letter-spacing: -.01em; font-variant-numeric: tabular-nums; }
@@ -388,9 +470,9 @@
   /* Cette semaine : sept barres, l'objectif en pointillés, l'axe à droite. */
   .p-week { display: grid; grid-template-columns: 1fr 30px; gap: 0 6px; }
   .p-week .plot { position: relative; height: 112px; display: flex; align-items: flex-end; gap: 8px; border-bottom: 1px solid var(--p-hair); }
-  .p-week .plot i { flex: 1; height: calc(var(--v) / 1.5 * 100%); min-height: 3px; border-radius: 3px 3px 0 0; background: var(--goal); transform-origin: bottom; transition: filter .2s; }
-  .p-week .plot i.under { background: var(--water); }
-  .p-week .plot i.none { background: rgba(255, 255, 255, .16); }
+  .p-week .plot i { flex: 1; height: calc(var(--v) / 1.5 * 100%); min-height: 3px; border-radius: 3px 3px 0 0; background-color: var(--goal); transform-origin: bottom; transition: filter .2s; }
+  .p-week .plot i.under { background-color: var(--water); }
+  .p-week .plot i.none { background-color: rgba(255, 255, 255, .16); }
   .p-week .plot i:hover { filter: brightness(1.2); }
   .p-week .plot::after { content: ""; position: absolute; left: 0; right: 0; bottom: calc(100% / 1.5); border-top: 1px dashed rgba(235, 235, 245, .5); }
   .p-week .axis { position: relative; height: 112px; font-size: 9px; color: var(--p-ink-2); font-variant-numeric: tabular-nums; }
@@ -400,7 +482,9 @@
   .p-week .days .now { color: var(--p-ink); font-weight: 700; }
   /* Quand vous buvez : la moyenne par heure. */
   .p-hours .plot { height: 84px; display: flex; align-items: flex-end; gap: 3px; border-bottom: 1px solid var(--p-hair); }
-  .p-hours .plot i { flex: 1; height: calc(var(--v) * 100%); border-radius: 2px 2px 0 0; background: #2f6bff; transform-origin: bottom; }
+  .p-hours .plot i { flex: 1; height: calc(var(--v) * 100%); border-radius: 2px 2px 0 0; background-color: #2f6bff; transform-origin: bottom; }
+  /* Barres éclairées par le haut : un reflet qui s'efface vers le bas, une arête claire */
+  .p-week .plot i, .p-hours .plot i { background-image: linear-gradient(rgba(255, 255, 255, .26), rgba(255, 255, 255, 0) 65%); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .35), 0 2px 6px rgba(0, 10, 40, .3); }
   .p-hours .ticks { position: relative; height: 14px; margin-top: 4px; font-size: 9px; color: var(--p-ink-2); font-variant-numeric: tabular-nums; }
   .p-hours .ticks span { position: absolute; top: 0; }
   /* Régularité : un calendrier de trente jours. */
@@ -428,19 +512,30 @@
   .p-streak b { display: block; font: 700 15px/1.3 var(--rounded); }
   .p-streak span { font-size: 11px; font-weight: 500; color: var(--goal); }
 
-  @media (max-width: 760px) {
+  @media (max-width: 760px), (max-width: 1080px) and (orientation: portrait) {
     .stage { --halo-d: 128vw; }
+    /* Au téléphone : l'anneau du héros descend sous le bouton, la goutte rapetisse et se
+       range sur le côté, et la mer se balance au lieu de défiler (trois bandes de 2 000 px
+       à 3x pèseraient trop lourd pour un onglet). */
+    .story.phone-lead:not(.past-hero) .halo { translate: 0 150px; }
+    .story, .story.past-hero { --bx: 74%; --rise: 11vh; }
+    .buoy { width: 76px; top: -186px; }
+    .wv { width: calc(100% + 70px); height: 44vh; animation-name: sway; animation-duration: 9s; animation-timing-function: ease-in-out; animation-direction: alternate; }
+    .wv.back { animation-duration: 7s; animation-direction: alternate-reverse; }
+    .halo-sub { font-size: calc(var(--halo-d) * .034); }
+    .story .stars { top: 216px; height: 240px; }
+    .iphone-band .stars { display: none; }
     .hero-copy, .event-text { left: 20px; right: 20px; width: auto; }
     .hero-copy { top: 28px; transform: none; }
-    .hero-copy h1 { font-size: 38px; }
-    .hero-copy p { margin-top: 14px; font-size: 16px; }
+    .hero-copy h1 { font-size: clamp(38px, 7vw, 66px); }
+    .hero-copy p { margin-top: 14px; font-size: clamp(16px, 2.3vw, 20px); }
     .hero-copy .ctas { margin-top: 20px; gap: 18px; }
-    .hero-copy .meta, .hero-copy .link-arrow, .hero-copy .mas { display: none; }
+    .hero-copy .meta, .hero-copy .link-arrow { display: none; }
     .story.past-hero .hero-copy { transform: translateY(-8%); }
     .js .event-text { top: 26px; transform: translateY(8px); }
     .js .event.on .event-text { transform: none; }
     .event time { font-size: 46px; }
-    .event .what { margin-top: 12px; font-size: 16px; }
+    .event .what { margin-top: 12px; font-size: clamp(16px, 2.3vw, 20px); }
     .js .event .note { top: auto; bottom: 14px; left: 10px; right: 10px; width: auto; transform: translateY(30px); }
     .day-rail { left: 20px; bottom: auto; top: 8px; }
     .popover.has-arrow::before { display: none; }
@@ -463,30 +558,43 @@
   .dial-center.swap > * { animation: swap .5s var(--ease-out) both; }
   @keyframes swap { from { opacity: 0; transform: translateY(8px); } }
   /* Le sélecteur : la pastille glisse d'un jour à l'autre. */
-  .seg { position: relative; display: inline-grid; grid-template-columns: 1fr 1fr; padding: 5px; border-radius: 14px; background: var(--fill); margin-top: 36px; }
-  .seg::before { content: ""; position: absolute; top: 5px; bottom: 5px; left: 5px; width: calc(50% - 5px); border-radius: 10px; background: var(--action); box-shadow: 0 2px 6px rgba(0, 0, 0, .14); transition: transform .45s var(--ease-out); }
+  .seg { position: relative; display: inline-grid; grid-template-columns: 1fr 1fr; padding: 5px; border-radius: 14px; background: var(--felt), var(--cream); box-shadow: 0 5px 10px rgba(5, 13, 41, .2); margin-top: 36px; }
+  .seg::before { content: ""; position: absolute; top: 5px; bottom: 5px; left: 5px; width: calc(50% - 5px); border-radius: 10px; background: var(--felt), var(--navy); box-shadow: 0 2px 6px rgba(0, 0, 0, .14); transition: transform .45s var(--ease-out); }
   .seg[data-kind="off"]::before { transform: translateX(100%); }
   .seg button { position: relative; font: 650 16px var(--text); color: var(--ink-2); background: none; border: 0; padding: 12px 22px; border-radius: 10px; cursor: pointer; transition: color .3s; }
   .seg button[aria-pressed="true"] { color: #fff; }
   .ways { list-style: none; padding: 0; margin: 44px 0 0; display: grid; gap: 22px; }
-  .ways li { display: grid; grid-template-columns: 180px 1fr; gap: 20px; padding-top: 22px; border-top: 1px solid var(--line); }
+  .ways li { display: grid; grid-template-columns: 180px 1fr; gap: 20px; padding-top: 22px; border-top: 2.5px dashed var(--line); }
   .ways b { font: 680 19px/1.3 var(--display); }
   .ways span { color: var(--ink-2); }
   @media (max-width: 560px) { .ways li { grid-template-columns: 1fr; gap: 6px; } }
 
   /* Gourde : bande bleue */
-  .bottle-band { color: #fff; padding-block: clamp(96px, 12vw, 160px); }
+  .bottle-band { color: var(--cream); padding-block: clamp(72px, 8vw, 110px) clamp(200px, 17vw, 260px); }
   .bottle-grid { display: grid; grid-template-columns: auto 1fr; gap: clamp(48px, 8vw, 128px); align-items: center; }
   @media (max-width: 760px) { .bottle-grid { grid-template-columns: 1fr; } }
-  .bottle { width: clamp(170px, 18vw, 240px); aspect-ratio: 150 / 280; }
+  .bottle { width: clamp(180px, 19vw, 250px); aspect-ratio: 160 / 340; }
   .bottle svg { width: 100%; height: 100%; overflow: visible; }
-  .bottle .level { transition: transform 1s var(--spring); }
+  .bottle .level { transition: transform 1.1s var(--spring); }
+  .bottle .bt-shadow { filter: blur(5px); }
+  .bottle .bt-pool { transition: opacity 1s var(--ease-out); }
+  .bottle.empty .bt-pool, .bottle.empty .bubbles { opacity: 0; }
+  .bottle .bubbles { fill: #fff; fill-opacity: .55; transition: opacity .6s; }
+  .bottle .bubbles circle { transform-box: fill-box; animation: bubble 5.2s linear infinite; opacity: 0; }
+  .bottle .bubbles circle:nth-child(2) { animation-delay: -1.1s; animation-duration: 4.4s; }
+  .bottle .bubbles circle:nth-child(3) { animation-delay: -2.6s; animation-duration: 6s; }
+  .bottle .bubbles circle:nth-child(4) { animation-delay: -3.4s; }
+  .bottle .bubbles circle:nth-child(5) { animation-delay: -.5s; animation-duration: 6.6s; }
+  .bottle .bubbles circle:nth-child(6) { animation-delay: -4.2s; animation-duration: 4.8s; }
+  @keyframes bubble { 0% { transform: translate(0, 0); opacity: 0; } 15% { opacity: 1; } 50% { transform: translate(2px, -22px); } 85% { opacity: .8; } 100% { transform: translate(-1px, -44px); opacity: 0; } }
+  @media (prefers-reduced-motion: reduce) { .bottle .bubbles { display: none; } }
+  .bottle-band .lede, .iphone-band .lede, .phone-ways span, .eco ul, .story[data-sky="night"] .what { font-weight: 500; }
   .bottle-band .lede { color: var(--label-on-dark-2); }
   .marks { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 36px; }
-  .marks button { font: 700 22px var(--rounded); min-width: 72px; height: 60px; padding: 0 20px; border-radius: 14px; border: 0; background: rgba(10, 132, 255, .25); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .14); color: #fff; cursor: pointer; transition: background-color .2s, transform .25s var(--ease-out), color .2s; }
-  .marks button:hover { background: rgba(10, 132, 255, .4); transform: translateY(-2px); }
+  .marks button { font: 800 22px var(--display); min-width: 72px; height: 60px; padding: 0 20px; border-radius: 14px; border: 0; background: var(--felt), var(--cream); outline: 2px dashed var(--thread); outline-offset: -7px; box-shadow: 0 6px 12px rgba(5, 13, 41, .34); color: var(--navy); cursor: pointer; transition: background-color .2s, transform .25s var(--ease-out), color .2s; }
+  .marks button:hover { background: var(--felt), #fff; transform: translateY(-2px); }
   .marks button:active { transform: scale(.95); transition-duration: .06s; }
-  .marks button[aria-pressed="true"] { background: rgba(255, 255, 255, .1); color: var(--label-on-dark-2); }
+  .marks button[aria-pressed="true"] { background: var(--felt), var(--sea-1); outline-color: #fff; }
   .bottle-status { margin-top: 20px; min-height: 1.6em; color: var(--label-on-dark-2); font-weight: 500; }
   .bottle-status.swap { animation: swap .45s var(--ease-out); }
 
@@ -494,7 +602,7 @@
   .progress { display: grid; grid-template-columns: 1fr auto; gap: clamp(40px, 6vw, 96px); align-items: center; }
   @media (max-width: 980px) { .progress { grid-template-columns: 1fr; } }
   .stat-list { list-style: none; padding: 0; margin: 44px 0 0; display: grid; gap: 18px; font-size: 19px; color: var(--ink-2); max-width: 30em; }
-  .stat-list li { padding-top: 18px; border-top: 1px solid var(--line); }
+  .stat-list li { padding-top: 18px; border-top: 2.5px dashed var(--line); }
   .stat-list strong { color: var(--ink); font-weight: 650; }
   .stats-desk { padding: clamp(28px, 4vw, 56px) clamp(24px, 5vw, 72px); display: grid; place-items: center; }
   .stats-desk .popover { zoom: 1.12; }
@@ -504,7 +612,7 @@
   /* Partout sur le Mac */
   .everywhere { display: grid; grid-template-columns: 1fr minmax(360px, 520px); gap: clamp(40px, 6vw, 96px); align-items: start; margin-top: 56px; }
   @media (max-width: 980px) { .everywhere { grid-template-columns: 1fr; } }
-  .everywhere .rows > div { padding: 26px 0; border-top: 1px solid var(--line); }
+  .everywhere .rows > div { padding: 26px 0; border-top: 2.5px dashed var(--line); }
   .everywhere p { color: var(--ink-2); margin-top: 10px; }
   .code { position: relative; margin: 16px 0 0; padding: 14px 92px 14px 18px; border-radius: 12px; background: var(--fill); overflow-x: auto; font: 500 15px/1.6 ui-monospace, "SF Mono", Menlo, monospace; }
   .code button { position: absolute; right: 8px; top: 50%; transform: translateY(-50%); padding: 6px 12px; border: 0; border-radius: 8px; font: 650 13px var(--text); background: var(--fill); cursor: pointer; transition: background-color .2s, color .2s; }
@@ -512,12 +620,12 @@
   .code button.done { background: var(--goal); color: #06310f; }
   kbd { display: inline-block; font: 650 14px var(--text); padding: 3px 8px; border-radius: 7px; background: var(--fill); box-shadow: inset 0 0 0 1px var(--line), 0 2px 0 var(--line); transition: transform .12s, box-shadow .12s, background-color .2s; }
   kbd.down { transform: translateY(2px); box-shadow: inset 0 0 0 1px var(--line), 0 0 0 var(--line); background: var(--action); color: #fff; }
-  .try { display: inline-flex; align-items: center; gap: 8px; margin-top: 14px; padding: 0; border: 0; background: none; font-weight: 600; color: var(--action); cursor: pointer; }
-  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .try { color: var(--water-light); } }
+  .try { display: inline-flex; align-items: center; gap: 8px; margin-top: 14px; padding: 0; border: 0; background: none; font-weight: 700; text-align: left; color: var(--navy); text-decoration: underline; text-underline-offset: .22em; cursor: pointer; }
   .try:hover { text-decoration: underline; text-underline-offset: .22em; }
   /* Le bureau : le menu de l'icône et le widget, vivants. */
-  .mac-desk { position: sticky; top: 72px; min-height: 480px; padding: 22px; }
-  @media (max-width: 980px) { .mac-desk { position: relative; top: 0; } }
+  .mac-patch { position: sticky; top: 80px; }
+  .mac-desk { min-height: 480px; padding: 22px; }
+  @media (max-width: 980px) { .mac-patch { position: relative; top: 0; } }
   .menu { position: absolute; right: 22px; top: 22px; min-width: 232px; padding: 5px; border-radius: 10px; color: #f5f5f7; font: 13px/1.3 var(--mac); background: rgba(44, 46, 56, .78); backdrop-filter: blur(40px) saturate(180%); -webkit-backdrop-filter: blur(40px) saturate(180%); box-shadow: 0 18px 50px rgba(0, 0, 0, .45), inset 0 0 0 1px rgba(255, 255, 255, .12); }
   .menu .item { display: flex; justify-content: space-between; gap: 24px; width: 100%; padding: 4px 12px; border: 0; border-radius: 5px; background: none; text-align: left; font: inherit; color: inherit; }
   .menu button.item { cursor: pointer; }
@@ -537,19 +645,135 @@
   .widget button:active { transform: scale(.95); }
   @media (max-width: 560px) { .mac-desk { min-height: 560px; } .menu { right: 12px; top: 12px; } .widget { left: 12px; bottom: 12px; } }
 
-  /* Confidentialité : bande marine */
-  .privacy { color: #fff; padding-block: clamp(96px, 12vw, 168px); }
+  /* ---------- iPhone : bientôt, et la carte de l'écosystème ---------- */
+  .iphone-band { color: var(--cream); padding-block: clamp(72px, 9vw, 120px) clamp(200px, 17vw, 260px); }
+  .iphone-band .lede { color: var(--label-on-dark-2); }
+  .iphone-band .wrap { position: relative; }
+  .iphone-grid { display: grid; grid-template-columns: 1fr auto; gap: clamp(48px, 7vw, 112px); align-items: center; }
+  @media (max-width: 900px) { .iphone-grid { grid-template-columns: 1fr; } }
+  .iphone-band .ctas { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 36px; }
+  .phone-ways li { border-top-color: rgba(213, 222, 245, .34); }
+  .phone-ways span { color: var(--label-on-dark-2); }
+  .iphone-band .try { color: var(--water-light); }
+
+  /* L'écran Aujourd'hui de l'app iPhone, recréé d'après ses vues SwiftUI. Le
+     téléphone penche avec le pointeur ; l'eau, elle, reste à niveau. */
+  .phone-stage { display: grid; justify-items: center; gap: 22px; }
+  .phone { width: 300px; height: 640px; padding: 10px; border-radius: 54px; background: #0c0d11; box-shadow: 0 0 0 1.5px #3b3e48, inset 0 0 0 1.5px #24272e, 0 44px 90px rgba(0, 10, 40, .42), 0 12px 28px rgba(0, 10, 40, .28); transform: rotate(var(--tilt, 0deg)); will-change: transform; }
+  @media (max-width: 360px) { .phone { zoom: .9; } }
+  .phone-screen { position: relative; height: 100%; display: flex; flex-direction: column; padding: 0 10px 12px; border-radius: 44px; overflow: hidden; color: #fff; background: linear-gradient(rgba(8, 28, 64, .3), rgba(8, 28, 64, 0) 30%), url(assets/wallpaper.jpg) 18% 0 / auto 100% no-repeat, linear-gradient(170deg, #6aa98f, #3f86a6 35%, #3060c0 75%, #22389e); }
+  .island { position: absolute; top: 11px; left: 50%; width: 96px; height: 28px; margin-left: -48px; border-radius: 15px; background: #000; }
+  .ph-status { display: flex; justify-content: space-between; align-items: center; height: 50px; padding: 2px 16px 0 24px; font: 650 15px var(--mac); }
+  .ph-sys { display: flex; gap: 5px; align-items: center; }
+  .ph-sys svg { height: 11px; width: auto; }
+  .ph-head { display: grid; grid-template-columns: 36px 1fr 36px; align-items: center; gap: 6px; padding: 2px 2px 12px; text-align: center; }
+  .ph-head b { display: block; font: 760 21px/1.1 var(--display); letter-spacing: -.01em; }
+  .ph-head small { display: block; white-space: nowrap; margin-top: 2px; font: 500 12px/1.3 var(--text); color: rgba(255, 255, 255, .86); }
+  .ph-head, .ph-status { text-shadow: 0 1px 6px rgba(0, 20, 50, .3); }
+  .ph-btn { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: rgba(255, 255, 255, .14); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .24); }
+  .ph-btn svg { width: 15px; height: 15px; }
+  .ph-pane { flex: 1; min-height: 0; display: flex; flex-direction: column; padding: 14px 14px 12px; border-radius: 30px; background: rgba(24, 26, 33, .62); backdrop-filter: blur(24px) saturate(160%); -webkit-backdrop-filter: blur(24px) saturate(160%); box-shadow: var(--rim-dark), 0 10px 30px rgba(0, 0, 0, .18); transition: background-color .6s; }
+  .ph-pane.goal { background: rgba(14, 40, 30, .66); }
+  .ph-ring { position: relative; width: 168px; aspect-ratio: 1; margin: 0 auto; }
+  .ph-ring svg { display: block; width: 100%; height: 100%; overflow: visible; }
+  .ph-ring .js-ph-arc { transition: stroke-dashoffset .9s var(--spring); }
+  .ph-pct { position: absolute; inset: 0; display: grid; place-items: center; font: 760 44px/1 var(--display); letter-spacing: -.03em; text-shadow: 0 2px 10px rgba(0, 30, 80, .35); pointer-events: none; }
+  .ph-pct.wide { font-size: 35px; letter-spacing: -.035em; }
+  .ph-ring .ph-check { position: absolute; right: 0; top: 0; width: 30px; height: 30px; filter: drop-shadow(0 2px 4px rgba(0, 40, 12, .45)); opacity: 0; transform: scale(.4); transition: opacity .25s, transform .5s var(--spring); }
+  .ph-pane.goal .ph-check { opacity: 1; transform: none; }
+  .ph-caption { display: flex; justify-content: center; gap: 8px; margin-top: 10px; font: 500 13px/1.3 var(--text); color: rgba(255, 255, 255, .8); }
+  .ph-pace::before { content: "·"; margin-right: 8px; opacity: .6; }
+  .ph-pace:empty { display: none; }
+  .ph-pace.behind { color: #ff9f0a; }
+  .ph-chip { display: flex; align-items: center; gap: 6px; width: max-content; margin: 10px auto 0; padding: 5px 11px; border-radius: 99px; font: 500 12.5px var(--text); background: rgba(255, 255, 255, .14); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .14); }
+  .ph-chip .drop { width: 12px; height: 12px; fill: none; stroke: var(--label-on-dark-2); stroke-width: 2.2; transition: fill .3s, stroke .3s; }
+  .ph-chip.regular .drop { fill: var(--water-light); stroke: var(--water-light); }
+  .ph-chip.bump { animation: chip .5s var(--spring); }
+  @keyframes chip { 40% { transform: scale(1.08); } }
+  .ph-rows { list-style: none; margin: 10px 0 0; padding: 0; font: 500 13px var(--text); }
+  .ph-rows li { display: flex; justify-content: space-between; padding: 7px 2px; border-bottom: 1px solid rgba(255, 255, 255, .12); color: rgba(255, 255, 255, .76); }
+  .ph-rows li b { font-weight: 650; color: #fff; }
+  .ph-rows li.new { animation: rowin .5s var(--ease-out); }
+  @keyframes rowin { from { opacity: 0; transform: translateY(-6px); } }
+  .ph-rows .empty { justify-content: center; border: 0; padding: 14px 0; }
+  .ph-log { display: flex; justify-content: space-between; align-items: center; padding: 8px 2px 0; font: 650 13px var(--text); }
+  .ph-log svg { width: 11px; height: 11px; }
+  .ph-keys { margin: auto -14px -12px; padding: 10px 12px 12px; border-top: 1px solid rgba(255, 255, 255, .1); }
+  .ph-presets { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .phone button { border: 0; cursor: pointer; color: #fff; -webkit-tap-highlight-color: transparent; }
+  .ph-presets button { height: 42px; border-radius: 14px; font: 700 15px var(--display); background: rgba(10, 132, 255, .25); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .14); transition: background-color .2s, transform .25s var(--ease-out); }
+  .ph-presets button:hover { background: rgba(10, 132, 255, .4); }
+  .ph-presets button:active { transform: scale(.94); transition-duration: .06s; }
+  .ph-presets button.hit { animation: hit .5s var(--ease-out); }
+  .ph-hold { position: relative; display: grid; place-items: center; width: 100%; height: 44px; margin-top: 8px; border-radius: 14px; overflow: hidden; font: 700 15px var(--display); background: var(--action); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .16); user-select: none; -webkit-user-select: none; touch-action: none; transition: transform .25s var(--ease-out); }
+  .ph-hold:active { transform: scale(.98); }
+  .ph-hold .fill { position: absolute; inset: 0; background: linear-gradient(180deg, #8fe1ff, #4bbcff); transform: scaleY(var(--held, 0)); transform-origin: bottom; transition: transform .25s var(--ease-out); }
+  .ph-hold.holding .fill { transition: none; }
+  .ph-hold .lbl { position: relative; font-variant-numeric: tabular-nums; }
+  .phone :focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+
+  /* Les écrans de l'app : un rang de pièces cousues qu'on fait glisser. */
+  .shots-head { display: flex; align-items: center; justify-content: space-between; gap: 20px; margin-top: clamp(64px, 8vw, 110px); }
+  .shots-head h3 { font-size: clamp(28px, 3vw, 40px); letter-spacing: -.02em; }
+  .shots-nav { display: flex; gap: 10px; }
+  .shots-nav button { display: grid; place-items: center; width: 48px; height: 48px; padding: 0; border: 0; border-radius: 50%; color: var(--navy); background: var(--felt), var(--cream); outline: 2px dashed var(--thread); outline-offset: -6px; box-shadow: 0 5px 10px rgba(5, 13, 41, .35); cursor: pointer; transition: transform .25s var(--ease-out), opacity .25s; }
+  .shots-nav button:hover { transform: translateY(-2px); }
+  .shots-nav button:disabled { opacity: .4; cursor: default; transform: none; }
+  .shots-nav button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+  .shots-nav svg { width: 22px; height: 22px; }
+  .shots { --pad: max(clamp(20px, 4vw, 56px), calc((100vw - 1240px) / 2)); position: relative; display: flex; gap: 22px; list-style: none; margin: 20px calc(-1 * clamp(20px, 4vw, 56px)) 0; padding: 14px var(--pad) 34px; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scroll-padding-inline: var(--pad); scrollbar-width: none; }
+  .shots::-webkit-scrollbar { display: none; }
+  .shots:focus-visible { outline-offset: -4px; }
+  .shot { position: relative; flex: none; width: 310px; height: 640px; padding: 26px 26px 0; border-radius: 34px; scroll-snap-align: start; overflow: hidden; color: var(--navy); text-align: center; background: var(--felt), var(--c); box-shadow: 0 10px 20px rgba(5, 13, 41, .4); }
+  .shot::after { content: ""; position: absolute; inset: 8px; border: 2.5px dashed rgba(20, 37, 92, .5); border-radius: 27px; pointer-events: none; }
+  .shot h4 { display: grid; align-content: end; min-height: 2.1em; margin: 0; font: 800 27px/1.05 var(--display); letter-spacing: -.025em; text-wrap: balance; }
+  .shot p { margin-top: 10px; min-height: 2.8em; font-size: 16px; line-height: 1.4; font-weight: 500; text-wrap: balance; }
+  .shot-phone { position: relative; display: block; width: 236px; margin: 18px auto 0; padding: 7px; border-radius: 42px; background: #0c0d11; box-shadow: 0 0 0 1.5px #3b3e48, 0 18px 34px rgba(5, 13, 41, .42); }
+  .shot-phone img { display: block; width: 100%; height: auto; border-radius: 35px; }
+  .shot-phone::before { content: ""; position: absolute; top: 14px; left: 50%; width: 66px; height: 19px; margin-left: -33px; border-radius: 10px; background: #000; }
+  @media (max-width: 560px) { .shots { gap: 14px; } .shot { width: min(310px, 80vw); } .shots-nav { display: none; } }
+
+  /* ---------- La prochaine mise à jour ---------- */
+  .next-band { --c: #c8b8f0; padding-block: clamp(72px, 9vw, 120px) clamp(200px, 17vw, 260px); }
+  .next-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; list-style: none; margin: 52px 0 0; padding: 0; }
+  @media (max-width: 1000px) { .next-grid { grid-template-columns: repeat(2, 1fr); } }
+  @media (max-width: 640px) { .next-grid { grid-template-columns: 1fr; gap: 16px; } }
+  .next-grid li { position: relative; padding: 30px 30px 28px; border-radius: 30px; background: var(--felt), var(--cream); box-shadow: 0 8px 16px rgba(5, 13, 41, .28); }
+  .next-grid li::after { content: ""; position: absolute; inset: 7px; border: 2.5px dashed var(--thread); border-radius: 24px; pointer-events: none; }
+  .next-grid svg { display: block; width: 84px; height: 84px; overflow: visible; }
+  .next-grid h3 { margin-top: 18px; }
+  .next-grid p { margin-top: 8px; color: var(--ink-2); }
+  .on { display: flex; gap: 8px; margin-top: 16px; font-size: 14px; font-weight: 700; }
+  .on span { padding: 3px 11px; border-radius: 8px; color: var(--cream); background: var(--navy); }
+
+  /* Où vit HydroBar : trois colonnes, l'anneau dit où en est chacune. */
+  .eco { margin-top: clamp(56px, 7vw, 96px); padding-top: clamp(40px, 5vw, 64px); border-top: 2.5px dashed rgba(255, 233, 168, .5); }
+  .eco h3 { font-size: clamp(28px, 3vw, 40px); letter-spacing: -.02em; }
+  .eco-cols { display: grid; grid-template-columns: repeat(3, 1fr); gap: clamp(28px, 4vw, 64px); margin-top: 36px; }
+  @media (max-width: 860px) { .eco-cols { grid-template-columns: 1fr; } }
+  .eco-head { display: grid; grid-template-columns: 26px 1fr; gap: 0 12px; align-items: center; }
+  .eco-head svg { width: 26px; height: 26px; grid-row: span 2; }
+  /* Les anneaux se tracent quand la colonne arrive : plein, à moitié, vide. */
+  .js .eco-head .draw { stroke-dasharray: 1 1; stroke-dashoffset: 1; transition: stroke-dashoffset 1.2s var(--ease-out) calc(var(--i, 0) * 140ms + 250ms); }
+  .js .in .eco-head .draw { stroke-dashoffset: 0; }
+  .eco-head b { font: 680 21px/1.2 var(--display); }
+  .eco-head span { font-size: 15px; color: var(--label-on-dark-2); }
+  .eco ul { list-style: none; margin: 20px 0 0; padding: 0; color: var(--label-on-dark-2); }
+  .eco li { padding: 11px 0; border-top: 2px dashed rgba(213, 222, 245, .3); }
+  .eco code { font: 500 .92em ui-monospace, "SF Mono", Menlo, monospace; color: #fff; }
+
+  /* Confidentialité */
+  .privacy { padding-block: clamp(72px, 9vw, 120px) clamp(200px, 17vw, 250px); }
   .privacy-grid { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(40px, 7vw, 112px); }
   @media (max-width: 900px) { .privacy-grid { grid-template-columns: 1fr; } }
-  .privacy .lede { color: var(--label-on-dark-2); }
   .privacy dl { margin: 0; display: grid; gap: 30px; }
   .privacy dt { font: 680 22px var(--display); }
-  .privacy dd { margin: 8px 0 0; color: var(--label-on-dark-2); }
+  .privacy dd { margin: 8px 0 0; color: var(--ink-2); }
 
   /* FAQ */
   .faq { max-width: 860px; margin-top: 48px; }
-  .faq details { border-top: 1px solid var(--line); }
-  .faq details:last-child { border-bottom: 1px solid var(--line); }
+  .faq details { border-top: 2.5px dashed var(--line); }
+  .faq details:last-child { border-bottom: 2.5px dashed var(--line); }
   .faq summary { list-style: none; cursor: pointer; padding: 26px 48px 26px 0; font: 680 21px/1.3 var(--display); position: relative; transition: padding-left .35s var(--ease-out); }
   .faq summary:hover { padding-left: 8px; }
   .faq summary::-webkit-details-marker { display: none; }
@@ -561,25 +785,22 @@
   .faq details[open]::details-content { block-size: auto; opacity: 1; }
 
   /* Fin : l'anneau plein */
-  .close { color: #fff; overflow: hidden; padding-block: clamp(110px, 14vw, 190px); }
+  .close { padding-block: clamp(72px, 9vw, 120px) clamp(220px, 20vw, 300px); }
   .close-grid { display: grid; grid-template-columns: 1.1fr .9fr; gap: 48px; align-items: center; }
   @media (max-width: 860px) { .close-grid { grid-template-columns: 1fr; } }
   .close h2 { font-size: clamp(44px, 6vw, 92px); }
-  .close .lede { color: var(--label-on-dark-2); }
   .close .ctas { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 40px; }
-  .close .meta { margin-top: 20px; color: var(--label-on-dark-2); font-size: 15px; max-width: 38em; }
+  .close .meta { margin-top: 20px; font-weight: 500; color: var(--ink-2); font-size: 15px; max-width: 38em; }
   .close .meta + .meta { margin-top: 10px; }
-  .close .meta a { color: #fff; }
   .close-ring { width: min(100%, 460px); margin-inline: auto; overflow: visible; }
   /* L'anneau se ferme sous les yeux, puis la coche se pose. */
   .js .close-ring .ring { stroke-dasharray: 1257; stroke-dashoffset: 1257; }
   .js .close-ring.in .ring { stroke-dashoffset: 0; transition: stroke-dashoffset 1.6s var(--ease-out) .15s; }
-  .js .close-ring .disc, .js .close-ring .tickmark { opacity: 0; transform: scale(.4); transform-box: fill-box; transform-origin: center; }
+  .js .close-ring .disc { opacity: 0; transform: scale(.4); transform-box: fill-box; transform-origin: center; }
   .js .close-ring.in .disc { opacity: 1; transform: none; transition: opacity .3s 1.2s, transform .7s var(--spring) 1.2s; }
-  .js .close-ring.in .tickmark { opacity: 1; transform: none; transition: opacity .2s 1.45s, transform .6s var(--spring) 1.45s; }
   .js .close-ring[data-reveal] { opacity: 1; transform: none; }
 
-  footer { color: var(--label-on-dark-2); padding-block: 34px; font-size: 15px; }
+  footer { color: var(--label-on-dark-2); padding-block: 20px 38px; font-size: 15px; }
   footer .wrap { display: flex; flex-wrap: wrap; gap: 14px 28px; align-items: center; }
   footer nav { display: flex; flex-wrap: wrap; gap: 22px; margin-left: auto; }
   footer a { text-decoration: none; transition: color .2s; }
@@ -596,18 +817,89 @@
   <defs>
     <linearGradient id="g-water" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0a84ff"/><stop offset="1" stop-color="#64d2ff"/></linearGradient>
     <linearGradient id="g-goal" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#30d158"/><stop offset="1" stop-color="#66d4cf"/></linearGradient>
-    <linearGradient id="g-bottle" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#64d2ff"/><stop offset="1" stop-color="#0a84ff"/></linearGradient>
+    <!-- La feutrine des anneaux : la texture de la page sur la couleur du trait. -->
+    <pattern id="fp-water" patternUnits="userSpaceOnUse" width="384" height="384"><rect width="384" height="384" fill="#2b87e3"/><image href="assets/felt/felt.webp" width="384" height="384"/></pattern>
+    <pattern id="fp-goal" patternUnits="userSpaceOnUse" width="384" height="384"><rect width="384" height="384" fill="#43b56f"/><image href="assets/felt/felt.webp" width="384" height="384"/></pattern>
+    <pattern id="fp-cream" patternUnits="userSpaceOnUse" width="384" height="384"><rect width="384" height="384" fill="#fbf3e1"/><image href="assets/felt/felt.webp" width="384" height="384"/></pattern>
+    <!-- Un bord effiloché, avec son ombre portée. -->
+    <filter id="f-fray" x="-6%" y="-6%" width="112%" height="114%" color-interpolation-filters="sRGB">
+      <feTurbulence type="fractalNoise" baseFrequency=".45" numOctaves="2" seed="31" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="6" result="e"/>
+      <feDropShadow in="e" dx="0" dy="7" stdDeviation="7" flood-color="#050d29" flood-opacity=".42"/>
+    </filter>
+    <!-- Le même, pour les anneaux : le cadre d'un filtre ignore l'épaisseur du trait, il lui faut de la marge. -->
+    <filter id="f-ring" x="-16%" y="-16%" width="132%" height="134%" color-interpolation-filters="sRGB">
+      <feTurbulence type="fractalNoise" baseFrequency=".45" numOctaves="2" seed="31" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="6" result="e"/>
+      <feDropShadow in="e" dx="0" dy="7" stdDeviation="7" flood-color="#050d29" flood-opacity=".42"/>
+    </filter>
+    <!-- Version légère : l'ombre seule, pour les téléphones. -->
+    <filter id="f-fray-lite" x="-16%" y="-16%" width="132%" height="134%" color-interpolation-filters="sRGB"><feDropShadow dx="0" dy="4" stdDeviation="4" flood-color="#050d29" flood-opacity=".35"/></filter>
+    <!-- Pastille verte de l'objectif : éclairée par le haut, comme un objet -->
+    <radialGradient id="g-ball" cx=".38" cy=".28" r=".85"><stop offset="0" stop-color="#7cf09a"/><stop offset=".45" stop-color="#34d65c"/><stop offset="1" stop-color="#1f9e45"/></radialGradient>
+    <!-- Lumière de la page : elle vient d'en haut. Les unités suivent la taille de chaque anneau,
+         du 24 px de l'écosystème au halo plein écran, pour que l'ombre garde la même échelle. -->
+    <!-- Un arc posé sur sa piste : ombre teintée de sa propre couleur dessous, arête claire dessus. -->
+    <filter id="f-lift" x="-25%" y="-25%" width="150%" height="160%" primitiveUnits="objectBoundingBox" color-interpolation-filters="sRGB">
+      <feComponentTransfer in="SourceAlpha" result="a"><feFuncA type="linear" slope="8"/></feComponentTransfer>
+      <feGaussianBlur in="SourceGraphic" stdDeviation=".014" result="blur"/>
+      <feOffset in="blur" dy=".022" result="drop"/>
+      <feColorMatrix in="drop" type="matrix" values=".3 0 0 0 0  0 .3 0 0 .01  0 0 .34 0 .06  0 0 0 .6 0" result="shadow"/>
+      <feOffset in="a" dy=".007" result="down"/>
+      <feComposite in="a" in2="down" operator="out" result="top"/>
+      <feGaussianBlur in="top" stdDeviation=".0025" result="topSoft"/>
+      <feFlood flood-color="#fff" flood-opacity=".5"/>
+      <feComposite in2="topSoft" operator="in" result="sheen"/>
+      <feOffset in="a" dy="-.006" result="up"/>
+      <feComposite in="a" in2="up" operator="out" result="bottom"/>
+      <feGaussianBlur in="bottom" stdDeviation=".003" result="bottomSoft"/>
+      <feFlood flood-color="#001030" flood-opacity=".28"/>
+      <feComposite in2="bottomSoft" operator="in" result="under"/>
+      <feComposite in="sheen" in2="SourceAlpha" operator="in" result="sheenIn"/>
+      <feComposite in="under" in2="SourceAlpha" operator="in" result="underIn"/>
+      <feMerge><feMergeNode in="shadow"/><feMergeNode in="SourceGraphic"/><feMergeNode in="underIn"/><feMergeNode in="sheenIn"/></feMerge>
+    </filter>
+    <!-- Version légère pour les téléphones : la seule ombre teintée, quatre étapes au lieu de vingt. -->
+    <filter id="f-lift-lite" x="-10%" y="-10%" width="120%" height="132%" primitiveUnits="objectBoundingBox" color-interpolation-filters="sRGB">
+      <feGaussianBlur in="SourceGraphic" stdDeviation=".012" result="blur"/>
+      <feOffset in="blur" dy=".02" result="drop"/>
+      <feColorMatrix in="drop" type="matrix" values=".3 0 0 0 0  0 .3 0 0 .01  0 0 .34 0 .06  0 0 0 .55 0" result="shadow"/>
+      <feMerge><feMergeNode in="shadow"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <!-- Une piste creusée : ombre intérieure en haut, lèvre claire en bas. -->
+    <filter id="f-groove" x="-10%" y="-10%" width="120%" height="120%" primitiveUnits="objectBoundingBox" color-interpolation-filters="sRGB">
+      <feComponentTransfer in="SourceAlpha" result="a"><feFuncA type="linear" slope="8"/></feComponentTransfer>
+      <feOffset in="a" dy=".012" result="d"/>
+      <feGaussianBlur in="d" stdDeviation=".009" result="db"/>
+      <feComposite in="a" in2="db" operator="out" result="topIn"/>
+      <feFlood flood-color="#000814" flood-opacity=".42"/>
+      <feComposite in2="topIn" operator="in" result="inner"/>
+      <feOffset in="a" dy="-.006" result="u"/>
+      <feGaussianBlur in="u" stdDeviation=".004" result="ub"/>
+      <feComposite in="a" in2="ub" operator="out" result="botIn"/>
+      <feFlood flood-color="#fff" flood-opacity=".2"/>
+      <feComposite in2="botIn" operator="in" result="lip"/>
+      <feMerge><feMergeNode in="SourceGraphic"/><feMergeNode in="inner"/><feMergeNode in="lip"/></feMerge>
+    </filter>
+    <!-- Petits objets posés sur un anneau : points de rappel, repère de rythme. -->
+    <filter id="f-dot" x="-10%" y="-10%" width="120%" height="125%" color-interpolation-filters="sRGB">
+      <feDropShadow dx="0" dy="2.5" stdDeviation="2.5" flood-color="#001030" flood-opacity=".4"/>
+    </filter>
+    <filter id="f-tick" x="-300%" y="-40%" width="700%" height="190%" color-interpolation-filters="sRGB">
+      <feDropShadow dx="0" dy="1.2" stdDeviation="1.2" flood-color="#000814" flood-opacity=".55"/>
+    </filter>
   </defs>
 </svg>
 
 <header class="menubar" id="menubar">
-  <a class="brand" href="#top"><img src="assets/favicon-64.png" alt="" width="22" height="22">HydroBar</a>
+  <a class="brand" href="#top"><img src="assets/felt/drop.webp" alt="" width="19" height="27">HydroBar</a>
   <nav aria-label="Main">
     <ul>
       <li><a href="#day">A day</a></li>
       <li><a href="#days-off">Days off</a></li>
       <li><a href="#progress">Progress</a></li>
       <li><a href="#everywhere">Everywhere</a></li>
+      <li><a href="#iphone">iPhone</a></li>
       <li><a href="#privacy">Privacy</a></li>
       <li><a href="#faq">FAQ</a></li>
     </ul>
@@ -628,29 +920,51 @@
 
 <!-- L'app, puis la journée qui remplit son anneau -->
 <section class="story js-story" aria-label="HydroBar, and an example day with it" data-ground="story">
-  <div class="stage pane">
-    <div class="glass" aria-hidden="true"></div>
+  <div class="stage">
+    <div class="heaven" aria-hidden="true"><svg class="stars" preserveAspectRatio="xMidYMin slice" viewBox="0 0 1440 900"><path transform="translate(90 130) scale(0.8)" d="M0-20L6-6L20 0L6 6L0 20L-6 6L-20 0L-6-6Z"/><path transform="translate(330 96) scale(0.55)" d="M0-20L6-6L20 0L6 6L0 20L-6 6L-20 0L-6-6Z"/><path transform="translate(560 170) scale(0.9)" d="M0-20L6-6L20 0L6 6L0 20L-6 6L-20 0L-6-6Z"/><path transform="translate(700 90) scale(0.5)" d="M0-20L6-6L20 0L6 6L0 20L-6 6L-20 0L-6-6Z"/><path transform="translate(1380 150) scale(0.8)" d="M0-20L6-6L20 0L6 6L0 20L-6 6L-20 0L-6-6Z"/><path transform="translate(1330 520) scale(0.5)" d="M0-20L6-6L20 0L6 6L0 20L-6 6L-20 0L-6-6Z"/><path transform="translate(470 320) scale(0.45)" d="M0-20L6-6L20 0L6 6L0 20L-6 6L-20 0L-6-6Z"/><path transform="translate(60 640) scale(0.55)" d="M0-20L6-6L20 0L6 6L0 20L-6 6L-20 0L-6-6Z"/></svg></div>
     <div class="stage-clip" aria-hidden="true">
       <div class="halo">
         <svg viewBox="0 0 1000 1000">
-          <circle cx="500" cy="500" r="440" fill="none" stroke="rgba(142,142,147,.3)" stroke-width="112"/>
-          <circle class="arc js-halo-arc" cx="500" cy="500" r="440" fill="none" stroke="url(#g-water)" stroke-width="112" stroke-linecap="round" transform="rotate(-90 500 500)" stroke-dasharray="2764.6" stroke-dashoffset="884.7"/>
-          <g class="js-halo-tick" style="transform-origin: 500px 500px; transform: rotate(188.6deg)"><rect x="491" y="-12" width="18" height="160" rx="9" fill="rgba(245,245,247,.62)"/></g>
+          <circle cx="500" cy="500" r="440" fill="none" stroke="url(#fp-cream)" stroke-width="104" filter="url(#f-ring)"/>
+          <circle class="arc js-halo-arc" filter="url(#f-ring)" cx="500" cy="500" r="440" fill="none" stroke="url(#fp-water)" stroke-width="112" stroke-linecap="round" transform="rotate(-90 500 500)" stroke-dasharray="2764.6" stroke-dashoffset="884.7"/>
+          <g fill="none" stroke="#bfe6ff" stroke-width="5" stroke-linecap="round"><circle cx="500" cy="500" r="484" stroke-dasharray="20 15.31"/><circle cx="500" cy="500" r="396" stroke-dasharray="20 15.54"/></g>
+          <g class="js-halo-tick" transform="rotate(188.6 500 500)"><rect x="488" y="-16" width="24" height="152" rx="12" fill="#14255c"/></g>
         </svg>
         <div class="halo-center"><div class="halo-pct num js-halo-pct">68%</div><div class="halo-sub num js-halo-sub">1.36 L of 2 L · on track</div></div>
       </div>
     </div>
 
+    <!-- La mer : son niveau est celui de l'anneau. La goutte flotte dessus. -->
+    <div class="sea back" aria-hidden="true"><div class="tide">
+      <div class="wv" style="--h: 74px; --c: var(--sea-1); --s: #f2fbff; --t: 120s"><i class="edge"></i></div>
+      <img class="buoy" src="assets/felt/drop.webp" alt="" width="104" height="148">
+      <div class="wv back" style="--h: 34px; --c: var(--sea-2); --s: #e9f9ff; --t: 95s"><i class="edge b"></i></div>
+    </div></div>
+    <div class="sea front" aria-hidden="true"><div class="tide" style="--rise: 6vh">
+      <div class="wv" style="--h: 8px; --c: var(--sea-3); --s: #bfe6ff; --t: 80s"><i class="edge" style="--ex: -620px"></i></div>
+    </div></div>
+
     <div class="hero-copy">
-      <h1 style="--i:0">Drink enough water, right from your menu bar.</h1>
-      <p style="--i:1">One click logs a glass, the ring fills, and the light tick shows where your day should be by now. This one works: go on, log a glass.</p>
+      <h1 style="--i:0">Drink enough water, from your menu bar to your pocket.</h1>
+      <p style="--i:1">On your Mac, one click logs a glass, the ring fills, and the light tick shows where your day should be by now. This one works: go on, log a glass.</p>
       <div class="ctas" style="--i:2">
-        <a class="btn btn-light js-primary" href="#download">Download free</a>
-        <a class="mas js-appstore" href="https://apps.apple.com/app/id6822246305"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12.152 6.896c-.948 0-2.415-1.078-3.96-1.04-2.04.027-3.91 1.183-4.961 3.014-2.117 3.675-.546 9.103 1.519 12.09 1.013 1.454 2.208 3.09 3.792 3.039 1.52-.065 2.09-.987 3.935-.987 1.831 0 2.35.987 3.96.948 1.637-.026 2.676-1.48 3.676-2.948 1.156-1.688 1.636-3.325 1.662-3.415-.039-.013-3.182-1.221-3.22-4.857-.026-3.04 2.48-4.494 2.597-4.559-1.429-2.09-3.623-2.324-4.39-2.376-2-.156-3.675 1.09-4.61 1.09zM15.53 3.83c.843-1.012 1.4-2.427 1.245-3.83-1.207.052-2.662.805-3.532 1.818-.78.896-1.454 2.338-1.273 3.714 1.338.104 2.715-.688 3.559-1.701"/></svg><span><span class="js-mas-line">Download on the</span><b>Mac App Store</b></span></a>
+        <details class="dl js-dl">
+          <summary class="btn btn-light">Download for Mac<svg class="chev" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5.5 8 4.5 4.5L14.5 8"/></svg></summary>
+          <div class="dl-menu">
+            <a class="dl-item js-dl-store" href="https://apps.apple.com/app/id6822246305"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12.152 6.896c-.948 0-2.415-1.078-3.96-1.04-2.04.027-3.91 1.183-4.961 3.014-2.117 3.675-.546 9.103 1.519 12.09 1.013 1.454 2.208 3.09 3.792 3.039 1.52-.065 2.09-.987 3.935-.987 1.831 0 2.35.987 3.96.948 1.637-.026 2.676-1.48 3.676-2.948 1.156-1.688 1.636-3.325 1.662-3.415-.039-.013-3.182-1.221-3.22-4.857-.026-3.04 2.48-4.494 2.597-4.559-1.429-2.09-3.623-2.324-4.39-2.376-2-.156-3.675 1.09-4.61 1.09zM15.53 3.83c.843-1.012 1.4-2.427 1.245-3.83-1.207.052-2.662.805-3.532 1.818-.78.896-1.454 2.338-1.273 3.714 1.338.104 2.715-.688 3.559-1.701"/></svg><span><b>Mac App Store</b><small>Desktop widget, Control Center button, automatic updates</small></span><em>€1.99</em></a>
+            <a class="dl-item js-dmg" href="https://github.com/aedhx/HydroBar/releases/latest"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 19h16"/></svg><span><b>Direct download</b><small>Open source, signed and notarized DMG</small></span><em>Free</em></a>
+          </div>
+        </details>
         <a class="link-arrow" href="#day">See how a day fills it <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 4v12M4.5 10.5 10 16l5.5-5.5"/></svg></a>
       </div>
       <p class="meta" style="--i:3">Free direct download · €1.99 on the Mac App Store · macOS 15.1 or later · 9 languages</p>
     </div>
+
+    <!-- L'iPhone, à côté du popover : rempli au chargement par une copie de celui de la section iPhone. -->
+    <a class="hero-phone js-hero-phone" href="#iphone" hidden>
+      <span class="hp-device js-hp-device" aria-hidden="true"></span>
+      <span class="hp-tag">Coming soon to iPhone<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 4v12M4.5 10.5 10 16l5.5-5.5"/></svg></span>
+    </a>
 
     <div class="event-panel" id="day">
       <ol class="events" aria-label="A day with HydroBar">
@@ -730,13 +1044,13 @@
           <div class="p-body p-view js-view-today">
             <div class="p-ring js-ring">
               <svg class="r" viewBox="0 0 180 180" aria-hidden="true">
-                <circle cx="90" cy="90" r="84" fill="none" stroke="rgba(142,142,147,.3)" stroke-width="12"/>
-                <circle class="arc js-p-arc" cx="90" cy="90" r="84" fill="none" stroke="url(#g-water)" stroke-width="12" stroke-linecap="round" transform="rotate(-90 90 90)" stroke-dasharray="527.79" stroke-dashoffset="168.9"/>
-                <circle class="lap js-p-lap" cx="90" cy="90" r="84" fill="none" stroke="#1f9e45" stroke-width="12" stroke-linecap="round" transform="rotate(-90 90 90)" stroke-dasharray="527.79" stroke-dashoffset="527.79" opacity="0"/>
-                <g class="tick js-p-tick" style="transform: rotate(188.6deg)"><rect x="88.5" y="-4" width="3" height="20" rx="1.5" fill="rgba(245,245,247,.6)"/></g>
+                <circle cx="90" cy="90" r="84" fill="none" stroke="rgba(142,142,147,.3)" stroke-width="12" filter="url(#f-groove)"/>
+                <circle class="arc js-p-arc" filter="url(#f-lift)" cx="90" cy="90" r="84" fill="none" stroke="url(#g-water)" stroke-width="12" stroke-linecap="round" transform="rotate(-90 90 90)" stroke-dasharray="527.79" stroke-dashoffset="168.9"/>
+                <circle class="lap js-p-lap" filter="url(#f-lift)" cx="90" cy="90" r="84" fill="none" stroke="#1f9e45" stroke-width="12" stroke-linecap="round" transform="rotate(-90 90 90)" stroke-dasharray="527.79" stroke-dashoffset="527.79" opacity="0"/>
+                <g class="tick js-p-tick" transform="rotate(188.6 90 90)"><rect x="88.5" y="-4" width="3" height="20" rx="1.5" fill="rgba(245,245,247,.6)" filter="url(#f-tick)"/></g>
               </svg>
               <div class="p-center">
-                <svg class="p-check" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="22" fill="#30d158"/><path d="M14 24.5 21 31l13-14" fill="none" stroke="#fff" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                <svg class="p-check" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="22" fill="url(#g-ball)"/><path d="M14 24.5 21 31l13-14" fill="none" stroke="#fff" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
                 <div class="p-value js-p-pct">68%</div>
                 <div class="p-amounts js-p-amounts">1.36 L / 2 L</div>
                 <div class="p-pace js-p-pace">On track</div>
@@ -765,7 +1079,7 @@
 
 <!-- Jours off -->
 <section class="pane light-section" id="days-off" data-ground="light">
-  <div class="glass" aria-hidden="true"></div>
+  <div class="edge b" aria-hidden="true" style="--ex: 1263px"></div>
   <div class="wrap days">
     <div>
       <h2 data-reveal>Your Saturday shouldn't run on Tuesday's clock.</h2>
@@ -782,9 +1096,10 @@
     </div>
     <div class="dial js-dial" role="img" aria-label="24-hour dial: active hours from 8 AM to 10 PM, reminders every 45 minutes" data-reveal style="--i:1">
       <svg viewBox="0 0 560 560" aria-hidden="true">
-        <circle cx="280" cy="280" r="192" fill="none" style="stroke: var(--fill)" stroke-width="52"/>
-        <circle class="active js-active" cx="280" cy="280" r="192" fill="none" stroke="url(#g-water)" stroke-width="52" transform="rotate(-90 280 280)"/>
-        <g class="js-dots"></g>
+        <circle cx="280" cy="280" r="192" fill="none" stroke="url(#fp-cream)" stroke-width="60" filter="url(#f-ring)"/>
+        <circle cx="280" cy="280" r="192" fill="none" stroke="#2b87e3" stroke-opacity=".55" stroke-width="2.5" stroke-dasharray="11 9.1" stroke-linecap="round"/>
+        <circle class="active js-active" filter="url(#f-ring)" cx="280" cy="280" r="192" fill="none" stroke="url(#fp-water)" stroke-width="52" transform="rotate(-90 280 280)"/>
+        <g class="js-dots" filter="url(#f-dot)"></g>
         <g font-family="Instrument Sans, system-ui" font-size="17" font-weight="600" fill="var(--ink-2)">
           <text x="280" y="40" text-anchor="middle">12 AM</text><text x="506" y="286">6 AM</text><text x="280" y="534" text-anchor="middle">12 PM</text><text x="54" y="286" text-anchor="end">6 PM</text>
         </g>
@@ -796,17 +1111,53 @@
 
 <!-- Gourde -->
 <section class="pane bottle-band" data-ground="blue">
-  <div class="glass" aria-hidden="true"></div>
+  <div class="edge" aria-hidden="true" style="--ex: 926px"></div>
   <div class="wrap bottle-grid">
     <div class="bottle" aria-hidden="true" data-reveal>
-      <svg viewBox="0 0 150 280">
-        <defs><clipPath id="bottle-clip"><rect x="50" y="0" width="50" height="46" rx="10"/><rect x="0" y="38" width="150" height="242" rx="44"/></clipPath></defs>
-        <g clip-path="url(#bottle-clip)">
-          <rect width="150" height="280" fill="rgba(255,255,255,.12)"/>
-          <g class="level js-level"><path class="js-wave-back" d="M-10 52 H160 V320 H-10z" fill="#9be3ff" opacity=".5"/><path class="js-wave-front" d="M-10 54 H160 V320 H-10z" fill="url(#g-bottle)"/></g>
+      <svg viewBox="0 0 160 340">
+        <defs>
+          <clipPath id="bt-wave"><use href="#bt-front"/></clipPath>
+          <clipPath id="bt-body"><path d="M62 44 H98 V56 C98 70 150 74 150 108 V282 C150 304 136 318 114 318 H46 C24 318 10 304 10 282 V108 C10 74 62 70 62 56 Z"/></clipPath>
+          <linearGradient id="bt-glass" x1="0" x2="1"><stop offset="0" stop-color="#fff" stop-opacity=".2"/><stop offset=".18" stop-color="#fff" stop-opacity=".05"/><stop offset=".7" stop-color="#fff" stop-opacity=".03"/><stop offset="1" stop-color="#fff" stop-opacity=".16"/></linearGradient>
+          <linearGradient id="bt-water" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8ee4ff"/><stop offset=".45" stop-color="#3ab0ff"/><stop offset="1" stop-color="#0a6cf0"/></linearGradient>
+          <linearGradient id="bt-depth" x1="0" x2="1"><stop offset="0" stop-color="#001a4d" stop-opacity=".38"/><stop offset=".3" stop-color="#001a4d" stop-opacity="0"/><stop offset=".72" stop-color="#001a4d" stop-opacity="0"/><stop offset="1" stop-color="#001a4d" stop-opacity=".3"/></linearGradient>
+          <linearGradient id="bt-shine" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".7"/><stop offset=".6" stop-color="#fff" stop-opacity=".22"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+          <linearGradient id="bt-cap" x1="0" x2="1"><stop offset="0" stop-color="#fff" stop-opacity=".34"/><stop offset=".35" stop-color="#fff" stop-opacity=".16"/><stop offset="1" stop-color="#fff" stop-opacity=".26"/></linearGradient>
+          <radialGradient id="bt-pool"><stop offset="0" stop-color="#64d2ff" stop-opacity=".5"/><stop offset="1" stop-color="#64d2ff" stop-opacity="0"/></radialGradient>
+        </defs>
+        <!-- Ombre et lumière que l'eau jette au sol -->
+        <ellipse cx="80" cy="326" rx="70" ry="9" fill="#000814" opacity=".32" class="bt-shadow"/>
+        <ellipse class="bt-pool" cx="80" cy="324" rx="62" ry="11" fill="url(#bt-pool)"/>
+        <!-- Verre -->
+        <path d="M62 44 H98 V56 C98 70 150 74 150 108 V282 C150 304 136 318 114 318 H46 C24 318 10 304 10 282 V108 C10 74 62 70 62 56 Z" fill="url(#bt-glass)"/>
+        <g clip-path="url(#bt-body)">
+          <g class="level js-level">
+            <path class="js-wave-back" d="M-10 80 H170 V360 H-10z" fill="#b5ecff" opacity=".45"/>
+            <path id="bt-front" class="js-wave-front" d="M-10 82 H170 V360 H-10z" fill="url(#bt-water)"/>
+            <rect x="0" y="60" width="160" height="300" fill="url(#bt-depth)" clip-path="url(#bt-wave)"/>
+            <path class="js-wave-line" d="M-10 82 H170" fill="none" stroke="#e6f8ff" stroke-opacity=".85" stroke-width="1.6"/>
+            <g class="bubbles">
+              <circle cx="46" cy="306" r="2.6"/><circle cx="70" cy="312" r="1.6"/><circle cx="96" cy="302" r="2.1"/>
+              <circle cx="118" cy="310" r="1.4"/><circle cx="58" cy="298" r="1.2"/><circle cx="108" cy="314" r="2.4"/>
+            </g>
+          </g>
+          <!-- Épaisseur du verre : une bande plus claire le long du bord -->
+          <path d="M62 44 H98 V56 C98 70 150 74 150 108 V282 C150 304 136 318 114 318 H46 C24 318 10 304 10 282 V108 C10 74 62 70 62 56 Z" fill="none" stroke="#fff" stroke-opacity=".14" stroke-width="9"/>
         </g>
-        <rect x="51" y="1" width="48" height="44" rx="10" fill="none" stroke="rgba(255,255,255,.55)" stroke-width="2.5"/>
-        <rect x="1.25" y="39.25" width="147.5" height="239.5" rx="43" fill="none" stroke="rgba(255,255,255,.55)" stroke-width="2.5"/>
+        <!-- Graduations : un quart, la moitié, trois quarts de bouteille bus -->
+        <g class="ticks" stroke="#fff" stroke-linecap="round">
+          <path d="M126 142 H140 M130 202 H140 M126 262 H140" stroke-opacity=".5" stroke-width="2"/>
+        </g>
+        <!-- Reflets -->
+        <rect x="22" y="112" width="7" height="150" rx="3.5" fill="url(#bt-shine)"/>
+        <rect x="34" y="120" width="2.5" height="96" rx="1.25" fill="url(#bt-shine)" opacity=".55"/>
+        <path d="M108 72 C124 78 136 86 140 98" fill="none" stroke="#fff" stroke-opacity=".5" stroke-width="2.5" stroke-linecap="round"/>
+        <path d="M62 44 H98 V56 C98 70 150 74 150 108 V282 C150 304 136 318 114 318 H46 C24 318 10 304 10 282 V108 C10 74 62 70 62 56 Z" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="2"/>
+        <!-- Bouchon vissé -->
+        <rect x="56" y="38" width="48" height="8" rx="3" fill="#fff" fill-opacity=".22" stroke="#fff" stroke-opacity=".45" stroke-width="1.5"/>
+        <rect x="58" y="4" width="44" height="36" rx="9" fill="url(#bt-cap)" stroke="#fff" stroke-opacity=".55" stroke-width="2"/>
+        <path d="M66 12 V34 M72 11 V35 M78 11 V35 M84 11 V35 M90 11 V35 M96 12 V34" stroke="#fff" stroke-opacity=".16" stroke-width="1.5"/>
+        <rect x="62" y="8" width="5" height="26" rx="2.5" fill="#fff" fill-opacity=".35"/>
       </svg>
     </div>
     <div>
@@ -825,7 +1176,7 @@
 
 <!-- Progrès -->
 <section class="pane light-section" id="progress" data-ground="light">
-  <div class="glass" aria-hidden="true"></div>
+  <div class="edge b" aria-hidden="true" style="--ex: 589px"></div>
   <div class="wrap progress">
     <div>
       <h2 data-reveal>Your week, your month, your year.</h2>
@@ -838,7 +1189,7 @@
         <li data-reveal style="--i:6"><strong>Presets that learn.</strong> Log 33 cl often, and HydroBar offers to make it a preset.</li>
       </ul>
     </div>
-    <div class="desk stats-desk" data-reveal>
+    <div class="patch" data-reveal><div class="desk stats-desk">
       <div class="popover" role="group" tabindex="0" aria-label="HydroBar's Statistics view, scrollable: this week's bars against the goal, the hours you drink at, thirty days of consistency, then 1.92 L a day on average this month, goal reached 9 of 12 days, a 9-day streak, and twelve monthly bars of which two reach the goal">
         <div class="p-head"><span class="p-ic" style="color: var(--water)"><svg viewBox="0 0 16 16" fill="currentColor"><rect x="1" y="8" width="3.5" height="7" rx="1"/><rect x="6.25" y="4" width="3.5" height="11" rx="1"/><rect x="11.5" y="1" width="3.5" height="14" rx="1"/></svg></span><span class="p-title">Statistics</span><span class="p-ic"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M19.4 13a7.6 7.6 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.4 7.4 0 0 0-1.7-1L15 3h-4l-.4 2.9a7.4 7.4 0 0 0-1.7 1l-2.5-1-2 3.5L6.5 11a7.6 7.6 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1c.5.4 1.1.7 1.7 1L11 21h4l.4-2.9c.6-.3 1.2-.6 1.7-1l2.5 1 2-3.5zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z"/></svg></span></div>
         <div class="p-body p-scroll js-stats-src" aria-hidden="true">
@@ -862,13 +1213,13 @@
           <div class="p-streak"><b>Current streak: 9 days 🔥</b><span>You're unstoppable!</span></div>
         </div>
       </div>
-    </div>
+    </div></div>
   </div>
 </section>
 
 <!-- Partout -->
 <section class="pane light-section" id="everywhere" style="padding-top: clamp(64px, 8vw, 112px)" data-ground="light">
-  <div class="glass" aria-hidden="true"></div>
+  <div class="edge" aria-hidden="true" style="--ex: 252px"></div>
   <div class="wrap">
     <h2 data-reveal>Log a glass without leaving what you're doing.</h2>
     <div class="everywhere">
@@ -880,7 +1231,7 @@
         <div data-reveal><h3>Focus filter</h3><p>Any Focus can turn reminders into a quiet badge in the menu bar, and switch between a work day and a day off.</p></div>
         <div data-reveal><h3>Raycast and deep links</h3><p>A Raycast extension, and a URL scheme for Alfred, Keyboard Maestro or Terminal.</p><div class="code"><code>open "hydrobar://add?ml=250"</code><button class="js-copy" type="button" data-copy='open "hydrobar://add?ml=250"'>Copy</button></div></div>
       </div>
-      <div class="desk mac-desk" data-reveal>
+      <div class="patch mac-patch" data-reveal><div class="desk mac-desk">
         <div class="menu" role="group" aria-label="The menu bar icon's menu, a working demo">
           <span class="item dim">Version 2.0.2</span><div class="sep"></div>
           <button class="item js-menu-add" type="button" data-ml="250"><span>Add 250 ml</span></button>
@@ -896,17 +1247,166 @@
           <span class="item" aria-hidden="true"><span>Quit</span><span class="key">⌘Q</span></span>
         </div>
         <div class="widget" role="group" aria-label="HydroBar's desktop widget, a working demo">
-          <div class="wr"><svg width="100" height="100" aria-hidden="true"><circle cx="50" cy="50" r="43" fill="none" stroke="rgba(142,142,147,.3)" stroke-width="10"/><circle class="arc js-w-arc" cx="50" cy="50" r="43" fill="none" stroke="#0a84ff" stroke-width="10" stroke-linecap="round" stroke-dasharray="270.18" stroke-dashoffset="86.5" transform="rotate(-90 50 50)"/></svg><b class="js-w-pct">68%</b></div>
+          <div class="wr"><svg width="100" height="100" aria-hidden="true"><circle cx="50" cy="50" r="43" fill="none" stroke="rgba(142,142,147,.3)" stroke-width="10" filter="url(#f-groove)"/><circle class="arc js-w-arc" filter="url(#f-lift)" cx="50" cy="50" r="43" fill="none" stroke="#0a84ff" stroke-width="10" stroke-linecap="round" stroke-dasharray="270.18" stroke-dashoffset="86.5" transform="rotate(-90 50 50)"/></svg><b class="js-w-pct">68%</b></div>
           <button class="js-widget-add" type="button" data-ml="250" aria-label="Log 250 ml from the widget">+250 ml</button>
+        </div>
+      </div></div>
+    </div>
+  </div>
+</section>
+
+<!-- iPhone : l'app arrive, et la carte de tout l'écosystème -->
+<section class="pane iphone-band" id="iphone" data-ground="blue">
+  <svg class="stars" preserveAspectRatio="xMidYMin slice" viewBox="0 0 1440 1700" aria-hidden="true"><path transform="translate(70 150) scale(0.8)" d="M0-20L6-6L20 0L6 6L0 20L-6 6L-20 0L-6-6Z"/><path transform="translate(690 90) scale(0.6)" d="M0-20L6-6L20 0L6 6L0 20L-6 6L-20 0L-6-6Z"/><path transform="translate(1390 240) scale(0.9)" d="M0-20L6-6L20 0L6 6L0 20L-6 6L-20 0L-6-6Z"/><path transform="translate(1000 120) scale(0.5)" d="M0-20L6-6L20 0L6 6L0 20L-6 6L-20 0L-6-6Z"/><path transform="translate(1330 900) scale(0.6)" d="M0-20L6-6L20 0L6 6L0 20L-6 6L-20 0L-6-6Z"/><path transform="translate(40 820) scale(0.5)" d="M0-20L6-6L20 0L6 6L0 20L-6 6L-20 0L-6-6Z"/><path transform="translate(1400 1250) scale(0.6)" d="M0-20L6-6L20 0L6 6L0 20L-6 6L-20 0L-6-6Z"/><path transform="translate(90 1380) scale(0.7)" d="M0-20L6-6L20 0L6 6L0 20L-6 6L-20 0L-6-6Z"/></svg>
+  <div class="edge b" aria-hidden="true" style="--ex: 1515px"></div>
+  <div class="wrap">
+    <div class="iphone-grid">
+      <div>
+        <h2 data-reveal>HydroBar is coming to iPhone.</h2>
+        <p class="lede" data-reveal style="--i:1">The same ring and the same well-timed reminders, for the hours you spend away from your desk. The water in the ring stays level when you tilt your phone.</p>
+        <div class="ctas" data-reveal style="--i:2">
+          <a class="mas js-iphone-store" aria-disabled="true"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12.152 6.896c-.948 0-2.415-1.078-3.96-1.04-2.04.027-3.91 1.183-4.961 3.014-2.117 3.675-.546 9.103 1.519 12.09 1.013 1.454 2.208 3.09 3.792 3.039 1.52-.065 2.09-.987 3.935-.987 1.831 0 2.35.987 3.96.948 1.637-.026 2.676-1.48 3.676-2.948 1.156-1.688 1.636-3.325 1.662-3.415-.039-.013-3.182-1.221-3.22-4.857-.026-3.04 2.48-4.494 2.597-4.559-1.429-2.09-3.623-2.324-4.39-2.376-2-.156-3.675 1.09-4.61 1.09zM15.53 3.83c.843-1.012 1.4-2.427 1.245-3.83-1.207.052-2.662.805-3.532 1.818-.78.896-1.454 2.338-1.273 3.714 1.338.104 2.715-.688 3.559-1.701"/></svg><span><span class="js-iphone-line">Coming soon to</span><b class="js-iphone-name">iPhone</b></span></a>
+        </div>
+        <ul class="ways phone-ways">
+          <li data-reveal style="--i:3"><b>Water you can tilt</b><span>The ring holds real water. Tip your iPhone and it sloshes, then settles. With Reduce Motion on, it stays still.</span></li>
+          <li data-reveal style="--i:4"><b>Without opening it</b><span>Home Screen and Lock Screen widgets, an Add Water button in Control Center, Siri and Shortcuts.</span></li>
+          <li data-reveal style="--i:5"><b>Reminders that know your day</b><span>Planned from your last glass, with your presets as buttons. Days off keep their own hours.</span></li>
+          <li data-reveal style="--i:6"><b>A calm streak</b><span>A day counts once you reach half your goal. Grace days and pauses cover sick days and travel. Nothing to win, nothing to lose.</span></li>
+        </ul>
+      </div>
+
+      <div class="phone-stage" data-reveal style="--i:1">
+        <div class="phone js-phone" role="group" aria-label="HydroBar for iPhone, the Today screen, a working demo">
+          <div class="phone-screen">
+            <span class="island" aria-hidden="true"></span>
+            <div class="ph-status" aria-hidden="true">
+              <span class="num js-ph-clock">9:41</span>
+              <span class="ph-sys">
+                <svg viewBox="0 0 18 12" fill="currentColor"><rect x="0" y="8" width="3" height="4" rx="1"/><rect x="5" y="5.5" width="3" height="6.5" rx="1"/><rect x="10" y="3" width="3" height="9" rx="1"/><rect x="15" y="0" width="3" height="12" rx="1"/></svg>
+                <svg viewBox="0 0 16 12" fill="currentColor"><path d="M8 2.6c2.2 0 4.2.9 5.7 2.3l1.2-1.3A9.9 9.9 0 0 0 8 .8 9.9 9.9 0 0 0 1.1 3.6l1.2 1.3A8.1 8.1 0 0 1 8 2.6zm0 3.6c1.2 0 2.4.5 3.2 1.3l1.3-1.3A6.4 6.4 0 0 0 8 4.4c-1.8 0-3.4.7-4.5 1.8l1.3 1.3C5.6 6.7 6.8 6.2 8 6.2zM8 12l2-2.1a2.8 2.8 0 0 0-4 0z"/></svg>
+                <svg viewBox="0 0 27 12" fill="none"><rect x=".5" y=".5" width="22" height="11" rx="3.4" stroke="currentColor" stroke-opacity=".4"/><rect x="2" y="2" width="16" height="8" rx="2" fill="currentColor"/><path d="M24.5 4v4c.8-.3 1.3-1.1 1.3-2s-.5-1.7-1.3-2z" fill="currentColor" fill-opacity=".45"/></svg>
+              </span>
+            </div>
+            <div class="ph-head">
+              <span class="ph-btn" aria-hidden="true"><svg viewBox="0 0 16 16" fill="currentColor"><rect x="1" y="8" width="3.5" height="7" rx="1"/><rect x="6.25" y="4" width="3.5" height="11" rx="1"/><rect x="11.5" y="1" width="3.5" height="14" rx="1"/></svg></span>
+              <div><b>Today</b><small class="js-ph-date">Tuesday, October 13</small></div>
+              <span class="ph-btn" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M19.4 13a7.6 7.6 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.4 7.4 0 0 0-1.7-1L15 3h-4l-.4 2.9a7.4 7.4 0 0 0-1.7 1l-2.5-1-2 3.5L6.5 11a7.6 7.6 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1c.5.4 1.1.7 1.7 1L11 21h4l.4-2.9c.6-.3 1.2-.6 1.7-1l2.5 1 2-3.5zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z"/></svg></span>
+            </div>
+            <div class="ph-pane js-ph-pane">
+              <div class="ph-ring">
+                <svg viewBox="0 0 200 200" aria-hidden="true">
+                  <defs>
+                    <linearGradient id="g-ph-arc" x1="1" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5ac8fa"/><stop offset="1" stop-color="#1a8cff"/></linearGradient>
+                    <linearGradient id="g-ph-water" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5ac8fa"/><stop offset=".55" stop-color="#1a7fe8"/><stop offset="1" stop-color="#0a56b8"/></linearGradient>
+                    <radialGradient id="g-ph-well" cx=".5" cy=".35" r=".7"><stop offset="0" stop-color="#26303d"/><stop offset="1" stop-color="#161c25"/></radialGradient>
+                    <clipPath id="ph-clip"><circle cx="100" cy="100" r="69"/></clipPath>
+                  </defs>
+                  <circle cx="100" cy="100" r="86" fill="none" stroke="rgba(142,142,147,.3)" stroke-width="16" filter="url(#f-groove)"/>
+                  <circle class="js-ph-arc" filter="url(#f-lift)" cx="100" cy="100" r="86" fill="none" stroke="url(#g-ph-arc)" stroke-width="16" stroke-linecap="round" transform="rotate(-90 100 100)" stroke-dasharray="540.35" stroke-dashoffset="194.5"/>
+                  <g class="js-ph-tick" transform="rotate(188.6 100 100)"><rect x="98.5" y="4" width="3" height="20" rx="1.5" fill="rgba(245,245,247,.85)" filter="url(#f-tick)"/></g>
+                  <circle cx="100" cy="100" r="70" fill="url(#g-ph-well)" stroke="rgba(255,255,255,.08)"/>
+                  <g clip-path="url(#ph-clip)">
+                    <g class="js-ph-water">
+                      <path class="js-ph-back" d="M0 92 H200 V240 H0z" fill="rgba(120,200,255,.32)"/>
+                      <path class="js-ph-front" d="M0 94 H200 V240 H0z" fill="url(#g-ph-water)"/>
+                    </g>
+                  </g>
+                  <circle cx="100" cy="100" r="69" fill="none" stroke="rgba(255,255,255,.1)"/>
+                </svg>
+                <div class="ph-pct num js-ph-pct">64%</div>
+                <svg class="ph-check" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="22" fill="url(#g-ball)"/><path d="M14 24.5 21 31l13-14" fill="none" stroke="#fff" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              </div>
+              <p class="ph-caption num"><span class="js-ph-amounts">1.28 L / 2 L</span><span class="ph-pace js-ph-pace">On track</span></p>
+              <p class="ph-chip js-ph-chip"><svg class="drop" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5s-7 7.6-7 12.3A7 7 0 0 0 19 14.8C19 10.1 12 2.5 12 2.5z"/></svg><span class="num js-ph-streak">12 regular days</span></p>
+              <ul class="ph-rows num js-ph-rows" aria-label="Latest drinks"><li><span>3:06 PM</span><b>+250 ml</b></li><li><span>2:20 PM</span><b>+200 ml</b></li></ul>
+              <p class="ph-log"><span class="js-ph-log">Today's log (5)</span><svg viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M3.5 1.5 7 5l-3.5 3.5"/></svg></p>
+              <div class="ph-keys">
+                <div class="ph-presets">
+                  <button class="js-ph-preset" type="button" data-ml="250" aria-label="Log 250 ml on the iPhone">250 ml</button>
+                  <button class="js-ph-preset" type="button" data-ml="330" aria-label="Log 330 ml on the iPhone">330 ml</button>
+                  <button class="js-ph-preset" type="button" data-ml="500" aria-label="Log 500 ml on the iPhone">500 ml</button>
+                </div>
+                <button class="ph-hold js-ph-hold" type="button" aria-label="Hold to add water on the iPhone, 200 ml per second"><span class="fill"></span><span class="lbl js-ph-hold-lbl">Hold to Add</span></button>
+              </div>
+            </div>
+          </div>
+        </div>
+        <button class="try js-ph-reset" type="button">Start this iPhone's day over</button>
+      </div>
+    </div>
+
+    <div class="shots-head">
+      <h3 id="shots-title" data-reveal>A look inside the app</h3>
+      <div class="shots-nav"><button class="js-shots-prev" type="button" aria-label="Previous screens" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 5.5 8 12l6.5 6.5"/></svg></button><button class="js-shots-next" type="button" aria-label="Next screens"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.5 5.5 16 12l-6.5 6.5"/></svg></button></div>
+    </div>
+  </div>
+  <!-- Les écrans de l'app, comme sur l'App Store : de vraies captures du simulateur (voir README.md). -->
+  <ul class="shots js-shots" tabindex="0" role="group" aria-labelledby="shots-title">
+      <li class="shot" style="--c: var(--yellow)"><h4>Your day in one ring</h4><p>See what you drank, what's left, and whether you're on pace.</p><span class="shot-phone"><img src="assets/iphone/today.webp" width="600" height="1304" alt="The Today screen: the ring at 75%, today's drinks and three quick amounts" loading="lazy" decoding="async"></span></li>
+      <li class="shot" style="--c: var(--mint)"><h4>Coffee counts too</h4><p>Tea, juice or milk: each drink counts for the water it holds.</p><span class="shot-phone"><img src="assets/iphone/drinks.webp" width="600" height="1304" alt="The log: coffee, tea and water, each with the share that counts, and a form to add a forgotten drink" loading="lazy" decoding="async"></span></li>
+      <li class="shot" style="--c: var(--pink)"><h4>A week without soda</h4><p>Calm seven-day challenges, with days of margin.</p><span class="shot-phone"><img src="assets/iphone/challenge.webp" width="600" height="1304" alt="A No Soda challenge on day 4 of 7" loading="lazy" decoding="async"></span></li>
+      <li class="shot" style="--c: var(--orange)"><h4>A streak that forgives</h4><p>Half your goal keeps it going. Grace days cover the rest.</p><span class="shot-phone"><img src="assets/iphone/streak.webp" width="600" height="1304" alt="A streak of 14 regular days, with two grace days in reserve" loading="lazy" decoding="async"></span></li>
+      <li class="shot" style="--c: var(--sky)"><h4>Hot day? A bit more</h4><p>HydroBar offers to raise the goal. You decide.</p><span class="shot-phone"><img src="assets/iphone/heat.webp" width="600" height="1304" alt="Today, with an offer to add 250 ml to the goal because of the heat" loading="lazy" decoding="async"></span></li>
+      <li class="shot" style="--c: var(--cream)"><h4>Your year at a glance</h4><p>Volume, calendar, and the hours you drink at.</p><span class="shot-phone"><img src="assets/iphone/dashboard.webp" width="600" height="1304" alt="The dashboard: a year of volume and a calendar of days on goal" loading="lazy" decoding="async"></span></li>
+      <li class="shot" style="--c: var(--sea-1)"><h4>Bottoms up!</h4><p>Tip your iPhone, and the glass really empties.</p><span class="shot-phone"><img src="assets/iphone/glass.webp" width="600" height="1304" alt="A full glass of water filling the screen" loading="lazy" decoding="async"></span></li>
+  </ul>
+  <div class="wrap">
+    <div class="eco">
+      <h3 data-reveal>Where HydroBar lives</h3>
+      <div class="eco-cols">
+        <div data-reveal style="--i:1">
+          <p class="eco-head"><svg viewBox="0 0 24 24" aria-hidden="true"><circle class="draw" cx="12" cy="12" r="9" fill="none" stroke="url(#g-goal)" filter="url(#f-lift)" stroke-width="4" pathLength="1" transform="rotate(-90 12 12)"/></svg><b>Your Mac</b><span>Available now</span></p>
+          <ul>
+            <li>The menu bar app and its popover</li>
+            <li>A desktop widget</li>
+            <li>A Control Center button, on macOS 26</li>
+            <li>Shortcuts, Siri and Spotlight</li>
+            <li>A Focus filter</li>
+            <li>Raycast, and <code>hydrobar://</code> links</li>
+          </ul>
+        </div>
+        <div data-reveal style="--i:2">
+          <p class="eco-head"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="rgba(255,255,255,.22)" stroke-width="4"/><path class="draw" filter="url(#f-lift)" d="M12 3a9 9 0 0 1 0 18" fill="none" stroke="url(#g-water)" stroke-width="4" stroke-linecap="round" pathLength="1"/></svg><b>Your iPhone</b><span>Coming soon</span></p>
+          <ul>
+            <li>The app, with water you can tilt</li>
+            <li>Home Screen and Lock Screen widgets</li>
+            <li>A Control Center button</li>
+            <li>Siri and Shortcuts</li>
+            <li>A calm streak, with grace days</li>
+            <li>Apple Health and your workouts</li>
+          </ul>
+        </div>
+        <div data-reveal style="--i:3">
+          <p class="eco-head"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="rgba(255,255,255,.22)" stroke-width="4"/></svg><b>Your wrist</b><span>After the iPhone app</span></p>
+          <ul>
+            <li>Apple Watch, next on the list</li>
+          </ul>
         </div>
       </div>
     </div>
   </div>
 </section>
 
+<!-- La prochaine mise à jour : ce qui arrive avec l'app iPhone. À la sortie, passer cette section au présent. -->
+<section class="pane next-band" id="next" data-ground="light">
+  <div class="edge" aria-hidden="true" style="--ex: 640px"></div>
+  <div class="wrap">
+    <h2 data-reveal>Coming in the next update.</h2>
+    <p class="lede" data-reveal style="--i:1">The iPhone app doesn't come alone: HydroBar for Mac gets its biggest update since 2.0.</p>
+    <ul class="next-grid">
+      <li data-reveal style="--i:1"><svg viewBox="0 0 84 84" aria-hidden="true"><g filter="url(#f-fray-lite)"><circle cx="29" cy="34" r="20" fill="none" stroke="#d9d3c4" stroke-width="10"/><circle cx="29" cy="34" r="20" fill="none" stroke="url(#fp-water)" stroke-width="10" stroke-linecap="round" stroke-dasharray="94.2 125.7" transform="rotate(-90 29 34)"/><circle cx="58" cy="54" r="16" fill="none" stroke="#d9d3c4" stroke-width="8"/><circle cx="58" cy="54" r="16" fill="none" stroke="url(#fp-water)" stroke-width="8" stroke-linecap="round" stroke-dasharray="75.4 100.5" transform="rotate(-90 58 54)"/></g></svg><h3>Your Mac and iPhone, together</h3><p>Log a glass on one and the ring moves on the other. It goes through your own iCloud, with no account to create.</p><div class="on"><span>Mac</span><span>iPhone</span></div></li>
+      <li data-reveal style="--i:2"><svg viewBox="0 0 84 84" aria-hidden="true"><g filter="url(#f-fray-lite)"><path d="M42 74C16 56 8 42 8 29a17 17 0 0 1 34-5 17 17 0 0 1 34 5c0 13-8 27-34 45z" fill="#f2678a"/></g><path d="M42 65C22 51 15 40 15 30a11 11 0 0 1 21-3" fill="none" stroke="#ffe1e9" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="6 5"/></svg><h3>Apple Health</h3><p>HydroBar writes your water to Health, the glasses logged on your Mac included. It reads your workouts, nothing else.</p><div class="on"><span>iPhone</span></div></li>
+      <li data-reveal style="--i:3"><svg viewBox="0 0 84 84" aria-hidden="true"><g filter="url(#f-fray-lite)"><path d="M58 34h7a11 11 0 0 1 0 22h-9" fill="none" stroke="url(#fp-water)" stroke-width="7"/><path d="M12 28h48v24a20 20 0 0 1-20 20h-8a20 20 0 0 1-20-20z" fill="url(#fp-water)"/></g><path d="M19 37h34" stroke="#bfe6ff" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="6 5"/><path d="M27 18c-4-5 4-7 0-12M42 18c-4-5 4-7 0-12" fill="none" stroke="#14255c" stroke-width="3" stroke-linecap="round"/></svg><h3>Every drink counts</h3><p>Coffee, tea, juice, milk, or one you create: each counts for the water it holds.</p><div class="on"><span>Mac</span><span>iPhone</span></div></li>
+      <li data-reveal style="--i:1"><svg viewBox="0 0 84 84" aria-hidden="true"><g filter="url(#f-fray-lite)"><circle cx="12" cy="30" r="8.5" fill="url(#fp-water)"/><circle cx="32" cy="30" r="8.5" fill="url(#fp-water)"/><circle cx="52" cy="30" r="8.5" fill="url(#fp-water)"/><circle cx="72" cy="30" r="8.5" fill="url(#fp-water)"/><circle cx="22" cy="54" r="8.5" fill="none" stroke="#2b87e3" stroke-width="3"/><circle cx="42" cy="54" r="8.5" fill="none" stroke="#2b87e3" stroke-width="3"/><circle cx="62" cy="54" r="8.5" fill="none" stroke="#2b87e3" stroke-width="3"/></g></svg><h3>Challenges, one week at a time</h3><p>A glass when you wake up, no soda, less sugar. Miss a day and you keep going: there's margin.</p><div class="on"><span>Mac</span><span>iPhone</span></div></li>
+      <li data-reveal style="--i:2"><svg viewBox="0 0 84 84" aria-hidden="true"><g filter="url(#f-fray-lite)"><g stroke="#f79a63" stroke-width="7" stroke-linecap="round"><path d="M42 6v10" transform="rotate(0 42 42)"/><path d="M42 6v10" transform="rotate(45 42 42)"/><path d="M42 6v10" transform="rotate(90 42 42)"/><path d="M42 6v10" transform="rotate(135 42 42)"/><path d="M42 6v10" transform="rotate(180 42 42)"/><path d="M42 6v10" transform="rotate(225 42 42)"/><path d="M42 6v10" transform="rotate(270 42 42)"/><path d="M42 6v10" transform="rotate(315 42 42)"/></g><circle cx="42" cy="42" r="19" fill="#ffcf5c"/></g><circle cx="42" cy="42" r="14" fill="none" stroke="#fff6da" stroke-width="2.5" stroke-dasharray="6 5"/></svg><h3>A goal that adapts</h3><p>A hot day, a workout or a long walk? HydroBar offers a bit more water. You say yes or no.</p><div class="on"><span>iPhone</span></div></li>
+      <li data-reveal style="--i:3"><svg viewBox="0 0 84 84" aria-hidden="true"><g filter="url(#f-fray-lite)"><rect x="6" y="40" width="11" height="34" rx="4" fill="url(#fp-water)"/><rect x="21" y="28" width="11" height="46" rx="4" fill="url(#fp-water)"/><rect x="36" y="46" width="11" height="28" rx="4" fill="url(#fp-water)"/><rect x="51" y="14" width="11" height="60" rx="4" fill="url(#fp-goal)"/><rect x="66" y="6" width="11" height="68" rx="4" fill="url(#fp-goal)"/></g></svg><h3>A bigger dashboard</h3><p>From one week to a full year, by drink and by day, with a calendar and a calmer streak.</p><div class="on"><span>Mac</span><span>iPhone</span></div></li>
+    </ul>
+  </div>
+</section>
+
 <!-- Confidentialité -->
-<section class="pane deep privacy" id="privacy" data-ground="navy">
-  <div class="glass" aria-hidden="true"></div>
+<section class="pane privacy" id="privacy" data-ground="navy">
+  <div class="edge" aria-hidden="true" style="--ex: 1178px"></div>
   <div class="wrap privacy-grid">
     <div>
       <h2 data-reveal>Your water is nobody else's business.</h2>
@@ -923,7 +1423,7 @@
 
 <!-- FAQ -->
 <section class="pane light-section" id="faq" data-ground="light">
-  <div class="glass" aria-hidden="true"></div>
+  <div class="edge b" aria-hidden="true" style="--ex: 841px"></div>
   <div class="wrap">
     <h2 data-reveal>Questions</h2>
     <div class="faq" data-reveal style="--i:1">
@@ -931,8 +1431,8 @@
       <details><summary>Which Macs does it run on?</summary><p>Any Mac with macOS 15.1 Sequoia or later, Apple silicon or Intel. The Control Center button needs macOS 26.</p></details>
       <details><summary>How much water should I drink?</summary><p>It depends on you, your activity and the weather. HydroBar can suggest a starting point of about 30 ml per kilogram, and you can set a different goal for each day of the week. HydroBar isn't a medical device: ask a doctor about your own needs.</p></details>
       <details><summary>Will the reminders bother me all day?</summary><p>No. They stay within your active hours, stop once you reach your goal, wait during calls and while your screen is asleep, and you can pause them for an hour, until this evening or until tomorrow.</p></details>
-      <details><summary>Is there an iPhone version? Does it sync with Apple Health?</summary><p>Not for now. HydroBar is built for the Mac menu bar, and Apple Health isn't available to Mac apps.</p></details>
-      <details><summary>Can I count coffee or tea?</summary><p>HydroBar counts amounts, not drink types: log whatever you count as water. Drink types are on the roadmap.</p></details>
+      <details><summary>Is there an iPhone version? Does it sync with Apple Health?</summary><p>The iPhone app is coming soon: the same ring, reminders and days off, with Home Screen and Lock Screen widgets, a Control Center button and Siri. Like on the Mac, there's no account. iCloud sync between your Mac and your iPhone arrives with it, and so does Apple Health. Health isn't available to Mac apps, so it goes through the iPhone, glasses logged on your Mac included. Apple Watch comes later.</p></details>
+      <details><summary>Can I count coffee or tea?</summary><p>In the current version, HydroBar counts amounts, not drink types: log whatever you count as water. The next update adds coffee, tea, juice, milk and your own drinks, each counted for the water it holds.</p></details>
       <details><summary>What happens to my data if I change Mac?</summary><p>Back up to JSON from Settings › Data, then restore it on the new Mac. Restoring only adds what's missing, so doing it twice changes nothing.</p></details>
       <details><summary>Which languages does it speak?</summary><p>English, French, German, Spanish, Italian, Japanese, Dutch, Portuguese and Simplified Chinese, following your Mac's language or the one you pick.</p></details>
     </div>
@@ -941,7 +1441,7 @@
 
 <!-- Fin -->
 <section class="pane close" id="download" data-ground="green">
-  <div class="glass" aria-hidden="true"></div>
+  <div class="edge" aria-hidden="true" style="--ex: 504px"></div>
   <div class="wrap close-grid">
     <div>
       <h2 data-reveal>Close your ring tomorrow.</h2>
@@ -954,18 +1454,24 @@
       <p class="meta" data-reveal style="--i:4">Version 2.0.2 · macOS 15.1 or later · <a href="https://github.com/aedhx/HydroBar/blob/main/docs/releases/RELEASE_NOTES_v2.0.md">What's new in 2.0</a></p>
     </div>
     <svg class="close-ring" viewBox="0 0 500 500" aria-hidden="true" data-reveal>
-      <circle cx="250" cy="250" r="200" fill="none" stroke="rgba(142,142,147,.3)" stroke-width="56"/>
-      <circle class="ring" cx="250" cy="250" r="200" fill="none" stroke="url(#g-goal)" stroke-width="56" stroke-linecap="round" transform="rotate(-90 250 250)"/>
-      <circle class="disc" cx="250" cy="250" r="78" fill="#30d158"/>
-      <path class="tickmark" d="M205 252 238 285 298 220" fill="none" stroke="#fff" stroke-width="20" stroke-linecap="round" stroke-linejoin="round"/>
+      <circle cx="250" cy="250" r="200" fill="none" stroke="url(#fp-cream)" stroke-width="50" filter="url(#f-ring)"/>
+      <circle class="ring" filter="url(#f-ring)" cx="250" cy="250" r="200" fill="none" stroke="url(#fp-goal)" stroke-width="56" stroke-linecap="round" transform="rotate(-90 250 250)"/>
+      <g fill="none" stroke="#d8f5e2" stroke-width="3.5" stroke-linecap="round" stroke-dasharray="13 9.44"><circle cx="250" cy="250" r="219"/><circle cx="250" cy="250" r="181"/></g>
+      <image class="disc" href="assets/felt/drop.webp" x="162" y="125" width="176" height="250"/>
     </svg>
   </div>
 </section>
 
 </main>
 
-<footer class="pane deep" data-ground="navy">
-  <div class="glass" aria-hidden="true"></div>
+<!-- La mer revient border la page. -->
+<div class="shore" aria-hidden="true">
+  <div class="pane" style="--c: var(--sea-1); --s: #f2fbff"><div class="edge" style="--ex: -250px"></div></div>
+  <div class="pane" style="--c: var(--sea-2); --s: #e9f9ff"><div class="edge b" style="--ex: -900px"></div></div>
+  <div class="pane" style="--c: var(--sea-3); --s: #bfe6ff"><div class="edge" style="--ex: -1240px"></div></div>
+</div>
+<footer class="pane" data-ground="navy">
+  <div class="edge b" aria-hidden="true" style="--ex: 167px"></div>
   <div class="wrap">
     <span>Made by <a href="https://adx.cool/">Antoine Deshoux</a></span>
     <nav aria-label="Footer">
@@ -977,18 +1483,48 @@
   </div>
 </footer>
 
+<script src="assets/js/anime.min.js"></script>
 <script>
   // Lien de la fiche Mac App Store, une fois l'app publiée. Vide : le badge
   // annonce son arrivée et ne mène nulle part.
   const APP_STORE_URL = 'https://apps.apple.com/app/id6822246305';
   const DMG_URL = 'https://github.com/aedhx/HydroBar/releases/latest';
+  // Lien de l'app iPhone sur l'App Store, le jour de sa sortie (achat universel :
+  // a priori la même fiche que le Mac). Vide : le badge dit « Coming soon to
+  // iPhone » et ne mène nulle part.
+  const IPHONE_URL = '';
 
   const $ = (s, root = document) => root.querySelector(s);
   const $$ = (s, root = document) => [...root.querySelectorAll(s)];
   const clamp = (v, lo, hi) => Math.min(Math.max(v, lo), hi);
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
+  // anime.js mène les entrées quand il est là et que le mouvement est permis ;
+  // sinon, les animations CSS restent en place.
+  const A = window.anime;
+  const motion = Boolean(A) && !calm.matches;
+  if (motion) document.documentElement.classList.add('anim');
   // Relance une animation CSS portée par une classe.
   const replay = (el, cls) => { el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); };
+
+  // ---------- Le bouton de téléchargement du héros ----------
+  // Un <details> : il s'ouvre aussi sans JS. Ici, il se ferme avec Échap, au
+  // clic ailleurs et quand l'histoire de la journée commence.
+  (() => {
+    const dl = $('.js-dl'), summary = $('summary', dl);
+    const store = $('.js-dl-store', dl);
+    if (APP_STORE_URL) store.href = APP_STORE_URL; else store.remove();
+    const close = (refocus) => { if (!dl.open) return; dl.open = false; if (refocus) summary.focus(); };
+    dl.addEventListener('toggle', () => { if (dl.open) $('.dl-item', dl).focus({ preventScroll: true }); });
+    dl.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') { e.preventDefault(); close(true); return; }
+      if (!dl.open || !['ArrowDown', 'ArrowUp'].includes(e.key)) return;
+      const items = $$('.dl-item', dl), i = items.indexOf(document.activeElement);
+      e.preventDefault();
+      items[(i + (e.key === 'ArrowDown' ? 1 : items.length - 1)) % items.length].focus();
+    });
+    document.addEventListener('pointerdown', (e) => { if (!dl.contains(e.target)) close(false); });
+    addEventListener('scroll', () => { if (scrollY > innerHeight * .3) close(false); }, { passive: true });
+  })();
 
   // ---------- Liens de téléchargement ----------
   // Deux façons d'avoir la même app : le téléchargement direct, gratuit, et le
@@ -1011,10 +1547,21 @@
   // est celui du visiteur (« live ») ; pendant la journée de démonstration, le
   // défilement en fournit un autre (« story »).
   const hydro = (() => {
-    const GOAL = 2000, START = 480, END = 1320, NOW = 920; // 8:00 → 22:00, « maintenant » : 15:20
+    const GOAL = 2000, START = 480, END = 1320; // 8:00 → 22:00
     // Prises de la journée de démonstration : [minute, ml].
     const DAY = [[520, 250], [606, 330], [691, 330], [790, 250], [906, 200], [1111, 250], [1150, 90], [1280, 300]];
     const entriesUntil = (m) => DAY.filter(([t]) => t <= m).map(([t, ml]) => ({ t, ml }));
+    // « Maintenant », c'est l'heure du visiteur : la barre de menus la montre, le repère
+    // de l'anneau la suit, et la journée d'exemple s'arrête là, un verre d'avance.
+    const clockNow = () => { const d = new Date(); return d.getHours() * 60 + d.getMinutes(); };
+    const today = () => new Date().toLocaleDateString('en-US', { weekday: 'short' });
+    function exampleDay(now, amounts, ahead) {
+      const want = now < START + 30 ? 250 : Math.min(clamp((now - START) / (END - START), 0, 1) * GOAL + ahead, 1960);
+      const mls = [];
+      for (let sum = 0; sum < want && mls.length < amounts.length; sum += mls[mls.length - 1]) mls.push(amounts[mls.length]);
+      const last = Math.max(Math.min(now, END) - 14, 0), first = Math.min(START + 25, last);
+      return mls.map((ml, i) => ({ t: Math.round(mls.length > 1 ? first + (last - first) * i / (mls.length - 1) : last), ml }));
+    }
     const fmt = (ml) => (ml >= 1000 ? `${+(ml / 1000).toFixed(2)} L` : `${Math.round(ml)} ml`);
     const fmtTime = (m) => {
       const h = Math.floor(m / 60), mm = String(Math.floor(m % 60)).padStart(2, '0');
@@ -1036,7 +1583,7 @@
       node.style.opacity = frac > 0.001 ? 1 : 0; // à zéro, l'extrémité arrondie laisserait un point
     };
 
-    const live = { minutes: NOW, entries: entriesUntil(NOW), history: [] };
+    const live = { minutes: clockNow(), entries: exampleDay(clockNow(), [250, 330, 200, 330, 250, 200, 250, 150], 250), history: [] };
     let shown = { minutes: -1, total: -1, behind: null, done: null };
     let pctShown = 68, pctRaf = 0;
 
@@ -1068,14 +1615,16 @@
       shown.behind = behind; shown.done = done;
     }
 
+    let mode = 'live';
     // L'heure : les repères et l'horloge. Appelé à chaque image pendant la journée.
     function paintTime(minutes) {
+      const label = `${mode === 'live' ? today() : 'Tue'} ${fmtTime(minutes)}`; // la journée d'exemple est un mardi
+      if (el.clock.textContent !== label) el.clock.textContent = label;
       if (minutes === shown.minutes) return;
       const deg = clamp((minutes - START) / (END - START), 0, 1) * 360;
-      el.pTick.style.transform = `rotate(${deg}deg)`;
-      el.haloTick.style.transform = `rotate(${deg}deg)`;
-      const label = `Tue ${fmtTime(minutes)}`;
-      if (el.clock.textContent !== label) el.clock.textContent = label;
+      // En attribut SVG : Safari place mal un transform-origin CSS sous un parent zoomé.
+      el.pTick.setAttribute('transform', `rotate(${deg} 90 90)`);
+      el.haloTick.setAttribute('transform', `rotate(${deg} 500 500)`);
       shown.minutes = minutes;
       paintCaption(minutes, shown.total);
     }
@@ -1093,7 +1642,8 @@
         setArc(el.wArc, LEN.w, frac);
         const stroke = done ? 'url(#g-goal)' : 'url(#g-water)';
         el.pArc.setAttribute('stroke', stroke);
-        el.haloArc.setAttribute('stroke', stroke);
+        el.haloArc.setAttribute('stroke', done ? 'url(#fp-goal)' : 'url(#fp-water)');
+        el.story.style.setProperty('--full', Math.min(frac, 1).toFixed(3));
         el.wArc.setAttribute('stroke', done ? '#30d158' : '#0a84ff');
         el.story.classList.toggle('goal', done);
         el.ring.classList.toggle('is-goal', done);
@@ -1119,7 +1669,6 @@
     }
 
     // ----- L'état du visiteur -----
-    let mode = 'live';
     const scene = $('.js-scene');
     const popVisible = () => mode === 'live' && scene.classList.contains('pop-open') && scrollY < innerHeight * .6;
     function commit(next, message, label) {
@@ -1133,7 +1682,7 @@
     }
     const total = () => live.entries.reduce((s, e) => s + e.ml, 0);
     const api = {
-      GOAL, START, END, fmt, fmtTime, entriesUntil, live, paintTime, paintIntake, toast,
+      GOAL, START, END, fmt, fmtTime, entriesUntil, exampleDay, live, paintTime, paintIntake, toast,
       get mode() { return mode; },
       setMode(next) {
         if (next === mode) return;
@@ -1158,6 +1707,12 @@
     };
     paintTime(live.minutes);
     paintIntake(live.entries, { celebrate: false });
+    setInterval(() => {
+      if (live.minutes === clockNow()) return;
+      live.minutes = clockNow();
+      if (mode === 'live') paintTime(live.minutes);
+      dispatchEvent(new Event('hb:minute'));
+    }, 5000);
     return api;
   })();
 
@@ -1251,8 +1806,36 @@
     const moments = $$('.event').map((node) => ({ node, at: Number(node.dataset.at), pop: node.dataset.pop === 'open', hit: node.dataset.hit, call: 'call' in node.dataset }));
     rail.innerHTML = moments.map(() => '<i></i>').join('');
     const pips = $$('i', rail);
+    const SKIES = ['morning', 'morning', 'noon', 'noon', 'call', 'noon', 'evening', 'night', 'night']; // le ciel de chaque moment
+    // Téléphone, ou tablette tenue droite : le texte en haut, l'app en dessous.
+    const PHONE = matchMedia('(max-width: 760px), (max-width: 1080px) and (orientation: portrait)');
     const HERO = .075; // part du défilement de l'histoire que garde le héros
     const POP_W = 320, POP_H = 478; // le popover à l'échelle 1, journal replié
+
+    // L'iPhone du héros : une copie inerte de celui de la section iPhone (sans
+    // ids en double ni boutons atteignables au clavier), avec sa propre eau.
+    const heroPhone = $('.js-hero-phone');
+    const PH_W = 300, PH_H = 640, TAG = 52; // le téléphone à l'échelle 1 ; l'étiquette et son écart
+    const phoneCopy = $('#iphone .js-phone').cloneNode(true);
+    phoneCopy.querySelectorAll('defs').forEach((d) => d.remove());
+    phoneCopy.removeAttribute('role');
+    phoneCopy.removeAttribute('aria-label');
+    phoneCopy.querySelectorAll('button').forEach((b) => { b.tabIndex = -1; });
+    $('.js-hp-device', heroPhone).append(phoneCopy);
+    const heroWater = phoneWater(phoneCopy, { area: stage, rest: -5, range: 4 });
+    // L'ouverture vide le téléphone, puis le remplit quand il arrive.
+    phoneCopy.addEventListener('hb:empty', () => heroWater.set(0));
+    phoneCopy.addEventListener('hb:pour', () => { heroWater.nudge(-8); setTimeout(() => heroWater.fill(Number(phoneCopy.dataset.level), true), 250); });
+    phoneCopy.addEventListener('hb:level', () => heroWater.fill(Number(phoneCopy.dataset.level)));
+    function placePhone(z, left, top) {
+      const on = z > 0;
+      heroPhone.hidden = !on;
+      story.classList.toggle('phone-lead', on && PHONE.matches);
+      if (!on) return;
+      heroPhone.style.setProperty('--hp-z', z.toFixed(3));
+      heroPhone.style.setProperty('--hp-left', `${left.toFixed(1)}px`);
+      heroPhone.style.setProperty('--hp-top', `${top.toFixed(1)}px`);
+    }
 
     // Place le popover sous l'icône de la barre de menus, à l'échelle de la fenêtre,
     // et centre le grand anneau derrière lui.
@@ -1260,19 +1843,33 @@
     function layout() {
       const s = stage.getBoundingClientRect(), icon = miniBtn.getBoundingClientRect();
       const natural = POP_H;
-      const mobile = innerWidth <= 760;
+      const mobile = PHONE.matches;
       let zoom, left, top;
       if (mobile) {
         const room = s.height - (heroCopy.offsetTop + heroCopy.offsetHeight) - 30;
         zoom = clamp(room / natural, .5, 1);
         left = (s.width - POP_W * zoom) / 2;
         top = s.height - natural * zoom - 12;
+        // Sur mobile, l'iPhone occupe la place du popover jusqu'au début de la journée.
+        const z = clamp((room - TAG) / PH_H, 0, .75);
+        if (z >= .3) placePhone(z, (s.width - PH_W * z) / 2, s.height - PH_H * z - TAG - 8);
+        else placePhone(0);
       } else {
         zoom = clamp((s.height - 40) / 640, .9, 1.9);
         const cx = icon.left + icon.width / 2 - s.left, w = POP_W * zoom;
         const copyEnd = heroCopy.offsetLeft + heroCopy.offsetWidth + 36;
         left = clamp(cx - w / 2, Math.min(copyEnd, s.width - w - 14), s.width - w - 14);
         top = -7;
+        // L'iPhone se loge entre le texte et le popover : celui-ci glisse vers la
+        // droite autant que sa flèche, toujours sous l'icône, le permet. Penché, le
+        // téléphone gagne un peu de largeur, d'où les 60 px.
+        const pushed = Math.max(left, clamp(s.width - w - 14, cx - (POP_W - 22) * zoom, cx - 22 * zoom));
+        const gap = pushed - copyEnd;
+        const z = Math.min((gap - 24) / (PH_W + 60), (s.height - TAG - 60) / PH_H, .72);
+        if (z >= .5) {
+          left = pushed;
+          placePhone(z, copyEnd + (gap - PH_W * z) / 2 - 12, s.height - PH_H * z - TAG - 4);
+        } else placePhone(0);
         stage.style.setProperty('--arrow', `${clamp((cx - left) / zoom, 22, POP_W - 22)}px`);
       }
       stage.style.setProperty('--pz', zoom.toFixed(3));
@@ -1337,6 +1934,7 @@
       moments.forEach((m, n) => m.node.classList.toggle('on', n === i));
       pips.forEach((p, n) => { p.classList.toggle('on', n === i); p.classList.toggle('done', n < i); });
       const m = moments[i];
+      story.dataset.sky = m ? SKIES[i] : '';
       setPop(m ? m.pop : popOpenLive);
       menubar.classList.toggle('on-call', Boolean(m && m.call));
       if (!m) return;
@@ -1418,9 +2016,29 @@
   (() => {
     const items = $$('[data-reveal]');
     if (!('IntersectionObserver' in window)) { items.forEach((n) => n.classList.add('in')); return; }
+    // Les titres montent ligne par ligne, chacune sortant de sa découpe ; une
+    // fois arrivés, le découpage est défait pour que le texte suive la fenêtre.
+    // anime.js 5 découpe les lignes à l'image suivante : l'effet part quand
+    // elles existent, une seule fois.
+    function revealLines(h) {
+      let done = false;
+      const split = A.splitText(h, { lines: { wrap: 'clip' } });
+      split.addEffect(({ lines }) => {
+        if (done || !lines.length) return;
+        done = true;
+        lines.forEach((n) => { n.style.transform = 'translateY(118%)'; });
+        h.style.transition = 'none';
+        h.classList.add('in');
+        A.animate(lines, {
+          y: ['118%', '0%'], duration: 1000, ease: 'out(4)', delay: A.stagger(90),
+          onComplete: () => { split.revert(); h.style.transition = ''; },
+        });
+      });
+    }
     const io = new IntersectionObserver((entries) => entries.forEach((e) => {
       if (!e.isIntersecting) return;
-      e.target.classList.add('in');
+      if (motion && e.target.matches('h2, h3')) revealLines(e.target);
+      else e.target.classList.add('in');
       io.unobserve(e.target);
     }), { rootMargin: '0px 0px -12% 0px', threshold: .12 });
     items.forEach((n) => io.observe(n));
@@ -1462,27 +2080,28 @@
 
   // ---------- Gourde ----------
   (() => {
-    const CAP = 750, H = 240;
+    const CAP = 750, H = 240; // l'eau pleine affleure les épaules (y 82), vide elle touche le fond
     const level = $('.js-level'), status = $('.js-bottle-status'), bottle = $('.bottle');
-    const front = $('.js-wave-front'), back = $('.js-wave-back');
+    const front = $('.js-wave-front'), back = $('.js-wave-back'), line = $('.js-wave-line');
 
     // L'eau a de l'inertie : le défilement de la page la fait pencher et onduler,
     // un appui sur une graduation aussi, puis elle se calme. Deux vagues, l'une
     // derrière l'autre, donnent la profondeur.
     const liquid = { amp: 0, phase: 0, tilt: 0, lean: 0, raf: 0, last: 0, seen: false };
     const REST = 1.4; // la ride qui reste quand l'eau est au repos
-    function surface(base, amp, phase, tilt) {
+    function crest(base, amp, phase, tilt) {
       let d = '';
-      for (let x = -10; x <= 160; x += 10) {
-        const y = base + amp * Math.sin(x * .062 + phase) + amp * .38 * Math.sin(x * .13 - phase * 1.4) + tilt * (x - 75) / 75;
+      for (let x = -10; x <= 170; x += 5) {
+        const y = base + amp * Math.sin(x * .062 + phase) + amp * .38 * Math.sin(x * .13 - phase * 1.4) + tilt * (x - 80) / 80;
         d += `${x === -10 ? 'M' : 'L'}${x} ${y.toFixed(2)}`;
       }
-      return `${d} V320 H-10z`;
+      return d;
     }
     function drawLiquid() {
-      const amp = Math.max(liquid.amp, REST);
-      front.setAttribute('d', surface(54, amp, liquid.phase, liquid.tilt));
-      back.setAttribute('d', surface(52, amp * 1.25, liquid.phase * .8 + 2.1, -liquid.tilt * .6));
+      const amp = Math.max(liquid.amp, REST), top = crest(82, amp, liquid.phase, liquid.tilt);
+      front.setAttribute('d', `${top} V360 H-10z`);
+      line.setAttribute('d', top);
+      back.setAttribute('d', `${crest(80, amp * 1.25, liquid.phase * .8 + 2.1, -liquid.tilt * .6)} V360 H-10z`);
     }
     function stepLiquid(now) {
       const dt = Math.min(now - (liquid.last || now - 16), 50);
@@ -1512,7 +2131,9 @@
     const buttons = $$('.marks button');
     let drunk = 0;
     function draw(text) {
-      level.style.transform = `translateY(${(H * drunk / CAP).toFixed(1)}px)`;
+      // Finie, l'eau descend sous le fond pour qu'aucune vague n'en dépasse
+      level.style.transform = `translateY(${(drunk >= CAP ? H + 24 : H * drunk / CAP).toFixed(1)}px)`;
+      bottle.classList.toggle('empty', drunk >= CAP);
       stir(9);
       buttons.forEach((b) => b.setAttribute('aria-pressed', String(drunk > 0 && Number(b.dataset.f) * CAP <= drunk)));
       status.textContent = text;
@@ -1560,6 +2181,256 @@
     $$('.js-year').forEach((node) => { node.innerHTML = html; });
   })();
 
+  // ---------- Les écrans de l'app : les flèches avancent d'une vue ----------
+  (() => {
+    const list = $('.js-shots'), prev = $('.js-shots-prev'), next = $('.js-shots-next');
+    const move = (dir) => {
+      const step = list.children[1].offsetLeft - list.children[0].offsetLeft;
+      list.scrollBy({ left: dir * step * Math.max(1, Math.floor(list.clientWidth / step) - 1), behavior: calm.matches ? 'auto' : 'smooth' });
+    };
+    prev.addEventListener('click', () => move(-1));
+    next.addEventListener('click', () => move(1));
+    const paint = () => {
+      prev.disabled = list.scrollLeft < 8;
+      next.disabled = list.scrollLeft > list.scrollWidth - list.clientWidth - 8;
+    };
+    list.addEventListener('scroll', paint, { passive: true });
+    addEventListener('resize', paint);
+    paint();
+  })();
+
+  // ---------- L'eau d'un iPhone : elle reste à niveau quand il penche ----------
+  // Le téléphone penche avec le pointeur au-dessus de sa zone ; la surface se
+  // remet à l'horizontale du monde avec un ballant qui dépasse un peu, puis se
+  // pose. Le défilement la fait tanguer. Sert à l'iPhone du héros et à celui de
+  // la section iPhone. Avec Reduce Motion, rien ne bouge.
+  function phoneWater(phone, { area, rest = 0, range = 8 }) {
+    const group = $('.js-ph-water', phone), front = $('.js-ph-front', phone), back = $('.js-ph-back', phone);
+    const level = Number(phone.dataset.level || .64);
+    const w = { level, target: level, amp: 0, phase: 0, tilt: rest, aim: rest, angle: -rest, vel: 0, raf: 0, last: 0, seen: false };
+    const REST = 1.2; // la ride qui reste quand l'eau est au repos
+    function surface(base, amp, phase) {
+      let d = '';
+      for (let x = -30; x <= 230; x += 10) {
+        const y = base + amp * Math.sin(x * .07 + phase) + amp * .4 * Math.sin(x * .15 - phase * 1.3);
+        d += `${x === -30 ? 'M' : 'L'}${x} ${y.toFixed(2)}`;
+      }
+      return `${d} V280 H-30z`;
+    }
+    function draw() {
+      const base = 169 - 138 * w.level, amp = Math.max(w.amp, REST);
+      front.setAttribute('d', surface(base, amp, w.phase));
+      back.setAttribute('d', surface(base - 2, amp * 1.3, w.phase * .8 + 2.1));
+      group.setAttribute('transform', `rotate(${w.angle.toFixed(2)} 100 100)`);
+      phone.style.setProperty('--tilt', `${w.tilt.toFixed(2)}deg`);
+    }
+    function step(now) {
+      const dt = Math.min(now - (w.last || now - 16), 50), s = dt / 1000;
+      w.last = now;
+      w.tilt += (w.aim - w.tilt) * (1 - Math.exp(-dt / 160));
+      // Un ressort peu amorti ramène la surface à l'horizontale du monde.
+      const acc = 60 * (-w.tilt - w.angle) - 7 * w.vel;
+      w.vel += acc * s;
+      w.angle += w.vel * s;
+      w.amp = Math.max(w.amp * Math.exp(-dt / 900), Math.min(Math.abs(w.vel) * .22, 8));
+      w.phase += dt * (.003 + w.amp * .0008);
+      w.level += (w.target - w.level) * (1 - Math.exp(-dt / 280));
+      draw();
+      const moving = Math.abs(w.aim - w.tilt) > .02 || Math.abs(w.vel) > .05 || Math.abs(w.tilt + w.angle) > .05
+        || w.amp > .15 || Math.abs(w.target - w.level) > .001;
+      if (moving && w.seen) w.raf = requestAnimationFrame(step);
+      else { w.raf = 0; w.last = 0; }
+    }
+    function wake() {
+      if (calm.matches) { w.level = w.target; w.tilt = w.aim = rest; w.angle = -rest; w.vel = w.amp = 0; draw(); return; }
+      if (!w.raf && w.seen) w.raf = requestAnimationFrame(step);
+    }
+
+    if ('IntersectionObserver' in window) {
+      new IntersectionObserver(([e]) => { w.seen = e.isIntersecting; if (w.seen) wake(); }, { rootMargin: '10% 0px' }).observe(phone);
+    } else w.seen = true;
+    area.addEventListener('pointermove', (e) => {
+      if (e.pointerType !== 'mouse' || calm.matches) return;
+      const r = phone.getBoundingClientRect();
+      w.aim = rest + clamp((e.clientX - (r.left + r.width / 2)) / (innerWidth / 2) * range, -range, range);
+      wake();
+    });
+    area.addEventListener('pointerleave', () => { w.aim = rest; wake(); });
+    let lastY = scrollY, lastT = performance.now();
+    addEventListener('scroll', () => {
+      const now = performance.now(), v = (scrollY - lastY) / Math.max(now - lastT, 8);
+      lastY = scrollY; lastT = now;
+      if (!w.seen || calm.matches) return;
+      w.vel += clamp(-v * 40, -60, 60);
+      wake();
+    }, { passive: true });
+    draw();
+
+    return {
+      // Le niveau rejoint sa cible ; une prise fait des vagues.
+      fill(frac, splash) { w.target = frac; if (splash) w.amp = Math.max(w.amp, 6); wake(); },
+      // Pose un niveau sans transition (avant une entrée).
+      set(frac) { w.level = w.target = frac; draw(); },
+      // Un à-coup : le téléphone penche de plus, puis revient ; l'eau ballotte.
+      nudge(deg) { if (calm.matches) return; w.tilt += deg; w.vel -= deg * 6; w.amp = Math.max(w.amp, 5); wake(); },
+    };
+  }
+
+  // ---------- iPhone : l'écran Aujourd'hui, et son eau qui reste à niveau ----------
+  // Un état à part, celui du téléphone : la synchro Mac ↔ iPhone n'existe pas
+  // encore, la démonstration ne la laisse donc pas croire.
+  (() => {
+    const store = $('.js-iphone-store');
+    if (IPHONE_URL) {
+      store.href = IPHONE_URL;
+      store.removeAttribute('aria-disabled');
+      $('.js-iphone-line', store).textContent = 'Download on the';
+      $('.js-iphone-name', store).textContent = 'App Store';
+    }
+
+    const phone = $('#iphone .js-phone'), section = $('#iphone');
+    const GOAL = 2000, START = 480, END = 1320, ARC = 540.35;
+    const STREAK = 11; // jours réguliers avant aujourd'hui
+    const el = {
+      pane: $('.js-ph-pane', phone), arc: $('.js-ph-arc', phone), pct: $('.js-ph-pct', phone), amounts: $('.js-ph-amounts', phone), pace: $('.js-ph-pace', phone),
+      chip: $('.js-ph-chip', phone), streak: $('.js-ph-streak', phone), rows: $('.js-ph-rows', phone), log: $('.js-ph-log', phone),
+      live: $('#live'),
+    };
+    const fmt = (ml) => hydro.fmt(ml);
+    const fmtTime = (m) => `${((Math.floor(m / 60) + 11) % 12) + 1}:${String(m % 60).padStart(2, '0')} ${m < 720 ? 'AM' : 'PM'}`;
+    let entries = hydro.exampleDay(hydro.live.minutes, [250, 330, 250, 200, 250, 330, 200, 150], 150);
+    let pctShown = 64, pctRaf = 0, wasRegular = true;
+
+    function rollPct(to) {
+      cancelAnimationFrame(pctRaf);
+      const show = (v) => { el.pct.textContent = `${v}%`; el.pct.classList.toggle('wide', v >= 100); };
+      if (calm.matches) { pctShown = to; show(to); return; }
+      const from = pctShown, t0 = performance.now();
+      const step = (now) => {
+        const k = Math.min((now - t0) / 500, 1);
+        pctShown = from + (to - from) * (1 - Math.pow(1 - k, 3));
+        show(Math.round(pctShown));
+        if (k < 1) pctRaf = requestAnimationFrame(step);
+      };
+      pctRaf = requestAnimationFrame(step);
+    }
+
+    // ----- L'eau, partagée avec l'iPhone du héros.
+    const water = phoneWater(phone, { area: section });
+    // ----- L'écran
+    function paint(added) {
+      const total = entries.reduce((sum, e) => sum + e.ml, 0);
+      const frac = total / GOAL, done = total >= GOAL;
+      const expected = clamp((hydro.live.minutes - START) / (END - START), 0, 1) * GOAL;
+      const behind = !done && total < expected - 50;
+      el.arc.setAttribute('stroke-dashoffset', (ARC * (1 - clamp(frac, 0, 1))).toFixed(2));
+      el.arc.style.opacity = total > 0 ? 1 : 0;
+      el.arc.setAttribute('stroke', done ? 'url(#g-goal)' : 'url(#g-ph-arc)');
+      el.pane.classList.toggle('goal', done);
+      rollPct(Math.round(frac * 100));
+      el.amounts.textContent = `${fmt(total)} / ${fmt(GOAL)}`;
+      el.pace.textContent = done ? '' : behind ? `${fmt(Math.round((expected - total) / 10) * 10)} behind` : 'On track';
+      el.pace.classList.toggle('behind', behind);
+      // Le jour compte dans la série dès la moitié de l'objectif.
+      const regular = total >= GOAL / 2;
+      el.chip.classList.toggle('regular', regular);
+      el.streak.textContent = `${STREAK + (regular ? 1 : 0)} regular days`;
+      if (regular !== wasRegular && added) replay(el.chip, 'bump');
+      wasRegular = regular;
+      const latest = entries.slice(-2).reverse();
+      el.rows.innerHTML = latest.length
+        ? latest.map((e, n) => `<li${n === 0 && added ? ' class="new"' : ''}><span>${fmtTime(e.t)}</span><b>+${fmt(e.ml)}</b></li>`).join('')
+        : '<li class="empty">Nothing logged yet today.</li>';
+      el.log.textContent = `Today's log (${entries.length})`;
+      water.fill(Math.min(frac, 1), added);
+    }
+    function add(ml) {
+      entries.push({ t: hydro.live.minutes, ml });
+      paint(true);
+      el.live.textContent = `iPhone: ${fmt(ml)} logged, ${Math.round(entries.reduce((s, e) => s + e.ml, 0) / GOAL * 100)}% of the goal.`;
+    }
+
+    $$('.js-ph-preset', phone).forEach((b) => b.addEventListener('click', () => { replay(b, 'hit'); add(Number(b.dataset.ml)); }));
+
+    // Hold to Add : 200 ml par seconde tant qu'on tient, comme dans l'app.
+    const hold = $('.js-ph-hold', phone), lbl = $('.js-ph-hold-lbl', phone);
+    let t0 = 0, raf = 0, amount = 0;
+    const tickHold = (now) => {
+      amount = Math.round(((now - t0) / 1000) * 200 / 10) * 10;
+      hold.style.setProperty('--held', Math.min(amount / 600, 1).toFixed(3));
+      lbl.textContent = amount ? `+${fmt(amount)}` : 'Hold to Add';
+      raf = requestAnimationFrame(tickHold);
+    };
+    const release = (commit) => {
+      if (!t0) return;
+      cancelAnimationFrame(raf);
+      t0 = 0;
+      hold.classList.remove('holding');
+      hold.style.setProperty('--held', 0);
+      lbl.textContent = 'Hold to Add';
+      if (commit && amount > 0) add(amount);
+      amount = 0;
+    };
+    hold.addEventListener('pointerdown', (e) => {
+      if (e.button) return;
+      hold.setPointerCapture(e.pointerId);
+      t0 = performance.now(); amount = 0;
+      hold.classList.add('holding');
+      raf = requestAnimationFrame(tickHold);
+    });
+    hold.addEventListener('pointerup', () => release(true));
+    hold.addEventListener('pointercancel', () => release(false));
+    hold.addEventListener('click', (e) => { if (e.detail === 0) add(200); });
+
+    $('.js-ph-reset').addEventListener('click', () => { entries = []; paint(true); el.live.textContent = 'iPhone: the day starts over at zero.'; });
+
+    // L'heure et la date de la barre d'état, et le repère de l'anneau, sur les deux iPhone.
+    function paintClock() {
+      const m = hydro.live.minutes, date = new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' });
+      $$('.js-phone').forEach((node) => {
+        $('.js-ph-clock', node).textContent = fmtTime(m).replace(/ .*/, '');
+        $('.js-ph-date', node).textContent = date;
+        $('.js-ph-tick', node).setAttribute('transform', `rotate(${clamp((m - START) / (END - START), 0, 1) * 360} 100 100)`);
+      });
+    }
+    paint(false);
+    paintClock();
+    addEventListener('hb:minute', () => { paintClock(); paint(false); });
+    // L'iPhone du héros montre la même journée, figée.
+    const twin = $('.js-hero-phone .js-phone'), day = entries.reduce((s, e) => s + e.ml, 0) / GOAL;
+    twin.dataset.level = day;
+    ['.ph-caption', '.js-ph-chip', '.js-ph-rows', '.js-ph-log'].forEach((q) => { $(q, twin).innerHTML = $(q, phone).innerHTML; });
+    $('.js-ph-chip', twin).className = $('.js-ph-chip', phone).className;
+    $('.js-ph-pct', twin).textContent = `${Math.round(day * 100)}%`;
+    $('.js-ph-arc', twin).setAttribute('stroke-dashoffset', (ARC * (1 - day)).toFixed(2));
+    twin.dispatchEvent(new Event('hb:level'));
+
+    // L'arrivée : le téléphone monte sur un ressort, se pose en penchant un peu,
+    // et l'anneau comme l'eau se remplissent jusqu'à la journée en cours.
+    if (motion) {
+      const stage = $('.phone-stage', section);
+      stage.removeAttribute('data-reveal');
+      const empty = () => {
+        el.arc.setAttribute('stroke-dashoffset', ARC);
+        el.arc.style.opacity = 0;
+        pctShown = 0;
+        el.pct.textContent = '0%';
+        water.set(0);
+      };
+      empty();
+      stage.style.opacity = 0;
+      new IntersectionObserver(([e], obs) => {
+        if (!e.isIntersecting) return;
+        obs.disconnect();
+        A.animate(stage, {
+          opacity: [0, 1], y: [120, 0], ease: A.spring({ bounce: .26, duration: 850 }),
+          onComplete: () => { stage.style.transform = ''; },
+        });
+        setTimeout(() => { water.nudge(6); paint(false); }, 420);
+      }, { threshold: .3 }).observe(stage);
+    }
+  })();
+
   // ---------- Copier le lien profond ----------
   (() => {
     const b = $('.js-copy');
@@ -1569,6 +2440,69 @@
       b.classList.add('done');
       setTimeout(() => { b.textContent = 'Copy'; b.classList.remove('done'); }, 1600);
     });
+  })();
+
+  // ---------- L'ouverture : la journée commence ----------
+  // Le titre monte ligne par ligne, le popover tombe de l'icône de la barre de
+  // menus, l'anneau se remplit jusqu'à 68 %, puis l'iPhone arrive, penche, et
+  // son eau se remplit en ballottant. Un seul enchaînement, une seule fois.
+  (() => {
+    if (!motion || scrollY > innerHeight * .3) return;
+    const { createTimeline, stagger, spring, splitText } = A;
+    const story = $('.js-story'), copy = $('.hero-copy'), h1 = $('h1', copy);
+    const others = [...copy.children].filter((n) => n !== h1);
+    const pop = $('.js-popover'), device = $('.js-hero-phone .hp-device'), tag = $('.js-hero-phone .hp-tag');
+    const heroCopyPhone = $('.js-hero-phone .phone');
+    const clean = (nodes) => nodes.forEach((n) => ['opacity', 'transform', 'filter'].forEach((p) => n.style.removeProperty(p)));
+
+    // Tout part caché ; le titre attend que ses lignes soient découpées.
+    h1.style.opacity = 0;
+    others.forEach((n) => { n.style.opacity = 0; });
+    pop.style.opacity = 0;
+    device.style.opacity = 0;
+    tag.style.opacity = 0;
+    hydro.paintIntake([], { celebrate: false });
+    heroCopyPhone.dispatchEvent(new Event('hb:empty'));
+
+    const play = (lines) => createTimeline({ defaults: { ease: 'out(4)', duration: 1000 } })
+      .add(lines, { y: ['118%', '0%'] }, stagger(90, { start: 80 }))
+      .add(others, { opacity: [0, 1], y: [16, 0], filter: ['blur(6px)', 'blur(0px)'], duration: 800 }, stagger(80, { start: 380 }))
+      .add(pop, { opacity: [0, 1], scale: [.84, 1], y: [-14, 0], ease: spring({ bounce: .24, duration: 700 }) }, 520)
+      .call(() => {
+        story.classList.add('filling');
+        hydro.paintIntake(hydro.live.entries, { celebrate: false });
+        setTimeout(() => story.classList.remove('filling'), 1600);
+      }, 760)
+      .add(device, {
+        opacity: [0, 1], y: [160, 0], ease: spring({ bounce: .3, duration: 900 }),
+        onBegin: () => heroCopyPhone.dispatchEvent(new Event('hb:pour')),
+      }, 980)
+      .add(tag, { opacity: [0, 1], y: [12, 0], duration: 600 }, 1500)
+      .then(() => { split.revert(); clean([...others, pop, device, tag]); });
+
+    let started = false;
+    const split = splitText(h1, { lines: { wrap: 'clip' } });
+    split.addEffect(({ lines }) => {
+      if (started || !lines.length) return;
+      started = true;
+      lines.forEach((n) => { n.style.transform = 'translateY(118%)'; });
+      h1.style.removeProperty('opacity');
+      play(lines);
+    });
+    // Filet de sécurité : si le découpage n'arrive pas, tout s'affiche.
+    setTimeout(() => { if (!started) { started = true; split.revert(); h1.style.removeProperty('opacity'); clean([...others, pop, device, tag]); hydro.paintIntake(hydro.live.entries, { celebrate: false }); heroCopyPhone.dispatchEvent(new Event('hb:pour')); } }, 1200);
+
+  })();
+
+  // ---------- Le menu de téléchargement s'ouvre sur un ressort ----------
+  (() => {
+    if (!motion) return;
+    const dl = $('.js-dl'), menu = $('.dl-menu', dl);
+    dl.addEventListener('toggle', () => {
+      if (!dl.open) return;
+      A.animate(menu, { opacity: [0, 1], scale: [.94, 1], y: [-6, 0], ease: A.spring({ bounce: .2, duration: 380 }) });
+    });
+    menu.style.transformOrigin = '28px 0';
   })();
 </script>
 </body>
