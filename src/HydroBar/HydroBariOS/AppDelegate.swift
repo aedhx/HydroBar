@@ -39,14 +39,16 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
         supportSubscription = support.isUnlockedPublisher
             .sink { manager.applySupportState(unlocked: $0) }
         support.start()
+        prepareFelt()
         return true
     }
 
-    /// Un écran va s'afficher : réveillée en arrière-plan, l'app n'arrive pas ici et ne dessine rien.
-    func application(_ application: UIApplication, configurationForConnecting connectingSceneSession: UISceneSession,
-                     options: UIScene.ConnectionOptions) -> UISceneConfiguration {
-        MainActor.assumeIsolated { FeltReserveKeeper.prepareAtLaunch() }
-        return UISceneConfiguration(name: nil, sessionRole: connectingSceneSession.role)
+    /// Dès qu'un écran va s'afficher, session nouvelle ou reprise : `configurationForConnecting`
+    /// n'est promis que pour une session nouvelle. Réveillée en arrière-plan, l'app n'arrive pas ici et ne dessine rien.
+    private func prepareFelt() {
+        NotificationCenter.default.addObserver(forName: UIScene.willConnectNotification, object: nil, queue: nil) { _ in
+            MainActor.assumeIsolated { FeltReserveKeeper.prepareAtLaunch() }
+        }
     }
 
     func userNotificationCenter(_ center: UNUserNotificationCenter,

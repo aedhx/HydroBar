@@ -86,7 +86,7 @@ enum FeltMaterial {
     }
 
     /// La découpe d'une pièce, tout en pixels entiers : un demi-pixel laisserait un trait entre deux morceaux.
-    private struct Cut {
+    struct Cut {
         let radius: CGFloat, height: CGFloat?, lift: FeltLift, scale: CGFloat
 
         /// Les bords préparés, par rayon ; un autre rayon prend le plus proche, à l'échelle.

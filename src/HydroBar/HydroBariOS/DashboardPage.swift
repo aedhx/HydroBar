@@ -72,6 +72,7 @@ struct PageDots: View {
     @Binding var selection: Int
     /// Sous la Feutrine : clairs sur la mer d'Aujourd'hui, à l'encre sur le feutre uni.
     let isOnSea: Bool
+    @Environment(\.isFelt) private var isFelt
 
     var body: some View {
         HStack(spacing: 8) {
@@ -79,7 +80,8 @@ struct PageDots: View {
                 Circle()
                     .fill((isOnSea ? Brand.labelOnWater : Brand.labelOnDark).opacity(index == selection ? 0.95 : 0.35))
                     .frame(width: 7, height: 7)
-                    .animation(.easeOut(duration: 0.25), value: isOnSea)
+                    // Sous le Verre, la valeur ne bouge jamais : rien n'est animé, rien n'est coupé.
+                    .animation(.easeOut(duration: 0.25), value: isFelt && isOnSea)
             }
         }
         .padding(.horizontal, 10)

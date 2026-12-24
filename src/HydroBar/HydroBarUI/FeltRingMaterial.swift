@@ -50,9 +50,7 @@ enum FeltRingMaterial {
     /// Le trou : un rond de feutrine que l'eau recouvre. `isPlain` : sans trame sous le pourcentage.
     @MainActor static func hole(_ size: FeltRingSize, tone: FeltTone, isPlain: Bool, scale: CGFloat, atOnce: Bool) -> CGImage? {
         FeltReserve.shared.awaited(.ring(.hole(isPlain: isPlain), size, tone: tone.hex, scale: scale), atOnce: atOnce) {
-            let bitmap = try sheet(size, scale), edge = arc(size.holeRadius)
-            bitmap.felt(closed(edge), edges: [edge], tone: tone, grain: isPlain ? 0 : 0.6, hair: 0.4 * size.hair, seed: 7, at: origin(size, scale))
-            return [try bitmap.image()]
+            try drawHole(size, tone: tone, isPlain: isPlain, scale: scale)
         }?.first
     }
 
@@ -98,6 +96,12 @@ enum FeltRingMaterial {
         whole.shade(ring(size), blur: 9 * size.unit, opacity: 0.5, at: origin(size, 1))
         end.shade(closed(capOutline(half: size.thickness / 2, from: -60 * size.unit)), blur: 9 * size.unit, opacity: 0.5, at: capOrigin(size, 1))
         return [try whole.image(), try end.image()]
+    }
+
+    static func drawHole(_ size: FeltRingSize, tone: FeltTone, isPlain: Bool, scale: CGFloat) throws -> [CGImage] {
+        let bitmap = try sheet(size, scale), edge = arc(size.holeRadius)
+        bitmap.felt(closed(edge), edges: [edge], tone: tone, grain: isPlain ? 0 : 0.6, hair: 0.4 * size.hair, seed: 7, at: origin(size, scale))
+        return [try bitmap.image()]
     }
 
     static func drawButton(_ size: FeltRingSize, palette: FeltPalette, scale: CGFloat) throws -> [CGImage] {

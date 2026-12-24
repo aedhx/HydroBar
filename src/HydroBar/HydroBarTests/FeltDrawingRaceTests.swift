@@ -28,18 +28,40 @@ import Testing
         return try bytes(bitmap.image())
     }
 
-    /// L'anneau, son boudin, son bouton, la mer et une trame : tout ce qui se dessine à côté.
+    /// Le pire voisin : l'eau de l'anneau qui bouge, ombres, brins, couture et bulles, en douze opacités.
+    /// Ses traits courts suffisent à abîmer un tracé transparent dessiné ailleurs au même moment.
+    private static func water() throws -> Data {
+        let bitmap = try FeltBitmap(width: 700, height: 500), context = bitmap.context
+        let opacities = [0.02, 0.03, 0.045, 0.065, 0.08, 0.09, 0.3, 0.35, 0.4, 0.5, 0.65, 0.9]
+        context.setLineCap(.round)
+        for index in 0..<3000 {
+            context.setStrokeColor(CGColor(srgbRed: 0.02, green: 0.05, blue: 0.16, alpha: opacities[index % opacities.count]))
+            context.setLineWidth(0.9)
+            let x = CGFloat(index % 100) * 7, y = CGFloat(index / 100) * 15
+            context.move(to: CGPoint(x: x, y: y))
+            context.addQuadCurve(to: CGPoint(x: x + 6, y: y + 5), control: CGPoint(x: x + 1, y: y + 6))
+            context.strokePath()
+        }
+        return try bytes(bitmap.image())
+    }
+
+    /// Les pièces, l'anneau entier, la mer et une trame : tout ce qui se dessine à côté.
     private static let drawings: [FeltReserve.Drawing] = {
         let palette = FeltPalette.day, size = FeltRingSize(diameter: 304)
-        return [{ try FeltRingMaterial.drawRail(size, tone: palette.rail, thread: palette.railStitch, scale: 2) },
+        let card = FeltMaterial.Cut(radius: 26, height: nil, lift: .card, scale: 2), key = FeltMaterial.Cut(radius: 14, height: nil, lift: .piece, scale: 2)
+        return [{ try card.draw(palette.card, FeltFill.cardGrain) }, { try key.draw(palette.key, FeltFill.grain) },
+                { try FeltRingMaterial.drawHole(size, tone: palette.hole, isPlain: false, scale: 2) },
+                { try FeltRingMaterial.drawRail(size, tone: palette.rail, thread: palette.railStitch, scale: 2) },
                 { try FeltRingMaterial.drawRoll(size, tone: 0x2982DC, scale: 2) }, { try FeltRingMaterial.drawRoll(size, tone: 0x1C5D25, scale: 2) },
                 { try FeltRingMaterial.drawShadow(size) }, { try FeltRingMaterial.drawButton(size, palette: palette, scale: 2) },
                 FeltSea.drawing(palette, 440, false, 2), { try FeltMaterial.weave(palette.sky, 1, 2) }]
     }()
 
     /// Les uns après les autres sur leur fil, comme dans l'app, pendant que le fil principal dessine sans cesse.
-    @Test @MainActor func theyDoNotSpoilWhatTheMainThreadDraws() async throws {
-        let alone = try Self.drawings.map { try $0().map(Self.bytes) }, neighbour = try Self.neighbour()
+    /// Dans les deux sens : ni les nôtres, ni les siens ne sont abîmés.
+    @Test(arguments: [false, true]) @MainActor func theyDoNotSpoilWhatTheMainThreadDraws(isWater: Bool) async throws {
+        let draw = isWater ? Self.water : Self.neighbour
+        let alone = try Self.drawings.map { try $0().map(Self.bytes) }, neighbour = try draw()
         let queue = DispatchQueue(label: "essai", qos: .userInitiated), turned = Flag(), done = Flag()
         // Chacun attend l'autre : un tour complet d'un côté, quarante dessins de l'autre, quelle que soit la charge du Mac.
         async let spoiled: [Int] = withCheckedContinuation { reply in
@@ -56,7 +78,7 @@ import Testing
         var drawn = 0, wrong = 0
         while drawn < 40 || !turned.isRaised {
             drawn += 1
-            if try Self.neighbour() != neighbour { wrong += 1 }
+            if try draw() != neighbour { wrong += 1 }
             await Task.yield()
         }
         done.raise()
