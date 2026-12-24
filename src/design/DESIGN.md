@@ -336,7 +336,7 @@ The app's monthly recap card: the Recap Blue gradient at 135°, 22px corners, 30
 - **Do** let the site menu bar follow the ground beneath it: dark glass over dark panes, the light bar over light panes.
 - **Do** ease the page's transitions with cubic-bezier(.16, 1, .3, 1): 0.2s for buttons, 0.45–0.9s for content, around 1s for arcs.
 - **Do** give every control an answer to hover, press and focus, and make recreated interface respond like the app.
-- **Do** collapse every transition to 0.01ms under Reduce Motion, so the day reads as discrete stops.
+- **Do** stop all movement under Reduce Motion: positions, sizes and loops change at once, so the day reads as discrete stops. Only short fades stay (opacity or the sky's color, 0.12–0.2s; the menu bar toast stays up 1.5s).
 
 ### Don't:
 - **Don't** put white text on systemBlue (#0a84ff); use Action Blue (#0068d6).

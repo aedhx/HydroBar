@@ -821,7 +821,15 @@
 
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { transition-duration: .01ms !important; transition-delay: 0s !important; animation-duration: .01ms !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; }
+    /* Plus rien ne bouge, mais ce qui paraît ou s'en va garde un fondu court. */
+    .js [data-reveal], .hero-copy, .hero-phone, .event-text, .event .note, .pop-anchor, .halo-center, .day-rail, .stars { transition: opacity .18s ease-out, visibility .18s !important; }
+    .heaven { transition: background-color .18s ease-out !important; }
+    .faq details::details-content { transition: opacity .18s ease-out !important; }
+    .p-view, .dial-center.swap > *, .bottle-status.swap { animation: fade .18s ease-out !important; }
+    .mb-toast.show { animation: toast-fade 1.5s ease-out !important; }
   }
+  @keyframes fade { from { opacity: 0; } }
+  @keyframes toast-fade { 0%, 100% { opacity: 0; transform: translate(-50%, 0); } 12%, 85% { opacity: 1; transform: translate(-50%, 0); } }
 </style>
 </head>
 <body>
@@ -1528,7 +1536,8 @@
     if (APP_STORE_URL) store.href = APP_STORE_URL; else store.remove();
     // Le menu s'ouvre depuis le bouton et se referme par le même chemin, un peu
     // plus vite ; un clic en cours de route le fait repartir dans l'autre sens.
-    const menu = $('.dl-menu', dl), HIDDEN = { opacity: 0, transform: 'translateY(-4px) scale(.98)' };
+    // Mouvement réduit : le fondu seul.
+    const menu = $('.dl-menu', dl), HIDDEN = { opacity: 0, transform: calm.matches ? 'none' : 'translateY(-4px) scale(.98)' };
     const isOpen = () => dl.open && !dl.classList.contains('closing');
     let fx = null;
     function slide(shown) {
@@ -1539,13 +1548,12 @@
       fx = menu.animate([from, shown ? { opacity: 1, transform: 'none' } : HIDDEN], { duration: shown ? 220 : 140, easing: 'cubic-bezier(.16, 1, .3, 1)', fill: shown ? 'none' : 'forwards' });
       fx.onfinish = () => { if (!shown) { dl.open = false; dl.classList.remove('closing'); fx.cancel(); } fx = null; };
     }
-    const open = () => { if (calm.matches) dl.open = true; else slide(true); };
     const close = (refocus) => {
       if (!isOpen()) return;
-      if (calm.matches) dl.open = false; else slide(false);
+      slide(false);
       if (refocus) summary.focus();
     };
-    summary.addEventListener('click', (e) => { e.preventDefault(); if (isOpen()) close(false); else open(); });
+    summary.addEventListener('click', (e) => { e.preventDefault(); if (isOpen()) close(false); else slide(true); });
     dl.addEventListener('toggle', () => { if (dl.open) $('.dl-item', dl).focus({ preventScroll: true }); });
     dl.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') { e.preventDefault(); close(true); return; }
@@ -1694,7 +1702,7 @@
     // Le journal garde ses lignes d'une fois sur l'autre : seule celle qu'on
     // ajoute entre, seule celle qu'on retire sort.
     function paintLog(entries) {
-      const still = calm.matches || el.log.hidden || !el.log.firstElementChild;
+      const still = el.log.hidden || !el.log.firstElementChild;
       const kept = new Map($$('li:not(.out)', el.log).map((li) => [li.dataset.key, li]));
       const nth = {};
       const rows = entries.map((e, i) => {
@@ -1719,12 +1727,13 @@
         at = li;
       });
       kept.forEach((li) => {
-        if (still) { li.remove(); return; }
+        if (still || calm.matches) { li.remove(); return; }
         li.classList.add('out');
         slideRow(li, false).onfinish = () => li.remove();
       });
     }
     function slideRow(li, enter) {
+      if (calm.matches) return li.animate({ opacity: [0, 1] }, { duration: 180, easing: 'ease-out' });
       const c = getComputedStyle(li);
       const shut = { height: 0, paddingTop: 0, paddingBottom: 0, opacity: 0, overflow: 'hidden' };
       const open = { height: c.height, paddingTop: c.paddingTop, paddingBottom: c.paddingBottom, opacity: 1, overflow: 'hidden' };
@@ -1827,7 +1836,11 @@
     logBtn.addEventListener('click', () => {
       const open = logBtn.getAttribute('aria-expanded') !== 'true';
       logBtn.setAttribute('aria-expanded', String(open));
-      if (calm.matches) { log.hidden = !open; return; }
+      if (calm.matches) {
+        log.hidden = !open;
+        if (open) log.animate({ opacity: [0, 1] }, { duration: 180, easing: 'ease-out' });
+        return;
+      }
       // Le popover s'agrandit au lieu de sauter ; un second clic repart d'où on en est.
       const at = { height: 0, marginTop: 0, opacity: 0 };
       if (!log.hidden) { const c = getComputedStyle(log); Object.assign(at, { height: c.height, marginTop: c.marginTop, opacity: c.opacity }); }
@@ -2079,7 +2092,7 @@
     let trip = null;
     function goTo(y, hash) {
       if (trip) trip.cancel();
-      if (calm.matches || Math.abs(y() - scrollY) < innerHeight * 2) {
+      if (Math.abs(y() - scrollY) < innerHeight * 2) {
         if (hash) return false; // le navigateur s'en charge
         scrollTo({ top: y(), behavior: calm.matches ? 'auto' : 'smooth' });
         return true;
