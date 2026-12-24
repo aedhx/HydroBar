@@ -1,0 +1,86 @@
+//
+//  DuoReducer.swift
+//  HydroBar
+//
+//  « À deux » : des fiches vers l'état affiché. Le chiffre et les sept jours
+//  se lisent dans le calendrier de l'appareil, à l'instant `now` : on ne
+//  cherche que des jours qui existent, du lien à aujourd'hui. Une clé
+//  impossible, à venir, ou d'un fuseau déjà demain ne compte donc jamais.
+//
+
+import Foundation
+
+enum DuoReducer {
+    // MARK: - Lien
+
+    /// - Parameters:
+    ///   - reading: une lecture de la zone. `nil` : iCloud a répondu, et la
+    ///     zone n'existe pas. Une erreur ne conclut jamais rien.
+    ///   - known: ce que l'appareil savait avant.
+    static func link(after reading: Result<DuoSnapshot?, any Error>, known: DuoLink) -> DuoLink {
+        switch reading {
+        case .failure:
+            return known
+        case .success(let snapshot?):
+            // Parti depuis un autre appareil : rien à annoncer.
+            if snapshot.mine.left { return .none }
+            return snapshot.theirs.left ? .ended : .live(snapshot)
+        case .success(nil):
+            switch known {
+            case .none: return .none
+            case .ended: return .ended
+            // Une invitation retirée avant que quelqu'un n'entre n'est pas une fin.
+            case .live(let last): return last.isTogether ? .ended : .none
+            }
+        }
+    }
+
+    // MARK: - État
+
+    static func state(of link: DuoLink, now: Date, calendar: Calendar) -> DuoState {
+        switch link {
+        case .none: .none
+        case .ended: .ended
+        case .live(let snapshot): snapshot.isTogether ? .together(together(snapshot, now: now, calendar: calendar)) : .waiting
+        }
+    }
+
+    private static func together(_ snapshot: DuoSnapshot, now: Date, calendar: Calendar) -> DuoTogether {
+        let firstDay = snapshot.firstDay(calendar: calendar)
+        func day(_ key: String) -> DuoTogether.Day {
+            let linked = firstDay.map { $0 <= key } ?? false
+            return DuoTogether.Day(dayKey: key, mine: linked && snapshot.mine.goodDays.contains(key),
+                                   theirs: linked && snapshot.theirs.goodDays.contains(key))
+        }
+        // `yyyy-MM` : le mois grégorien d'aujourd'hui, 31 jours au plus.
+        let month = DayKey.string(for: now, calendar: calendar).prefix(7)
+        let thisMonth = DuoDays.last(31, now: now, calendar: calendar).filter { $0.hasPrefix(month) }.map(day)
+        // Un « Santé ! » d'un autre jour, passé ou à venir, ne bloque rien.
+        func isToday(_ date: Date?) -> Bool { date.map { calendar.isDate($0, inSameDayAs: now) } ?? false }
+        return DuoTogether(myName: DuoName.cleaned(snapshot.mine.name),
+                           theirName: DuoName.cleaned(snapshot.theirs.name),
+                           goodDaysThisMonth: thisMonth.filter { $0.mine && $0.theirs }.count,
+                           recentDays: DuoDays.last(StreakEngine.recentDayCount, now: now, calendar: calendar).map(day),
+                           cheersSentToday: isToday(snapshot.mine.cheersAt),
+                           cheersReceivedToday: isToday(snapshot.theirs.cheersAt))
+    }
+
+    // MARK: - Accepter une invitation
+
+    enum Acceptance: Equatable {
+        case accept
+        /// Notre invitation, où il n'y a personne, est à supprimer d'abord.
+        case acceptAfterDroppingOwn
+        case refusedOwnInvitation
+        case refusedAlreadyTogether
+    }
+
+    /// - Parameter snapshot: une lecture réussie et toute fraîche, `nil` sans
+    ///   zone. Quelqu'un a pu entrer depuis la dernière.
+    static func acceptance(isOwnInvitation: Bool, snapshot: DuoSnapshot?) -> Acceptance {
+        if isOwnInvitation { return .refusedOwnInvitation }
+        guard let snapshot else { return .accept }
+        if snapshot.isTogether { return .refusedAlreadyTogether }
+        return snapshot.role == .owner ? .acceptAfterDroppingOwn : .accept
+    }
+}

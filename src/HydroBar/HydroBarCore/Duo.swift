@@ -1,0 +1,131 @@
+//
+//  Duo.swift
+//  HydroBar
+//
+//  « À deux » (spec 2026-12-23-a-deux-design.md) : ce que deux personnes
+//  partagent, et rien d'autre. Une bonne journée est une clé de jour ; jamais
+//  une quantité, une boisson, un objectif ni une pause.
+//
+//  L'autre personne peut écrire ce qu'elle veut dans la zone, y compris dans
+//  nos fiches : tout ce qui vient d'un `DuoSnapshot` se lit avec méfiance.
+//  Pur : ni Date(), ni UserDefaults, ni réseau.
+//
+
+import Foundation
+
+enum DuoRole: String, CaseIterable {
+    /// La personne qui invite : la zone est chez elle.
+    case owner
+    case guest
+
+    var other: DuoRole { self == .owner ? .guest : .owner }
+}
+
+/// Les fiches lues dans la zone, telles quelles.
+struct DuoSnapshot: Equatable {
+    struct Person: Equatable {
+        /// Clés `DayKey`, chacune dans le fuseau de son auteur.
+        var goodDays: Set<String> = []
+        var name: String?
+        var left = false
+        /// Dernier « Santé ! » envoyé.
+        var cheersAt: Date?
+    }
+
+    /// Le rôle de l'utilisateur de cet appareil.
+    var role: DuoRole
+    var owner = Person()
+    var guest = Person()
+    /// Quelqu'un a pris la place.
+    var guestIn = false
+    /// Début du lien ; `nil` tant que la place est libre.
+    var linkedAt: Date?
+
+    var mine: Person { role == .owner ? owner : guest }
+    var theirs: Person { role == .owner ? guest : owner }
+
+    var isTogether: Bool { guestIn && !owner.left && !guest.left }
+
+    /// Le jour du lien, dans le fuseau de l'appareil. Rien ne compte avant ;
+    /// sans date, rien ne compte.
+    func firstDay(calendar: Calendar) -> String? {
+        linkedAt.map { DayKey.string(for: $0, calendar: calendar) }
+    }
+}
+
+/// Ce que l'appareil retient d'une lecture à l'autre.
+enum DuoLink: Equatable {
+    case none
+    case live(DuoSnapshot)
+    /// L'autre est parti, ou la zone n'existe plus.
+    case ended
+}
+
+enum DuoState: Equatable {
+    case none
+    /// Invitation envoyée, place encore libre.
+    case waiting
+    case together(DuoTogether)
+    case ended
+}
+
+struct DuoTogether: Equatable {
+    struct Day: Equatable {
+        let dayKey: String
+        /// Bonne journée ; faux se montre par un vide, jamais « manqué ».
+        let mine: Bool
+        let theirs: Bool
+    }
+
+    let myName: String?
+    let theirName: String?
+    /// Jours du mois en cours où les deux ont eu une bonne journée.
+    let goodDaysThisMonth: Int
+    /// Les 7 derniers jours, du plus ancien à aujourd'hui.
+    let recentDays: [Day]
+    let cheersSentToday: Bool
+    let cheersReceivedToday: Bool
+}
+
+enum DuoDays {
+    /// Les clés des `count` derniers jours, du plus ancien à aujourd'hui.
+    static func last(_ count: Int, now: Date, calendar: Calendar) -> [String] {
+        (0..<count).reversed().compactMap { back in
+            DayMath.day(-back, after: now, calendar: calendar).map { DayKey.string(for: $0, calendar: calendar) }
+        }
+    }
+}
+
+enum DuoName {
+    static let maxLength = 30
+    /// Le plus long émoji compte une dizaine d'éléments ; un caractère peut
+    /// aussi porter des milliers d'accents.
+    private static let maxScalars = 500
+
+    /// Une ligne, sans espaces autour, 30 caractères affichés au plus ;
+    /// `nil` s'il ne reste rien à voir. À passer à la saisie et à la lecture.
+    static func cleaned(_ raw: String?) -> String? {
+        let line = (raw ?? "").components(separatedBy: .newlines).joined(separator: " ")
+        let shown = line.unicodeScalars.filter { !isStray($0) }.prefix(maxScalars)
+        let name = String(String(String.UnicodeScalarView(shown)).trimmingCharacters(in: .whitespaces).prefix(maxLength))
+            .trimmingCharacters(in: .whitespaces)
+        return name.unicodeScalars.contains(where: isVisible) ? name : nil
+    }
+
+    /// Commandes et marques invisibles : certaines retournent le texte autour.
+    /// Restent celles qui assemblent les émojis, les drapeaux et le persan.
+    private static func isStray(_ scalar: Unicode.Scalar) -> Bool {
+        switch scalar.properties.generalCategory {
+        case .control: true
+        case .format: !(scalar.properties.isJoinControl || (0xE0020...0xE007F).contains(scalar.value))
+        default: false
+        }
+    }
+
+    private static func isVisible(_ scalar: Unicode.Scalar) -> Bool {
+        switch scalar.properties.generalCategory {
+        case .format, .spaceSeparator, .nonspacingMark, .enclosingMark: false
+        default: true
+        }
+    }
+}
