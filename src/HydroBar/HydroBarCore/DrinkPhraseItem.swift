@@ -15,8 +15,10 @@ struct DrinkPhraseItem: Equatable {
     var digits: String?
     /// « J'ai », « I », « bebí » : la personne parle d'elle.
     var isMine = false
-    /// Après « à » ou « around » : le nombre peut être une heure.
+    /// Après « à », « around » ou « après » : le nombre peut être une heure.
     var mayBeHour = false
+    /// « Litre », « botella » : au singulier, le nombre d'avant ne le compte pas.
+    var isSingular = false
 
     private struct Candidate {
         let range: Range<Int>
@@ -54,6 +56,7 @@ struct DrinkPhraseItem: Equatable {
             var item: DrinkPhraseItem
             if let candidate = taken[index] {
                 item = DrinkPhraseItem(tag: candidate.tag, isMine: tokens[candidate.range].contains { lexicon.firstPerson.contains($0.text) })
+                item.isSingular = lexicon.isSingular(tokens[candidate.range.upperBound - 1].text)
             } else {
                 guard !used.contains(index) else { return nil }
                 item = single(tokens[index], locale: locale)
@@ -107,9 +110,9 @@ struct DrinkPhraseItem: Equatable {
     static func meaningful(_ items: [DrinkPhraseItem], language: String) throws -> [DrinkPhraseItem] {
         try checkRefusals(items, language: language)
         var (kept, spare, withSomeone): ([DrinkPhraseItem], Int, Bool) = ([], 0, false)
-        for (index, item) in items.enumerated() {
+        for (index, item) in try markingHours(items, language: language).enumerated() {
             switch item.tag {
-            case .with, .around: (spare, withSomeone) = (3, item.tag == .with)
+            case .with, .around, .activity: (spare, withSomeone) = (3, item.tag == .with)
             case .during:
                 // « Pendant ma séance » ou « pendant 2 heures ».
                 (spare, withSomeone) = (3, false)
@@ -140,6 +143,19 @@ struct DrinkPhraseItem: Equatable {
             }
         }
         return kept
+    }
+
+    /// « Après 9 », « después de las 9 » : le nombre qui suit, jusqu'au premier mot plein, peut être une heure.
+    private static func markingHours(_ items: [DrinkPhraseItem], language: String) throws -> [DrinkPhraseItem] {
+        var (marked, opensHour, last): ([DrinkPhraseItem], Bool, DrinkTag?) = (items, false, nil)
+        for (index, item) in items.enumerated() where item.tag != .filler {
+            // « 4の後にリットル半 », « 4以后 » : le nombre ne compte pas ce qui suit.
+            if item.tag == .around, last?.isPlainNumber == true, AssistantText.isSpaceless(language) { throw DrinkPhraseParser.Refusal.unclear }
+            if opensHour { marked[index].mayBeHour = true }
+            if item.tag != .article { opensHour = item.tag == .around }
+            last = item.tag
+        }
+        return marked
     }
 
     private static func checkRefusals(_ items: [DrinkPhraseItem], language: String) throws {
@@ -177,6 +193,8 @@ private extension DrinkTag {
         default: return false
         }
     }
+
+    var isPlainNumber: Bool { if case .number = self { return true } else { return false } }
 
     /// Le début de ce qui a été bu.
     var isAmount: Bool {

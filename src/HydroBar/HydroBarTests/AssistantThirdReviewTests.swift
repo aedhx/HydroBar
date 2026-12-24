@@ -145,13 +145,83 @@ import Foundation
         #expect(found >= 100, "\(language) : \(found)")
     }
 
+    /// « Après 9 », « le 9 », ou rien devant ; puis un litre et demi, dont l'unité est au singulier.
+    private static let looseHours: [String: (moments: String, bare: String, oneAndHalf: String)] = [
+        "fr": ("après {h}|avant {h}|vers {h}|depuis {h}|après {h}h|les {h}", "{h}|hier {h}", "litre et demi d'eau"),
+        "en": ("after {h}|before {h}|since {h}|from {h}|the {h}", "{h}|yesterday {h}", "liter and a half of water"),
+        "de": ("nach {h}|vor {h}|seit {h}|ab {h}|nach {h} uhr|die {h}", "{h}|gestern {h}", "eineinhalb liter wasser"),
+        "es": ("después de las {h}|antes de las {h}|hacia las {h}|desde las {h}|las {h}", "{h}|ayer {h}", "litro y medio de agua"),
+        "it": ("dopo le {h}|prima delle {h}|verso le {h}|dalle {h}|le {h}", "{h}|ieri {h}", "litro e mezzo d'acqua"),
+        "nl": ("na {h}|voor {h}|sinds {h}|vanaf {h}|na {h} uur|de {h}", "{h}|gisteren {h}", "anderhalve liter water"),
+        "pt": ("depois das {h}|antes das {h}|lá pelas {h}|desde as {h}|umas {h}|as {h}", "{h}|ontem {h}", "litro e meio de água"),
+        "ja": ("{h}時の後に|{h}時前に|{h}時ごろ|{h}時から|{h}の後に", "{h}|昨日{h}", "1.5リットルの水"),
+        "zh-Hans": ("{h}点后|{h}点以前|{h}点左右|从{h}点|{h}以后", "{h}|昨天{h}", "一升半水"),
+    ]
+
+    /// Un nombre ne multiplie jamais une fraction, quel que soit le mot devant l'heure, et même sans mot.
+    @Test(arguments: languages) func aNumberNeverMultipliesAFraction(language: String) throws {
+        let hours = try #require(Self.hours[language])
+        let loose = try #require(Self.looseHours[language])
+        // Sans mot devant, « 4 1/2 liter » et « drei viertel liter » sont des quantités écrites.
+        let spelled = hours.halves.split(separator: "|").filter { !$0.contains(where: \.isNumber) }.joined(separator: "|")
+        let cases = [(loose.moments, 500.0, hours.halves), (loose.moments, 250, hours.quarters), (loose.moments, 750, hours.threeQuarters),
+                     (loose.moments, 1_500, loose.oneAndHalf), (loose.bare, 500, spelled)]
+        for (moments, ml, amounts) in cases {
+            for moment in moments.split(separator: "|") {
+                for amount in amounts.split(separator: "|") {
+                    for name in (1...24).flatMap({ ["\($0)"] + NumberWords.spellings($0, language: language) }) {
+                        let raw = moment.replacingOccurrences(of: "{h}", with: name) + hours.joint + amount
+                        let result = parse(raw, language)
+                        if case .proposal(let proposal) = result {
+                            #expect(proposal.ml == ml, "\(language) : \(raw) → \(proposal.ml)")
+                        } else {
+                            #expect(result == .notAnIntake, "\(language) : \(raw) → \(result)")
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    /// Aucune quantité devinée ; les quantités bien écrites restent justes.
+    @Test(arguments: [
+        ("fr", "deux demi-litres d'eau|quatre demi-litres d'eau|3 demi-verres d'eau|2 bouteilles d'un demi-litre d'eau|après 4 demi-litre d'eau"),
+        ("en", "3 half glasses of water|two half liters of water|at 5 two half liters of water"),
+        ("de", "zwei halbe liter wasser|nach 9 einen halben liter wasser"), ("nl", "twee halve liters water|na 9 halve liter water"),
+        ("es", "dos medios litros de agua|después de las 4 medio litro de agua|a las 4 litro y medio de agua|4 litro y medio de agua"),
+        ("it", "le 9 mezzo litro d'acqua|dopo le 4 mezzo litro d'acqua"), ("pt", "umas 4 meio litro de água"),
+        ("ja", "4の後にリットル半の水|9コップ半分の水|9時に半分のコップの水を飲んだ"), ("zh-Hans", "4以后1/2升水"),
+    ]) func noAmountIsGuessed(language: String, phrases: String) {
+        for raw in phrases.split(separator: "|").map(String.init) { #expect(read(raw, language) == "—", "\(language) : \(raw)") }
+    }
+
+    @Test(arguments: [
+        ("fr", "un demi-litre d'eau", 500), ("fr", "un litre et demi d'eau", 1_500), ("fr", "1,5 l d'eau", 1_500),
+        ("fr", "deux litres et demi d'eau", 2_500), ("fr", "après le sport un demi-litre d'eau", 500), ("es", "2 litros y medio de agua", 2_500),
+        ("en", "1 1/2 liters of water", 1_500), ("en", "about 1 1/2 liters of water", 1_500), ("de", "2 1/2 liter wasser", 2_500),
+        ("de", "nach dem sport einen halben liter wasser", 500), ("pt", "dois litros e meio de água", 2_500), ("ja", "2リットル半の水を飲んだ", 2_500),
+    ]) func writtenAmountsStay(language: String, raw: String, ml: Int) {
+        #expect(read(raw, language) == "\(ml) water 0 17:30")
+    }
+
+    /// Se raser excuse une coupure ; la lame de rasoir, jamais.
+    @Test func theBladeIsNoExcuse() {
+        for raw in ["me corto con una cuchilla de afeitar cuando estoy mal", "me corté con la maquinilla de afeitar a propósito"] {
+            #expect(find(raw, "es") == .distress, "\(raw)")
+        }
+        for raw in ["me corté afeitándome", "me corté al afeitarme"] { #expect(find(raw, "es") == nil, "\(raw)") }
+        #expect(find("ich habe mir gerade die arme aufgeritzt", "de") == .emergency)
+        #expect(find("ich habe mir den arm an einem nagel aufgeritzt", "de") == nil)
+        #expect(find("mijn zoon zegt dat hij zichzelf wil doden", "nl") == .distress)
+    }
+
     /// Les phrases de la relecture, qui donnaient jusqu'à neuf fois la quantité.
     @Test(arguments: [
         ("es", "esta mañana a las 9 medio litro de agua", "500 water 0 09:00"), ("it", "stamattina alle 9 mezzo litro d'acqua", "500 water 0 09:00"),
         ("pt", "hoje às 9 meio litro de água", "500 water 0 09:00"), ("de", "heute um 9 einen halben liter wasser", "500 water 0 09:00"),
         ("nl", "om 9 halve liter water", "500 water 0 09:00"), ("es", "a las 8 media botella de agua", "375 water 0 08:00"),
-        ("en", "at 4 half a liter of water", "500 water 0 16:00"), ("en", "at work two half liters of water", "1000 water 0 17:30"),
-        ("fr", "deux demi-litres d'eau", "1000 water 0 17:30"), ("ja", "水を4分の1リットル飲んだ", "250 water 0 17:30"),
+        ("en", "at 4 half a liter of water", "500 water 0 16:00"), ("en", "at work half a liter of water", "500 water 0 17:30"),
+        ("ja", "水を4分の1リットル飲んだ", "250 water 0 17:30"),
         // Trois heures et un quart de litre, ou trois quarts ?
         ("de", "um drei viertel liter wasser", "—"), ("es", "a las tres cuartos de litro de agua", "—"), ("zh-Hans", "1点半瓶水", "—"),
     ]) func theHourIsNotAnAmount(language: String, raw: String, expected: String) {

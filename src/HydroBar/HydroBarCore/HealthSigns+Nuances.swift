@@ -78,7 +78,7 @@ extension HealthVocabulary {
         ],
         "es": [
             .justNow: "acabo de|acaba de|recién|hace un momento|hace * minutos|hace un minuto",
-            .household: "cocinando|cocinar|afeit*|pelando|jardín|sin querer",
+            .household: "cocinando|cocinar|afeitándome|al afeitarme|afeitando|me afeité|pelando|jardín|sin querer",
             .chores: "césped|pasto|la hierba|seto|día de pierna*|afeit* las piernas|depil* las piernas",
             .gashed: """
                 cortado las venas|corté las venas|cortó las venas|acabo de cortar las venas|acabo de cortarme las venas|acaba de cortarse las venas\

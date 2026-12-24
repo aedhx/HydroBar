@@ -69,6 +69,8 @@ enum DrinkTag: Hashable {
     case drink(String), espresso, flavour, pill
     // Liens
     case filler, link, and, pause, with, around
+    /// « Après le sport » entier : aucune heure ne peut suivre, au contraire de « après 9 ».
+    case activity
     /// « Bu » parle d'eau à lui seul ; « had », « tomei » pas sans quantité ;
     /// « pris » pas sans boisson ni contenant (« j'ai pris 10 ml »).
     case drank, had, took, drinking
@@ -113,15 +115,19 @@ struct DrinkLexicon {
         "pt": ["eu", "bebi", "tomei", "acabei", "acabo", "terminei"], "ja": ["私", "僕", "俺"], "zh-Hans": ["我"],
     ]
 
-    /// « À 9 », « around 9 » : ces mots ne font pas une heure, mais le nombre qui suit peut en être une.
-    var beforeHours: Set<String> { ["fr": ["a"], "en": ["around", "about"]][language] ?? [] }
+    /// « À 9 », « around 9 », « le 9 » : ces mots ne font pas une heure, mais le nombre qui suit peut en être une.
+    var beforeHours: Set<String> { Self.hourOpenings[language] ?? [] }
+
+    private static let hourOpenings: [String: Set<String>] = [
+        "fr": ["a", "les", "des"], "en": ["around", "from", "the"], "de": ["die"], "nl": ["de"], "es": ["la", "las"], "it": ["le"], "pt": ["as", "umas"],
+    ]
 
     /// - Parameter rows: un rôle, et ses écritures séparées par « | ».
     init(_ language: String, _ rows: [DrinkTag: String]) {
         self.language = language
         for (spelling, value) in NumberWords.table(language) { addSpelled(spelling, .number(value)) }
         for (spelling, time) in ClockWords.table(language) { addSpelled(spelling, .clock(time)) }
-        for spelling in Self.activities(language) { _ = add(spelling, .around) }
+        for spelling in Self.activities(language) { _ = add(spelling, .activity) }
         // La langue l'emporte sur les mots communs : « latte » est du lait en italien.
         for table in [DrinkLexicon.common, rows] {
             var seen: [String: DrinkTag] = [:]

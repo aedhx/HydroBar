@@ -55,4 +55,16 @@ extension DrinkLexicon {
             运动|做运动|健身|健身房|锻炼|训练|跑步|跑完步|瑜伽|做瑜伽|普拉提|游泳|散步|骑车|爬山|徒步|打球|踢球|比赛|上课|洗澡|午睡
             """),
     ]
+
+    /// « Litre » mais pas « litres », « botella » mais pas « botellas ». Faux
+    /// quand la langue ne le dit pas (« liter », « l ») ou n'en a pas besoin.
+    func isSingular(_ word: String) -> Bool {
+        guard word.count > 3 else { return false }
+        switch language {
+        case "fr", "es", "pt": return !word.hasSuffix("s")
+        case "en": return !word.hasSuffix("s") || word.hasSuffix("glass")
+        case "it": return word.hasSuffix("o") || word.hasSuffix("a") || word == "bicchiere"
+        default: return false
+        }
+    }
 }

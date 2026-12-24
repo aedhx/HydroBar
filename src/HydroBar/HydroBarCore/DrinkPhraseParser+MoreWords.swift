@@ -179,7 +179,7 @@ extension DrinkLexicon {
     // MARK: Japonais
 
     static let japanese = DrinkLexicon("ja", [
-        .half: "半|半分", .times: "回|かける", .number(0.25): "4分の1|四分の一", .number(0.75): "4分の3|四分の三",
+        .half: "半", .number(0.5): "半分", .times: "回|かける", .number(0.25): "4分の1|四分の一", .number(0.75): "4分の3|四分の三",
         .number(1 / 3): "3分の1|三分の一", .number(2 / 3): "3分の2|三分の二",
         .unit(1): "ミリリットル|ミリリッター|ミリ|シーシー", .unit(10): "センチリットル", .unit(100): "デシリットル", .unit(1_000): "リットル|リッター|リットルの",
         .ounce: "オンス", .pint: "パイント",

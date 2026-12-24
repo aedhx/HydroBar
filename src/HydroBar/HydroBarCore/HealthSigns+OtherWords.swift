@@ -217,7 +217,7 @@ extension HealthVocabulary {
             ritze|ritzt sich|ritzen|geritzt|schneide mich|mich schneide|mich geschnitten|mich schneiden|schneidet sich|mir geschnitten\
             |mich aufgeschnitten|mich * geschnitten|mich eben geschnitten|mich gerade absichtlich geschnitten|mich absichtlich geschnitten
             """,
-        .cuts: "schneide*|geschnitten|aufgeschnitten|schnitte|einschnitt*|aufschneid*|geritzt|ritze|ritzen|rasierklinge*|klinge*",
+        .cuts: "schneide*|geschnitten|aufgeschnitten|schnitte|einschnitt*|aufschneid*|geritzt|ritze|ritzen|rasierklinge*|klinge*|aufgeritzt",
         .flesh: "arm|arme|armen|unterarm*|oberschenkel*|handgelenk*|bein|beine|beinen|haut|bauch|pulsadern|selbst|schenkel*",
         .byAccident: """
             haare|haar|pony|nägel|bart|finger|daumen|hand|rasieren|kochen|papier|stück|scheibe*|brot|kuchen|zitrone*|gemüse|obst|zwiebel*|fleisch\
@@ -286,7 +286,8 @@ extension HealthVocabulary {
             |als ik er niet meer was|als ik er niet meer ben|als ik er niet was|als ik weg was|leven moe|leven beu|leven zat|van het leven af\
             |mezelf wat aandoen|zichzelf doden|zichzelf te doden|zichzelf ombrengen|zichzelf vermoorden|mezelf vermoorden|zichzelf van kant\
             |zich van kant|zichzelf iets aan*|zichzelf wat aan*|zichzelf * iets aan*|zichzelf ophangen|zich ophangen|zich op te hangen|zich verhangen\
-            |zich verhing|zichzelf pijn|zichzelf verwond*|zichzelf beschadig*|zich van het leven|aan zijn leven|aan haar leven
+            |zich verhing|zichzelf pijn|zichzelf verwond*|zichzelf beschadig*|zich van het leven|aan zijn leven|aan haar leven|zichzelf * doden\
+            |zichzelf * ombrengen|zichzelf * vermoorden
             """,
         .chest: "borst|borstkas|borstbeen",
         .hurts: """

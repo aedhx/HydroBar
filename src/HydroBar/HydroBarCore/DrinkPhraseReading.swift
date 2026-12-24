@@ -40,6 +40,8 @@ struct DrinkPhraseReading {
     /// Durée d'un « il y a … », en secondes, et en jours.
     private(set) var elapsed: Double?
     private(set) var elapsedDays: Double?
+    /// Une quantité dite en fraction : « un demi-litre », « 1/2 verre ».
+    private var saysFraction = false
 
     init(items: [DrinkPhraseItem], lexicon: DrinkLexicon, isBritish: Bool, isAmerican: Bool) {
         (self.items, self.lexicon, self.isBritish, self.isAmerican) = (items, lexicon, isBritish, isAmerican)
@@ -66,7 +68,7 @@ struct DrinkPhraseReading {
             case .andHalf:
                 // « Un verre et demi » : la moitié de ce qui vient d'être compté.
                 guard let last = counts.indices.last, counts[last].range.upperBound == index - 1,
-                      tag(index - 1)?.isCountable == true else { throw Refusal.unclear }
+                      tag(index - 1)?.isCountable == true, counts[last].value < 2 || !items[index - 1].isSingular else { throw Refusal.unclear }
                 counts[last].value += 0.5
                 index += 1
             case .halfTo, .halfPast:
@@ -101,22 +103,28 @@ struct DrinkPhraseReading {
         return true
     }
 
+    /// « コップ半分 », « 一杯半 » : la moitié, ou une moitié de plus.
+    private mutating func readHalfAfterContainer(at start: Int) throws -> Bool {
+        let noun = tag(start - 1) == .link ? start - 2 : start - 1
+        guard isHalf(start), case .container(let kind)? = tag(noun) else { return false }
+        if let last = counts.indices.last, counts[last].range.upperBound == start - 1 {
+            // « 4コップ半分 » : quatre et demi, ou la moitié ?
+            guard tag(start) == .half else { throw Refusal.unclear }
+            counts[last].value += 0.5
+        } else {
+            guard kind != .measure, counts.isEmpty else { throw Refusal.unclear }
+            counts.append(Spot(value: 0.5, range: start..<(start + 1)))
+        }
+        return true
+    }
+
     /// Un nombre ne reste jamais sans objet : quantité, compte, heure ou durée.
     private mutating func readNumber(at start: Int) throws -> Int {
-        // « コップ半分 », « 一杯半 » : la moitié, ou une moitié de plus.
-        let noun = tag(start - 1) == .link ? start - 2 : start - 1
-        if tag(start) == .half, case .container(let kind)? = tag(noun) {
-            if let last = counts.indices.last, counts[last].range.upperBound == start - 1 {
-                counts[last].value += 0.5
-            } else {
-                guard kind != .measure, counts.isEmpty else { throw Refusal.unclear }
-                counts.append(Spot(value: 0.5, range: start..<(start + 1)))
-            }
-            return start + 1
-        }
+        if try readHalfAfterContainer(at: start) { return start + 1 }
         guard let (value, next) = number(at: start) else { return start + 1 }
         try refuseTwoReadings(value, at: start, next: next)
         if let clock = try readClock(value, at: start, next: next) { return clock }
+        if tag(next)?.isUnit == true || tag(next)?.isCountable == true, isFraction(at: start) { saysFraction = true }
         switch tag(next) {
         case .unit, .ounce, .pint:
             return try readSize(value, start: start, next: next)
@@ -147,9 +155,10 @@ struct DrinkPhraseReading {
     /// une heure puis une quantité, ou une fraction ? Dans le doute, rien.
     private func refuseTwoReadings(_ value: Double, at start: Int, next: Int) throws {
         // « À une, un demi-litre » : l'article était peut-être une heure.
-        let isLoneArticle = tag(start) == .article && (tag(start - 1) == .at && lexicon.language == "nl" || items[start].mayBeHour && lexicon.language == "fr")
+        let isLoneArticle = tag(start) == .article && (tag(start - 1) == .at && lexicon.language == "nl" || items[start].mayBeHour && lexicon.language != "en")
         if isLoneArticle, tag(start + 1)?.isNumber == true || [.article, .half, .pause].contains(tag(start + 1)) { throw Refusal.unclear }
         if tag(start - 1) == .oclock, lexicon.language == "ja", value < 1, items[start].digits == nil { throw Refusal.unclear }
+        if items[start].mayBeHour, value == 0.75, items[next - 1].digits == nil { throw Refusal.unclear }
         guard tag(start - 1) == .at, tag(start) != .article else { return }
         let endsWithThree = value == 3 || value.truncatingRemainder(dividingBy: 10) == 3 && items[next - 1].digits == nil
         guard value >= 1, !(endsWithThree && tag(next) == .number(0.25)) else { throw Refusal.unclear }
@@ -165,16 +174,13 @@ struct DrinkPhraseReading {
         if tag(index) == .half { return (0.5, index + 1) }
         guard case .number(var value)? = tag(index) else { return nil }
         index += 1
-        if case .number(let fraction)? = tag(index), fraction < 1, value >= 1, !isHour(value, at: start) {
-            if items[index].digits != nil, items[index - 1].digits != nil {
-                // « 1 1/2 »
-                value += fraction
-                index += 1
-            } else if items[index].digits == nil, value == value.rounded() {
-                // « 1 demi », « deux demi-litres »
-                value *= fraction
-                index += 1
-            }
+        // « 1 1/2 ». « Quatre demi-litres » : quatre heures, ou quatre fois ? Un nombre ne multiplie jamais une fraction.
+        if case .number(let fraction)? = tag(index), fraction < 1, value >= 1, !isHour(value, at: start), !isHour(value, at: index - 1),
+           items[index].digits != nil, items[index - 1].digits != nil {
+            // « 4 1/2 litre » : au singulier, c'est un demi-litre à quatre heures.
+            if value >= 2, items.indices.contains(index + 1), items[index + 1].isSingular { return (value, index) }
+            value += fraction
+            index += 1
         }
         // « 两个半小时 »
         if value >= 1, tag(index) == .half, tag(index + 1) == .hourSpan {
@@ -192,7 +198,21 @@ struct DrinkPhraseReading {
         return (value, index)
     }
 
-    /// « À 9 demi-litre » : après « à », l'entier est une heure, jamais un multiplicateur.
+    /// « Un demi-litre », « 1/2 verre » ; « 0,5 l » est une contenance comme une autre.
+    private func isFraction(at start: Int) -> Bool {
+        var index = start
+        while tag(index) == .article, tag(index + 1)?.isNumber == true { index += 1 }
+        if tag(index) == .half { return true }
+        guard case .number(let value)? = tag(index), value < 1 else { return false }
+        return items[index].digits?.contains("/") ?? true
+    }
+
+    /// « コップ半分 » : une moitié dite après le contenant.
+    private func isHalf(_ index: Int) -> Bool {
+        tag(index) == .half || lexicon.language == "ja" && tag(index) == .number(0.5) && items[index].digits == nil
+    }
+
+    /// « À 9 1/2 litre » : après « à », l'entier est une heure.
     private func isHour(_ value: Double, at start: Int) -> Bool {
         (tag(start - 1) == .at || items[start].mayBeHour) && value == value.rounded() && value <= 24
     }
@@ -207,6 +227,8 @@ struct DrinkPhraseReading {
         // « 1.250 l » : personne ne boit mille litres, le point est décimal.
         let isDecimal = unit == 1_000 && value >= 1_000 && next > start && items[next - 1].digits.map { $0.contains(".") || $0.contains(",") } == true
         var (ml, end) = (isDecimal ? value : value * unit, next + 1)
+        // « A las 4 litro y medio » : au singulier, quatre est une heure.
+        if tag(end) == .andHalf, value >= 2, items[next].isSingular { throw Refusal.unclear }
         if tag(end) == .andHalf || tag(end) == .half {
             ml += unit / 2
             end += 1
@@ -329,6 +351,7 @@ struct DrinkPhraseReading {
         guard tag(index) == .halfTo, let noun = tag(index + 1) else { throw Refusal.unclear }
         if noun == .hour || noun == .hourSpan { return try readElapsed(0.5, unitAt: index + 1) }
         guard noun.isUnit || noun.isCountable else { throw Refusal.unclear }
+        saysFraction = true
         if noun.isUnit { return try readSize(0.5, start: index, next: index + 1) }
         counts.append(Spot(value: 0.5, range: index..<(index + 1)))
         return index + 1
@@ -400,6 +423,8 @@ struct DrinkPhraseReading {
         guard sizes.count <= 1, nouns.count <= 1, containers.count - nouns.count <= 1,
               counts.filter({ $0.value != 1 }).count <= 1 else { throw Refusal.unclear }
         try refuseSeparateAmounts()
+        // Par aucun chemin : « 4 veces medio litro », « después de las 4 botella de medio litro ».
+        guard !saysFraction || counts.allSatisfy({ $0.value <= 1 }) else { throw Refusal.unclear }
         let count = counts.reduce(1) { $0 * $1.value }
         if let size = sizes.first {
             if count != 1 { try checkLink(size) }

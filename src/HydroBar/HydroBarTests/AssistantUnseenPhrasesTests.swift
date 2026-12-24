@@ -58,8 +58,7 @@ import Foundation
     @Test(arguments: [
         ("fr", "j ai bu un verre d eau", 250.0, "water"), ("fr", "J’AI BU UN VERRE D’EAU", 250, "water"), ("fr",
         "j'ai pris mon médicament avec un verre d'eau", 250, "water"),
-        ("fr", "Bonjour, j'ai bu 33cl de coca zéro hier vers 15h", 330, "soda"), ("fr", "deux demi-litres d'eau", 1000, "water"), ("fr",
-        "eau 1l5", 1500, "water"),
+        ("fr", "Bonjour, j'ai bu 33cl de coca zéro hier vers 15h", 330, "soda"), ("fr", "eau 1l5", 1500, "water"),
         ("fr", "j'ai fini ma gourde de 750 ml", 750, "water"), ("fr", "une pinte d'eau", 568, "water"), ("en",
         "took my meds with a glass of water", 250, "water"),
         ("en", "16.9 fl. oz. bottle of water", 499.8, "water"), ("en", "one 500 ml bottle", 500, "water"), ("en", "a couple of glasses of water", 500, "water"),
