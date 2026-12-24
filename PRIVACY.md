@@ -1,6 +1,6 @@
 # HydroBar Privacy Policy
 
-*Last updated: December 23, 2026*
+*Last updated: December 24, 2026*
 
 HydroBar is a hydration tracker for iPhone and for the Mac menu bar, made by Antoine Deshoux.
 
@@ -29,7 +29,7 @@ If you are signed in to iCloud, HydroBar syncs your drinks, daily goals, custom 
 
 The shared settings include your streak pauses (their dates; HydroBar does not ask why) and, if you answered it, why you use HydroBar. One answer is never synced: **I follow medical advice** stays on the device where you chose it, and in that device's own backups. Your other devices only receive an empty answer and a setting that turns goal suggestions off, without the reason.
 
-The shared settings also include whether the coach is on, the kinds of tips you accepted or declined, with their dates, and the moment you chose for a daily glass (such as “Breakfast”) with its time. If you wrote that moment in your own words, those words stay on the device where you wrote them, and in that device's own backups; your other devices only receive the time.
+The shared settings also include whether the coach is on, the kinds of tips you accepted or declined, with the last dates and how many times in a row you declined, and the moment you chose for a daily glass (such as “Breakfast”) with its time and start day. If you wrote that moment in your own words, those words stay on the device where you wrote them, and in that device's own backups; your other devices only receive the time and the start day.
 
 You can turn sync off in Settings › Data on iPhone, or Settings › General on Mac. Your data then stays on each device, and what is already in iCloud stays there until you delete it from your iCloud settings.
 
@@ -48,6 +48,17 @@ If you turn on **Heat** in Settings › Adaptive Goal, HydroBar asks for your ap
 ## Weight
 
 During setup, HydroBar can suggest a daily goal from your weight. The weight is used for this calculation on your device and is never saved.
+
+## Ask
+
+With **Ask**, you type a question, or a drink to log, in a few words. HydroBar reads what you type on your device, and answers with texts written in advance in the app or with figures from your log. It uses no artificial intelligence.
+
+HydroBar never stores or sends what you type, and forgets it when you close Ask. A drink goes into your log only when you confirm it; it is then kept and synced like any other drink, without your words. HydroBar only remembers, on that device, that it has already shown you its notice (answers may contain mistakes and are not medical advice).
+
+Two things in Ask act outside HydroBar, and only when you tap them:
+
+- **A source** (also in **Good to Know**) opens the page of the organization it names in your browser. That site then receives your visit like any other; HydroBar adds neither your question nor anything from your log.
+- **The emergency number** comes from the region set on your device, not from your location. On iPhone, it opens the phone with that number; HydroBar never calls on its own. On Mac, the copy button puts only that number in the clipboard, in place of what was there. It stays until you copy something else and, if you use Universal Clipboard, your nearby Apple devices can paste it too.
 
 ## Microphone and camera
 
