@@ -127,7 +127,15 @@ struct MainView: View {
         PopoverHeight.content(screen: navigation.popoverScreenHeight ?? NSScreen.main?.visibleFrame.height ?? 800)
     }
 
-    private var isTodayShown: Bool { currentView != .statistics && !cue.isOpen(in: .today) && !asking.isOpen }
+    private var isTodayShown: Bool { currentView != .statistics && !cue.isOpen(in: .today) }
+
+    /// La plaque ne vient ni ne part au-dessus du journal ouvert, ni sous
+    /// « Demander » : le popover changerait de taille.
+    private var holdsPlates: Bool { asking.isOpen || (isLogExpanded && isTodayShown) }
+
+    /// « Demander », ouvert des réglages, passe devant une saisie en cours. Elle
+    /// revient ensuite, une fois lue la prise ajoutée et son « Annuler ».
+    private var asksFirst: Bool { asking.isOpen || asking.undoable(logCount: manager.log.events.count) != nil }
     
     var body: some View {
         VStack(spacing: 0) {
@@ -181,13 +189,15 @@ struct MainView: View {
                 case .main, .settings:
                     // Les réglages ont leur fenêtre : le popover n'affiche
                     // jamais `.settings`.
-                    // « Demander », ouvert des réglages, passe devant une saisie en cours, qui revient ensuite.
-                    if !asking.isOpen, let draft = $cue.draft(in: .today) {
+                    if !asksFirst, let draft = $cue.draft(in: .today) {
                         HabitCueEditorMac(manager: manager, draft: draft, onClose: finishCue)
                             .padding(Theme.Spacing.inset)
                     } else {
                         MainContentView(manager: manager, plates: $plates, asking: $asking, maxHeight: maxContentHeight,
-                                        onEditCue: { cue.open($0, in: .today, fromOffer: true) },
+                                        onEditCue: {
+                                            asking.undone()
+                                            cue.open($0, in: .today, fromOffer: true)
+                                        },
                                         openStatistics: { currentView = .statistics })
                     }
                 case .statistics:
@@ -215,10 +225,11 @@ struct MainView: View {
         }
         .onChange(of: navigation.isAskRequested) { openRequestedAsk() }
         .onChange(of: currentView) { if currentView != .main { asking.close() } }
-        .background(PopoverPlateClock(manager: manager, isLogOpen: isLogExpanded && isTodayShown, plates: $plates).equatable())
+        .background(PopoverPlateClock(manager: manager, isLogOpen: holdsPlates, plates: $plates).equatable())
         .onDisappear {
             cue.popoverClosed(at: Date())
             asking.close()
+            GestureTailMonitor.shared.stop()
         }
         .onAppear {
             // Une saisie trop ancienne s'efface : le popover s'ouvre sur l'anneau.
@@ -327,7 +338,11 @@ struct MainContentView: View {
                 .accessibilityHidden(asking.isOpen)
         }
         .padding(.vertical, 16)
-        .onChange(of: asking.isOpen) { stopHolding() }
+        .onChange(of: asking.isOpen) {
+            stopHolding()
+            // Restée ouverte, la question cacherait « Annuler ».
+            isConfirmingReset = false
+        }
         .onDisappear {
             stopHolding()
             isConfirmingReset = false
@@ -467,7 +482,8 @@ struct MainContentView: View {
     }
 
     private func startHolding() {
-        guard manager.beginHoldSession() else { return }
+        // Caché sous « Demander », le bouton ne verse rien, même à VoiceOver.
+        guard !asking.isOpen, manager.beginHoldSession() else { return }
         isHolding = true
         // Une fois au début de l'appui, et non plus à chaque tick : rendre la
         // fenêtre active parcourait la liste des fenêtres 20 fois par seconde.

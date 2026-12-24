@@ -146,11 +146,13 @@ struct AssistantPanelMac: View {
 
     private func escape() {
         withAnimation(Theme.motion(Theme.Motion.quick, reduceMotion: reduceMotion)) { _ = asking.escape() }
-        if asking.isOpen { isTyping = true }
+        if asking.isOpen { isTyping = true } else { GestureTailMonitor.shared.begin() }
     }
 
     private func add(ml: Double, drinkID: String, date: Date) {
         guard asking.canAdd else { return }
+        // Un double clic ou une touche tenue finirait sur ce que le panneau couvre.
+        GestureTailMonitor.shared.begin()
         let proposal = DrinkPhraseParser.Proposal(ml: ml, drinkID: drinkID, date: date, isEstimated: false)
         guard let event = manager.addProposal(proposal, now: manager.displayedNow) else {
             if asking.journalBecameReadOnly() { announce() }
@@ -159,7 +161,7 @@ struct AssistantPanelMac: View {
         withAnimation(Theme.motion(Theme.Motion.quick, reduceMotion: reduceMotion)) {
             asking.added(event, logCount: manager.log.events.count)
         }
-        announce(AssistantAnswerText.added(manager.addedText(for: event)))
+        announce(AssistantAnswerText.added(AssistantAddedLine.text(event, manager: manager)))
     }
 
     private func announce() {
@@ -183,7 +185,8 @@ struct AssistantAddedLine: View {
     let event: IntakeEvent
     let onUndone: () -> Void
 
-    private var text: String {
+    /// Un autre jour qu'aujourd'hui se dit, à l'écran comme à VoiceOver.
+    static func text(_ event: IntakeEvent, manager: HydrationManager) -> String {
         let added = manager.addedText(for: event)
         return Calendar.current.isDate(event.date, inSameDayAs: manager.displayedNow) ? added
             : added + " · " + AssistantAnswerText.moment(event.date)
@@ -191,7 +194,7 @@ struct AssistantAddedLine: View {
 
     var body: some View {
         HStack(spacing: 8) {
-            Label(text, systemImage: "checkmark.circle.fill")
+            Label(Self.text(event, manager: manager), systemImage: "checkmark.circle.fill")
                 .foregroundStyle(.secondary)
                 .lineLimit(1)
                 .minimumScaleFactor(0.75)

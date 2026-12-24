@@ -150,7 +150,7 @@ struct PopoverPlateSlot: View {
 /// la vue relancerait l'attente sans fin.
 struct PopoverPlateClock: View, Equatable {
     let manager: HydrationManager
-    /// Le journal est déplié à l'écran, sous la plaque.
+    /// Le journal est déplié à l'écran, sous la plaque, ou « Demander » la couvre.
     let isLogOpen: Bool
     @Binding var plates: PopoverPlateState
     @State private var journal = JournalWatch()

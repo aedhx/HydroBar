@@ -301,6 +301,8 @@ struct PastDrinkForm: View {
     }
 
     private func add() {
+        // Tenue, la touche Entrée vient d'un autre geste : elle n'ajoute jamais.
+        guard Self.returnKey != .held else { return }
         guard let value = NumberInput.parse(amountText) else {
             isInvalid = true
             return
