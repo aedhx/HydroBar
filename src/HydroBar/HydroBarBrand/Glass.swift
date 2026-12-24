@@ -26,7 +26,7 @@ struct GlassIconButton: View {
                 .font(.system(size: 17, weight: .semibold))
                 .foregroundStyle(Brand.labelOnDark)
                 .frame(width: 44, height: 44)
-                .background(Circle().fill(Brand.glassControl))
+                .background(Circle().fill(Brand.skyControl))
                 .overlay(Circle().strokeBorder(Brand.glassControlRim, lineWidth: 1))
                 .contentShape(Circle())
         }

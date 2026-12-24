@@ -66,7 +66,7 @@ struct DayDetailSheet: View {
         .drinkUndoPlate(undo, manager: manager, isAddingPastDrink: addsPastDrink)
         .presentationDetents([.medium, .large])
         .presentationBackground { WallpaperView(style: manager.effectiveWallpaper) }
-        .preferredColorScheme(.dark)
+        .themedColorScheme()
     }
 
     // MARK: En-tête
@@ -88,7 +88,7 @@ struct DayDetailSheet: View {
                 Text(verbatim: String(format: String(localized: "%@ / %@"), hydrated, goal))
                     .font(BrandFonts.text(15, weight: .semibold, relativeTo: .subheadline))
                     .monospacedDigit()
-                    .foregroundStyle(Brand.labelOnDark2)
+                    .foregroundStyle(Brand.labelOnSky2)
                     .accessibilityLabel(Text(verbatim: DashboardText.dayValue(hydrated: hydrated, goal: goal)))
             }
         }

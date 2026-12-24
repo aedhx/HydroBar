@@ -34,7 +34,7 @@ struct GlassCanvas: View, Animatable {
             let inside = Self.glassPath(in: size, inset: Self.wall)
             context.fill(inside, with: .color(.white.opacity(0.06)))
             if level > 0 { drawWater(in: &context, inside: inside, size: size) }
-            context.stroke(outline, with: .color(.white.opacity(0.55)), lineWidth: 3)
+            context.stroke(outline, with: .color(Brand.glassWall), lineWidth: 3)
             context.stroke(Self.shine(in: inside.boundingRect), with: .color(.white.opacity(0.22)),
                            style: StrokeStyle(lineWidth: 6, lineCap: .round))
         }

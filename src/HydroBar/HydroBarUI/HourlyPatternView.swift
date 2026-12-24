@@ -57,7 +57,7 @@ struct HourlyPatternView: View, Equatable {
             #else
             .font(Theme.Font.callout)
             #endif
-            .foregroundColor(.secondary)
+            .foregroundStyle(Theme.label2)
         }
     }
 
@@ -89,11 +89,12 @@ struct HourlyPatternView: View, Equatable {
                         #endif
                     }
                 }
+                .foregroundStyle(Theme.label2)
             }
         }
         .chartYAxis {
             AxisMarks(position: .leading, values: .automatic(desiredCount: 3)) { _ in
-                AxisGridLine().foregroundStyle(Color.secondary.opacity(0.2))
+                AxisGridLine().foregroundStyle(Theme.label2.opacity(0.2))
             }
         }
         .chartOverlay { proxy in
@@ -130,7 +131,7 @@ struct HourlyPatternView: View, Equatable {
                         #else
                         .font(Theme.Font.footnote)
                         #endif
-                        .foregroundColor(.secondary)
+                        .foregroundStyle(Theme.label2)
                 }
                 .statsTooltip()
             }

@@ -40,7 +40,7 @@ struct StatsSection<Content: View>: View {
                 #else
                 .font(Theme.Font.bodyEmphasis)
                 #endif
-                .foregroundColor(.primary)
+                .foregroundStyle(Theme.label)
                 .accessibilityAddTraits(.isHeader)
 
             #if os(iOS)
@@ -81,7 +81,7 @@ struct StatsEmptyState: View {
                 #else
                 .font(Theme.Font.callout)
                 #endif
-                .foregroundColor(.secondary)
+                .foregroundStyle(Theme.label2)
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
         }
@@ -90,13 +90,13 @@ struct StatsEmptyState: View {
         .padding(.vertical, 16)
         .background(
             RoundedRectangle(cornerRadius: Theme.Radius.card)
-                .fill(Color.primary.opacity(0.03))
+                .fill(Theme.label.opacity(0.03))
         )
         .overlay(
             // Pointillés, comme les cases hors période de la heatmap : « rien
             // ici pour l'instant ».
             RoundedRectangle(cornerRadius: Theme.Radius.card)
-                .strokeBorder(Color.secondary.opacity(0.3),
+                .strokeBorder(Theme.label2.opacity(0.3),
                               style: StrokeStyle(lineWidth: 1, dash: [4, 3]))
         )
     }

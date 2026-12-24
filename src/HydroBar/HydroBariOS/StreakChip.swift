@@ -39,8 +39,8 @@ struct StreakChip: View {
             }
             .padding(.horizontal, 12)
             .padding(.vertical, 7)
-            .background(Capsule().fill(Brand.glassControl))
-            .overlay(Capsule().strokeBorder(Color.white.opacity(0.14), lineWidth: 1))
+            .background(Capsule().fill(Brand.chip))
+            .overlay(Capsule().strokeBorder(Brand.keyRim, lineWidth: 1))
             // Zone tactile de 44 pt sans grossir la capsule.
             .frame(minHeight: 44)
             .contentShape(Rectangle())

@@ -28,7 +28,7 @@ struct KPICardView: View {
                     #else
                     .font(Theme.Font.caption)
                     #endif
-                    .foregroundColor(.secondary)
+                    .foregroundStyle(Theme.label2)
 
                 Text(title)
                     #if os(iOS)
@@ -36,7 +36,7 @@ struct KPICardView: View {
                     #else
                     .font(Theme.Font.captionMedium)
                     #endif
-                    .foregroundColor(.secondary)
+                    .foregroundStyle(Theme.label2)
                     #if os(iOS)
                     // Très grand Dynamic Type : réduit le mot avant de le couper.
                     .lineLimit(2)
@@ -55,7 +55,7 @@ struct KPICardView: View {
                     #else
                     .font(Theme.Font.kpiValue)
                     #endif
-                    .foregroundColor(.primary)
+                    .foregroundStyle(Theme.label)
                     .lineLimit(1)
                     // 280 pt de large sur Mac, grandes tailles de texte sur iPhone.
                     .minimumScaleFactor(0.6)
@@ -67,7 +67,7 @@ struct KPICardView: View {
                         #else
                         .font(Theme.Font.controlMedium)
                         #endif
-                        .foregroundColor(.secondary)
+                        .foregroundStyle(Theme.label2)
                         .lineLimit(1)
                 }
             }

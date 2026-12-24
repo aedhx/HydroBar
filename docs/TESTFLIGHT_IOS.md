@@ -1220,6 +1220,7 @@ accepte ces arguments de `xcrun simctl launch` :
 - `-HBSettings health|adaptive|programs|challenges|knowledge|appearance|hydration` : ouvre une page de réglages : une page Santé, `knowledge` pour Comprendre, `appearance` pour Apparence, `hydration` pour Hydratation (avec `-HBScreen settings`) ;
 - `-HBKnowledge all|needs,sport…` : fiches « Comprendre » dépliées ; `-HBKnowledge goal` : ouvre « D'où vient ce chiffre ? » là où le lien est affiché ;
 - `-HBCardStyle glass|liquid|solid|outline` : impose le style des cartes (§ 15) ;
+- `-HBTheme glass|felt` : impose le thème, Verre ou Feutrine ;
 - `-HBChallenge <id>:<jour>` (par exemple `wakeGlass:3`, `noAlcohol:3`, `coffeeCap:0`, `noSoda:3`, `lessSugar:3`,
   toujours sous la forme `<id>:<jour>` ; les défis « sans X », § 13) : carte Défi au jour 3, les
   jours précédents validés ; jour 0 (`wakeGlass:0`) : défi prévu, « Commence

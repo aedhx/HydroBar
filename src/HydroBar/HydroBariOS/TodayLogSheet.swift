@@ -92,7 +92,7 @@ struct TodayLogSheet: View {
                  comment: "Confirmation message before resetting the day; %lld is the number of drinks")
         }
         .presentationBackground { WallpaperView(style: manager.effectiveWallpaper) }
-        .preferredColorScheme(.dark)
+        .themedColorScheme()
     }
 
     private var header: some View {

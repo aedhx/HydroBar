@@ -51,6 +51,7 @@ private struct CardSurfaceModifier: ViewModifier {
         switch style {
         case .glass: glass(content, shape: shape)
         case .liquid: liquid(content, shape: shape)
+        case .felt: content.clipShape(shape).background { shape.fill(feltColor) }
         case .solid:
             content
                 .clipShape(shape)
@@ -130,6 +131,10 @@ private struct CardSurfaceModifier: ViewModifier {
         case .raised: Brand.plate
         }
     }
+
+    /// Aplat, en attendant la matière. L'objectif atteint garde la couleur de la
+    /// carte : c'est l'eau qui passe au vert (spec 2026-12-24 § 4).
+    private var feltColor: Color { level == .card ? Brand.matDark : Brand.plate }
 
     private var solidColor: Color {
         if level == .pill { return Brand.solidRaised }

@@ -268,7 +268,7 @@ struct StatisticsView: View {
             Text("Always", comment: "Dashboard: heading of the cards that ignore the period and filters")
                 #if os(iOS)
                 .font(StatsFont.footnoteEmphasis)
-                .foregroundStyle(Brand.labelOnDark2)
+                .foregroundStyle(Brand.labelOnSky2)
                 #else
                 .font(Theme.Font.sectionTitle)
                 .foregroundColor(.secondary)

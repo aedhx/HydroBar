@@ -19,6 +19,21 @@ extension EnvironmentValues {
     }
 }
 
+#if os(macOS)
+private struct IsFeltKey: EnvironmentKey {
+    static let defaultValue = false
+}
+
+extension EnvironmentValues {
+    /// Vrai sous le thème Feutrine. Sur iPhone, cette valeur est aussi un trait
+    /// que lisent les couleurs `Brand` : voir HydroBarBrand/FeltTrait.swift.
+    var isFelt: Bool {
+        get { self[IsFeltKey.self] }
+        set { self[IsFeltKey.self] = newValue }
+    }
+}
+#endif
+
 enum LiquidGlass {
     /// Vrai seulement avec le SDK 26 (Swift 6.2) et un système 26.
     static var isSupported: Bool {
@@ -31,16 +46,31 @@ enum LiquidGlass {
     }
 }
 
-/// Lit le réglage et « Réduire la transparence », puis pose le style effectif.
+/// Lit le thème, le style de cartes et « Réduire la transparence », puis pose
+/// le thème et le style effectifs.
 struct CardStyleRoot: ViewModifier {
+    /// Un thème imposé à cette partie de l'écran ; nil : celui du réglage.
+    var forced: AppTheme?
+    @AppStorage(AppTheme.storageKey) private var storedTheme = AppTheme.glass.rawValue
     @AppStorage(CardStyle.storageKey) private var stored = CardStyle.glass.rawValue
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
 
     func body(content: Content) -> some View {
-        content.environment(\.cardStyle, CardStyle.effective(
-            stored: storedValue,
-            reduceTransparency: reduceTransparency,
-            supportsLiquidGlass: LiquidGlass.isSupported))
+        content
+            .environment(\.cardStyle, CardStyle.effective(
+                stored: storedValue,
+                theme: theme,
+                reduceTransparency: reduceTransparency,
+                supportsLiquidGlass: LiquidGlass.isSupported))
+            .environment(\.isFelt, theme == .felt)
+    }
+
+    private var theme: AppTheme {
+        if let forced { return forced }
+        #if DEBUG
+        if let override = UserDefaults.standard.string(forKey: AppTheme.debugKey) { return .effective(stored: override) }
+        #endif
+        return .effective(stored: storedTheme)
     }
 
     private var storedValue: String {

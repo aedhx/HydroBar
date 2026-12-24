@@ -137,7 +137,7 @@ struct DashboardCalendarView: View, Equatable {
                 .overlay {
                     if day.date == snapshot.today {
                         RoundedRectangle(cornerRadius: radius)
-                            .strokeBorder(Color.primary.opacity(0.7), lineWidth: side.map { $0 < 8 ? 0.75 : 1.5 } ?? 1.5)
+                            .strokeBorder(Theme.label.opacity(0.7), lineWidth: side.map { $0 < 8 ? 0.75 : 1.5 } ?? 1.5)
                     }
                 }
                 .contentShape(Rectangle())
@@ -169,7 +169,7 @@ struct DashboardCalendarView: View, Equatable {
     /// Case hors période (grille de 30 jours) : contour en pointillés.
     private var placeholderCell: some View {
         RoundedRectangle(cornerRadius: Theme.Radius.row)
-            .strokeBorder(Color.secondary.opacity(0.3), style: StrokeStyle(lineWidth: 1, dash: [3, 3]))
+            .strokeBorder(Theme.label2.opacity(0.3), style: StrokeStyle(lineWidth: 1, dash: [3, 3]))
             .aspectRatio(1, contentMode: .fit)
             .frame(maxWidth: .infinity)
             .accessibilityHidden(true)
@@ -186,7 +186,7 @@ struct DashboardCalendarView: View, Equatable {
             #else
             .font(Theme.Font.footnote)
             #endif
-            .foregroundColor(.secondary)
+            .foregroundStyle(Theme.label2)
     }
 
     // MARK: Légende

@@ -51,10 +51,13 @@ struct DrinkTint: Hashable {
 
     /// L'icône teintée sur un fond clair (thème clair) : assombrie par pas de
     /// 5 % jusqu'à un contraste de 3 avec le blanc (objet graphique, WCAG).
-    var legibleOnLight: DrinkTint {
+    var legibleOnLight: DrinkTint { legible(on: DrinkTint(hex: 0xffffff)) }
+
+    /// La même règle sur un autre fond clair (la feutrine crème).
+    func legible(on background: DrinkTint) -> DrinkTint {
         var factor = 1.0
         var tint = self
-        while tint.contrastRatio(with: DrinkTint(hex: 0xffffff)) < 3, factor > 0 {
+        while tint.contrastRatio(with: background) < 3, factor > 0 {
             factor -= 0.05
             tint = scaled(by: factor)
         }

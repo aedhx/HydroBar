@@ -131,9 +131,11 @@ struct RootView: View {
             // Sous la carte, rien n'est lu : ni les pages, ni les points du pager.
             .accessibilityHidden(shownMilestone != nil)
             .overlay { milestoneCard }
-            // Vitre sombre partout (spec § 2), quel que soit le réglage du système.
-            .preferredColorScheme(.dark)
-            // Le style de carte effectif, hérité par les feuilles ; l'accueil,
+            // Verre : vitre sombre partout (spec § 2), quel que soit le réglage du
+            // système. Feutrine : l'apparence du système.
+            .themedColorScheme()
+            .background { FeltSceneTrait() }
+            // Le thème et le style de carte effectif, hérité par les feuilles ; l'accueil,
             // plein écran hors de cette vue, le reçoit de son propre modificateur.
             .modifier(CardStyleRoot())
             // Teinte de l'anneau et de l'eau (pack Soutien) ; les feuilles et l'accueil en héritent.
@@ -144,7 +146,7 @@ struct RootView: View {
                     OnboardingGate.noteFinished(in: .standard)
                     showsOnboarding = false
                 }, onShowChallenges: { opensChallengesAfterOnboarding = true })
-                .preferredColorScheme(.dark)
+                .themedColorScheme()
                 .modifier(CardStyleRoot())
                 // L'accueil s'ouvre au-dessus du voile de l'écran : il porte
                 // le sien, qui s'efface en même temps.

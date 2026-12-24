@@ -149,7 +149,7 @@ struct SheetDoneButton: View {
                 .minimumScaleFactor(0.7)
                 .padding(.horizontal, 18)
                 .frame(minHeight: 44)
-                .background(Capsule().fill(Brand.glassControl))
+                .background(Capsule().fill(Brand.skyControl))
                 .overlay(Capsule().strokeBorder(Brand.glassControlRim, lineWidth: 1))
                 .contentShape(Capsule())
         }

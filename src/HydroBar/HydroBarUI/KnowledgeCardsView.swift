@@ -83,12 +83,13 @@ struct KnowledgeCardAnswer: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             Text(verbatim: card.answer)
+                .foregroundStyle(Theme.label)
                 .fixedSize(horizontal: false, vertical: true)
                 .textSelection(.enabled)
             if card.id == .goalMethod, let units = KnowledgeCardText.goalUnits(unit: AppUnit(rawValue: unit) ?? .cl) {
                 Text(verbatim: units)
                     .font(sourceFont)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Theme.label2)
                     .fixedSize(horizontal: false, vertical: true)
             }
             KnowledgeSourceLinks(card: card)

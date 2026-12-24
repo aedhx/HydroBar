@@ -77,7 +77,7 @@ struct PlateView<Extra: View>: View {
                         .font(.system(size: 12, weight: .semibold))
                         .foregroundStyle(Brand.labelOnDark2)
                         .frame(width: 26, height: 26)
-                        .background(Circle().fill(Color.white.opacity(0.10)))
+                        .background(Circle().fill(Brand.labelOnDark.opacity(0.10)))
                         .frame(width: 44, height: 44)
                         .contentShape(Rectangle())
                 }
@@ -89,7 +89,7 @@ struct PlateView<Extra: View>: View {
                 Button(action: onAction) {
                     Text(verbatim: actionTitle)
                         .font(BrandFonts.text(15, weight: .semibold, relativeTo: .subheadline))
-                        .foregroundStyle(Brand.labelOnDark)
+                        .foregroundStyle(Brand.labelOnAction)
                         .frame(maxWidth: .infinity, minHeight: 44)
                         .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Brand.action))
                 }

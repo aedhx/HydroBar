@@ -64,7 +64,7 @@ struct PresetKey: View {
     // MARK: - Touche
 
     /// Le dessus de la touche : pastille de la boisson et volume.
-    private func face(fill: Color) -> some View {
+    private func face(fill: Color, label: Color = Brand.labelOnDark) -> some View {
         VStack(spacing: 2) {
             // Chaque touche porte la pastille de sa boisson, l'eau comprise :
             // la rangée reste homogène, lisible aussi sur le flash bleu.
@@ -72,7 +72,7 @@ struct PresetKey: View {
             Text(verbatim: manager.displayValue(for: preset.ml))
                 .font(BrandFonts.text(18, weight: .bold, relativeTo: .headline))
                 .monospacedDigit()
-                .foregroundStyle(Brand.labelOnDark)
+                .foregroundStyle(label)
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
         }
@@ -91,7 +91,7 @@ struct PresetKey: View {
         return Button {
             add(manager.drink(withID: preset.drinkID))
         } label: {
-            face(fill: flash ? Brand.action : Brand.waterTint)
+            face(fill: flash ? Brand.action : Brand.waterTint, label: flash ? Brand.labelOnAction : Brand.labelOnDark)
         }
         .buttonStyle(PressableStyle())
         // L'aperçu de l'appui long suit les coins arrondis de la touche.

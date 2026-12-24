@@ -42,6 +42,7 @@ struct HabitCueEditor: View {
                 ToolbarItem(placement: .principal) {
                     Text(verbatim: HabitCueEditorText.title)
                         .font(BrandFonts.display(18, relativeTo: .headline))
+                        .foregroundStyle(Theme.label)
                         .lineLimit(1)
                         .minimumScaleFactor(0.7)
                         .accessibilityAddTraits(.isHeader)
@@ -57,7 +58,7 @@ struct HabitCueEditor: View {
         }
         .presentationDetents([.large])
         .presentationBackground { WallpaperView(style: manager.effectiveWallpaper) }
-        .preferredColorScheme(.dark)
+        .themedColorScheme()
     }
 
     /// La phrase telle qu'elle s'affichera.
@@ -91,11 +92,11 @@ struct HabitCueEditor: View {
             HStack(spacing: 7) {
                 Image(systemName: HabitCueEditorText.symbol(moment))
                     .font(.system(.footnote, weight: .semibold))
-                    .foregroundStyle(isChosen ? Brand.labelOnDark : Brand.waterLight)
+                    .foregroundStyle(isChosen ? Brand.labelOnAction : Brand.waterLight)
                     .accessibilityHidden(true)
                 Text(verbatim: CoachText.momentName(moment))
                     .font(BrandFonts.text(15, weight: .semibold, relativeTo: .subheadline))
-                    .foregroundStyle(Brand.labelOnDark)
+                    .foregroundStyle(isChosen ? Brand.labelOnAction : Brand.labelOnDark)
                     .multilineTextAlignment(.leading)
             }
             .padding(.horizontal, 14)

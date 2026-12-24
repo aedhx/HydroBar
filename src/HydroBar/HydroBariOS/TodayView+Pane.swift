@@ -106,7 +106,7 @@ extension TodayView {
     var goalBadge: some View {
         Image(systemName: "checkmark")
             .font(.system(size: 15, weight: .bold))
-            .foregroundStyle(.white)
+            .foregroundStyle(Brand.labelOnGoal)
             .frame(width: 30, height: 30)
             .background(Circle().fill(Brand.goal))
             .accessibilityHidden(true)

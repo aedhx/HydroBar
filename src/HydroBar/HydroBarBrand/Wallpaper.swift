@@ -10,10 +10,20 @@ import SwiftUI
 
 struct WallpaperView: View {
     var style: WallpaperStyle = .origin
+    @Environment(\.isFelt) private var isFelt
 
-    var body: some View {
+    /// Feutrine : le ciel, en aplat en attendant la matière et la mer.
+    @ViewBuilder var body: some View {
+        if isFelt {
+            Brand.sky.accessibilityHidden(true)
+        } else {
+            wallpaper
+        }
+    }
+
+    private var wallpaper: some View {
         let colors = Self.palette(for: style)
-        Canvas { context, size in
+        return Canvas { context, size in
             let rect = CGRect(origin: .zero, size: size)
             let path = Path(rect)
 

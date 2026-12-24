@@ -79,7 +79,7 @@ private func day(_ year: Int, _ month: Int, _ day: Int) -> Date {
     }
 
     /// Une case sans prise : visible sur la carte, sans jamais peser plus qu'elle, ni prendre de couleur.
-    @Test(arguments: CardStyle.allCases, [true, false])
+    @Test(arguments: CardStyle.available(supportsLiquidGlass: true), [true, false])
     func aDayWithoutIntakeIsAQuietNeutralCell(style: CardStyle, dark: Bool) throws {
         let now = day(2026, 12, 23), side: CGFloat = 280
         // Le fond du popover dans les deux apparences.

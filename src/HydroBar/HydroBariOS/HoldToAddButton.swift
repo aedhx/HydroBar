@@ -102,7 +102,7 @@ struct HoldToAddButton: View {
                         Rectangle()
                             .fill(Color.white.opacity(0.14))
                             .overlay(alignment: .top) {
-                                Rectangle().fill(Brand.waterLight.opacity(0.9)).frame(height: 2)
+                                Rectangle().fill(Brand.waterLine.opacity(0.9)).frame(height: 2)
                             }
                             .frame(height: isHolding ? proxy.size.height * fill : 0)
                             .frame(maxHeight: .infinity, alignment: .bottom)

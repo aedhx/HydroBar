@@ -22,14 +22,26 @@ enum Theme {
 
     // MARK: - Couleurs
 
+    /// Le texte : couleur du système sous le Verre, encre ou crème sous la Feutrine.
+    static let label = ThemedLabel(isSecondary: false)
+    static let label2 = ThemedLabel(isSecondary: true)
+
     /// L'eau : progression, presets, graphiques.
+    #if os(iOS)
+    static let water = Color.blue.felt(\.water)
+    #else
     static let water = Color.blue
+    #endif
     static let waterLight = Color.cyan
     /// Objectif atteint.
     static let goal = Color.green
     static let goalLight = Color.mint
     /// En retard sur l'allure, avertissements.
+    #if os(iOS)
+    static let warning = Brand.warning
+    #else
     static let warning = Color.orange
+    #endif
     /// Pastille de rappel.
     static let alert = Color.red
     /// Piste vide de l'anneau.
@@ -201,6 +213,28 @@ extension Color {
         self.init(.sRGB, red: tint.red, green: tint.green, blue: tint.blue)
     }
 }
+
+/// `Color.primary` et `Color.secondary` sous le Verre ; le texte de la feutrine
+/// sinon. Un style plutôt qu'une couleur : il lit le thème dans l'environnement,
+/// sur Mac comme sur iPhone, et laisse intacte la couleur du système.
+struct ThemedLabel: ShapeStyle {
+    let isSecondary: Bool
+
+    func resolve(in environment: EnvironmentValues) -> Color {
+        guard environment.isFelt else { return isSecondary ? .secondary : .primary }
+        let palette = environment.colorScheme == .dark ? FeltPalette.night : .day
+        return Color(isSecondary ? palette.ink2 : palette.ink)
+    }
+}
+
+#if os(macOS)
+extension Color {
+    /// Une couleur de la Feutrine ; l'iPhone a la sienne dans HydroBarBrand.
+    init(_ tone: FeltTone) {
+        self.init(.sRGB, red: tone.channels[0], green: tone.channels[1], blue: tone.channels[2], opacity: tone.alpha)
+    }
+}
+#endif
 
 private extension Color {
     init(hex: UInt32) {

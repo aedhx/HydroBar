@@ -17,12 +17,16 @@ struct DrinkIcon: View {
     var textStyle: Font.TextStyle = .caption
     var label: String?
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.isFelt) private var isFelt
+
+    /// Le fond clair : le blanc du système, ou la carte de feutrine.
+    private var background: DrinkTint { DrinkTint(hex: isFelt ? FeltPalette.day.card.hex : 0xffffff) }
 
     var body: some View {
         let tint = DrinkPalette.tint(at: drink.tint)
         let image = Image(systemName: drink.symbol)
             .font(.system(textStyle, weight: .semibold))
-            .foregroundStyle(Color(drinkTint: colorScheme == .light ? tint.legibleOnLight : tint))
+            .foregroundStyle(Color(drinkTint: colorScheme == .light ? tint.legible(on: background) : tint))
         if let label {
             image.accessibilityLabel(Text(verbatim: label))
         } else {
@@ -43,7 +47,7 @@ struct DrinkBadge: View {
     var body: some View {
         Image(systemName: drink.symbol)
             .font(.system(size: diameter * 0.52, weight: .semibold))
-            .foregroundStyle(Brand.labelOnDark)
+            .foregroundStyle(Brand.labelOnAction)
             .frame(width: diameter, height: diameter)
             .background(Circle().fill(Color(drinkTint: DrinkPalette.tint(at: drink.tint).badgeDisc)))
             .accessibilityHidden(true)
@@ -124,7 +128,7 @@ struct DrinkChipRow: View {
                                      @ViewBuilder content: () -> Content) -> some View {
         HStack(spacing: 6) { content() }
             .font(BrandFonts.text(14, weight: .semibold, relativeTo: .subheadline))
-            .foregroundStyle(Brand.labelOnDark)
+            .foregroundStyle(isSelected ? Brand.labelOnAction : Brand.labelOnDark)
             .lineLimit(1)
             .padding(.leading, hasIcon ? 11 : 14)
             .padding(.trailing, 14)

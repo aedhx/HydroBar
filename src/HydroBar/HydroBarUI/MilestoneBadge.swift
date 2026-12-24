@@ -18,22 +18,28 @@ struct MilestoneBadge: View {
     private static let top = Color(red: 0.61, green: 0.89, blue: 1.0)
     private static let bottom = Color(red: 0.39, green: 0.82, blue: 1.0)
     private static let ink = Color(red: 0.02, green: 0.13, blue: 0.26)
+    /// Pas encore gagné : un voile, blanc, ou d'encre sur la feutrine de jour.
+    #if os(iOS)
+    private static let unearned = Brand.labelOnDark
+    #else
+    private static let unearned = Color.white
+    #endif
 
     var body: some View {
         ZStack {
             Circle()
                 .fill(earned
                       ? AnyShapeStyle(LinearGradient(colors: [Self.top, Self.bottom], startPoint: .top, endPoint: .bottom))
-                      : AnyShapeStyle(Color.white.opacity(0.06)))
+                      : AnyShapeStyle(Self.unearned.opacity(0.06)))
             Circle()
-                .strokeBorder(Color.white.opacity(earned ? 0.55 : 0.14), lineWidth: max(1, size / 60))
+                .strokeBorder((earned ? Color.white : Self.unearned).opacity(earned ? 0.55 : 0.14), lineWidth: max(1, size / 60))
             Circle()
                 .inset(by: size * 0.12)
-                .strokeBorder((earned ? Self.ink : Color.white).opacity(earned ? 0.14 : 0.06), lineWidth: 1)
+                .strokeBorder((earned ? Self.ink : Self.unearned).opacity(earned ? 0.14 : 0.06), lineWidth: 1)
             Text(verbatim: milestone.badgeText)
                 .font(numeralFont)
                 .monospacedDigit()
-                .foregroundStyle(earned ? Self.ink : Color.white.opacity(0.4))
+                .foregroundStyle(earned ? Self.ink : Self.unearned.opacity(0.4))
         }
         .frame(width: size, height: size)
         .accessibilityElement(children: .ignore)

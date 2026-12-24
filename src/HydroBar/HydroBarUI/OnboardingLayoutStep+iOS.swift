@@ -152,7 +152,7 @@ private struct TodayMiniature: View {
                 .frame(maxWidth: .infinity, minHeight: 40, maxHeight: .infinity)
             ForEach(bars, id: \.id) { bar in
                 GeometryReader { proxy in
-                    Capsule().fill(Color.white.opacity(0.12))
+                    Capsule().fill(Brand.labelOnDark.opacity(0.12))
                         .frame(width: proxy.size.width * bar.width)
                         .frame(maxWidth: .infinity)
                 }
@@ -171,7 +171,7 @@ private struct TodayMiniature: View {
         }
         .padding(10)
         .frame(width: Self.size.width, height: Self.size.height)
-        .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Color.black.opacity(0.35)))
+        .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Brand.miniature))
         .scaleEffect(Self.scale)
         .frame(width: Self.size.width * Self.scale, height: Self.size.height * Self.scale)
         .frame(maxWidth: .infinity)

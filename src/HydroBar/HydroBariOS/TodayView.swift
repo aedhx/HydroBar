@@ -224,7 +224,7 @@ struct TodayView: View {
                 .accessibilityAddTraits(.isHeader)
                 Text(Date.now, format: .dateTime.weekday(.wide).day().month(.wide))
                     .font(BrandFonts.text(14, weight: .medium, relativeTo: .subheadline))
-                    .foregroundStyle(Brand.labelOnDark2)
+                    .foregroundStyle(Brand.labelOnSky2)
                     .lineLimit(2)
             }
             .multilineTextAlignment(.center)
@@ -330,7 +330,7 @@ struct TodayView: View {
         .frame(maxHeight: .infinity)
         .cardSurface(.card, tint: isGoalReached ? .goal : .neutral)
         .animation(reduceMotion ? nil : Brand.uiCurve(0.6), value: isGoalReached)
-        .environment(\.colorScheme, .dark)
+        .darkUnderGlass()
         .task { bonusCenter.update() }
         // « Retirer » (ici ou sur le Mac) ferme les propositions du jour.
         .onChange(of: manager.todayGoalBonusMl) { _, _ in bonusCenter.update() }

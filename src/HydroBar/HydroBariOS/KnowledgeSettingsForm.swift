@@ -28,7 +28,8 @@ struct KnowledgeSettingsForm: View {
         }
         .navigationTitle(Text(verbatim: KnowledgeCardText.sectionTitle))
         .sheet(isPresented: $showsAssistant) {
-            AssistantSheet(manager: manager) { added = $0 }
+            // Le reste des Réglages est en Verre ; « Demander » suit le thème.
+            AssistantSheet(manager: manager) { added = $0 }.modifier(CardStyleRoot())
         }
     }
 

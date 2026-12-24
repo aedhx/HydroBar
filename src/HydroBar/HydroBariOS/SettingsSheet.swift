@@ -8,89 +8,6 @@
 
 import SwiftUI
 
-/// Le thème réel du système. L'app force `.dark` à la racine (accueil en
-/// vitre sombre) et ce choix se propage aux feuilles, y compris aux Réglages,
-/// qui doivent suivre le système. L'écran n'est pas touché par ce forçage :
-/// on lit son style, et la feuille le réapplique explicitement.
-@MainActor
-private final class SystemScheme: ObservableObject {
-    @Published private(set) var scheme: ColorScheme = SystemScheme.current()
-
-    private static func current() -> ColorScheme {
-        let screen = UIApplication.shared.connectedScenes
-            .compactMap { ($0 as? UIWindowScene)?.screen }.first
-        return screen?.traitCollection.userInterfaceStyle == .dark ? .dark : .light
-    }
-
-    func refresh() {
-        let value = Self.current()
-        if value != scheme { scheme = value }
-    }
-}
-
-/// Suit le style du système en direct pendant que la feuille est ouverte.
-/// La vue hérite du forçage sombre de la racine et la scène ne notifie pas
-/// toujours (vérifié au simulateur : aucun rappel de `registerForTraitChanges`
-/// quand le réglage change feuille ouverte). On garde l'observateur de trait
-/// de la scène, et un sondage de 0,5 s de l'écran, seul à refléter le système,
-/// couvre le reste. Le sondage vit et meurt avec la feuille.
-private struct SystemStyleObserver: UIViewRepresentable {
-    let onChange: @MainActor () -> Void
-
-    func makeUIView(context: Context) -> ObserverView {
-        let view = ObserverView()
-        view.isHidden = true
-        view.isUserInteractionEnabled = false
-        view.onChange = onChange
-        return view
-    }
-
-    func updateUIView(_ view: ObserverView, context: Context) { view.onChange = onChange }
-
-    final class ObserverView: UIView {
-        var onChange: @MainActor () -> Void = {}
-        private var registration: (any UITraitChangeRegistration)?
-        private var timer: Timer?
-
-        private weak var registeredScene: UIWindowScene?
-
-        override func willMove(toWindow newWindow: UIWindow?) {
-            super.willMove(toWindow: newWindow)
-            if newWindow == nil { tearDown() }
-        }
-
-        override func didMoveToWindow() {
-            super.didMoveToWindow()
-            tearDown()
-            guard let scene = window?.windowScene else { return }
-            registeredScene = scene
-            registration = scene.registerForTraitChanges([UITraitUserInterfaceStyle.self]) {
-                [weak self] (_: UIWindowScene, _: UITraitCollection) in
-                self?.onChange()
-            }
-            // Mode `.common` : le sondage continue pendant le défilement du Form.
-            let poll = Timer(timeInterval: 0.5, repeats: true) { [weak self] _ in
-                MainActor.assumeIsolated { self?.onChange() }
-            }
-            poll.tolerance = 0.1
-            RunLoop.main.add(poll, forMode: .common)
-            timer = poll
-        }
-
-        /// Désinscrit réellement l'observateur de la scène (la mettre à nil
-        /// ne suffit pas) et arrête le sondage.
-        private func tearDown() {
-            timer?.invalidate()
-            timer = nil
-            if let registration { registeredScene?.unregisterForTraitChanges(registration) }
-            registration = nil
-            registeredScene = nil
-        }
-
-        deinit { timer?.invalidate() }
-    }
-}
-
 /// Pages des Réglages qu'on peut ouvrir directement (captures de recette).
 enum SettingsDestination: Hashable {
     case appearance, support, hydration
@@ -184,7 +101,7 @@ struct SettingsSheet: View {
                     }
                 }
             }
-            .fullScreenCover(isPresented: $showsGlass) { DrinkingGlassView(manager: manager) }
+            .fullScreenCover(isPresented: $showsGlass) { DrinkingGlassView(manager: manager).modifier(CardStyleRoot()) }
             .navigationDestination(isPresented: $opensDebugDrinks) {
                 DrinksSettingsForm(manager: manager, editing: Self.debugOpensEditor ? .new : nil)
             }
@@ -223,6 +140,8 @@ struct SettingsSheet: View {
         .onReceive(NotificationCenter.default.publisher(for: UIApplication.didBecomeActiveNotification)) { _ in
             system.refresh()
         }
+        // Les Réglages restent ceux du système, quel que soit le thème de l'app.
+        .glassSheet()
     }
 }
 

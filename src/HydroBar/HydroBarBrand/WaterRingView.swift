@@ -34,6 +34,7 @@ struct WaterRingView: View, Animatable {
     var state: WaterRingState
     @Environment(\.ringColors) private var ring
     @Environment(\.waterOpacity) private var waterOpacity
+    @Environment(\.isFelt) private var isFelt
     /// Texte du centre imposé par l'appelant ; nil : le pourcentage se lit
     /// sur la progression animée et défile avec l'eau.
     private let fixedPercentText: String?
@@ -98,6 +99,12 @@ struct WaterRingView: View, Animatable {
         .accessibilityLabel(accessibilityLabel)
     }
 
+    /// Feutrine de jour : le trou est clair au-dessus de l'eau, une encre crème
+    /// n'y tiendrait pas. Le chiffre est crème une fois l'eau à sa hauteur.
+    private var percentColor: Color {
+        isFelt && RingFill.waterLevel(progress: state.progress) >= 0.55 ? Brand.labelOnWater : Brand.labelOnDark
+    }
+
     // MARK: - Anatomie
 
     private func ring(diameter: CGFloat) -> some View {
@@ -125,7 +132,7 @@ struct WaterRingView: View, Animatable {
                 .font(BrandFonts.display(diameter * 0.2, weight: .bold, relativeTo: .largeTitle))
                 .monospacedDigit()
                 .contentTransition(.numericText())
-                .foregroundStyle(Brand.labelOnDark)
+                .foregroundStyle(percentColor)
                 .lineLimit(1)
                 .minimumScaleFactor(0.5)
                 .frame(width: holeRadius * 1.7)
@@ -136,7 +143,7 @@ struct WaterRingView: View, Animatable {
     /// Le fond du trou et l'eau, découpés en cercle.
     private func hole(radius: CGFloat, diameter: CGFloat) -> some View {
         Circle()
-            .fill(Brand.matDeep.opacity(0.5))
+            .fill(Brand.ringHole)
             .overlay {
                 WaterSurface(state: state, diameter: diameter)
                     .clipShape(Circle())
@@ -189,7 +196,8 @@ struct WaterRingView: View, Animatable {
     /// site. Une ombre le garde lisible sur l'arc comme sur la piste.
     private func paceTick(at fraction: Double, radius: CGFloat, thickness: CGFloat) -> some View {
         Capsule()
-            .fill(Color.white.opacity(0.85))
+            .fill(Brand.paceTick)
+            .overlay { if isFelt { Capsule().strokeBorder(Brand.paceHoles, lineWidth: 1) } }
             .frame(width: max(thickness * 0.22, 2), height: thickness * 1.3)
             .shadow(color: .black.opacity(0.35), radius: 1.5)
             .offset(y: -radius)

@@ -23,7 +23,7 @@ struct GoalBonusPlate: View {
 
     var body: some View {
         PlateView(symbol: isHeat ? "thermometer.sun.fill" : "figure.run",
-                  symbolColor: isHeat ? Color.orange : Brand.waterLight,
+                  symbolColor: isHeat ? Brand.warning : Brand.waterLight,
                   title: GoalBonus.title(for: item),
                   message: GoalBonus.question(for: item, format: format),
                   actionTitle: GoalBonus.actionTitle(for: item, format: format),

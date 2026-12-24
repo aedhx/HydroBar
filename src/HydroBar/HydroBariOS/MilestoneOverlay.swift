@@ -98,6 +98,7 @@ struct MilestoneOverlay: View {
         // Coupé avec « Vibrations » (spec Sensations § 9).
         .gatedSensoryFeedback(.success, trigger: appeared, condition: { _, new in new && celebrates })
         .task { await open() }
+        .alwaysOnDark()
     }
 
     /// La carte, lue d'un bloc par VoiceOver : titre et phrase.

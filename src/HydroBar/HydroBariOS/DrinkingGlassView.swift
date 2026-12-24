@@ -72,7 +72,7 @@ struct DrinkingGlassView: View {
         .onAppear { updateMotion() }
         .onDisappear { motion.stop() }
         .onChange(of: scenePhase) { updateMotion() }
-        .preferredColorScheme(.dark)
+        .themedColorScheme()
     }
 
     // MARK: - Haut et bas
@@ -112,7 +112,7 @@ struct DrinkingGlassView: View {
                  ? String(localized: "Tilt your iPhone to drink", comment: "Bottoms Up glass: hint")
                  : String(localized: "Tap the glass to take a sip", comment: "Bottoms Up glass: hint without motion sensor"))
                 .font(BrandFonts.text(16, weight: .medium, relativeTo: .subheadline))
-                .foregroundStyle(Brand.labelOnDark2)
+                .foregroundStyle(Brand.labelOnSky2)
                 .multilineTextAlignment(.center)
         }
     }

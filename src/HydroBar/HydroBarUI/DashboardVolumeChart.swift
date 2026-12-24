@@ -74,12 +74,13 @@ struct DashboardVolumeChart: View, Equatable {
                 AxisValueLabel(centered: isCentred, collisionResolution: .disabled) {
                     if let tick = value.as(Date.self), ticks.contains(tick) { Text(verbatim: axisText(tick)).font(Self.axisFont) }
                 }
+                .foregroundStyle(Theme.label2)
             }
         }
         .chartYAxis {
             AxisMarks(position: .leading, values: .automatic(desiredCount: 3)) { _ in
-                AxisGridLine().foregroundStyle(Color.secondary.opacity(0.2))
-                AxisValueLabel().font(Self.axisFont)
+                AxisGridLine().foregroundStyle(Theme.label2.opacity(0.2))
+                AxisValueLabel().font(Self.axisFont).foregroundStyle(Theme.label2)
             }
         }
         .chartOverlay { proxy in
@@ -155,7 +156,7 @@ struct DashboardVolumeChart: View, Equatable {
                 #else
                 .font(Theme.Font.footnote)
                 #endif
-                .foregroundColor(.secondary)
+                .foregroundStyle(Theme.label2)
         }
         .statsTooltip()
     }

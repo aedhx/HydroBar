@@ -77,7 +77,7 @@ struct AssistantSheet: View {
         }
         .presentationDetents([.large])
         .presentationBackground { WallpaperView(style: manager.effectiveWallpaper) }
-        .preferredColorScheme(.dark)
+        .themedColorScheme()
         .onAppear(perform: open)
         // Le journal devient illisible, ou revient : la réponse suit, et VoiceOver le dit.
         .onChange(of: manager.isLogReadOnly) { _, isReadOnly in
@@ -94,6 +94,7 @@ struct AssistantSheet: View {
         ToolbarItem(placement: .principal) {
             Text(verbatim: AssistantAnswerText.title)
                 .font(BrandFonts.display(18, relativeTo: .headline))
+                .foregroundStyle(Theme.label)
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
                 .accessibilityAddTraits(.isHeader)
@@ -144,7 +145,7 @@ struct AssistantSheet: View {
                 Image(systemName: asks ? "arrow.up.circle.fill" : "xmark.circle.fill")
                     .font(.system(size: asks ? 30 : 22, weight: .semibold))
                     .symbolRenderingMode(.palette)
-                    .foregroundStyle(Color.white, asks ? Brand.action : Brand.glassControl)
+                    .foregroundStyle(asks ? Brand.labelOnAction : Brand.labelOnDark, asks ? Brand.action : Brand.glassControl)
                     .frame(width: 48, height: 48)
                     .contentShape(Rectangle())
             }

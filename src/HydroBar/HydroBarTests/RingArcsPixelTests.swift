@@ -64,7 +64,7 @@ import Testing
         }
     }
 
-    /// Le vert du second tour de l'iPhone (`Brand.goalLap2`).
+    /// Le vert du second tour de l'iPhone (`RingColors.goalLap2`, Océan).
     @Test func theSecondLapHasTheIPhoneGreen() throws {
         let green = color(try ring(1.5), at: 90)
         #expect(ScreenPixels.gap(green, SIMD4(0x1F, 0x9E, 0x45, 255)) < 16, "\(green)")

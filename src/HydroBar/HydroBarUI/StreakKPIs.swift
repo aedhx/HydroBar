@@ -37,12 +37,12 @@ struct StreakKPIs: View {
             Text(String(localized: "Grace days: \(status.graceBank) of \(StreakEngine.maxGrace)",
                         comment: "Grace days left in reserve"))
                 .font(captionFont)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Theme.label2)
             if let pause = status.activePause {
                 HStack {
                     Text(verbatim: StreakText.pausedUntil(pause))
                         .font(captionFont)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Theme.label2)
                     Spacer()
                     Button(String(localized: "Resume now", comment: "Ends the streak pause today")) {
                         manager.resumeStreak()

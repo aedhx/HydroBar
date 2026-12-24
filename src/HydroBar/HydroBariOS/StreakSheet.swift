@@ -27,7 +27,7 @@ struct StreakSheet: View {
     private var status: StreakStatus { manager.streakStatus }
 
     // Le conteneur reprend celui de StatisticsSheet (NavigationStack, titre
-    // central en Bricolage, Terminé, fond du site, thème sombre).
+    // central en Bricolage, Terminé, fond et apparence du thème).
     var body: some View {
         NavigationStack {
             content
@@ -37,6 +37,7 @@ struct StreakSheet: View {
                     ToolbarItem(placement: .principal) {
                         Text("Streak", comment: "Streak title: section, sheet or KPI label")
                             .font(BrandFonts.display(18, relativeTo: .headline))
+                            .foregroundStyle(Theme.label)
                             .accessibilityAddTraits(.isHeader)
                     }
                     ToolbarItem(placement: .confirmationAction) {
@@ -65,7 +66,7 @@ struct StreakSheet: View {
         .interactiveDismissDisabled(reopened != nil)
         .presentationDetents([.large])
         .presentationBackground { WallpaperView(style: manager.effectiveWallpaper) }
-        .preferredColorScheme(.dark)
+        .themedColorScheme()
     }
 
     private var content: some View {
@@ -93,7 +94,7 @@ struct StreakSheet: View {
                 .contentTransition(.numericText(value: Double(status.current)))
             Text("regular days", comment: "Caption under the big streak number")
                 .font(BrandFonts.text(17, weight: .medium, relativeTo: .body))
-                .foregroundStyle(Brand.labelOnDark2)
+                .foregroundStyle(Brand.labelOnSky2)
         }
         .frame(maxWidth: .infinity)
         .accessibilityElement(children: .combine)
@@ -156,7 +157,7 @@ struct StreakSheet: View {
             Text("A day counts once you reach half of your goal. If you miss one, a grace day covers it, without asking anything of you.",
                  comment: "Streak rules, short explanation")
                 .font(BrandFonts.text(15, relativeTo: .subheadline))
-                .foregroundStyle(Brand.labelOnDark2)
+                .foregroundStyle(Brand.labelOnSky2)
             if let recall = manager.usageReason?.recall {
                 Text(verbatim: recall)
                     .font(BrandFonts.text(15, weight: .semibold, relativeTo: .subheadline))
@@ -177,7 +178,7 @@ struct StreakSheet: View {
             .foregroundStyle(Brand.labelOnDark)
             .frame(maxWidth: .infinity)
             .padding(.vertical, 12)
-            .background(Capsule().fill(Brand.glassControl))
+            .background(Capsule().fill(Brand.skyControl))
         } else {
             Button(String(localized: "Pause streak…", comment: "Opens the streak pause form")) {
                 showsPauseForm = true
@@ -187,7 +188,7 @@ struct StreakSheet: View {
             .foregroundStyle(Brand.labelOnDark)
             .frame(maxWidth: .infinity)
             .padding(.vertical, 12)
-            .background(Capsule().fill(Brand.glassControl))
+            .background(Capsule().fill(Brand.skyControl))
         }
     }
 
@@ -240,11 +241,11 @@ struct StreakDayDot: View {
             case .paused:
                 Capsule().fill(Brand.labelOnDark2.opacity(0.6)).frame(width: 12, height: 3)
             case .missed:
-                Circle().strokeBorder(Color.white.opacity(0.25), lineWidth: 1.5).frame(width: 14, height: 14)
+                Circle().strokeBorder(Brand.labelOnDark.opacity(0.25), lineWidth: 1.5).frame(width: 14, height: 14)
             case .inProgress:
                 Image(systemName: "drop").foregroundStyle(Brand.waterLight)
             case .beforeStart:
-                Circle().fill(Color.white.opacity(0.08)).frame(width: 6, height: 6)
+                Circle().fill(Brand.labelOnDark.opacity(0.08)).frame(width: 6, height: 6)
             }
         }
         .font(.system(size: 16, weight: .semibold))

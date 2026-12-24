@@ -73,7 +73,7 @@ struct MonthlyRecapView: View {
                     manager.displayValue(for: best.amountMl)))
             #if os(iOS)
             .font(StatsFont.callout)
-            .foregroundStyle(Brand.labelOnDark2)
+            .foregroundStyle(Brand.labelOnSky2)
             #else
             .font(Theme.Font.callout)
             .foregroundColor(.secondary)

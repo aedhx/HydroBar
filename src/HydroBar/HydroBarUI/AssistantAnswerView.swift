@@ -136,7 +136,7 @@ struct EmergencyBar: View {
         EmergencyLink(number: number) {
             if let alert {
                 label(AssistantAnswerText.emergencyCall(number: number), size: 20)
-                    .foregroundStyle(Color.white)
+                    .foregroundStyle(number == nil ? Brand.labelOnDark : Brand.labelOnAction)
                     .padding(.horizontal, 20)
                     .padding(.vertical, 12)
                     .frame(maxWidth: .infinity, minHeight: 60)

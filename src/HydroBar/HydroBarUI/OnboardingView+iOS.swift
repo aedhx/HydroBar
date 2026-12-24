@@ -135,7 +135,7 @@ struct PhoneOnboardingView: View {
         .background { WallpaperView(style: manager.effectiveWallpaper).ignoresSafeArea() }
         .foregroundStyle(Brand.labelOnDark)
         .tint(Brand.action)
-        .environment(\.colorScheme, .dark)
+        .darkUnderGlass()
         .gatedSensoryFeedback(.selection, trigger: step)
         .gatedSensoryFeedback(.success, trigger: isFinishing) { _, finishing in finishing }
     }

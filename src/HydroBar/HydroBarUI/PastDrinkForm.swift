@@ -128,7 +128,7 @@ struct PastDrinkForm: View {
                             manager.displayValue(for: HydrationLimits.single.lowerBound),
                             manager.displayValue(for: HydrationLimits.single.upperBound)))
                     .font(BrandFonts.text(13, relativeTo: .footnote))
-                    .foregroundStyle(Color.orange)
+                    .foregroundStyle(Brand.warning)
             }
 
             // L'un sous l'autre quand ils ne tiennent plus côte à côte.
@@ -148,12 +148,12 @@ struct PastDrinkForm: View {
     @ViewBuilder private var formButtons: some View {
         if check == nil {
             Button { onDone() } label: {
-                pill(String(localized: "Cancel", comment: "Cancel button"), fill: Brand.pillFill)
+                pill(String(localized: "Cancel", comment: "Cancel button"), fill: Brand.pillFill, label: Brand.labelOnDark)
             }
             .buttonStyle(PressableStyle())
         }
         Button(action: add) {
-            pill(String(localized: "Add", comment: "Past drink form: confirm"), fill: Brand.action)
+            pill(String(localized: "Add", comment: "Past drink form: confirm"), fill: Brand.action, label: Brand.labelOnAction)
         }
         .buttonStyle(PressableStyle())
         // « Demander » : la touche Entrée d'un clavier vient de poser la question.
@@ -200,7 +200,7 @@ struct PastDrinkForm: View {
                 .frame(width: amountFieldWidth, height: 44)
                 // Puits du champ, à 10 % : seul de son espèce, pas de jeton.
                 .background(RoundedRectangle(cornerRadius: 10, style: .continuous)
-                    .fill(Color.white.opacity(0.10)))
+                    .fill(Brand.labelOnDark.opacity(0.10)))
                 // Le pavé décimal n'a pas de touche Entrée : pas d'onSubmit,
                 // le bouton OK du clavier vient de KeyboardDoneToolbar
                 // (posé sur la liste du journal).
@@ -211,10 +211,10 @@ struct PastDrinkForm: View {
         }
     }
 
-    private func pill(_ title: String, fill: Color) -> some View {
+    private func pill(_ title: String, fill: Color, label: Color) -> some View {
         Text(verbatim: title)
             .font(BrandFonts.text(LogFormFit.fontSize, weight: .bold, relativeTo: .subheadline))
-            .foregroundStyle(Color.white)
+            .foregroundStyle(label)
             .lineLimit(1)
             .minimumScaleFactor(LogFormFit.minimumButtonScale)
             .padding(.horizontal, LogFormFit.buttonPadding)

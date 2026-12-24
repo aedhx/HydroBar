@@ -83,6 +83,7 @@ struct DrinksSettingsForm: View {
             }
             .tint(colorScheme == .dark ? Brand.waterLight : Brand.action)
             .preferredColorScheme(colorScheme)
+            .glassSheet()
         }
     }
 

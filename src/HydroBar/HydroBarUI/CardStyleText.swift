@@ -14,6 +14,8 @@ enum CardStyleText {
         case .glass: String(localized: "Glass", comment: "Card style name: translucent frosted glass")
         case .liquid: String(localized: "Liquid", comment: "Card style name: Liquid Glass (iOS 26)")
         case .solid: String(localized: "Solid", comment: "Card style name: opaque flat fill")
+        // Jamais affiché : `CardStyle.available` ne le propose pas.
+        case .felt: "Felt"
         case .outline: String(localized: "Outline", comment: "Card style name: light veil with a crisp outline")
         }
     }
