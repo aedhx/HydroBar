@@ -59,6 +59,7 @@
 
 - [ ] Le boudin : une image claire, ombrée, aux bords effilochés, teintée, découpée par l'arc animé, bouts ronds. Rail cousu visible sur la part restante. Second tour plus foncé. Bouton jaune d'allure. Vert à l'objectif.
 - [ ] L'eau : trois vagues, une couture, mêmes entrées (`WaterRingState`) que le Verre ; à 100 % elle remplit le trou. Le pourcentage reste lisible à tout niveau (contraste mesuré à 0, 5, 30, 50, 75, 100, 130 %).
+- [ ] Le pourcentage change de couleur là où l'eau le coupe (deux couches découpées par la surface), ou porte un contour découpé : lisible à 40-60 %.
 - [ ] Mesurer au simulateur le coût par image contre le Verre (même méthode pour les deux) ; pas plus du double, sinon simplifier.
 
 ### Task 4: Tous les écrans de l'iPhone
@@ -66,6 +67,7 @@
 **Files:** `HydroBariOS/*`, `HydroBarUI/*+iOS.swift` et vues partagées.
 
 - [ ] Touches, « Maintenir pour ajouter » (remplissage pendant l'appui compris), plaques, pastilles, feuilles, graphiques, calendrier, « Demander », « Cul sec », accueil : passer chaque écran en jour et en nuit, corriger tout blanc ou noir écrit en dur, réserver les coutures à la liste de la spec § 3.
+- [ ] Feuilles qui sont des formulaires du système hors Réglages (choix et détail d'un défi, pause de la série, édition d'une touche) : sous la Feutrine, fond du ciel, lignes crème ou nuit ; sous le Verre, rien ne change.
 - [ ] Captures de chaque écran, jour et nuit, plus grand texte (AX3) et « Augmenter le contraste ». Planche contact dans build/verif/theme/.
 
 ### Task 5: Choisir le thème
