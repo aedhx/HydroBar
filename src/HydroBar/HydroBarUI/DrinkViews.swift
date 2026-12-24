@@ -93,7 +93,7 @@ private struct DrinkGlyph: View {
 struct DrinkChipRow: View {
     @ObservedObject var manager: HydrationManager
     @Binding var selectedID: String
-    /// La boisson comprise par « Demander », en tête : hors champ, on la validerait sans la voir.
+    /// La boisson dite par la phrase, en tête : hors champ, on la validerait sans la voir.
     var firstID: String?
     #if os(iOS)
     @ScaledMetric(relativeTo: .subheadline) private var badgeSize: CGFloat = 22

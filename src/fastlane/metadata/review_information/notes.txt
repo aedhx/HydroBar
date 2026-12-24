@@ -5,9 +5,10 @@ GETTING STARTED
 - Then click the ring icon in the menu bar to open HydroBar. Click a preset to log a drink.
 - Right-click (or Control-click) the icon for the menu: presets, Undo, Keyboard Shortcuts, Settings…, About, View Repository (opens GitHub in the browser) and Quit. "Pause Reminders" shows only while reminders are on, "Today Is a Day Off" only once "Different settings on days off" is on (Settings > Reminders).
 
-ASK AND COACH (no AI, all on the Mac)
-- "Ask" (in the popover, right of "Today's log", or Settings > Hydration > Good to Know) takes a question or a drink in words. It answers with texts written in advance, whose health facts link to their sources, or with figures from the log. Not medical advice, as the app says. Nothing is logged before the person clicks "Add". The words typed are neither kept nor sent.
-- In Ask, a line with the region's emergency number (if known) always shows, with a copy button. "I have chest pain" gives only that number and a short message.
+GOOD TO KNOW, SENTENCES AND COACH (no AI, all on the Mac)
+- Settings > Hydration > Good to Know: health cards written in advance, linked to their sources, with a search. Not medical advice, as the page says.
+- "Today's log" (popover) > "Add an Earlier Drink…": a sentence such as "a 25 cl coffee this morning" fills in the form. Nothing is logged before a click on "Add". Words typed in either field are neither kept nor sent.
+- "I have chest pain", in either field, shows the region's emergency number (if known), a copy button and a short message.
 - Coach (Settings > Hydration, on by default): one tip at a time in the popover, from the log.
 
 REMINDERS

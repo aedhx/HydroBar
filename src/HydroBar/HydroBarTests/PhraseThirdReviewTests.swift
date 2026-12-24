@@ -1,5 +1,5 @@
 //
-//  AssistantThirdReviewTests.swift
+//  PhraseThirdReviewTests.swift
 //  HydroBarTests
 //
 //  La troisième relecture : une heure ne multiplie jamais une quantité, un
@@ -11,7 +11,7 @@ import Testing
 import Foundation
 @testable import HydroBar
 
-@Suite struct AssistantThirdReviewTests {
+@Suite struct PhraseThirdReviewTests {
     private static let languages = HealthAlertThirdCorpus.review.keys.sorted()
     private static let locales = [
         "fr": "fr_FR", "en": "en_US", "de": "de_DE", "es": "es_ES", "it": "it_IT", "ja": "ja_JP", "nl": "nl_NL", "pt": "pt_BR", "zh-Hans": "zh_CN",

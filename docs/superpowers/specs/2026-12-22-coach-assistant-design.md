@@ -49,6 +49,8 @@ Le « maximum fixé par un médecin ». Il touche l'anneau, la fête, la série,
 
 ## B. Assistant « Demander »
 
+> **24 décembre 2026 : partie remplacée** par `2026-12-24-assistant-reduit-design.md` (une recherche dans « Comprendre », une phrase dans le formulaire). Ce qui suit est gardé pour mémoire ; le banc d'essai est retiré du dépôt, il reste au commit `741da2b`.
+
 > **24 décembre 2026 : pas de modèle de langue.** Mesuré sur 108 questions neuves, le modèle d'Apple montrait une fiche à 7 questions sans rapport sur 9. Les listes de mots choisissent les fiches et les chiffres, avec les mêmes textes et les mêmes règles. Ce qui parle du modèle ci-dessous est gardé pour mémoire. Résultats : `docs/research/2026-12-22-vision-360/assistant-banc.md`.
 
 ### B1. Ce que les essais imposent

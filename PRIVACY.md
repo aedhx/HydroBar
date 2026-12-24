@@ -49,15 +49,13 @@ If you turn on **Heat** in Settings › Adaptive Goal, HydroBar asks for your ap
 
 During setup, HydroBar can suggest a daily goal from your weight. The weight is used for this calculation on your device and is never saved.
 
-## Ask
+## Search and sentences
 
-With **Ask**, you type a question, or a drink to log, in a few words. HydroBar reads what you type on your device, and answers with texts written in advance in the app or with figures from your log. It uses no artificial intelligence.
+In **Good to Know**, you can search the cards. In the form that adds a forgotten drink, you can type or dictate a sentence, and HydroBar fills in the form. HydroBar reads both on your device, with lists of words. It uses no artificial intelligence, and it never stores or sends this text. If you dictate, the system keyboard turns your voice into text; HydroBar never hears it. A drink goes into your log only when you add it; it is then kept and synced like any other drink, without your sentence.
 
-HydroBar never stores or sends what you type, and forgets it when you close Ask. A drink goes into your log only when you confirm it; it is then kept and synced like any other drink, without your words. HydroBar only remembers, on that device, that it has already shown you its notice (answers may contain mistakes and are not medical advice).
+Two things act outside HydroBar, and only when you tap them:
 
-Two things in Ask act outside HydroBar, and only when you tap them:
-
-- **A source** (also in **Good to Know**) opens the page of the organization it names in your browser. That site then receives your visit like any other; HydroBar adds neither your question nor anything from your log.
+- **A source** in **Good to Know** opens the page of the organization it names in your browser. That site then receives your visit like any other; HydroBar adds neither your search nor anything from your log.
 - **The emergency number** comes from the region set on your device, not from your location. On iPhone, it opens the phone with that number; HydroBar never calls on its own. On Mac, the copy button puts only that number in the clipboard, in place of what was there. It stays until you copy something else and, if you use Universal Clipboard, your nearby Apple devices can paste it too.
 
 ## Microphone and camera

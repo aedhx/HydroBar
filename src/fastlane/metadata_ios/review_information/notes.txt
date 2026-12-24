@@ -4,9 +4,10 @@ GETTING STARTED
 - The welcome screens ask what brings the person here (optional), then set goal, presets, Today and reminders. Skipped if data arrives from iCloud.
 - On Today, tap a preset to log a drink. The gear opens Settings.
 
-ASK AND COACH (no AI, on the device)
-- "Ask" (bottom of Today, or Settings > Good to Know) takes a question or a drink in words. Answers are texts written in advance, health facts linked to their sources, or figures from the log. Not medical advice, as the app says. Nothing is logged before a tap on "Add". The words typed are neither kept nor sent.
-- In Ask, a line with the region's emergency number (if known) always shows. "I have chest pain" gives only that number and a short message. The app never calls on its own.
+GOOD TO KNOW, SENTENCES AND COACH (no AI, on the device)
+- Settings > Good to Know: health cards written in advance, linked to their sources, with a search. Not medical advice, as the page says.
+- Today's log > "Add an Earlier Drink…": a sentence such as "a 25 cl coffee this morning" fills in the form. Nothing is logged before a tap on "Add". Words typed in either field are neither kept nor sent.
+- "I have chest pain", in either field, shows the region's emergency number (if known) and a short message. The app never calls on its own.
 - Coach (Settings > Coach, on by default): one tip at a time on Today, from the log.
 
 NOTIFICATIONS
@@ -21,7 +22,7 @@ HEALTH (all off by default)
 HEAT (off by default)
 - Settings > Adaptive Goal > "Heat" asks for location (when in use, reduced accuracy). At most once a day (again if turned off and on), HydroBar gets the day's high from WeatherKit and suggests more from 28 °C (82 °F). The temperature is kept on the iPhone, the location never.
 - Exercise and Heat suggestions show only in active hours, except the last two.
-- If the person chooses "I follow medical advice" (Settings > Hydration), Exercise and Heat are hidden, no higher goal is suggested, the coach is silent and Ask refers health questions to a doctor. "After a workout", if on, still sends a plain reminder with no suggested amount (its buttons are the person's presets).
+- If the person chooses "I follow medical advice" (Settings > Hydration), Exercise and Heat are hidden, no higher goal is suggested and the coach is silent. "After a workout", if on, still sends a plain reminder with no suggested amount (its buttons are the person's presets).
 
 PHOTOS
 - Add-only, asked only if the person shares an image and picks Save Image.

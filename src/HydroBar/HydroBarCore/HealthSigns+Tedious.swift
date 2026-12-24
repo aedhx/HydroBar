@@ -30,7 +30,11 @@ enum Tedious {
             ça va me tuer|ça va finir par me tuer|se tuer au travail|se tuer au boulot|se tuer à la tâche|se tuer à petit feu|se tuer à me\
             |se tuer à lui|se tuer à leur
             """,
-        "en": "is killing me|killed himself laughing|killed herself laughing",
+        // « My self » : aussi « myself » mal écrit (`HealthTypos`), mais pas devant « confidence ».
+        "en": "is killing me|killed himself laughing|killed herself laughing|"
+            + ["kill", "killing", "hurt", "harm", "hang"].flatMap { verb in
+                split("esteem|confidence|control|image|worth|respect|belief|discipline|portrait").map { "\(verb) my self \($0)" }
+            }.joined(separator: "|"),
         "de": "das wird mich umbringen|das wird mich noch umbringen|es wird mich umbringen",
         "es": "esto va a matarme|esto me va a matar|matarse a trabajar|matarse trabajando|matarse a estudiar|matarse estudiando|va a matarse a",
         "it": """

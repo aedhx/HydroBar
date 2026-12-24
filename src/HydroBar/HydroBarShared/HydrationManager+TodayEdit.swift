@@ -68,14 +68,9 @@ extension HydrationManager {
 
     // MARK: - Plaque « Annuler » après un ajout
 
-    /// « +20 cl », jamais coupé entre le nombre et l'unité.
-    func addedAmount(for event: IntakeEvent) -> String {
-        "+" + displayValue(for: event.amountMl).replacingOccurrences(of: " ", with: "\u{00A0}")
-    }
-
     /// « +20 cl » pour l'eau, « +20 cl · Café » sinon (volume bu).
     func addedText(for event: IntakeEvent) -> String {
-        let amount = addedAmount(for: event)
+        let amount = "+" + displayValue(for: event.amountMl)
         guard let id = event.drinkID, id != DrinkCatalog.waterID else { return amount }
         return String(format: String(localized: "%1$@ · %2$@", comment: "A key: the amount, then the drink name"),
                       amount, drinkName(drink(withID: id)))

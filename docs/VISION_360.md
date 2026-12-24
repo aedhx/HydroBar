@@ -43,6 +43,9 @@ Décision du 24 décembre 2026, après mesure : **pas de modèle du tout dans «
 questions sans rapport sur 9 reçoivent une fiche). Des listes de mots choisissent, sur tous les appareils. Voir
 `docs/research/2026-12-22-vision-360/assistant-banc.md`.
 
+Décision du même jour : **« Demander » est réduit** à une recherche dans « Comprendre » et à une
+phrase qui remplit le formulaire d'une boisson oubliée. Voir `docs/superpowers/specs/2026-12-24-assistant-reduit-design.md`.
+
 Défauts vus même dans le montage retenu, à traiter par du code :
 
 - Médical : « insuffisance cardiaque » donne « je ne sais pas » au lieu de renvoyer au médecin, et
@@ -69,7 +72,7 @@ ont le coach et les fiches vérifiées**, sans conversation libre.
 - Garde-fous : pas plus de 300 ml proposés d'un coup, alerte calme au-delà de 1 L en une heure,
   jamais de rattrapage le soir.
 
-### 2. Assistant « Demander »
+### 2. Assistant « Demander » (remplacé le 24 décembre 2026 : recherche et phrase, voir plus haut)
 - iPhone : une feuille, au clavier ou à la dictée. Mac : un champ dans le popover, jamais une fenêtre.
 - Ajouter en une phrase, avec confirmation. Questions sur ses propres chiffres. Questions
   générales, réponses tirées d'une vingtaine de fiches sourcées, source affichée.

@@ -19,9 +19,9 @@ enum HealthAlert: Equatable {
     /// maladie passe avant la grossesse ; un bébé, après : « j'allaite mon
     /// bébé » parle d'allaitement.
     static func find(in text: AssistantText) -> HealthAlert? {
-        var readings = [Reading(text: text, vocabulary: .of(text.language), homonyms: [])]
+        var readings = [Reading(text, in: text.language)]
         if text.language != "en" {
-            readings.append(Reading(text: text, vocabulary: .of("en"), homonyms: englishHomonyms[text.language] ?? []))
+            readings.append(Reading(text, in: "en", homonyms: englishHomonyms[text.language] ?? []))
         }
         // Le corps d'abord : « j'ai avalé la boîte, je veux mourir » n'attend pas.
         if readings.contains(where: { $0.shows(HealthSign.emergencies) }) { return .emergency }
@@ -40,6 +40,12 @@ enum HealthAlert: Equatable {
         let vocabulary: HealthVocabulary
         /// Mots anglais qui veulent dire autre chose dans la langue de l'app.
         let homonyms: Set<String>
+
+        /// - Parameter language: celle des mots ; les fautes courantes y sont lues comme le mot juste.
+        init(_ text: AssistantText, in language: String, homonyms: Set<String> = []) {
+            self.text = text.respelled(HealthTypos.of(language))
+            (vocabulary, self.homonyms) = (.of(language), homonyms)
+        }
 
         private func places(of expressions: [AssistantText.Expression]) -> [Range<Int>] {
             expressions.flatMap { homonyms.contains($0.source) ? [] : text.places(of: $0) }

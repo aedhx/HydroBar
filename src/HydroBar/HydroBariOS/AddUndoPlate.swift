@@ -41,7 +41,7 @@ final class TodayAddUndo: ObservableObject {
         duration = delay
         offeredAt = Date()
         isCountingDown = true
-        let text = manager.datedAddedText(for: event)
+        let text = manager.addedText(for: event)
         AccessibilityNotification.Announcement(
             String(format: String(localized: "Added: %@",
                                   comment: "VoiceOver announcement after adding a drink on Today; %@ is the amount (and drink)"),
@@ -115,15 +115,15 @@ struct AddUndoPlate: View {
         .animation(reduceMotion ? nil : Brand.uiCurve(0.3), value: undo.event?.id)
     }
 
-    /// La prise. Aux tailles d'accessibilité, ou avec son jour, le nom de la
-    /// boisson part d'abord (sa pastille le dit déjà), puis la quantité rétrécit.
+    /// La prise. Aux tailles d'accessibilité, le nom de la boisson part
+    /// d'abord (sa pastille le dit déjà), puis la quantité rétrécit.
     @ViewBuilder
     private func addedLabel(_ event: IntakeEvent) -> some View {
-        let text = manager.datedAddedText(for: event)
-        if dynamicTypeSize.isAccessibilitySize || text != manager.addedText(for: event) {
+        let text = manager.addedText(for: event)
+        if dynamicTypeSize.isAccessibilitySize {
             ViewThatFits(in: .horizontal) {
                 Text(verbatim: text)
-                Text(verbatim: manager.datedAddedText(for: event, namesDrink: false)).minimumScaleFactor(0.5)
+                Text(verbatim: "+" + manager.displayValue(for: event.amountMl)).minimumScaleFactor(0.5)
             }
             .accessibilityElement()
             .accessibilityLabel(Text(verbatim: text))

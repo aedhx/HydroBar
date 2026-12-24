@@ -13,19 +13,8 @@ import SwiftUI
 /// Les fiches, une ligne chacune, toutes repliées. À poser dans une
 /// `Section` (iPhone) ou une colonne (Mac).
 struct KnowledgeCardRows: View {
-    private let cards: [KnowledgeCard]
-    @State private var expanded: Set<KnowledgeCard.ID>
-
-    init(goalSuggestionsOff: Bool) {
-        cards = KnowledgeCard.visible(goalSuggestionsOff: goalSuggestionsOff)
-        _expanded = State(initialValue: KnowledgeDebug.expanded)
-    }
-
-    /// Une réponse de « Demander » : ces fiches, la première ouverte.
-    init(answer ids: [KnowledgeCard.ID]) {
-        cards = ids.compactMap(KnowledgeCard.card)
-        _expanded = State(initialValue: Set(ids.prefix(1)))
-    }
+    let cards: [KnowledgeCard]
+    @State private var expanded: Set<KnowledgeCard.ID> = KnowledgeDebug.expanded
 
     var body: some View {
         ForEach(cards) { card in
@@ -69,15 +58,9 @@ private struct KnowledgeCardRow: View {
     }
 }
 
-extension EnvironmentValues {
-    /// La police des sources : celle de la marque dans « Demander ».
-    @Entry var knowledgeSourceFont = Font.footnote
-}
-
 /// La réponse, puis ses sources : un lien chacune.
 struct KnowledgeCardAnswer: View {
     let card: KnowledgeCard
-    @Environment(\.knowledgeSourceFont) private var sourceFont
     @AppStorage("selectedUnit") private var unit = AppUnit.cl.rawValue
 
     var body: some View {
@@ -88,41 +71,31 @@ struct KnowledgeCardAnswer: View {
                 .textSelection(.enabled)
             if card.id == .goalMethod, let units = KnowledgeCardText.goalUnits(unit: AppUnit(rawValue: unit) ?? .cl) {
                 Text(verbatim: units)
-                    .font(sourceFont)
+                    .font(.footnote)
                     .foregroundStyle(Theme.label2)
                     .fixedSize(horizontal: false, vertical: true)
             }
-            KnowledgeSourceLinks(card: card)
+            ForEach(card.sources, id: \.url) { source in
+                Link(destination: source.url) {
+                    Text(verbatim: KnowledgeCardText.source(source))
+                        .font(.footnote)
+                        .multilineTextAlignment(.leading)
+                        .fixedSize(horizontal: false, vertical: true)
+                        #if os(iOS)
+                        .frame(minHeight: 44)
+                        .contentShape(Rectangle())
+                        #endif
+                }
+                // Dans une ligne de formulaire, chaque lien garde son propre toucher.
+                #if os(iOS)
+                .buttonStyle(.borderless)
+                #else
+                .buttonStyle(.link)
+                #endif
+            }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .multilineTextAlignment(.leading)
-    }
-}
-
-/// « Source : EFSA, 2015 » : un lien par source, sous une fiche ou un chiffre.
-struct KnowledgeSourceLinks: View {
-    let card: KnowledgeCard
-    @Environment(\.knowledgeSourceFont) private var sourceFont
-
-    var body: some View {
-        ForEach(card.sources, id: \.url) { source in
-            Link(destination: source.url) {
-                Text(verbatim: KnowledgeCardText.source(source))
-                    .font(sourceFont)
-                    .multilineTextAlignment(.leading)
-                    .fixedSize(horizontal: false, vertical: true)
-                    #if os(iOS)
-                    .frame(minHeight: 44)
-                    .contentShape(Rectangle())
-                    #endif
-            }
-            // Dans une ligne de formulaire, chaque lien garde son propre toucher.
-            #if os(iOS)
-            .buttonStyle(.borderless)
-            #else
-            .buttonStyle(.link)
-            #endif
-        }
     }
 }
 
@@ -226,6 +199,14 @@ private struct KnowledgeCardSheet: View {
 enum KnowledgeCardText {
     static var sectionTitle: String {
         String(localized: "Good to Know", comment: "Settings section: short sourced answers about hydration")
+    }
+
+    static var searchPrompt: String {
+        String(localized: "Coffee, sleep, exercise…", comment: "Good to Know: placeholder of the search field, three example words")
+    }
+
+    static var nothingFound: String {
+        String(localized: "No Matching Card", comment: "Good to Know: the search found nothing; every card is listed below")
     }
 
     static var goalOrigin: String {
