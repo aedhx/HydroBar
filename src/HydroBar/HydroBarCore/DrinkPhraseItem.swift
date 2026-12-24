@@ -19,6 +19,10 @@ struct DrinkPhraseItem: Equatable {
     var mayBeHour = false
     /// « Litre », « botella » : au singulier, le nombre d'avant ne le compte pas.
     var isSingular = false
+    /// « Verres », « bottles » : au pluriel, le nombre d'avant est bien un compte.
+    var isPlural = false
+    /// Le mot juste avant est « à », qui n'a pas de rôle à lui en français.
+    var followsA = false
 
     private struct Candidate {
         let range: Range<Int>
@@ -57,11 +61,13 @@ struct DrinkPhraseItem: Equatable {
             if let candidate = taken[index] {
                 item = DrinkPhraseItem(tag: candidate.tag, isMine: tokens[candidate.range].contains { lexicon.firstPerson.contains($0.text) })
                 item.isSingular = lexicon.isSingular(tokens[candidate.range.upperBound - 1].text)
+                item.isPlural = lexicon.isPlural(tokens[candidate.range.upperBound - 1].text)
             } else {
                 guard !used.contains(index) else { return nil }
                 item = single(tokens[index], locale: locale)
             }
             item.mayBeHour = index > 0 && lexicon.beforeHours.contains(tokens[index - 1].text)
+            item.followsA = item.mayBeHour && tokens[index - 1].text == "a"
             return item
         }
     }

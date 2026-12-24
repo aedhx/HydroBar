@@ -56,14 +56,27 @@ extension DrinkLexicon {
             """),
     ]
 
+    /// « Bottles », « bottiglie ». Faux pour les mots invariables et pour les langues qui comptent au singulier.
+    func isPlural(_ word: String) -> Bool {
+        guard word.count > 3, !["thermos", "caffe", "caffè", "latte"].contains(word), !isSingular(word) else { return false }
+        switch language {
+        case "fr", "es", "pt", "en": return word.hasSuffix("s")
+        case "it": return word.hasSuffix("i") || word.hasSuffix("e")
+        default: return false
+        }
+    }
+
+    /// En « e », comme les pluriels « tazze » et « bottiglie ».
+    private static let italianSingulars: Set<String> = ["bicchiere", "bichiere", "bicchierone", "bottiglione", "boccale", "calice"]
+
     /// « Litre » mais pas « litres », « botella » mais pas « botellas ». Faux
     /// quand la langue ne le dit pas (« liter », « l ») ou n'en a pas besoin.
     func isSingular(_ word: String) -> Bool {
-        guard word.count > 3 else { return false }
+        guard word.count > 3 || ["bol", "mug", "cup", "can", "jug", "pot", "sip"].contains(word) else { return false }
         switch language {
         case "fr", "es", "pt": return !word.hasSuffix("s")
         case "en": return !word.hasSuffix("s") || word.hasSuffix("glass")
-        case "it": return word.hasSuffix("o") || word.hasSuffix("a") || word == "bicchiere"
+        case "it": return word.hasSuffix("o") || word.hasSuffix("a") || Self.italianSingulars.contains(word)
         default: return false
         }
     }

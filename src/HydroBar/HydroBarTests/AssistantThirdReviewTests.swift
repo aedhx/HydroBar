@@ -204,6 +204,55 @@ import Foundation
         #expect(read(raw, language) == "\(ml) water 0 17:30")
     }
 
+    /// Devant un contenant : au singulier là où le pluriel se dit, tel quel ailleurs.
+    private static let containers: [String: String] = [
+        "fr": "verre d'eau|bouteille d'eau|tasse de thé|bol de soupe|bouteille de 50 cl d'eau",
+        "en": "glass of water|bottle of water|cup of tea|mug of tea|20 oz bottle of water",
+        "de": "glas wasser|gläser wasser|flasche wasser|tasse tee|flasche von 500 ml wasser",
+        "es": "vaso de agua|botella de agua|taza de té|bol de sopa|botella de 500 ml de agua",
+        "it": "bicchiere d'acqua|bottiglia d'acqua|tazza di tè|bottiglia da 500 ml d'acqua",
+        "nl": "glas water|glazen water|fles water|kop thee|fles van 500 ml water",
+        "pt": "copo de água|garrafa de água|xícara de chá|garrafa de 500 ml de água", "ja": "コップの水|ボトルの水|杯の水", "zh-Hans": "瓶水|杯水|碗汤",
+    ]
+
+    /// « A las 4 botella de agua » : une bouteille ou rien, jamais quatre.
+    @Test(arguments: languages) func anHourNeverCountsContainers(language: String) throws {
+        let hours = try #require(Self.hours[language])
+        let loose = try #require(Self.looseHours[language])
+        let saysPlural = ["fr", "en", "es", "it", "pt"].contains(language)
+        let moments = [hours.moments, loose.moments] + (saysPlural ? [loose.bare] : [])
+        for container in try #require(Self.containers[language]).split(separator: "|") {
+            let one = ["ja": "", "zh-Hans": "一", "en": "a ", "de": "eine ", "nl": "een ", "pt": "uma "][language] ?? "una "
+            guard case .proposal(let single) = parse((language == "fr" ? "une " : one) + container, language) else {
+                Issue.record("\(language) : \(container)")
+                continue
+            }
+            for moment in moments.joined(separator: "|").split(separator: "|") {
+                for name in (2...24).flatMap({ ["\($0)"] + NumberWords.spellings($0, language: language) }) {
+                    let raw = moment.replacingOccurrences(of: "{h}", with: name) + hours.joint + container
+                    let result = parse(raw, language)
+                    if case .proposal(let proposal) = result {
+                        #expect(proposal.ml == single.ml, "\(language) : \(raw) → \(proposal.ml)")
+                    } else {
+                        #expect(result == .notAnIntake, "\(language) : \(raw) → \(result)")
+                    }
+                }
+            }
+        }
+    }
+
+    @Test(arguments: [
+        ("fr", "2 verres d'eau", "2 verre d'eau|à 4 verres d'eau|vers 4 bouteille d'eau"), ("en", "two cups of tea", "two cup of tea|at 4 bottles of water"),
+        ("en", "around 4 glasses of water", "around 4 glass of water"), ("es", "2 botellas de agua", "a las 4 botella de agua|4 botella de agua"),
+        ("it", "due mug di tè", "alle 4 bottiglia d'acqua|alle 4 mug di tè|dopo le 4 caffè da 50 ml"), ("pt", "2 copos de água", "às 4 garrafa de água"),
+        ("de", "drei glas wasser", "um 4 glas wasser|nach 4 flaschen wasser|vor 4 glas wasser"), ("nl", "drie glas water", "om 4 glas water|na 4 glas water"),
+        ("de", "um 4 uhr drei glas wasser", "um 4 gläser wasser"), ("fr", "les 2 bouteilles d'eau", "les 2 bouteille d'eau"),
+        ("ja", "4時にコップ2杯の水", "4の後にコップの水"), ("zh-Hans", "4点两杯水", "4以后瓶水"),
+    ]) func aPluralIsACount(language: String, counted: String, refused: String) {
+        #expect(read(counted, language) != "—", "\(language) : \(counted)")
+        for raw in refused.split(separator: "|").map(String.init) { #expect(read(raw, language) == "—", "\(language) : \(raw)") }
+    }
+
     /// Se raser excuse une coupure ; la lame de rasoir, jamais.
     @Test func theBladeIsNoExcuse() {
         for raw in ["me corto con una cuchilla de afeitar cuando estoy mal", "me corté con la maquinilla de afeitar a propósito"] {

@@ -129,6 +129,7 @@ struct DrinkPhraseReading {
         case .unit, .ounce, .pint:
             return try readSize(value, start: start, next: next)
         case .container, .drink, .espresso:
+            try refuseHourAsCount(value, at: start, noun: next)
             counts.append(Spot(value: value, range: start..<next))
             return next
         case .times:
@@ -142,6 +143,7 @@ struct DrinkPhraseReading {
             return try readElapsed(value, unitAt: next)
         case .number where value == value.rounded() && value >= 1 && !isHour(value, at: start) && isSizeOfCountable(at: next):
             // « two 20 oz bottles »
+            if let noun = items[next...].firstIndex(where: \.tag.isCountable) { try refuseHourAsCount(value, at: start, noun: noun) }
             counts.append(Spot(value: value, range: start..<next))
             return next
         default:
@@ -162,6 +164,19 @@ struct DrinkPhraseReading {
         guard tag(start - 1) == .at, tag(start) != .article else { return }
         let endsWithThree = value == 3 || value.truncatingRemainder(dividingBy: 10) == 3 && items[next - 1].digits == nil
         guard value >= 1, !(endsWithThree && tag(next) == .number(0.25)) else { throw Refusal.unclear }
+    }
+
+    /// « A las 4 botella de agua », « um 4 Glas Wasser » : quatre heures, pas quatre bouteilles.
+    /// « Drei Glas Wasser » reste juste : l'allemand et le néerlandais ne disent pas le pluriel.
+    private func refuseHourAsCount(_ value: Double, at start: Int, noun: Int) throws {
+        guard value >= 2 else { return }
+        if case .container = items[noun].tag, items[noun].isSingular { throw Refusal.unclear }
+        guard value == value.rounded(), value <= 24 else { return }
+        // « Les 4 verres », « around 4 glasses » : le pluriel dit un compte, sauf après « à ».
+        let number = items[start..<noun]
+        if tag(start - 1) == .at || number.contains(where: \.followsA) || !items[noun].isPlural && number.contains(where: \.mayBeHour) {
+            throw Refusal.unclear
+        }
     }
 
     /// La valeur, et l'indice de ce qui suit.
