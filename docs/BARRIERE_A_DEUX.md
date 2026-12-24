@@ -38,8 +38,9 @@ le second compte, dans Réglages. Dites « connecté » quand l'écran du mot 
 Après la flèche, ce que vous devez voir. Si c'est autre chose, ne réparez rien : dites à Claude le numéro et
 ce que vous voyez.
 
-1. Dans HydroBar, Réglages › Données, touchez « Sauvegarder (JSON)… ». → Un fichier est enregistré. Dites
-   « fait ».
+1. Dans HydroBar, Réglages › Données, touchez « Sauvegarder (JSON)… ». → Un fichier est enregistré. Coupez
+   ensuite « Synchroniser avec iCloud » dans les réglages : sinon les verres notés pendant l'essai n'arriveraient
+   jamais sur votre Mac. → L'interrupteur est éteint. Dites « fait ».
 
 *Claude note la version de votre app, puis installe le banc et l'ouvre. L'app habituelle est cachée pendant les
 essais, vos prises sont toujours là. Il crée l'invitation de l'autre personne et vous montre un code QR.*
@@ -91,6 +92,10 @@ personne.*
 19. Touchez « Partir ». → « fait ».
 20. Touchez « Fermer le banc », puis fermez HydroBar dans le sélecteur d'apps et rouvrez-la. → L'app
     habituelle, avec vos prises.
+
+*Claude remet votre version de départ et vous le dit. **À ce moment-là seulement**, rallumez « Synchroniser avec
+iCloud » : tout est renvoyé, rien ne se perd. Si la version d'essai doit rester un temps, la synchronisation reste
+éteinte.*
 
 *Claude remet la version que vous aviez au départ. Si elle venait de TestFlight ou de l'App Store, il vous dira quoi
 toucher. **Ne supprimez pas l'app** : vos prises partiraient de l'iPhone avec elle.*

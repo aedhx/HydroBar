@@ -67,6 +67,11 @@ Pour revenir à une version TestFlight ou App Store, c'est Antoine qui touche «
 seul « Ouvrir » est proposé, ne pas faire supprimer l'app : ses prises partiraient. Laisser la version Debug, banc
 fermé, jusqu'à la prochaine version publiée, et le lui dire.
 
+**Synchro du journal coupée pendant tout l'essai** (geste 1), rallumée seulement une fois la version d'origine remise.
+L'état de synchro ne distingue pas la base d'essai de la vraie : une prise envoyée à la première passe pour « connue
+d'iCloud », et la version publiée ne la renverrait jamais. Couper efface l'état, rallumer renvoie tout. Ne pas installer
+le banc avant la réponse d'Antoine. Si la version Debug reste, la synchro reste coupée.
+
 Garder chaque code `CKError` : lien déjà pris, zone disparue, ancien lien. Ils règlent les messages de la tâche 3.
 
 ## Compléments, chacun à proposer à Antoine
