@@ -30,10 +30,10 @@ extension HydrationManager {
     /// - Returns: la prise, pour la plaque « Annuler » ; nil si elle est refusée
     ///   (lecture seule, quantité corrigée hors des bornes).
     @discardableResult
-    func addProposal(_ proposal: DrinkPhraseParser.Proposal, now: Date = Date()) -> IntakeEvent? {
+    func addProposal(_ proposal: DrinkPhraseParser.Proposal, now: Date = Date(), askedAt: Date? = nil) -> IntakeEvent? {
         guard HydrationLimits.single.contains(proposal.ml) else { return nil }
         let drink = drink(withID: proposal.drinkID)
-        return proposal.isNow(now, calendar: .current) ? addDrink(amount: proposal.ml, drink: drink)
+        return proposal.isNow(now, askedAt: askedAt, calendar: .current) ? addDrink(amount: proposal.ml, drink: drink)
             : addPastDrink(amount: proposal.ml, at: proposal.date, drink: drink)
     }
 }

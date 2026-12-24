@@ -22,7 +22,7 @@ struct AssistantAnswerView: View {
         case .emergency(let kind, let number): emergency(kind, number: number)
         case .intake(let drinkID, let ml, let date, let isEstimated): intake(drinkID, ml: ml, date: date, isEstimated: isEstimated)
         // Journal revenu depuis : ni l'un ni l'autre des deux avis n'est vrai.
-        case .readOnly: if manager.isLogReadOnly { ReadOnlyNotice(isUnavailable: !manager.isJournalAvailable) }
+        case .readOnly: ReadOnlyNotice.current(manager)
         case .sentence(let text): sentence(text)
         case .cards(let ids): cards(KnowledgeCardRows(answer: ids))
         case .topics: topics
@@ -34,7 +34,11 @@ struct AssistantAnswerView: View {
     private func emergency(_ kind: AssistantAnswer.Emergency, number: String?) -> some View {
         VStack(alignment: .leading, spacing: 10) {
             if kind == .medical {
-                EmergencyLink(number: number) { sentence(AssistantAnswerText.emergencyCall(number: number)) }
+                EmergencyLink(number: number) {
+                    sentence(AssistantAnswerText.emergencyCall(number: number))
+                        .frame(minHeight: 44)
+                        .contentShape(Rectangle())
+                }
                     .accessibilityAddTraits(.isHeader)
             }
             Text(verbatim: AssistantAnswerText.emergencyMessage(kind))

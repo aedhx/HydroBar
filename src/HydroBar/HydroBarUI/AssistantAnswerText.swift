@@ -253,7 +253,7 @@ enum AssistantAnswerText {
             let understood = [manager.drinkName(manager.drink(withID: drinkID)), ml.map(manager.displayValue(for:)), moment(date)]
             return AlsoPageText.joined([understood.compactMap(\.self).joined(separator: ", ") + ".", ml == nil ? amountTitle : checkTitle,
                                         intakeNote(isEstimated: isEstimated)])
-        case .readOnly: return ""
+        case .readOnly: return ReadOnlyNotice.current(manager).map { ReadOnlyNotice.message(isUnavailable: $0.isUnavailable) } ?? ""
         case .sentence(let text): return text
         case .cards(let ids): return ids.first.flatMap(KnowledgeCard.card).map { AlsoPageText.joined([$0.title, $0.answer]) } ?? ""
         case .topics: return AlsoPageText.joined([nothingFound, topicsTitle])
@@ -265,6 +265,15 @@ enum AssistantAnswerText {
         let formatter = DateFormatter()
         formatter.dateStyle = .medium
         formatter.timeStyle = .short
+        formatter.doesRelativeDateFormatting = true
+        return formatter.string(from: date)
+    }
+
+    /// « hier », « 20 déc. 2026 ».
+    static func day(_ date: Date) -> String {
+        let formatter = DateFormatter()
+        formatter.dateStyle = .medium
+        formatter.timeStyle = .none
         formatter.doesRelativeDateFormatting = true
         return formatter.string(from: date)
     }

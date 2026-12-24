@@ -14,16 +14,10 @@ struct AssistantSheet: View {
     /// La prise ajoutée : la feuille se ferme, Aujourd'hui montre « Annuler ».
     let onAdded: (IntakeEvent) -> Void
 
-    /// Comme le parseur : au-delà, ce n'est plus une question.
-    private static let maxLength = 300
     private static let topAnchor = "top"
 
-    @State private var question = ""
-    /// La question à laquelle `answer` répond.
-    @State private var asked = ""
-    @State private var answer: AssistantAnswer?
-    /// Une réponse de plus : ses fiches repartent de leur état de départ.
-    @State private var answerCount = 0
+    /// La question et sa réponse, comme dans le popover du Mac.
+    @State private var asking: AssistantAsking
     /// Lues à l'ouverture : elles ne changent pas sous le doigt.
     @State private var suggestions: [AssistantSuggestion]
     @AppStorage("assistantNoticeSeen") private var noticeSeen = false
@@ -36,6 +30,9 @@ struct AssistantSheet: View {
     init(manager: HydrationManager, onAdded: @escaping (IntakeEvent) -> Void) {
         self.manager = manager
         self.onAdded = onAdded
+        var asking = AssistantAsking()
+        asking.open()
+        _asking = State(initialValue: asking)
         _suggestions = State(initialValue: AssistantSuggestion.list(for: manager.assistantSituation(now: manager.displayedNow)))
     }
 
@@ -47,9 +44,9 @@ struct AssistantSheet: View {
                     ScrollView {
                         VStack(alignment: .leading, spacing: 16) {
                             field.id(Self.topAnchor)
-                            if let answer {
+                            if let answer = asking.answer {
                                 AssistantAnswerView(manager: manager, answer: answer, onAdd: add)
-                                    .id(answerCount)
+                                    .id(asking.count)
                                     .transition(.opacity)
                             } else {
                                 suggestionList
@@ -62,9 +59,9 @@ struct AssistantSheet: View {
                     // ligne d'urgence. Défiler le referme.
                     .scrollDismissesKeyboard(.immediately)
                     // La réponse se lit depuis son début.
-                    .onChange(of: answerCount) {
+                    .onChange(of: asking.count) {
                         reader.scrollTo(Self.topAnchor, anchor: .top)
-                        if case .intake(_, nil, _, _) = answer { showAmount(reader) }
+                        if case .intake(_, nil, _, _) = asking.answer { showAmount(reader) }
                     }
                 }
                 emergencyBar
@@ -81,8 +78,15 @@ struct AssistantSheet: View {
         .presentationBackground { WallpaperView(style: manager.effectiveWallpaper) }
         .preferredColorScheme(.dark)
         .onAppear(perform: open)
-        // Le journal devient illisible pendant la vérification : on le dit.
-        .onChange(of: manager.isLogReadOnly) { if manager.isLogReadOnly, case .intake = answer { answer = .readOnly } }
+        // Le journal devient illisible, ou revient : la réponse suit, et VoiceOver le dit.
+        .onChange(of: manager.isLogReadOnly) { _, isReadOnly in
+            update { now in
+                isReadOnly ? asking.journalBecameReadOnly() : asking.journalCameBack(at: now) { manager.assistantAnswer(to: $0, now: now) }
+            }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .NSCalendarDayChanged).receive(on: RunLoop.main)) { _ in
+            update { now in asking.dayChanged(at: now) { manager.assistantAnswer(to: $0, now: now) } }
+        }
     }
 
     @ToolbarContentBuilder private var toolbar: some ToolbarContent {
@@ -95,6 +99,8 @@ struct AssistantSheet: View {
         }
         ToolbarItem(placement: .confirmationAction) {
             Button(String(localized: "Done", comment: "Onboarding navigation")) { dismiss() }
+                // Ouverte depuis les réglages, elle en prendrait la teinte.
+                .tint(Brand.labelOnDark)
         }
     }
 
@@ -102,7 +108,7 @@ struct AssistantSheet: View {
 
     private var field: some View {
         HStack(alignment: .bottom, spacing: 0) {
-            TextField(text: $question, axis: .vertical) {
+            TextField(text: $asking.question, axis: .vertical) {
                 Text(verbatim: AssistantAnswerText.placeholder).foregroundStyle(Brand.labelOnDark2)
             }
             // Aux grandes tailles, l'invite tient sur deux lignes.
@@ -111,10 +117,10 @@ struct AssistantSheet: View {
             .foregroundStyle(Brand.labelOnDark)
             .tint(Brand.waterLight)
             .submitLabel(.go)
-            .onSubmit { if question != asked { ask() } }
+            .onSubmit(ask)
             .focused($isAsking)
             .accessibilityLabel(Text(verbatim: AssistantAnswerText.placeholder))
-            .onChange(of: question) { questionChanged() }
+            .onChange(of: asking.question) { before, _ in if asking.takeReturn(before: before) { ask() } }
             .padding(.leading, 16)
             .padding(.vertical, 11)
             fieldButton
@@ -129,8 +135,8 @@ struct AssistantSheet: View {
     /// La flèche pose la question ; une fois la réponse là, la croix vide le
     /// champ. Modifiée, la question retrouve sa flèche.
     @ViewBuilder private var fieldButton: some View {
-        if !question.isEmpty {
-            let asks = question != asked
+        if !asking.question.isEmpty {
+            let asks = asking.canSubmit || asking.answer == nil
             Button {
                 if asks { ask() } else { clear() }
             } label: {
@@ -154,7 +160,7 @@ struct AssistantSheet: View {
                 let text = AssistantAnswerText.suggestion(suggestion)
                 Button { ask(text) } label: {
                     HStack(spacing: 12) {
-                        Image(systemName: suggestion.symbol)
+                        Image(systemName: suggestion.symbolName)
                             .font(.system(.subheadline, weight: .semibold))
                             .foregroundStyle(Brand.waterLight)
                             .frame(minWidth: 22)
@@ -189,7 +195,7 @@ struct AssistantSheet: View {
     }
 
     private var emergencyBar: some View {
-        if case .emergency(let kind, let number) = answer {
+        if case .emergency(let kind, let number) = asking.answer {
             EmergencyBar(number: number, alert: kind)
         } else {
             EmergencyBar(number: HealthAlert.emergencyNumber(region: Locale.current.region?.identifier), alert: nil)
@@ -206,10 +212,10 @@ struct AssistantSheet: View {
             Task {
                 try? await Task.sleep(for: .seconds(0.3))
                 // Le retour à la ligne : le chemin de la touche du clavier.
-                question = text + "\n"
+                asking.question = text + "\n"
                 try? await Task.sleep(for: .seconds(1))
                 if AssistantDebug.keepsKeyboard { isAsking = true }
-                guard AssistantDebug.adds, case .intake(let drinkID, let ml?, let date, _) = answer else { return }
+                guard AssistantDebug.adds, case .intake(let drinkID, let ml?, let date, _) = asking.answer else { return }
                 add(ml: ml, drinkID: drinkID, date: date)
             }
             return
@@ -218,81 +224,73 @@ struct AssistantSheet: View {
         isAsking = true
     }
 
-    /// Entrée pose la question : dans un champ de plusieurs lignes, elle arrive comme un retour à la ligne.
-    private func questionChanged() {
-        if question.contains(where: \.isNewline) {
-            question = question.split(whereSeparator: \.isNewline).joined(separator: " ")
-            ask()
-        }
-        if question.count > Self.maxLength { question = String(question.prefix(Self.maxLength)) }
-        if question.isEmpty { (answer, asked) = (nil, "") }
-    }
-
     private func ask(_ text: String) {
-        question = text
+        asking.question = text
         ask()
     }
 
+    /// La même question renvoyée ferme seulement le clavier : la carte garde ses corrections.
     private func ask() {
-        let text = question.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !text.isEmpty else { return }
-        let now = manager.displayedNow
-        let reply = Assistant.reply(to: text, context: manager.assistantContext(now: now))
-        var next = AssistantAnswer(reply, unit: manager.selectedUnit) { manager.assistantFigures(now: now) }
-        // Journal illisible pour l'instant : un chiffre serait faux.
-        if case .figure = reply, !manager.isJournalAvailable { next = .readOnly }
-        withAnimation(reduceMotion ? nil : Brand.uiCurve(0.3)) { answer = next }
-        asked = question
-        answerCount += 1
-        isAsking = false
-        announce(next)
+        if asking.canSubmit || asking.answer != nil { isAsking = false }
+        guard asking.canSubmit else { return }
+        update { now in
+            asking.submit(at: now) { manager.assistantAnswer(to: $0, now: now) }
+            return true
+        }
+    }
+
+    /// Change la réponse, et l'annonce si elle a changé.
+    private func update(_ change: (Date) -> Bool) {
+        let hasChanged = withAnimation(reduceMotion ? nil : Brand.uiCurve(0.3)) { change(manager.displayedNow) }
+        if hasChanged { announce() }
     }
 
     /// Petit écran : une fois le pavé ouvert, la quantité et « Ajouter » remontent au-dessus.
     private func showAmount(_ reader: ScrollViewProxy) {
-        let count = answerCount
+        let count = asking.count
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.7) {
             withAnimation(reduceMotion ? nil : Brand.uiCurve(0.3)) { reader.scrollTo(count, anchor: .bottom) }
         }
     }
 
     private func clear() {
-        question = ""
+        asking.question = ""
         isAsking = true
     }
 
     private func add(ml: Double, drinkID: String, date: Date) {
+        guard asking.canAdd else { return }
         let proposal = DrinkPhraseParser.Proposal(ml: ml, drinkID: drinkID, date: date, isEstimated: false)
-        guard let event = manager.addProposal(proposal, now: manager.displayedNow) else { return answer = .readOnly }
+        guard let event = manager.addProposal(proposal, now: manager.displayedNow, askedAt: asking.askedAt) else {
+            return update { _ in asking.journalBecameReadOnly() }
+        }
         onAdded(event)
         dismiss()
     }
 
     /// Après la descente du clavier, que VoiceOver commente aussi.
-    private func announce(_ answer: AssistantAnswer) {
-        guard UIAccessibility.isVoiceOverRunning else { return }
-        var text = AttributedString(answer == .readOnly ? ReadOnlyNotice.message(isUnavailable: !manager.isJournalAvailable)
-                                    : AssistantAnswerText.announcement(answer))
+    private func announce() {
+        guard UIAccessibility.isVoiceOverRunning, let answer = asking.answer else { return }
+        var text = AttributedString(AssistantAnswerText.announcement(answer, manager: manager))
         text.accessibilitySpeechAnnouncementPriority = .high
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { AccessibilityNotification.Announcement(text).post() }
     }
 }
 
-private extension AssistantSuggestion {
-    var symbol: String {
-        switch self {
-        case .drink: "drop.fill"
-        case .figure: "chart.bar.fill"
-        case .card: "book.fill"
-        }
-    }
-}
-
 /// Debug `-HBAsk <phrase>` : ouvre « Demander » et pose la question ; vide,
 /// la feuille seule. `-HBAskKeyboard on` rouvre le clavier ; `-HBAskAdd on`
-/// touche « Ajouter » une seconde après. Rien en Release.
+/// touche « Ajouter » une seconde après ; `-HBAskFrom knowledge` l'ouvre
+/// depuis « Comprendre ». Rien en Release.
 enum AssistantDebug {
-    static var opensAtLaunch: Bool { question != nil }
+    static var opensAtLaunch: Bool { question != nil && !opensFromKnowledge }
+
+    static var opensFromKnowledge: Bool {
+        #if DEBUG
+        question != nil && UserDefaults.standard.string(forKey: "HBAskFrom") == "knowledge"
+        #else
+        false
+        #endif
+    }
 
     static var question: String? {
         #if DEBUG

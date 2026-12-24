@@ -10,7 +10,7 @@ import SwiftUI
 
 struct KnowledgeSettingsForm: View {
     @ObservedObject var manager: HydrationManager
-    @State private var showsAssistant = false
+    @State private var showsAssistant = AssistantDebug.opensFromKnowledge
     /// La prise ajoutée d'ici : la plaque « Annuler » d'Aujourd'hui est derrière les réglages.
     @State private var added: IntakeEvent?
 
@@ -42,7 +42,8 @@ struct KnowledgeSettingsForm: View {
                     Text(verbatim: AssistantAnswerText.title).foregroundStyle(Color.primary)
                     Text(verbatim: AssistantAnswerText.placeholder)
                         .font(.footnote)
-                        .foregroundStyle(.secondary)
+                        // `.secondary` seul serait la teinte du bouton, assombrie.
+                        .foregroundStyle(Color.secondary)
                 }
             } icon: {
                 Image(systemName: "text.bubble.fill")
@@ -54,7 +55,7 @@ struct KnowledgeSettingsForm: View {
 
     private func addedRow(_ event: IntakeEvent) -> some View {
         HStack {
-            Text(verbatim: AssistantAnswerText.added(manager.addedText(for: event)))
+            Text(verbatim: AssistantAnswerText.added(manager.datedAddedText(for: event)))
                 .foregroundStyle(.secondary)
                 .frame(maxWidth: .infinity, alignment: .leading)
             Button(String(localized: "Undo", comment: "Undo menu item")) {

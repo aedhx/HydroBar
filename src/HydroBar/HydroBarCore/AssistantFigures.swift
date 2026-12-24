@@ -51,7 +51,9 @@ extension DrinkPhraseParser.Proposal {
     private static let readingTime: TimeInterval = 5 * 60
 
     /// Bue à l'instant, et non plus tôt : la prise prend alors l'heure du toucher.
-    func isNow(_ now: Date, calendar: Calendar) -> Bool {
-        now.timeIntervalSince(date) < Self.readingTime && calendar.isDate(date, inSameDayAs: now)
+    /// - Parameter askedAt: l'instant de la question. Une autre heure a été dite,
+    ///   ou corrigée sur la carte : elle est gardée. nil : pas connu.
+    func isNow(_ now: Date, askedAt: Date? = nil, calendar: Calendar) -> Bool {
+        date == askedAt ?? date && now.timeIntervalSince(date) < Self.readingTime && calendar.isDate(date, inSameDayAs: now)
     }
 }

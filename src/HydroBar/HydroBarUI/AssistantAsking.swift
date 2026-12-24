@@ -2,8 +2,8 @@
 //  AssistantAsking.swift
 //  HydroBar
 //
-//  « Demander » dans le popover du Mac : replié, le champ, puis la réponse.
-//  La question ne vit qu'ici : popover fermé, elle est oubliée. Pur.
+//  « Demander », sur le Mac et l'iPhone : le champ, puis la réponse. La
+//  question ne vit qu'ici : popover ou feuille fermés, elle est oubliée. Pur.
 //
 
 import Foundation
@@ -20,7 +20,8 @@ struct AssistantAsking: Equatable {
     private(set) var isOpen = false
     var question = "" {
         didSet {
-            if question.count > Self.maxLength { question = String(question.prefix(Self.maxLength)) }
+            // Avec un retour à la ligne, `takeReturn` d'abord : Entrée serait coupée.
+            if question.count > Self.maxLength, !question.contains(where: \.isNewline) { question = String(question.prefix(Self.maxLength)) }
             if question.isEmpty { (answer, asked) = (nil, "") }
         }
     }
@@ -29,14 +30,16 @@ struct AssistantAsking: Equatable {
     private(set) var count = 0
     /// La question à laquelle `answer` répond.
     private var asked = ""
+    /// L'instant où elle a été posée : l'heure comprise quand aucune n'est dite.
+    private(set) var askedAt: Date?
     private var lastAdded: Added?
 
     init() {}
 
     /// Une question nouvelle ou modifiée.
-    var canSubmit: Bool { question != asked && !trimmed.isEmpty }
+    var canSubmit: Bool { !Self.trimmed(question).isEmpty && Self.trimmed(question) != Self.trimmed(asked) }
 
-    private var trimmed: String { question.trimmingCharacters(in: .whitespacesAndNewlines) }
+    private static func trimmed(_ text: String) -> String { text.trimmingCharacters(in: .whitespacesAndNewlines) }
 
     mutating func open() {
         lastAdded = nil
@@ -45,11 +48,26 @@ struct AssistantAsking: Equatable {
 
     /// Entrée dans le champ : elle pose la question, elle n'ajoute rien. La même
     /// question renvoyée ne change rien : une correction sur la carte se perdrait.
-    mutating func submit(answer: (String) -> AssistantAnswer) {
+    mutating func submit(at now: Date = Date(), answer: (String) -> AssistantAnswer) {
         guard isOpen, canSubmit else { return }
-        self.answer = answer(trimmed)
         asked = question
+        askAgain(at: now, answer: answer)
+    }
+
+    private mutating func askAgain(at now: Date, answer: (String) -> AssistantAnswer) {
+        self.answer = answer(Self.trimmed(asked))
+        askedAt = now
         count += 1
+    }
+
+    /// Dans un champ de plusieurs lignes, Entrée arrive comme un retour à la
+    /// ligne, là où est le curseur : retiré, la question redevient ce qu'elle était.
+    /// - Returns: vrai si c'était Entrée, ou un texte collé de plusieurs lignes.
+    mutating func takeReturn(before: String) -> Bool {
+        guard question.contains(where: \.isNewline) else { return false }
+        question = question.filter { !$0.isNewline } == before ? before
+            : question.split(whereSeparator: \.isNewline).joined(separator: " ")
+        return true
     }
 
     /// Échap : la réponse d'abord, la question reste ; puis le champ.
@@ -94,11 +112,19 @@ struct AssistantAsking: Equatable {
 
     /// Le journal est revenu : l'avis serait faux, la question se repose seule.
     /// - Returns: vrai si une nouvelle réponse est là.
-    mutating func journalCameBack(answer: (String) -> AssistantAnswer) -> Bool {
+    mutating func journalCameBack(at now: Date = Date(), answer: (String) -> AssistantAnswer) -> Bool {
         guard isOpen, self.answer == .readOnly else { return false }
-        self.answer = answer(asked.trimmingCharacters(in: .whitespacesAndNewlines))
-        count += 1
+        askAgain(at: now, answer: answer)
         return true
+    }
+
+    /// Minuit passé : « Aujourd'hui, votre journal compte… » se relit.
+    /// - Returns: vrai si la phrase a changé.
+    mutating func dayChanged(at now: Date = Date(), answer: (String) -> AssistantAnswer) -> Bool {
+        guard isOpen, case .sentence = self.answer else { return false }
+        let old = self.answer
+        askAgain(at: now, answer: answer)
+        return self.answer != old
     }
 }
 
@@ -109,6 +135,15 @@ extension HydrationManager {
         // Journal illisible pour l'instant : un chiffre serait faux.
         if case .figure = reply, !isJournalAvailable { return .readOnly }
         return AssistantAnswer(reply, unit: selectedUnit) { assistantFigures(now: now) }
+    }
+}
+
+extension HydrationManager {
+    /// « +50 cl · Jus · hier » : sans le jour, l'ajout semblerait raté, l'anneau n'ayant pas bougé.
+    /// - Parameter namesDrink: faux quand la place manque ; le jour, lui, reste.
+    func datedAddedText(for event: IntakeEvent, namesDrink: Bool = true) -> String {
+        let text = namesDrink ? addedText(for: event) : "+" + displayValue(for: event.amountMl)
+        return Calendar.current.isDate(event.date, inSameDayAs: displayedNow) ? text : text + " · " + AssistantAnswerText.day(event.date)
     }
 }
 

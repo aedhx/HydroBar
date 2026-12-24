@@ -125,6 +125,65 @@ private func withJournal(_ log: IntakeLog = IntakeLog(), _ body: (HydrationManag
         }
     }
 
+    /// « Un verre à 15h36 », ajouté à 15h40 : l'heure de la carte, pas celle du toucher.
+    @Test func aTimeThatWasSaidIsKept() throws {
+        let now = Date(), said = now.addingTimeInterval(-60)
+        try #require(Calendar.current.isDate(said, inSameDayAs: now))
+        try withJournal { manager, _ in
+            let event = try #require(manager.addProposal(Self.proposal(250, at: said), now: now, askedAt: now))
+            #expect(event.date == said)
+            // Aucune heure dite : la prise de l'instant.
+            let other = try #require(manager.addProposal(Self.proposal(250, at: said), now: now, askedAt: said))
+            #expect(other.date > said)
+        }
+    }
+
+    /// La plaque « Annuler » dit le jour quand ce n'est pas aujourd'hui : l'anneau, lui, ne bouge pas.
+    @Test func aDrinkOfAnotherDayNamesItsDay() throws {
+        let yesterday = try Self.yesterday()
+        withJournal { manager, _ in
+            let today = IntakeEvent(date: Date(), amountMl: 500), past = IntakeEvent(date: yesterday, amountMl: 500, drinkID: "juice")
+            #expect(manager.datedAddedText(for: today) == manager.addedText(for: today))
+            #expect(manager.datedAddedText(for: past) == manager.addedText(for: past) + " · " + AssistantAnswerText.day(yesterday))
+            #expect(manager.datedAddedText(for: past, namesDrink: false) == "+" + manager.displayValue(for: 500) + " · " + AssistantAnswerText.day(yesterday))
+        }
+    }
+
+    // MARK: Lecture seule
+
+    /// Journal illisible, puis revenu seul : jamais « Mettez HydroBar à jour », et la question se repose.
+    @Test func aLogThatComesBackNeverAsksForAnUpdate() {
+        let question = AssistantAnswerText.suggestion(.figure(.yesterday))
+        withJournal { manager, _ in
+            let log = manager.log, now = Date()
+            #expect(ReadOnlyNotice.current(manager) == nil)
+            var asking = AssistantAsking()
+            asking.open()
+            asking.question = question
+            manager.journal.markUnavailable()
+            manager.publishJournal()
+            asking.submit(at: now) { manager.assistantAnswer(to: $0, now: now) }
+            #expect(asking.answer == .readOnly)
+            #expect(ReadOnlyNotice.current(manager)?.isUnavailable == true)
+            #expect(AssistantAnswerText.announcement(.readOnly, manager: manager) == ReadOnlyNotice.message(isUnavailable: true))
+
+            manager.journal.replaceLog(log, persist: false)
+            manager.publishJournal()
+            // Avant même que la question se repose, l'avis se tait.
+            #expect(ReadOnlyNotice.current(manager) == nil)
+            #expect(AssistantAnswerText.announcement(.readOnly, manager: manager).isEmpty)
+            let isBack = asking.journalCameBack(at: now) { manager.assistantAnswer(to: $0, now: now) }
+            #expect(isBack && asking.answer == .sentence(AssistantAnswerText.sentence(.yesterday, manager.assistantFigures(now: now))))
+        }
+    }
+
+    /// Écrit par une version plus récente : là, l'avis est juste.
+    @Test func aNewerLogAsksForAnUpdate() {
+        withJournal(.placeholder(forNewerVersion: 99)) { manager, _ in
+            #expect(ReadOnlyNotice.current(manager)?.isUnavailable == false)
+        }
+    }
+
     @Test func drinkingTooFastShowsTheSafetyNote() {
         withJournal { manager, _ in
             manager.addProposal(Self.proposal(600))

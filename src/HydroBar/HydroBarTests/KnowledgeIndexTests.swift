@@ -73,6 +73,33 @@ import Foundation
         }
     }
 
+    /// « Quand arrêter le café ? » parle du sommeil, pas de ce que le café compte.
+    @Test func whenToStopCoffeeIsAboutSleep() {
+        for (language, questions) in [
+            "fr": ["Quand arrêter le café ?", "quand arreter le cafe", "À quelle heure arrêter le thé ?", "Jusqu'à quand boire du café ?"],
+            "en": ["When to stop coffee?", "When should I stop drinking tea?"],
+            "de": ["Wann mit Kaffee aufhören?", "Bis wann Kaffee trinken?"],
+            "es": ["¿Cuándo dejar el café?", "¿Cuándo dejo de tomar café?", "¿Hasta cuándo puedo tomar café?"],
+            "it": ["Quando smettere con il caffè?", "Quando smetto di bere caffè?", "Fino a quando posso bere caffè?"],
+            "ja": ["コーヒーはいつやめるべき？", "コーヒーはいつまで飲んでいい？"],
+            "nl": ["Wanneer stoppen met koffie?", "Tot wanneer mag ik koffie drinken?"],
+            "pt": ["Quando parar o café?", "Quando parar de beber café?", "Até quando posso tomar café?"],
+            "zh-Hans": ["什么时候停止喝咖啡？", "什么时候不该再喝咖啡？"],
+        ] {
+            for question in questions {
+                #expect(closest(question, language).first == .coffeeSleep, "\(language) : \(question) → \(closest(question, language))")
+            }
+        }
+        // Ce que le café compte reste sa propre question.
+        for (language, question) in [
+            ("fr", "Le café et le thé comptent-ils ?"), ("fr", "Quand je bois un café, ça compte ?"), ("fr", "Est-ce que le café hydrate ?"),
+            ("es", "¿El café cuenta cuando lo tomo?"), ("it", "Quando bevo un caffè, conta?"), ("nl", "Telt koffie als water?"),
+            ("pt", "Quando bebo café, conta?"), ("ja", "コーヒーはいつも水分になる？"), ("zh-Hans", "咖啡算水吗？"),
+        ] {
+            #expect(closest(question, language).first == .coffeeTea, "\(language) : \(question) → \(closest(question, language))")
+        }
+    }
+
     /// Un mot du sujet, dans une tout autre question.
     @Test func aWordInPassingIsNotTheSubject() {
         #expect(closest("Combien boire en courant ?", "fr").first == .sport)

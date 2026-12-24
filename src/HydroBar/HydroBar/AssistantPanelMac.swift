@@ -37,7 +37,8 @@ struct AssistantPanelMac: View {
         .onAppear(perform: open)
         // Le journal devient illisible, ou revient : la réponse suit, et VoiceOver le dit.
         .onChange(of: manager.isLogReadOnly) { _, isReadOnly in
-            let hasChanged = isReadOnly ? asking.journalBecameReadOnly() : asking.journalCameBack(answer: reply)
+            let now = manager.displayedNow
+            let hasChanged = isReadOnly ? asking.journalBecameReadOnly() : asking.journalCameBack(at: now) { manager.assistantAnswer(to: $0, now: now) }
             if hasChanged { announce() }
         }
     }
@@ -131,13 +132,10 @@ struct AssistantPanelMac: View {
         isTyping = true
     }
 
-    private func reply(to question: String) -> AssistantAnswer {
-        manager.assistantAnswer(to: question, now: manager.displayedNow)
-    }
-
     private func ask() {
         guard asking.canSubmit else { return }
-        asking.submit(answer: reply)
+        let now = manager.displayedNow
+        asking.submit(at: now) { manager.assistantAnswer(to: $0, now: now) }
         // Une boisson : le focus passe à la carte, où Entrée ajoute. Sinon, il
         // reste au champ, pour la question suivante.
         if asking.canAdd { isTyping = false }
@@ -152,7 +150,7 @@ struct AssistantPanelMac: View {
     private func add(ml: Double, drinkID: String, date: Date) {
         guard asking.canAdd else { return }
         let proposal = DrinkPhraseParser.Proposal(ml: ml, drinkID: drinkID, date: date, isEstimated: false)
-        guard let event = manager.addProposal(proposal, now: manager.displayedNow) else {
+        guard let event = manager.addProposal(proposal, now: manager.displayedNow, askedAt: asking.askedAt) else {
             if asking.journalBecameReadOnly() { announce() }
             return
         }
@@ -164,8 +162,7 @@ struct AssistantPanelMac: View {
 
     private func announce() {
         guard let answer = asking.answer else { return }
-        announce(answer == .readOnly ? ReadOnlyNotice.message(isUnavailable: !manager.isJournalAvailable)
-                 : AssistantAnswerText.announcement(answer, manager: manager))
+        announce(AssistantAnswerText.announcement(answer, manager: manager))
     }
 
     private func announce(_ text: String) {

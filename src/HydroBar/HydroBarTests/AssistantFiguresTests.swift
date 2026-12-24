@@ -121,6 +121,14 @@ import Testing
         #expect(!isNow(Self.now.addingTimeInterval(-300)))
     }
 
+    /// Une heure dite, ou corrigée sur la carte, reste celle de la carte.
+    @Test func aTimeThatWasSaidIsNotNow() {
+        let said = Self.now.addingTimeInterval(-240)
+        let proposal = DrinkPhraseParser.Proposal(ml: 200, drinkID: "water", date: said, isEstimated: false)
+        #expect(!proposal.isNow(Self.now, askedAt: Self.now, calendar: Self.paris))
+        #expect(proposal.isNow(Self.now, askedAt: said, calendar: Self.paris))
+    }
+
     @Test func aProposalReadBeforeMidnightStaysOnItsDay() {
         #expect(!isNow(Self.at(12, 23, 23, 59), now: Self.at(12, 24, 0, 1)))
     }

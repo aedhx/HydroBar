@@ -13,6 +13,11 @@ struct ReadOnlyNotice: View {
     /// Le fichier existe mais ne se lit pas ; sinon, il est trop récent.
     var isUnavailable = false
 
+    /// L'avis du moment ; nil quand le journal s'écrit : aucun des deux n'est alors vrai.
+    static func current(_ manager: HydrationManager) -> ReadOnlyNotice? {
+        manager.isLogReadOnly ? ReadOnlyNotice(isUnavailable: !manager.isJournalAvailable) : nil
+    }
+
     static func message(isUnavailable: Bool) -> String {
         isUnavailable
             ? String(localized: "HydroBar can't read your log right now. Logging will resume as soon as it can.",
