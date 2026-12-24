@@ -405,6 +405,15 @@ struct DrinkPhraseReading {
     var namesDrink: Bool {
         items.contains { if case .drink = $0.tag { return true } else { return $0.tag == .espresso } }
     }
+    /// Un jour, un moment ou une heure est dit.
+    var saysMoment: Bool {
+        saysAgo || !clocks.isEmpty || items.contains {
+            switch $0.tag {
+            case .day, .part, .meal, .dayPart: true
+            default: false
+            }
+        }
+    }
     private var holdsPills: Bool {
         containers.contains { tag($0.index + 1) == .pill || tag($0.index + 1) == .link && tag($0.index + 2) == .pill || tag($0.index - 1) == .pill }
     }

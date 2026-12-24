@@ -122,6 +122,24 @@ struct AssistantText: Equatable {
         return [word, String(word.dropFirst())]
     }
 
+    // MARK: Mot en cours
+
+    /// Le dernier mot, tant qu'aucune espace ne le suit ; en japonais et en
+    /// chinois, toute la phrase. Une seule lettre latine ne dit encore rien.
+    var unfinishedWord: String? {
+        if !words.isEmpty {
+            guard let last = words.last, last.count > 1, folded.hasSuffix(last) else { return nil }
+            return last
+        }
+        let text = Self.compact(folded)
+        return text.isEmpty || text.count == 1 && text.allSatisfy(\.isASCII) ? nil : text
+    }
+
+    /// Un mot du texte commence ainsi ; en japonais et en chinois, le texte le contient.
+    func startsAWord(with start: String) -> Bool {
+        Self.isSpaceless(language) ? folded.contains(start) : words.contains { $0.hasPrefix(start) }
+    }
+
     // MARK: Écriture
 
     static func isSpaceless(_ language: String) -> Bool { language == "ja" || language == "zh-Hans" }

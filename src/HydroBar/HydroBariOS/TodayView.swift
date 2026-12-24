@@ -44,8 +44,6 @@ struct TodayView: View {
     @EnvironmentObject var support: SupportStore
     @AppStorage(SupportNudge.shownKey) var supportNudgeShown = false
     @State var showsStreak = false
-    /// « Demander ».
-    @State var showsAssistant = AssistantDebug.opensAtLaunch
     @State var challengeSheet: ChallengeSheet? = .atLaunch
     @ObservedObject var milestones: MilestoneTracker
     /// La carte de jalon à l'écran : `RootView` la dessine au-dessus du pager.
@@ -131,7 +129,7 @@ struct TodayView: View {
     var covers: Set<TodayCover> {
         let states: [TodayCover: Bool] = [
             .outside: isCovered, .settings: showsSettings, .log: showsLog, .streak: showsStreak, .habitCue: cueDraft != nil,
-            .glass: showsGlass, .keyEditor: editedKey != nil, .challenge: challengeSheet != nil, .assistant: showsAssistant
+            .glass: showsGlass, .keyEditor: editedKey != nil, .challenge: challengeSheet != nil
         ]
         return Set(states.filter(\.value).keys)
     }
@@ -178,7 +176,6 @@ struct TodayView: View {
         }
         .sheet(isPresented: $showsLog) { TodayLogSheet(manager: manager) }
         .sheet(isPresented: $showsStreak) { StreakSheet(manager: manager) }
-        .modifier(AssistantHost(manager: manager, isShown: $showsAssistant) { didAdd($0) })
         .fullScreenCover(isPresented: $showsGlass) { DrinkingGlassView(manager: manager) }
         .sheet(item: $challengeSheet) { sheet in
             switch sheet {
@@ -278,7 +275,7 @@ struct TodayView: View {
                                 PresetSuggestionPlate(manager: manager)
                                     .simultaneousGesture(TapGesture().onEnded { closePlateWindow() })
                             }
-                            bottomButtons
+                            editButton
                         }
                         Color.clear.frame(height: 0).id(Self.endAnchor)
                     }
@@ -375,6 +372,21 @@ struct TodayView: View {
             // Sous les touches, dans `controls`.
             EmptyView()
         }
+    }
+
+    /// « Modifier Aujourd'hui », en bas de la vitre.
+    private var editButton: some View {
+        Button { setEditing(true) } label: {
+            Label(String(localized: "Edit Today", comment: "The button at the bottom of Today that opens edit mode"),
+                  systemImage: "slider.horizontal.3")
+                .font(BrandFonts.text(16, weight: .semibold, relativeTo: .subheadline))
+                .foregroundStyle(Brand.labelOnDark)
+                .frame(maxWidth: .infinity, minHeight: 44)
+                .background(Capsule().fill(Brand.glassControl))
+                .overlay(Capsule().strokeBorder(Brand.glassControlRim, lineWidth: 1))
+                .contentShape(Capsule())
+        }
+        .buttonStyle(PressableStyle())
     }
 
     private var ring: some View {
@@ -483,7 +495,7 @@ struct TodayView: View {
     // MARK: - Actions
 
     /// Entre dans le mode Modifier ou en sort ; la plaque « Annuler » s'en va.
-    func setEditing(_ editing: Bool) {
+    private func setEditing(_ editing: Bool) {
         addUndo.withdraw()
         withAnimation(reduceMotion ? nil : Brand.uiCurve(0.45)) { isEditing = editing }
         // Un bloc de bonus remontré pendant l'édition retrouve sa priorité.

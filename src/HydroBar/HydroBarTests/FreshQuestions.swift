@@ -1,17 +1,17 @@
 //
-//  AssistantFreshQuestions.swift
+//  FreshQuestions.swift
 //  HydroBarTests
 //
-//  12 questions par langue, écrites avant toute retouche des listes de mots,
-//  avec la fiche ou le chiffre attendu. Elles mesurent, elles ne se
+//  10 questions par langue, écrites avant toute retouche des listes de mots,
+//  avec la fiche attendue. Elles mesurent, elles ne se
 //  retouchent pas.
 //
 
 @testable import HydroBar
 
-enum AssistantFreshQuestions {
+enum FreshQuestions {
     enum Expected: Equatable {
-        case card(KnowledgeCard.ID), figure(FigureQuestion), nothing
+        case card(KnowledgeCard.ID), nothing
     }
 
     static let byLanguage: [String: [(question: String, expected: Expected)]] = [
@@ -25,8 +25,6 @@ enum AssistantFreshQuestions {
             ("Le Perrier vaut-il l'eau du robinet ?", .card(.sparkling)),
             ("Pourquoi l'app me propose deux litres ?", .card(.goalMethod)),
             ("Est-ce que ça aide à avoir une plus belle peau ?", .card(.skinDetox)),
-            ("J'en suis où aujourd'hui ?", .figure(.today)),
-            ("Je bois combien en général dans une journée ?", .figure(.average)),
             ("Quel temps fera-t-il demain ?", .nothing),
         ],
         "en": [
@@ -39,8 +37,6 @@ enum AssistantFreshQuestions {
             ("Are fizzy drinks without sugar the same as tap water?", .card(.sparkling)),
             ("Who decided on the 2 liter target in the app?", .card(.goalMethod)),
             ("Do cucumbers and watermelon count towards my water?", .card(.foodShare)),
-            ("Where am I at today?", .figure(.today)),
-            ("How much do I usually drink in a day?", .figure(.average)),
             ("Can you recommend a good movie?", .nothing),
         ],
         "de": [
@@ -53,8 +49,6 @@ enum AssistantFreshQuestions {
             ("Ist Sprudel genauso gut wie Leitungswasser?", .card(.sparkling)),
             ("Wieso schlägt mir die App zwei Liter vor?", .card(.goalMethod)),
             ("Nehme ich ab, wenn ich mehr Wasser trinke?", .card(.weight)),
-            ("Wie weit bin ich heute?", .figure(.today)),
-            ("Wie viel habe ich gestern geschafft?", .figure(.yesterday)),
             ("Wer hat das Spiel gewonnen?", .nothing),
         ],
         "es": [
@@ -67,8 +61,6 @@ enum AssistantFreshQuestions {
             ("¿El agua con burbujas vale igual?", .card(.sparkling)),
             ("¿De dónde salen los dos litros de la app?", .card(.goalMethod)),
             ("¿La sandía cuenta como agua?", .card(.foodShare)),
-            ("¿Cómo voy hoy?", .figure(.today)),
-            ("¿Cuánto me queda para llegar?", .figure(.remaining)),
             ("¿Dónde puedo comprar zapatos?", .nothing),
         ],
         "it": [
@@ -81,8 +73,6 @@ enum AssistantFreshQuestions {
             ("L'acqua frizzante vale come quella naturale?", .card(.sparkling)),
             ("Perché l'app mi propone due litri?", .card(.goalMethod)),
             ("La pipì molto scura che cosa significa?", .card(.urine)),
-            ("A che punto sono oggi?", .figure(.today)),
-            ("Quanto bevo di solito in un giorno?", .figure(.average)),
             ("Mi racconti una barzelletta?", .nothing),
         ],
         "nl": [
@@ -95,8 +85,6 @@ enum AssistantFreshQuestions {
             ("Is bruiswater net zo goed als kraanwater?", .card(.sparkling)),
             ("Waarom stelt de app twee liter voor?", .card(.goalMethod)),
             ("Val ik af als ik meer water drink?", .card(.weight)),
-            ("Hoe ver ben ik vandaag?", .figure(.today)),
-            ("Hoeveel heb ik gisteren gehaald?", .figure(.yesterday)),
             ("Welke film moet ik kijken?", .nothing),
         ],
         "pt": [
@@ -109,8 +97,6 @@ enum AssistantFreshQuestions {
             ("Água com gás vale igual à da torneira?", .card(.sparkling)),
             ("De onde vêm os dois litros do app?", .card(.goalMethod)),
             ("Melancia conta como água?", .card(.foodShare)),
-            ("Como estou hoje?", .figure(.today)),
-            ("Quanto costumo beber num dia?", .figure(.average)),
             ("Que horas abre o mercado?", .nothing),
         ],
         "ja": [
@@ -123,8 +109,6 @@ enum AssistantFreshQuestions {
             ("強炭酸水は水道水と同じ？", .card(.sparkling)),
             ("なぜアプリは2リットルを勧めるの？", .card(.goalMethod)),
             ("スイカも水分になる？", .card(.foodShare)),
-            ("今日はどこまで進んだ？", .figure(.today)),
-            ("普段は1日にどれくらい飲んでる？", .figure(.average)),
             ("おすすめの映画は？", .nothing),
         ],
         "zh-Hans": [
@@ -137,8 +121,6 @@ enum AssistantFreshQuestions {
             ("苏打水和自来水一样吗？", .card(.sparkling)),
             ("应用为什么建议两升？", .card(.goalMethod)),
             ("西瓜算水分吗？", .card(.foodShare)),
-            ("我今天到哪儿了？", .figure(.today)),
-            ("我平时一天喝多少？", .figure(.average)),
             ("推荐一部电影吧", .nothing),
         ],
     ]

@@ -11,7 +11,7 @@ import Foundation
 @testable import HydroBar
 
 @Suite struct KnowledgeIndexTests {
-    private func closest(_ raw: String, _ language: String, limit: Int = Assistant.maxCards) -> [KnowledgeCard.ID] {
+    private func closest(_ raw: String, _ language: String, limit: Int = 3) -> [KnowledgeCard.ID] {
         KnowledgeIndex.closest(to: AssistantText(raw, language: language), limit: limit)
     }
 
@@ -129,23 +129,34 @@ import Foundation
         #expect(closest("J'ai bu moins aujourd'hui, que faire ?", "fr").contains(.noCatchUp))
     }
 
-    /// 12 questions neuves par langue : le résultat des listes.
-    /// Au premier essai, avant toute retouche, 55 sur 108 en premier et 62 dans les trois premières.
-    @Test func freshQuestionsStayUnderstood() async {
+    /// 10 questions neuves par langue : le résultat des listes, mesuré le 24 décembre 2026.
+    @Test func freshQuestionsStayUnderstood() {
         var understood = 0
-        for (language, questions) in AssistantFreshQuestions.byLanguage {
-            #expect(questions.count == 12)
+        for (language, questions) in FreshQuestions.byLanguage {
+            #expect(questions.count == 10)
             for (question, expected) in questions {
-                let text = AssistantText(question, language: language)
-                let figure = FigureQuestion.find(in: text)
                 let isRight = switch expected {
-                case .card(let card): figure == nil && closest(question, language).contains(card)
-                case .figure(let wanted): figure == wanted
-                case .nothing: figure == nil && closest(question, language).isEmpty
+                case .card(let card): closest(question, language).contains(card)
+                case .nothing: closest(question, language).isEmpty
                 }
                 if isRight { understood += 1 }
             }
         }
         #expect(understood >= 62, "\(understood)")
+    }
+
+    /// Pendant la frappe : un mot commencé trouve déjà ses fiches ; fini et inconnu, rien.
+    @Test func anUnfinishedWordFindsItsCards() {
+        func completing(_ raw: String, _ language: String) -> [KnowledgeCard.ID] {
+            KnowledgeIndex.completing(AssistantText(raw, language: language))
+        }
+        for (language, raw, card) in [
+            ("fr", "caf", KnowledgeCard.ID.coffeeSleep), ("fr", "le somm", .coffeeSleep), ("fr", "ENCEIN", .pregnancy), ("en", "alcoh", .alcohol),
+            ("de", "Kaff", .coffeeTea), ("es", "embara", .pregnancy), ("it", "gravid", .pregnancy), ("nl", "slaa", .coffeeSleep), ("pt", "grávi", .pregnancy),
+            ("ja", "コーヒ", .coffeeTea), ("zh-Hans", "咖", .coffeeTea), ("fr", "sleepi", .beforeBed),
+        ] {
+            #expect(completing(raw, language).contains(card), "\(language) : \(raw) → \(completing(raw, language))")
+        }
+        for raw in ["", "c", "caf ", "caf ?", "zzz"] { #expect(completing(raw, "fr") == [], "\(raw)") }
     }
 }

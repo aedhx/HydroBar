@@ -1,5 +1,5 @@
 //
-//  AssistantUnseenPhrasesTests.swift
+//  UnseenPhrasesTests.swift
 //  HydroBarTests
 //
 //  Second lot de phrases, écrit une fois les tables remplies : ce que les
@@ -11,7 +11,7 @@ import Testing
 import Foundation
 @testable import HydroBar
 
-@Suite struct AssistantUnseenPhrasesTests {
+@Suite struct UnseenPhrasesTests {
     private func parse(_ raw: String, _ language: String) -> DrinkPhraseParser.Result {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = TimeZone(identifier: "Europe/Paris")!

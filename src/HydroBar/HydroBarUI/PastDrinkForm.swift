@@ -4,46 +4,11 @@
 //
 //  Ajout d'une prise oubliée, ou d'une boisson typée bue à l'instant (l'heure
 //  vaut maintenant par défaut). Formulaire en ligne dans le journal du jour :
-//  une feuille modale s'accorde mal d'un popover de barre de menu.
+//  une feuille modale s'accorde mal d'un popover de barre de menu. En tête, une
+//  phrase le remplit (`DrinkPhraseEntry`) ; seul « Ajouter » note la prise.
 //
 
 import SwiftUI
-
-/// Une prise comprise par « Demander », à vérifier avant « Ajouter ».
-struct IntakeCheck {
-    let drinkID: String
-    /// Absente : à saisir, le champ prend le focus.
-    let ml: Double?
-    let date: Date
-    /// « Ajouter » : la quantité, la boisson et l'heure telles que corrigées.
-    let onConfirm: (_ ml: Double, _ drinkID: String, _ date: Date) -> Void
-    /// Mac : la touche Entrée ajoute. Faux tant que le champ de la question a
-    /// le focus : elle y pose la question.
-    var takesReturn = true
-}
-
-/// « Ajouter » sur la carte de « Demander » : une seule fois, et jamais par une
-/// touche Entrée tenue, ou frappée deux fois en posant la question.
-struct IntakeConfirmation: Equatable {
-    /// La carte qui arrive ignore la touche Entrée ce temps-là.
-    static let returnDelay: TimeInterval = 0.6
-
-    /// La touche Entrée, tapée ou restée enfoncée.
-    enum ReturnKey { case pressed, held }
-
-    var shownAt: Date
-    private var isDone = false
-
-    init(shownAt: Date) { self.shownAt = shownAt }
-
-    /// - Parameter key: la touche Entrée ; nil pour un clic ou un toucher.
-    /// - Returns: vrai une seule fois : la prise peut partir.
-    mutating func claim(at now: Date, key: ReturnKey?) -> Bool {
-        guard !isDone, key != .held, key != .pressed || now.timeIntervalSince(shownAt) >= Self.returnDelay else { return false }
-        isDone = true
-        return true
-    }
-}
 
 struct PastDrinkForm: View {
     @ObservedObject var manager: HydrationManager
@@ -53,9 +18,6 @@ struct PastDrinkForm: View {
     /// La quantité ajoutée (ml), avant `onDone` : l'iPhone joue le versement.
     let onAdded: (Double) -> Void
     let onDone: () -> Void
-    /// « Demander » : la prise comprise, à vérifier. Le formulaire la rend sans
-    /// rien ajouter lui-même.
-    let check: IntakeCheck?
 
     @State private var date: Date
     /// Lu au moment d'ajouter, pas à la validation du champ : sur macOS, un
@@ -64,22 +26,23 @@ struct PastDrinkForm: View {
     @State private var amountText = ""
     @State private var isInvalid = false
     /// Eau par défaut (spec § 3.5).
-    @State private var drinkID: String
-    @State private var confirmation = IntakeConfirmation(shownAt: Date())
+    @State private var drinkID = DrinkCatalog.waterID
+    @State private var phrase = DrinkPhraseEntry()
+    /// La quantité dite, sans l'arrondi du champ (250 ml ≠ 8,5 oz).
+    @State private var saidMl: Double?
+    @FocusState private var isTypingPhrase: Bool
 
-    init(manager: HydrationManager, day: Date? = nil, check: IntakeCheck? = nil, onAdded: @escaping (Double) -> Void = { _ in },
-         onDone: @escaping () -> Void = {}) {
+    init(manager: HydrationManager, day: Date? = nil, onAdded: @escaping (Double) -> Void = { _ in },
+         onDone: @escaping () -> Void) {
         self.manager = manager
         self.day = day
-        self.check = check
-        _drinkID = State(initialValue: check?.drinkID ?? DrinkCatalog.waterID)
         self.onAdded = onAdded
         self.onDone = onDone
         // Maintenant par défaut (sur l'iPhone, c'est aussi le chemin d'une
         // boisson typée bue à l'instant) ; midi pour un jour passé.
         // (`displayedNow` : l'heure réelle, sauf l'heure figée des captures en Debug.)
         let now = manager.displayedNow
-        _date = State(initialValue: check?.date ?? day.map { DayDetail.defaultEntryDate(for: $0, now: now, calendar: .current) } ?? now)
+        _date = State(initialValue: day.map { DayDetail.defaultEntryDate(for: $0, now: now, calendar: .current) } ?? now)
     }
 
     /// Un an en arrière suffit : au-delà, c'est une restauration (F4). Pour
@@ -99,7 +62,6 @@ struct PastDrinkForm: View {
     #if os(iOS)
     @ScaledMetric(relativeTo: .body) private var amountFieldWidth: CGFloat = 84
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-    @FocusState private var isTypingAmount: Bool
 
     /// À partir de xxLarge, les pastilles de date et d'heure ne tiennent plus
     /// à côté de leur libellé : chaque libellé passe au-dessus de sa commande.
@@ -110,7 +72,9 @@ struct PastDrinkForm: View {
     /// Les champs, les liaisons et `add()` sont ceux du Mac.
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            DrinkChipRow(manager: manager, selectedID: $drinkID, firstID: check?.drinkID)
+            phraseField
+            phraseAnswer
+            DrinkChipRow(manager: manager, selectedID: $drinkID, firstID: phrase.drinkID)
 
             // La date et la quantité commencent sur le même bord. Une date
             // longue (« 23 de dez. de 2026 ») fait aussi passer les libellés
@@ -139,25 +103,76 @@ struct PastDrinkForm: View {
             .frame(maxWidth: .infinity, alignment: .trailing)
         }
         .onAppear {
-            guard let check else { amountText = fieldText(manager.quickPresets.first?.ml ?? 250); return }
-            amountText = check.ml.map(fieldText) ?? ""
-            isTypingAmount = check.ml == nil
+            // La ligne revenue à l'écran garde ce qui est rempli.
+            guard amountText.isEmpty else { return }
+            amountText = fieldText(manager.quickPresets.first?.ml ?? 250)
+            #if DEBUG
+            // Debug `-HBPhrase <phrase>` (captures) : la phrase arrive seule dans le champ.
+            if let text = UserDefaults.standard.string(forKey: "HBPhrase") { phrase.text = text }
+            #endif
+        }
+    }
+
+    private var phraseField: some View {
+        ZStack(alignment: .topLeading) {
+            // L'exemple du système tient sur une ligne : en grand texte, il serait coupé.
+            if phrase.text.isEmpty {
+                Text(verbatim: phraseExample)
+                    .foregroundStyle(Brand.labelOnDark2)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .allowsHitTesting(false)
+                    .accessibilityHidden(true)
+            }
+            TextField("", text: $phrase.text, axis: .vertical)
+                .textFieldStyle(.plain)
+                .lineLimit(1...3)
+                .focused($isTypingPhrase)
+                .accessibilityLabel(Text(verbatim: DrinkPhraseText.label))
+                .accessibilityHint(Text(verbatim: phraseExample))
+        }
+        .font(BrandFonts.text(16, weight: .medium, relativeTo: .subheadline))
+        .foregroundStyle(Brand.labelOnDark)
+        .submitLabel(.done)
+        .onChange(of: phrase.text) { before, _ in
+            guard phrase.takeReturn(before: before) else { return }
+            readPhrase()
+            isTypingPhrase = false
+        }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 10)
+        .frame(minHeight: 44)
+        .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(Brand.labelOnDark.opacity(0.10)))
+        .modifier(PrivacyMask(isPrivate: !phrase.text.isEmpty))
+        .modifier(PhraseTiming(phrase: phrase, onPause: readPhrase))
+        // Toute la surface ouvre le clavier.
+        .contentShape(Rectangle())
+        .onTapGesture { isTypingPhrase = true }
+    }
+
+    /// L'urgence, ou pourquoi le formulaire n'a pas bougé.
+    @ViewBuilder private var phraseAnswer: some View {
+        if let alert = phrase.alert {
+            HealthAlertView(alert: alert)
+                .modifier(PrivacyMask(isPrivate: true))
+        } else if let note = phrase.note {
+            Text(verbatim: DrinkPhraseText.note(note, unit: manager.selectedUnit))
+                .font(BrandFonts.text(13, relativeTo: .footnote))
+                .foregroundStyle(Brand.labelOnDark2)
+                .fixedSize(horizontal: false, vertical: true)
         }
     }
 
     @ViewBuilder private var formButtons: some View {
-        if check == nil {
-            Button { onDone() } label: {
-                pill(String(localized: "Cancel", comment: "Cancel button"), fill: Brand.pillFill)
-            }
-            .buttonStyle(PressableStyle())
+        Button { onDone() } label: {
+            pill(String(localized: "Cancel", comment: "Cancel button"), fill: Brand.pillFill)
         }
+        .buttonStyle(PressableStyle())
         Button(action: add) {
             pill(String(localized: "Add", comment: "Past drink form: confirm"), fill: Brand.action)
         }
         .buttonStyle(PressableStyle())
-        // « Demander » : la touche Entrée d'un clavier vient de poser la question.
-        .keyboardShortcut(check == nil ? .defaultAction : nil)
+        // Dans la phrase, la touche Entrée la lit : elle n'ajoute jamais.
+        .keyboardShortcut(isTypingPhrase ? nil : .defaultAction)
     }
 
     private var whenTitle: Text { Text("When", comment: "Past drink form: date and time") }
@@ -191,7 +206,6 @@ struct PastDrinkForm: View {
             TextField("", text: $amountText)
                 .textFieldStyle(.plain)
                 .keyboardType(.decimalPad)
-                .focused($isTypingAmount)
                 .font(BrandFonts.text(16, weight: .semibold, relativeTo: .subheadline))
                 .monospacedDigit()
                 .foregroundStyle(Brand.labelOnDark)
@@ -223,11 +237,11 @@ struct PastDrinkForm: View {
             .contentShape(Capsule())
     }
     #else
-    @FocusState private var isTypingAmount: Bool
-
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            DrinkChipRow(manager: manager, selectedID: $drinkID, firstID: check?.drinkID)
+            phraseField
+            phraseAnswer
+            DrinkChipRow(manager: manager, selectedID: $drinkID, firstID: phrase.drinkID)
 
             DatePicker(String(localized: "When", comment: "Past drink form: date and time"),
                        selection: $date, in: allowedDates, displayedComponents: dateComponents)
@@ -240,14 +254,11 @@ struct PastDrinkForm: View {
                 TextField("", text: $amountText)
                     .textFieldStyle(.roundedBorder)
                     .frame(width: 70)
-                    .focused($isTypingAmount)
                     .onSubmit(add)
                 Text(verbatim: manager.selectedUnit.symbol)
                     .font(Theme.Font.callout)
                     .foregroundColor(.secondary)
-                Spacer(minLength: 0)
-                // « Demander » : tout tient sans défiler, et sa croix annule déjà.
-                if check != nil { addButton }
+                Spacer()
             }
 
             if isInvalid {
@@ -259,66 +270,126 @@ struct PastDrinkForm: View {
                     .foregroundColor(.orange)
             }
 
-            if check == nil {
-                HStack {
-                    Spacer()
-                    Button(String(localized: "Cancel", comment: "Cancel button")) { onDone() }
-                    addButton
-                }
-                .controlSize(.small)
+            HStack {
+                Spacer()
+                Button(String(localized: "Cancel", comment: "Cancel button")) { onDone() }
+                Button(String(localized: "Add", comment: "Past drink form: confirm"), action: add)
+                    // Dans la phrase, la touche Entrée la lit : elle n'ajoute jamais.
+                    .keyboardShortcut(isTypingPhrase ? nil : .defaultAction)
             }
+            .controlSize(.small)
         }
         .padding(8)
         .background(Color.primary.opacity(0.04))
         .cornerRadius(6)
         .onAppear {
-            guard let check else { amountText = fieldText(manager.quickPresets.first?.ml ?? 250); return }
-            amountText = check.ml.map(fieldText) ?? ""
-            // Entrée ajoute, une fois la carte lue ; la quantité se corrige aussitôt.
-            isTypingAmount = true
-            confirmation.shownAt = Date()
+            amountText = fieldText(manager.quickPresets.first?.ml ?? 250)
         }
     }
 
-    private var addButton: some View {
-        Button(String(localized: "Add", comment: "Past drink form: confirm"), action: add)
-            .keyboardShortcut(check?.takesReturn ?? true ? .defaultAction : nil)
+    private var phraseField: some View {
+        TextField(text: $phrase.text) { Text(verbatim: phraseExample) }
+            .textFieldStyle(.roundedBorder)
+            .font(Theme.Font.callout)
+            .focused($isTypingPhrase)
+            .onSubmit(readPhrase)
+            .modifier(PhraseTiming(phrase: phrase, onPause: readPhrase))
+            // Le popover fermé oublie la phrase.
+            .onDisappear { phrase = DrinkPhraseEntry() }
+            .accessibilityLabel(Text(verbatim: DrinkPhraseText.label))
+    }
+
+    /// L'urgence, ou pourquoi le formulaire n'a pas bougé.
+    @ViewBuilder private var phraseAnswer: some View {
+        if let alert = phrase.alert {
+            HealthAlertView(alert: alert)
+        } else if let note = phrase.note {
+            Text(verbatim: DrinkPhraseText.note(note, unit: manager.selectedUnit))
+                .font(Theme.Font.caption)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+        }
     }
     #endif
+
+    // MARK: - La phrase
+
+    private var phraseExample: String { DrinkPhraseText.example(amount: manager.displayValue(for: 250)) }
 
     private func fieldText(_ ml: Double) -> String {
         NumberInput.fieldText(manager.selectedUnit.fromMl(ml), fractionDigits: manager.selectedUnit.inputFractionDigits)
     }
 
-    /// La touche Entrée qui a déclenché « Ajouter » ; l'iPhone n'en a pas ici.
-    private static var returnKey: IntakeConfirmation.ReturnKey? {
+    private func readPhrase() {
+        guard phrase.isUnread else { return }
+        let now = DrinkPhraseParser.readingTime(day: day, now: manager.displayedNow, calendar: .current)
+        var fields = DrinkPhraseEntry.Fields(drinkID: drinkID, amount: amountText, date: date), said: Double?
+        let isFilled = phrase.read(into: &fields, language: HydrationManager.textLanguage, amountText: fieldText) {
+            let filling = manager.drinkPhraseParser(now: now).filling(from: $0, allowedDates: allowedDates)
+            if case .filled(_, let ml, _) = filling { said = ml }
+            return filling
+        }
+        if isFilled {
+            (drinkID, amountText, date) = (fields.drinkID, fields.amount, fields.date)
+            if let said { saidMl = said }
+            isInvalid = false
+            SpokenAlert.post(DrinkPhraseText.filled(drink: manager.drinkName(manager.drink(withID: drinkID)),
+                                                    amount: "\(amountText) \(manager.selectedUnit.symbol)", date: date))
+        } else if let alert = phrase.alert {
+            SpokenAlert.post(HealthAlertText.announcement(alert, number: HealthAlertText.number))
+        } else if let note = phrase.note {
+            SpokenAlert.post(DrinkPhraseText.note(note, unit: manager.selectedUnit))
+        }
+    }
+
+    /// Tenue, la touche Entrée vient d'un autre geste : elle n'ajoute jamais.
+    private static var isReturnHeld: Bool {
         #if os(macOS)
-        guard let event = NSApp.currentEvent, event.type == .keyDown else { return nil }
-        return event.isARepeat ? .held : .pressed
+        NSApp.currentEvent.map { $0.type == .keyDown && $0.isARepeat } ?? false
         #else
-        nil
+        false
         #endif
     }
 
+    // MARK: - Ajouter
+
     private func add() {
-        // Tenue, la touche Entrée vient d'un autre geste : elle n'ajoute jamais.
-        guard Self.returnKey != .held else { return }
+        guard !Self.isReturnHeld else { return }
+        // « Ajouter » juste après la dictée : le formulaire se remplit d'abord,
+        // et se relit avant d'être noté.
+        guard !phrase.isUnread else { return readPhrase() }
         guard let value = NumberInput.parse(amountText) else {
             isInvalid = true
             return
         }
-        // Quantité comprise laissée telle quelle : sans l'arrondi du champ (250 ml ≠ 8,5 oz).
-        let ml = check?.ml.flatMap { fieldText($0) == amountText ? $0 : nil } ?? manager.mlValue(from: value)
+        let ml = saidMl.flatMap { fieldText($0) == amountText ? $0 : nil } ?? manager.mlValue(from: value)
         guard HydrationLimits.single.contains(ml) else {
             isInvalid = true
             return
         }
-        if let check {
-            guard confirmation.claim(at: Date(), key: Self.returnKey) else { return }
-            return check.onConfirm(ml, drinkID, min(date, manager.displayedNow))
-        }
         manager.addPastDrink(amount: ml, at: min(date, Date()), drink: manager.drink(withID: drinkID))
         onAdded(ml)
         onDone()
+    }
+}
+
+/// La phrase se lit après une pause : dictée, elle n'a pas de touche Entrée.
+private struct PhraseTiming: ViewModifier {
+    let phrase: DrinkPhraseEntry
+    let onPause: () -> Void
+
+    func body(content: Content) -> some View {
+        content
+            .task(id: phrase.text) {
+                guard phrase.isUnread, (try? await Task.sleep(for: DrinkPhraseEntry.readDelay)) != nil else { return }
+                onPause()
+            }
+            .task {
+                let language = HydrationManager.textLanguage
+                await Task.detached(priority: .userInitiated) {
+                    HealthAlert.prepare(language: language)
+                    DrinkPhraseParser.prepare(language: language)
+                }.value
+            }
     }
 }

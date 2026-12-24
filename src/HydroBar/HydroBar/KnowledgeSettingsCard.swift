@@ -3,7 +3,8 @@
 //  HydroBar
 //
 //  « Comprendre » dans la page Hydratation des réglages (spec Coach et
-//  assistant § A1) : les fiches de l'iPhone, repliées par défaut.
+//  assistant § A1) : les fiches de l'iPhone, repliées par défaut, et leur
+//  recherche. La carte repliée oublie le texte cherché.
 //
 
 import SwiftUI
@@ -20,12 +21,11 @@ struct KnowledgeSettingsCard: View {
     var body: some View {
         SettingsCard(footer: isExpanded ? Text(verbatim: KnowledgeCardText.disclaimer) : nil) {
             DisclosureGroup(isExpanded: expansion) {
-                VStack(alignment: .leading, spacing: 8) {
-                    askButton
-                    KnowledgeCardRows(goalSuggestionsOff: goalSuggestionsOff)
+                if isExpanded {
+                    KnowledgeSearchCards(goalSuggestionsOff: goalSuggestionsOff)
+                        .padding(.top, 8)
+                        .padding(.leading, 4)
                 }
-                .padding(.top, 8)
-                .padding(.leading, 4)
             } label: {
                 Text(verbatim: KnowledgeCardText.sectionTitle)
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -34,25 +34,56 @@ struct KnowledgeSettingsCard: View {
             }
         }
     }
-    /// Le champ s'ouvre dans le popover de la barre des menus, jamais dans une fenêtre.
-    private var askButton: some View {
-        Button {
-            AppNavigation.shared.isAskRequested = true
-            DeepLinkRouter.shared.presenter?.presentPopover(showing: .main)
-        } label: {
-            Label {
-                VStack(alignment: .leading, spacing: 1) {
-                    Text(verbatim: AssistantAnswerText.title).fontWeight(.medium)
-                    Text(verbatim: AssistantAnswerText.placeholder)
-                        .font(Theme.Font.caption)
-                        .foregroundStyle(.secondary)
-                }
-            } icon: {
-                Image(systemName: "text.bubble.fill").foregroundStyle(Theme.water)
+}
+
+/// Le champ, puis les fiches.
+struct KnowledgeSearchCards: View {
+    let goalSuggestionsOff: Bool
+    @State var search = KnowledgeSearch(language: HydrationManager.textLanguage)
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            field
+            if let alert = search.alert {
+                HealthAlertView(alert: alert)
+                    .padding(.vertical, 4)
+            } else if search.findsNothing {
+                Text(verbatim: KnowledgeCardText.nothingFound)
+                    .font(Theme.Font.callout)
+                    .foregroundStyle(.secondary)
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .contentShape(Rectangle())
+            KnowledgeCardRows(cards: search.cards(goalSuggestionsOff: goalSuggestionsOff))
+            if !search.isBlank {
+                EmergencyLine().padding(.top, 4)
+            }
         }
-        .buttonStyle(.plain)
+        .modifier(KnowledgeSearchTiming(search: $search))
+        // La fenêtre des réglages peut rester en mémoire une fois fermée.
+        .onDisappear { search.text = "" }
+    }
+
+    private var field: some View {
+        HStack(spacing: 6) {
+            Image(systemName: "magnifyingglass")
+                .foregroundStyle(.secondary)
+                .accessibilityHidden(true)
+            TextField(text: $search.text) { Text(verbatim: KnowledgeCardText.searchPrompt) }
+                .textFieldStyle(.plain)
+                .accessibilityLabel(Text(verbatim: KnowledgeCardText.searchPrompt))
+            if !search.text.isEmpty {
+                Button { search.text = "" } label: {
+                    Image(systemName: "xmark.circle.fill")
+                        .foregroundStyle(.secondary)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(Text("Clear", comment: "Good to Know: VoiceOver label of the button that empties the search field"))
+            }
+        }
+        .font(Theme.Font.callout)
+        .padding(.horizontal, 8)
+        .frame(height: 26)
+        .background(Color.primary.opacity(0.06), in: RoundedRectangle(cornerRadius: Theme.Radius.control))
+        .overlay(RoundedRectangle(cornerRadius: Theme.Radius.control).strokeBorder(Color.primary.opacity(0.12), lineWidth: 1))
     }
 }
