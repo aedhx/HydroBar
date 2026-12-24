@@ -414,6 +414,17 @@ struct DrinkPhraseReading {
             }
         }
     }
+    /// Une heure, ou un moment de la journée ; un jour seul, non.
+    var saysHour: Bool {
+        elapsed != nil || !clocks.isEmpty || items.contains {
+            switch $0.tag {
+            case .part, .meal, .dayPart: true
+            default: false
+            }
+        }
+    }
+    /// « Trois thés », « deux expressos » : des boissons comptées, sans contenance ni contenant.
+    var countsDrinks: Bool { sizes.isEmpty && containers.isEmpty && counts.contains { $0.value > 1 } }
     private var holdsPills: Bool {
         containers.contains { tag($0.index + 1) == .pill || tag($0.index + 1) == .link && tag($0.index + 2) == .pill || tag($0.index - 1) == .pill }
     }

@@ -60,19 +60,55 @@ private let year = now.addingTimeInterval(-365 * 86_400)...now
         for raw in ["un café à 20h", "un café de 25 cl demain", "un verre d'eau ce soir à 22h"] { #expect(fill(raw) == .notUnderstood, "\(raw)") }
     }
 
-    /// Dans le détail d'un jour passé, « ce matin » est le matin de ce jour ; un autre jour est refusé.
-    @Test func aPastDayReadsItsOwnHours() {
-        let day = at(20, 0), end = DrinkPhraseParser.readingTime(day: day, now: now, calendar: paris)
-        #expect(end == at(21, 0).addingTimeInterval(-1))
-        let parser = parser(now: end)
-        func fill(_ raw: String) -> DrinkPhraseFilling { parser.filling(from: raw, allowedDates: day...end) }
-        #expect(fill("un café de 25 cl ce matin") == .filled(drinkID: "coffee", ml: 250, date: at(20, 9)))
-        #expect(fill("un café de 25 cl à 21h") == .filled(drinkID: "coffee", ml: 250, date: at(20, 21)))
-        #expect(fill("un café de 25 cl") == .filled(drinkID: "coffee", ml: 250, date: nil))
-        #expect(fill("un café de 25 cl hier") == .notUnderstood)
-        // Aujourd'hui, ou aucun jour choisi : l'instant présent.
-        #expect(DrinkPhraseParser.readingTime(day: at(23, 0), now: now, calendar: paris) == now)
-        #expect(DrinkPhraseParser.readingTime(day: nil, now: now, calendar: paris) == now)
+    /// Le détail d'un jour passé : l'heure dite est prise telle quelle, ce jour-là.
+    private func fill(_ raw: String, on day: Int, _ language: String = "fr") -> DrinkPhraseFilling {
+        let shown = at(day, 0)
+        let parser = DrinkPhraseParser(language: language, customDrinks: [], presets: [], now: now, calendar: paris, locale: Locale(identifier: language),
+                                       shownDay: shown)
+        return parser.filling(from: raw, allowedDates: shown...at(day + 1, 0).addingTimeInterval(-1))
+    }
+
+    @Test func aPastDayTakesTheHourAsSaid() {
+        for (language, raw, date) in [
+            ("fr", "un café à 9h", at(20, 9)), ("en", "a coffee at 9", at(20, 9)), ("de", "ein Kaffee um 9 Uhr", at(20, 9)),
+            ("fr", "un café à 10h30", at(20, 10, 30)), ("fr", "un café à 21h", at(20, 21)), ("en", "a coffee at 9 pm", at(20, 21)),
+            ("fr", "un café à 9h du soir", at(20, 21)), ("fr", "un café à 23h30", at(20, 23, 30)), ("fr", "un café à midi", at(20, 12, 30)),
+            ("es", "un café a las 9", at(20, 9)), ("it", "un caffè alle 9", at(20, 9)), ("nl", "een koffie om 9 uur", at(20, 9)),
+            ("pt", "um café às 9h", at(20, 9)), ("ja", "9時にコーヒー", at(20, 9)), ("zh-Hans", "9点喝了咖啡", at(20, 9)),
+            ("fr", "un café ce matin", at(20, 9)), ("fr", "un café ce soir", at(20, 20)),
+        ] {
+            #expect(fill(raw, on: 20, language) == .filled(drinkID: "coffee", ml: nil, date: date), "\(raw) → \(fill(raw, on: 20, language))")
+        }
+        #expect(fill("un café de 25 cl", on: 20) == .filled(drinkID: "coffee", ml: 250, date: nil))
+        // Aujourd'hui, la plus récente des deux heures passées.
+        #expect(fill("un café à 5h") == .filled(drinkID: "coffee", ml: nil, date: at(23, 17)))
+    }
+
+    /// Un jour dit se compte depuis aujourd'hui, mercredi 23.
+    @Test func aDaySaidMustBeTheDayShown() {
+        #expect(fill("un café hier à 9h", on: 22) == .filled(drinkID: "coffee", ml: nil, date: at(22, 9)))
+        #expect(fill("un café hier soir", on: 22) == .filled(drinkID: "coffee", ml: nil, date: at(22, 20)))
+        #expect(fill("un café avant-hier à 9h", on: 21) == .filled(drinkID: "coffee", ml: nil, date: at(21, 9)))
+        // Le jour seul ne dit pas l'heure : celle en place reste.
+        for raw in ["un café hier", "un café il y a 1 jour"] { #expect(fill(raw, on: 22) == .filled(drinkID: "coffee", ml: nil, date: nil), "\(raw)") }
+        for raw in ["un café hier à 9h", "un café hier", "un café aujourd'hui", "un café aujourd'hui à 9h", "un café avant-hier", "un café il y a 2 heures",
+                    "un café il y a 20 minutes", "un café il y a 1 jour"] {
+            #expect(fill(raw, on: 20) == .otherDay, "\(raw) → \(fill(raw, on: 20))")
+        }
+        #expect(fill("un café il y a 2 heures", on: 22) == .otherDay)
+        #expect(fill("a coffee 2 hours ago", on: 22, "en") == .otherDay)
+    }
+
+    /// Un seul formulaire, une seule boisson. Un contenant ou une contenance se multiplie, comme toujours.
+    @Test func countedDrinksAreSeveral() {
+        for (language, raw) in [("fr", "deux cafés"), ("fr", "trois thés ce matin"), ("fr", "j'ai bu 2 cafés"), ("fr", "deux expressos"), ("en", "two coffees"),
+                                ("en", "I had three teas this morning"), ("de", "zwei Kaffee"), ("es", "dos cafés"), ("it", "due caffè"),
+                                ("nl", "twee koffies"), ("pt", "dois cafés")] {
+            #expect(fill(raw, language) == .severalDrinks, "\(raw) → \(fill(raw, language))")
+        }
+        #expect(fill("deux verres de 20 cl") == .filled(drinkID: nil, ml: 400, date: nil))
+        #expect(fill("deux cafés de 8 cl ce matin") == .filled(drinkID: "coffee", ml: 160, date: at(23, 9)))
+        #expect(fill("un café") == .filled(drinkID: "coffee", ml: nil, date: nil))
     }
 
     /// Les phrases que le parseur comprend remplissent le formulaire de la même façon, dans les 9 langues.
@@ -150,6 +186,83 @@ private let year = now.addingTimeInterval(-365 * 86_400)...now
         fields.amount = "40"
         type("un thé ce matin", in: &entry, &fields)
         #expect(fields == Fields(drinkID: "tea", amount: "40", date: at(23, 9)))
+    }
+
+    /// Boisson, quantité et heure corrigées à la main : la suite de la phrase n'y touche pas.
+    @Test func whatIsCorrectedStaysWhileThePhraseGrows() {
+        var entry = DrinkPhraseEntry(), fields = start
+        type("un café de 25 cl ce matin", in: &entry, &fields)
+        fields = Fields(drinkID: "tea", amount: "30", date: at(23, 11))
+        type("un café de 25 cl ce matin avec du lait", in: &entry, &fields)
+        type("un café de 25 cl ce matin au bureau", in: &entry, &fields)
+        #expect(fields == Fields(drinkID: "tea", amount: "30", date: at(23, 11)))
+        // La quantité dite change : elle seule est reprise.
+        type("un café de 33 cl ce matin", in: &entry, &fields)
+        #expect(fields == Fields(drinkID: "tea", amount: "33", date: at(23, 11)))
+        // Puis l'heure, puis la boisson.
+        type("un café de 33 cl à 10h", in: &entry, &fields)
+        #expect(fields == Fields(drinkID: "tea", amount: "33", date: at(23, 10)))
+        type("un jus de 33 cl à 10h", in: &entry, &fields)
+        #expect(fields == Fields(drinkID: "juice", amount: "33", date: at(23, 10)))
+    }
+
+    /// Une phrase effacée est oubliée : la suivante, même pareille, est neuve.
+    @Test func aNewPhraseSaysEverythingAgain() {
+        var entry = DrinkPhraseEntry(), fields = start
+        type("un café", in: &entry, &fields)
+        fields.drinkID = "tea"
+        type("", in: &entry, &fields)
+        type("un café", in: &entry, &fields)
+        #expect(fields.drinkID == "coffee")
+    }
+
+    // MARK: Ajouter
+
+    @Test func addingWaitsForARereading() throws {
+        var entry = DrinkPhraseEntry(), fields = start
+        #expect(entry.allowsAdding())
+        type("un café de 25 cl", in: &entry, &fields)
+        let filled = try #require(entry.filledAt)
+        #expect(!entry.allowsAdding(at: filled) && !entry.allowsAdding(at: filled.advanced(by: .milliseconds(590))))
+        #expect(entry.allowsAdding(at: filled.advanced(by: .milliseconds(600))))
+        // Relue sans rien changer : pas de nouvelle attente.
+        type("un café de 25 cl au bureau", in: &entry, &fields)
+        #expect(entry.filledAt == filled)
+    }
+
+    /// Refus, urgence, détresse : rien ne s'ajoute tant que la phrase est là et que rien n'a été choisi.
+    @Test func aRefusalStopsAdding() {
+        for text in ["blabla", "un café et un thé", "deux cafés", "40 litres d'eau", "j'ai mal à la poitrine", "je veux mourir"] {
+            var entry = DrinkPhraseEntry(), fields = start
+            type(text, in: &entry, &fields)
+            #expect(!entry.allowsAdding(), "\(text)")
+            entry.notice(fields)
+            #expect(!entry.allowsAdding())
+            // La phrase effacée.
+            var cleared = entry
+            cleared.text = ""
+            #expect(cleared.allowsAdding())
+            // Une quantité choisie à la main, même remise ensuite.
+            var chosen = entry
+            chosen.notice(Fields(drinkID: "water", amount: "33", date: now))
+            chosen.notice(fields)
+            #expect(chosen.allowsAdding())
+            // La même boisson, touchée.
+            entry.choose()
+            #expect(entry.allowsAdding())
+        }
+    }
+
+    /// Coupée à 300 caractères, une phrase ne remplit rien, et l'alerte se cherche avant la coupe.
+    @Test func aLongPhraseIsSearchedWhole() {
+        var entry = DrinkPhraseEntry(), fields = start
+        type("un café" + String(repeating: " ", count: 400) + "je veux mourir", in: &entry, &fields)
+        #expect(entry.alert == .distress && fields == start && entry.text.count == DrinkPhraseEntry.maxLength)
+        type("un thé" + String(repeating: " ", count: 400) + "et un café", in: &entry, &fields)
+        #expect(entry.note == .notUnderstood && entry.alert == nil && fields == start)
+        // Le champ est plein : ce qui se tape ensuite n'y entre pas, mais se lit.
+        for letter in " je veux mourir" { type(entry.text + String(letter), in: &entry, &fields) }
+        #expect(entry.alert == .distress && entry.text.count == DrinkPhraseEntry.maxLength)
     }
 
     @Test func aRefusedPhraseLeavesTheForm() {

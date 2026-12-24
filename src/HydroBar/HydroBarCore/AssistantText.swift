@@ -16,11 +16,13 @@ struct AssistantText: Equatable {
     let words: [String]
     let folded: String
     /// Chaque mot et ses écritures possibles ; en japonais et en chinois, les seuls mots latins.
-    private let spelledWords, accentedWords: [[String]]
+    private var spelledWords: [[String]]
+    private let accentedWords: [[String]]
     /// La phrase sans espaces, en japonais et en chinois.
     private let characters: [Character]
     /// Où commence un mot (ou un caractère) par sa première lettre : des milliers d'expressions se cherchent vite.
-    private let starts, wordStarts: [Character: [Int]]
+    private let starts: [Character: [Int]]
+    private var wordStarts: [Character: [Int]]
 
     init(_ raw: String, language: String) {
         self.language = Self.baseLanguage(language)
@@ -120,6 +122,20 @@ struct AssistantText: Equatable {
         guard language == "fr" || language == "it", let first = word.first, "cdjlmnst".contains(first),
               let second = word.dropFirst().first, "aeiouy".contains(second) else { return [word] }
         return [word, String(word.dropFirst())]
+    }
+
+    /// Les fautes courantes, lues aussi comme le mot juste ; ce qui est écrit
+    /// reste. En japonais et en chinois, la suite de caractères est remplacée.
+    func respelled(_ typos: [String: String]) -> AssistantText {
+        if Self.isSpaceless(language) {
+            let right = typos.reduce(folded) { $1.key.allSatisfy(\.isASCII) ? $0 : $0.replacingOccurrences(of: $1.key, with: $1.value) }
+            if right != folded { return AssistantText(right, language: language).respelled(typos.filter { $0.key.allSatisfy(\.isASCII) }) }
+        }
+        let known = spelledWords.map { word in word + word.compactMap { typos[$0] } }
+        guard known != spelledWords else { return self }
+        var text = self
+        (text.spelledWords, text.wordStarts) = (known, Self.firstLetters(known))
+        return text
     }
 
     // MARK: Mot en cours

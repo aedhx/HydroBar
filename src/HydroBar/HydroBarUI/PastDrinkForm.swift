@@ -30,7 +30,12 @@ struct PastDrinkForm: View {
     @State private var phrase = DrinkPhraseEntry()
     /// La quantité dite, sans l'arrondi du champ (250 ml ≠ 8,5 oz).
     @State private var saidMl: Double?
+    /// Le formulaire vient d'être rempli : « Ajouter » attend qu'on l'ait relu.
+    @State private var isSettling = false
     @FocusState private var isTypingPhrase: Bool
+    #if os(iOS)
+    @FocusState private var isTypingAmount: Bool
+    #endif
 
     init(manager: HydrationManager, day: Date? = nil, onAdded: @escaping (Double) -> Void = { _ in },
          onDone: @escaping () -> Void) {
@@ -41,9 +46,14 @@ struct PastDrinkForm: View {
         // Maintenant par défaut (sur l'iPhone, c'est aussi le chemin d'une
         // boisson typée bue à l'instant) ; midi pour un jour passé.
         // (`displayedNow` : l'heure réelle, sauf l'heure figée des captures en Debug.)
-        let now = manager.displayedNow
-        _date = State(initialValue: day.map { DayDetail.defaultEntryDate(for: $0, now: now, calendar: .current) } ?? now)
+        _date = State(initialValue: Self.defaultDate(day: day, now: manager.displayedNow))
     }
+
+    private static func defaultDate(day: Date?, now: Date) -> Date {
+        day.map { DayDetail.defaultEntryDate(for: $0, now: now, calendar: .current) } ?? now
+    }
+
+    private var defaultAmount: String { fieldText(manager.quickPresets.first?.ml ?? 250) }
 
     /// Un an en arrière suffit : au-delà, c'est une restauration (F4). Pour
     /// un jour donné : ce jour, sans dépasser maintenant.
@@ -74,7 +84,7 @@ struct PastDrinkForm: View {
         VStack(alignment: .leading, spacing: 14) {
             phraseField
             phraseAnswer
-            DrinkChipRow(manager: manager, selectedID: $drinkID, firstID: phrase.drinkID)
+            DrinkChipRow(manager: manager, selectedID: chosenDrink, firstID: phrase.drinkID)
 
             // La date et la quantité commencent sur le même bord. Une date
             // longue (« 23 de dez. de 2026 ») fait aussi passer les libellés
@@ -102,10 +112,11 @@ struct PastDrinkForm: View {
             }
             .frame(maxWidth: .infinity, alignment: .trailing)
         }
+        .modifier(FormTiming(phrase: $phrase, isSettling: $isSettling, fields: fields))
         .onAppear {
             // La ligne revenue à l'écran garde ce qui est rempli.
             guard amountText.isEmpty else { return }
-            amountText = fieldText(manager.quickPresets.first?.ml ?? 250)
+            amountText = defaultAmount
             #if DEBUG
             // Debug `-HBPhrase <phrase>` (captures) : la phrase arrive seule dans le champ.
             if let text = UserDefaults.standard.string(forKey: "HBPhrase") { phrase.text = text }
@@ -154,6 +165,8 @@ struct PastDrinkForm: View {
         if let alert = phrase.alert {
             HealthAlertView(alert: alert)
                 .modifier(PrivacyMask(isPrivate: true))
+                // Le clavier fermé, le message et son bouton d'appel remontent à l'écran.
+                .background(ScrollsIntoView(trigger: alert))
         } else if let note = phrase.note {
             Text(verbatim: DrinkPhraseText.note(note, unit: manager.selectedUnit))
                 .font(BrandFonts.text(13, relativeTo: .footnote))
@@ -171,8 +184,10 @@ struct PastDrinkForm: View {
             pill(String(localized: "Add", comment: "Past drink form: confirm"), fill: Brand.action)
         }
         .buttonStyle(PressableStyle())
-        // Dans la phrase, la touche Entrée la lit : elle n'ajoute jamais.
-        .keyboardShortcut(isTypingPhrase ? nil : .defaultAction)
+        .modifier(AddingState(isAllowed: canAdd))
+        // Clavier externe : Entrée n'ajoute que depuis la quantité. Dans la phrase
+        // elle la lit, et tenue, elle serait ensuite un « Ajouter ».
+        .keyboardShortcut(isTypingAmount ? .defaultAction : nil)
     }
 
     private var whenTitle: Text { Text("When", comment: "Past drink form: date and time") }
@@ -206,6 +221,7 @@ struct PastDrinkForm: View {
             TextField("", text: $amountText)
                 .textFieldStyle(.plain)
                 .keyboardType(.decimalPad)
+                .focused($isTypingAmount)
                 .font(BrandFonts.text(16, weight: .semibold, relativeTo: .subheadline))
                 .monospacedDigit()
                 .foregroundStyle(Brand.labelOnDark)
@@ -241,7 +257,7 @@ struct PastDrinkForm: View {
         VStack(alignment: .leading, spacing: 8) {
             phraseField
             phraseAnswer
-            DrinkChipRow(manager: manager, selectedID: $drinkID, firstID: phrase.drinkID)
+            DrinkChipRow(manager: manager, selectedID: chosenDrink, firstID: phrase.drinkID)
 
             DatePicker(String(localized: "When", comment: "Past drink form: date and time"),
                        selection: $date, in: allowedDates, displayedComponents: dateComponents)
@@ -274,6 +290,7 @@ struct PastDrinkForm: View {
                 Spacer()
                 Button(String(localized: "Cancel", comment: "Cancel button")) { onDone() }
                 Button(String(localized: "Add", comment: "Past drink form: confirm"), action: add)
+                    .modifier(AddingState(isAllowed: canAdd))
                     // Dans la phrase, la touche Entrée la lit : elle n'ajoute jamais.
                     .keyboardShortcut(isTypingPhrase ? nil : .defaultAction)
             }
@@ -282,9 +299,15 @@ struct PastDrinkForm: View {
         .padding(8)
         .background(Color.primary.opacity(0.04))
         .cornerRadius(6)
-        .onAppear {
-            amountText = fieldText(manager.quickPresets.first?.ml ?? 250)
-        }
+        .modifier(FormTiming(phrase: $phrase, isSettling: $isSettling, fields: fields))
+        // Le popover fermé oublie tout le formulaire, la phrase comme le reste.
+        .onAppear(perform: startAfresh)
+        .onDisappear(perform: startAfresh)
+    }
+
+    private func startAfresh() {
+        (phrase, saidMl, isInvalid, isSettling) = (DrinkPhraseEntry(), nil, false, false)
+        (drinkID, amountText, date) = (DrinkCatalog.waterID, defaultAmount, Self.defaultDate(day: day, now: manager.displayedNow))
     }
 
     private var phraseField: some View {
@@ -294,8 +317,6 @@ struct PastDrinkForm: View {
             .focused($isTypingPhrase)
             .onSubmit(readPhrase)
             .modifier(PhraseTiming(phrase: phrase, onPause: readPhrase))
-            // Le popover fermé oublie la phrase.
-            .onDisappear { phrase = DrinkPhraseEntry() }
             .accessibilityLabel(Text(verbatim: DrinkPhraseText.label))
     }
 
@@ -320,13 +341,27 @@ struct PastDrinkForm: View {
         NumberInput.fieldText(manager.selectedUnit.fromMl(ml), fractionDigits: manager.selectedUnit.inputFractionDigits)
     }
 
+    private var fields: DrinkPhraseEntry.Fields { .init(drinkID: drinkID, amount: amountText, date: date) }
+
+    /// Toucher la boisson déjà choisie est aussi un choix.
+    private var chosenDrink: Binding<String> {
+        Binding(get: { drinkID }, set: {
+            drinkID = $0
+            phrase.choose()
+        })
+    }
+
+    private var canAdd: Bool { !isSettling && phrase.allowsAdding() }
+
     private func readPhrase() {
         guard phrase.isUnread else { return }
-        let now = DrinkPhraseParser.readingTime(day: day, now: manager.displayedNow, calendar: .current)
-        var fields = DrinkPhraseEntry.Fields(drinkID: drinkID, amount: amountText, date: date), said: Double?
+        let parser = manager.drinkPhraseParser(now: manager.displayedNow, day: day)
+        var fields = fields, said: Double?, isFirst = true
         let isFilled = phrase.read(into: &fields, language: HydrationManager.textLanguage, amountText: fieldText) {
-            let filling = manager.drinkPhraseParser(now: now).filling(from: $0, allowedDates: allowedDates)
-            if case .filled(_, let ml, _) = filling { said = ml }
+            let filling = parser.filling(from: $0, allowedDates: allowedDates)
+            // La phrase d'avant se relit ensuite, pour savoir ce qui a changé.
+            if case .filled(_, let ml, _) = filling, isFirst { said = ml }
+            isFirst = false
             return filling
         }
         if isFilled {
@@ -336,28 +371,22 @@ struct PastDrinkForm: View {
             SpokenAlert.post(DrinkPhraseText.filled(drink: manager.drinkName(manager.drink(withID: drinkID)),
                                                     amount: "\(amountText) \(manager.selectedUnit.symbol)", date: date))
         } else if let alert = phrase.alert {
+            // Sous le clavier, l'alerte serait cachée.
+            isTypingPhrase = false
             SpokenAlert.post(HealthAlertText.announcement(alert, number: HealthAlertText.number))
         } else if let note = phrase.note {
             SpokenAlert.post(DrinkPhraseText.note(note, unit: manager.selectedUnit))
         }
     }
 
-    /// Tenue, la touche Entrée vient d'un autre geste : elle n'ajoute jamais.
-    private static var isReturnHeld: Bool {
-        #if os(macOS)
-        NSApp.currentEvent.map { $0.type == .keyDown && $0.isARepeat } ?? false
-        #else
-        false
-        #endif
-    }
-
     // MARK: - Ajouter
 
     private func add() {
-        guard !Self.isReturnHeld else { return }
+        guard !ReturnKey.isHeld else { return }
         // « Ajouter » juste après la dictée : le formulaire se remplit d'abord,
         // et se relit avant d'être noté.
-        guard !phrase.isUnread else { return readPhrase() }
+        readPhrase()
+        guard phrase.allowsAdding() else { return }
         guard let value = NumberInput.parse(amountText) else {
             isInvalid = true
             return
@@ -370,26 +399,5 @@ struct PastDrinkForm: View {
         manager.addPastDrink(amount: ml, at: min(date, Date()), drink: manager.drink(withID: drinkID))
         onAdded(ml)
         onDone()
-    }
-}
-
-/// La phrase se lit après une pause : dictée, elle n'a pas de touche Entrée.
-private struct PhraseTiming: ViewModifier {
-    let phrase: DrinkPhraseEntry
-    let onPause: () -> Void
-
-    func body(content: Content) -> some View {
-        content
-            .task(id: phrase.text) {
-                guard phrase.isUnread, (try? await Task.sleep(for: DrinkPhraseEntry.readDelay)) != nil else { return }
-                onPause()
-            }
-            .task {
-                let language = HydrationManager.textLanguage
-                await Task.detached(priority: .userInitiated) {
-                    HealthAlert.prepare(language: language)
-                    DrinkPhraseParser.prepare(language: language)
-                }.value
-            }
     }
 }

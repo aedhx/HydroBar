@@ -195,6 +195,7 @@ struct HealthVocabulary {
 
     init(_ language: String, ideas: [HealthIdea: String], words: HealthAlert.Words) {
         var spellings = ideas.merging(Self.nuances[language] ?? [:]) { "\($0)|\($1)" }
+        spellings.merge(HealthTypos.phrases[language] ?? [:]) { "\($0)|\($1)" }
         spellings[.tedious] = Tedious.expressions(language)
         self.ideas = spellings.mapValues { Self.expressions($0, language: language) }
         func rules(_ list: [String]) -> [Rule] { list.map { Rule($0, language: language) } }

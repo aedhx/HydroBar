@@ -32,7 +32,7 @@ import Testing
     func everyTextIsTranslated() throws {
         let source = SourceCatalog.source("HydroBarUI/HealthAlertText.swift") + SourceCatalog.source("HydroBarUI/DrinkPhraseEntry.swift")
         let keys = source.matches(of: /String\(localized: "([^"]+)"/).map { String($0.1) } + ["Coffee, sleep, exercise…", "No Matching Card", "Clear"]
-        #expect(keys.count >= 16)
+        #expect(keys.count >= 17)
         let strings = SourceCatalog.strings(SourceCatalog.localizable)
         for key in keys {
             for language in SourceCatalog.languages {
@@ -50,7 +50,8 @@ import Testing
     @Test(.enabled(if: SourceCatalog.isReadable))
     func nothingIsKept() {
         for file in ["HydroBarCore/KnowledgeSearch.swift", "HydroBarCore/DrinkPhraseFilling.swift", "HydroBarUI/KnowledgeSearchView.swift",
-                     "HydroBarUI/DrinkPhraseEntry.swift", "HydroBarUI/PastDrinkForm.swift", "HydroBariOS/KnowledgeSettingsForm.swift",
+                     "HydroBarUI/DrinkPhraseEntry.swift", "HydroBarUI/PastDrinkForm.swift", "HydroBarUI/PastDrinkForm+Timing.swift", "HydroBarCore/CutText.swift",
+                     "HydroBariOS/KnowledgeSettingsForm.swift",
                      "HydroBar/KnowledgeSettingsCard.swift", "HydroBarShared/HydrationManager+DrinkPhrase.swift"] {
             let source = SourceCatalog.source(file)
             #expect(!source.isEmpty, "\(file)")

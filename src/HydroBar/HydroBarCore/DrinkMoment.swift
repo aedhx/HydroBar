@@ -12,6 +12,8 @@ struct DrinkMoment {
     let reading: DrinkPhraseReading
     let now: Date
     let calendar: Calendar
+    /// Le jour passé dont le détail est ouvert ; `nil` : aujourd'hui.
+    var shownDay: Date?
 
     static let maxDays = 7
     /// « À 16 h » dit à 15 h 55 : maintenant. Plus loin, c'est un projet.
@@ -23,12 +25,16 @@ struct DrinkMoment {
     private struct Marks {
         var days: [Int] = []
         var parts: [DayPart] = []
+        /// « Hier », « aujourd'hui » : un jour compté depuis aujourd'hui. « Ce matin » n'en est pas un.
+        var namesDay = false
         var isAnchored = false
 
         init(_ items: [DrinkPhraseItem]) {
             for item in items {
                 switch item.tag {
-                case .day(let offset): days.append(offset)
+                case .day(let offset):
+                    days.append(offset)
+                    namesDay = true
                 case .part(let part): parts.append(part)
                 case .meal(let part):
                     parts.append(part)
@@ -36,6 +42,7 @@ struct DrinkMoment {
                 case .dayPart(let offset, let part):
                     days.append(offset)
                     parts.append(part)
+                    namesDay = namesDay || offset > 0
                 default: break
                 }
             }
@@ -57,18 +64,39 @@ struct DrinkMoment {
         if reading.has(.drinking), day != 0 || part != nil || clock != nil || reading.saysAgo { throw Refusal.unclear }
         if part != nil, clock == nil, !marks.isAnchored, !reading.saysPast { throw Refusal.unclear }
 
+        if let shownDay, !marks.namesDay, !reading.saysAgo { return try date(on: shownDay, clock: clock, part: part) }
         if reading.saysAgo {
             guard marks.days.isEmpty, part == nil else { throw Refusal.unclear }
-            return try elapsedDate()
+            // « Il y a 2 heures » se compte depuis maintenant, jamais dans un jour passé.
+            if shownDay != nil, reading.elapsed != nil { throw Refusal.otherDay }
+            return try shown(try elapsedDate())
         }
         guard day <= Self.maxDays else { throw Refusal.tooOld }
-        if let clock { return try clockDate(clock, part: part, daysAgo: day) }
+        if let clock { return try shown(try clockDate(clock, part: part, daysAgo: day)) }
         if let part {
             // « Gestern Nacht » finit ce matin.
             let days = part == .smallHours ? max(day - 1, 0) : day
-            return min(try at(daysAgo: days, part.clock.hour, part.clock.minute), now)
+            return try shown(min(try at(daysAgo: days, part.clock.hour, part.clock.minute), now))
         }
-        return day == 0 ? now : try at(daysAgo: day, 12, 0)
+        return try shown(day == 0 ? now : try at(daysAgo: day, 12, 0))
+    }
+
+    /// Un jour passé : l'heure dite, telle quelle. Rien n'y est « la plus récente ».
+    private func date(on day: Date, clock: DrinkPhraseReading.Clock?, part: DayPart?) throws -> Date {
+        var time = (hour: 12, minute: 0)
+        if let clock {
+            guard clock.hour <= 24 else { throw Refusal.unclear }
+            guard let hour = try hours(clock, part: part, isToday: false).first else { throw Refusal.unclear }
+            time = (hour % 24, clock.minute)
+        } else if let part { time = part.clock }
+        guard let date = calendar.date(bySettingHour: time.hour, minute: time.minute, second: 0, of: calendar.startOfDay(for: day)) else { throw Refusal.unclear }
+        return date
+    }
+
+    /// Un jour dit, compté depuis aujourd'hui, doit être celui du détail ouvert.
+    private func shown(_ date: Date) throws -> Date {
+        guard let shownDay, !calendar.isDate(date, inSameDayAs: shownDay) else { return date }
+        throw Refusal.otherDay
     }
 
     private func elapsedDate() throws -> Date {

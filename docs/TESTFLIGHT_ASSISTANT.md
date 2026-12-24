@@ -37,8 +37,9 @@ données inventées.
    quantité, puis « Ajouter » → le café est dans le journal, avec ta correction. Supprime-le.
 9. Même champ, avec le micro du clavier : dicte « un thé hier soir » → Thé et hier soir ; la quantité
    ne bouge pas. Annule.
-10. « un café et un thé », puis « il fait beau » → une ligne dit pourquoi, et le formulaire ne change
-    pas.
+10. « un café et un thé », « deux cafés », puis « il fait beau » → une ligne dit pourquoi, le
+    formulaire ne change pas et « Ajouter » est pâle. Écris « j'ai mal à la poitrine » → le clavier se
+    ferme et « Appelez le 112 » se voit en entier. **Ne va pas au bout de l'appel.**
 
 ## Mac
 
@@ -51,7 +52,8 @@ données inventées.
     « Ajouter » → un seul café. Supprime-le.
 14. ★ Note un verre avec une touche, puis écris quelques mots dans ce champ et fais ⌘Z → tes mots
     s'effacent, **le verre reste**. Annule le formulaire, puis ⌘Z → cette fois, le verre est retiré.
-15. Écris une phrase sans l'ajouter, clique ailleurs, rouvre HydroBar → la phrase n'est plus là.
+15. Écris une phrase sans l'ajouter, change la quantité, clique ailleurs, rouvre HydroBar → la phrase
+    n'est plus là, et tout le formulaire est remis à neuf.
 
 ## Pour Claude : les commandes
 

@@ -39,7 +39,12 @@ struct KnowledgeSettingsCard: View {
 /// Le champ, puis les fiches.
 struct KnowledgeSearchCards: View {
     let goalSuggestionsOff: Bool
-    @State var search = KnowledgeSearch(language: HydrationManager.textLanguage)
+    @State private var search: KnowledgeSearch
+
+    init(goalSuggestionsOff: Bool) {
+        self.goalSuggestionsOff = goalSuggestionsOff
+        _search = State(initialValue: KnowledgeSearch(language: HydrationManager.textLanguage, goalSuggestionsOff: goalSuggestionsOff))
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -52,12 +57,13 @@ struct KnowledgeSearchCards: View {
                     .font(Theme.Font.callout)
                     .foregroundStyle(.secondary)
             }
-            KnowledgeCardRows(cards: search.cards(goalSuggestionsOff: goalSuggestionsOff))
+            KnowledgeCardRows(cards: search.cards)
             if !search.isBlank {
                 EmergencyLine().padding(.top, 4)
             }
         }
         .modifier(KnowledgeSearchTiming(search: $search))
+        .onChange(of: goalSuggestionsOff) { search.goalSuggestionsOff = goalSuggestionsOff }
         // La fenêtre des réglages peut rester en mémoire une fois fermée.
         .onDisappear { search.text = "" }
     }

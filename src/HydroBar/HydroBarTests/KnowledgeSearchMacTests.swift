@@ -51,6 +51,34 @@ import Testing
             layout()
         }
 
+        /// Attend `isDone`, quelle que soit la charge de la machine.
+        func wait(until isDone: () -> Bool) async throws {
+            for _ in 0..<60 where !isDone() { try await wait(.milliseconds(100)) }
+        }
+
+        /// Le popover se ferme : le champ perd le clavier, et la vue quitte sa fenêtre sans perdre son état.
+        func close() async throws {
+            for field in fields { field.delegate?.controlTextDidEndEditing?(Notification(name: NSControl.textDidEndEditingNotification, object: field)) }
+            window.contentView = NSView()
+            try await Task.sleep(for: .milliseconds(200))
+        }
+
+        func reopen() async throws {
+            window.contentView = host
+            try await wait()
+        }
+
+        /// Entrée, hors de tout champ : l'événement passe par la file, comme une vraie touche.
+        func pressReturn(isRepeat: Bool) throws {
+            let event = try #require(NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
+                                                      windowNumber: window.windowNumber, context: nil, characters: "\r", charactersIgnoringModifiers: "\r",
+                                                      isARepeat: isRepeat, keyCode: 36))
+            NSApp.postEvent(event, atStart: true)
+            let sent = try #require(NSApp.nextEvent(matching: .keyDown, until: .now, inMode: .default, dequeue: true))
+            #expect(sent.isARepeat == isRepeat && ReturnKey.isHeld == isRepeat)
+            _ = window.performKeyEquivalent(with: sent)
+        }
+
         func write(_ name: String) throws {
             let image = try #require(host.bitmapImageRepForCachingDisplay(in: host.bounds))
             window.effectiveAppearance.performAsCurrentDrawingAppearance {
@@ -115,7 +143,7 @@ import Testing
             let amount = NumberInput.fieldText(manager.selectedUnit.fromMl(250), fractionDigits: manager.selectedUnit.inputFractionDigits)
             try screen.type("99", in: fields[1])
             try screen.type(phrase, in: fields[0])
-            try await screen.wait(.milliseconds(1400))
+            try await screen.wait { fields[1].stringValue == amount }
             #expect(fields[1].stringValue == amount && fields[0].stringValue == phrase)
             try screen.write("formulaire-rempli\(suffix)")
             // Une urgence ne change rien au formulaire.
@@ -131,6 +159,68 @@ import Testing
             #expect(screen.host.fittingSize.width == 312)
         }
         #expect(manager.log.events.count == count)
+    }
+
+    /// Le popover fermé oublie tout le formulaire, pas seulement la phrase.
+    @Test func aClosedFormStartsAfresh() async throws {
+        let screen = Screen(PastDrinkForm(manager: .shared, onDone: {}), width: 280)
+        try await screen.wait()
+        let amount = screen.fields[1].stringValue, height = screen.host.fittingSize.height
+        for text in [phrase, "blabla"] {
+            try screen.type("99", in: screen.fields[1])
+            try screen.type(text, in: screen.fields[0])
+            try await screen.wait { text == phrase ? screen.fields[1].stringValue != "99" : screen.host.fittingSize.height > height }
+            try screen.type("99", in: screen.fields[1])
+            try await screen.close()
+            try await screen.reopen()
+            #expect(screen.fields.map(\.stringValue) == ["", amount], "\(text)")
+            #expect(screen.host.fittingSize.height == height, "\(text)")
+        }
+    }
+
+    // MARK: Entrée
+
+    /// Tenue, Entrée vient d'un autre geste : elle ne note rien. Une fois, elle ajoute ; jamais après un refus.
+    @Test func aHeldReturnNeverAdds() async throws {
+        precondition(TestIsolation.home != nil, "Écrirait dans le vrai journal")
+        let manager = HydrationManager.shared
+        var added: [Double] = [], ended = 0
+        let screen = Screen(PastDrinkForm(manager: manager, onAdded: { added.append($0) }, onDone: { ended += 1 }), width: 280)
+        try await screen.wait()
+        let before = manager.log
+        for _ in 0..<3 { try screen.pressReturn(isRepeat: true) }
+        #expect(added.isEmpty && ended == 0 && manager.log == before)
+
+        // Refusée, la phrase tient « Ajouter » inactif, Entrée comprise.
+        let height = screen.host.fittingSize.height
+        try screen.type("blabla", in: screen.fields[0])
+        try await screen.wait { screen.host.fittingSize.height > height }
+        try screen.pressReturn(isRepeat: false)
+        #expect(added.isEmpty && ended == 0)
+
+        // Témoin : effacée, la même touche ajoute, une fois.
+        try screen.type("", in: screen.fields[0])
+        try await screen.wait { screen.host.fittingSize.height == height }
+        let log = manager.journal.log
+        defer {
+            manager.journal.replaceLog(log, persist: true)
+            manager.publishJournal()
+        }
+        try screen.pressReturn(isRepeat: false)
+        #expect(added.count == 1 && ended == 1 && manager.log.events.count == log.events.count + 1)
+    }
+
+    /// Lue par « Ajouter » lui-même, la phrase remplit d'abord ; la touche suivante, trop tôt, ne note pas.
+    @Test func addingNeverSkipsTheRereading() async throws {
+        var added: [Double] = []
+        let screen = Screen(PastDrinkForm(manager: .shared, onAdded: { added.append($0) }, onDone: {}), width: 280)
+        try await screen.wait()
+        try screen.type("99", in: screen.fields[1])
+        try screen.type(phrase, in: screen.fields[0])
+        try await screen.wait(.milliseconds(50))
+        for _ in 0..<2 { try screen.pressReturn(isRepeat: false) }
+        try await screen.wait(.milliseconds(50))
+        #expect(added.isEmpty && screen.fields[1].stringValue != "99")
     }
 }
 #endif

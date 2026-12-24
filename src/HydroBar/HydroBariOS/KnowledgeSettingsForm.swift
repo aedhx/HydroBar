@@ -11,16 +11,38 @@ import SwiftUI
 
 struct KnowledgeSettingsForm: View {
     @ObservedObject var manager: HydrationManager
-    @State private var search = KnowledgeSearch(language: HydrationManager.textLanguage)
+    @State private var search: KnowledgeSearch
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    private static let alertRow = "alert"
+
+    init(manager: HydrationManager) {
+        self.manager = manager
+        _search = State(initialValue: KnowledgeSearch(language: HydrationManager.textLanguage, goalSuggestionsOff: manager.goalSuggestionsAreOff))
+    }
 
     var body: some View {
+        // Liste descendue, l'alerte s'ajoute en haut, hors de l'écran : la page y remonte.
+        ScrollViewReader { page in
+            form.onChange(of: search.alert) {
+                guard search.alert != nil else { return }
+                Task {
+                    // La ligne doit d'abord exister.
+                    try? await Task.sleep(for: .milliseconds(50))
+                    withAnimation(reduceMotion ? nil : Brand.uiCurve(0.3)) { page.scrollTo(Self.alertRow, anchor: .top) }
+                }
+            }
+        }
+    }
+
+    private var form: some View {
         Form {
             if let alert = search.alert {
-                Section { HealthAlertView(alert: alert) }
+                Section { HealthAlertView(alert: alert).id(Self.alertRow) }
             }
             Section {
-                KnowledgeCardRows(cards: search.cards(goalSuggestionsOff: manager.goalSuggestionsAreOff))
+                KnowledgeCardRows(cards: search.cards)
             } header: {
                 // Sous une alerte, l'absence de fiche n'apprend rien.
                 if search.findsNothing, search.alert == nil {
@@ -37,6 +59,7 @@ struct KnowledgeSettingsForm: View {
         .searchable(text: shownText, placement: .navigationBarDrawer(displayMode: .always),
                     prompt: Text(verbatim: KnowledgeCardText.searchPrompt))
         .modifier(KnowledgeSearchTiming(search: $search))
+        .onChange(of: manager.goalSuggestionsAreOff) { search.goalSuggestionsOff = manager.goalSuggestionsAreOff }
         .navigationTitle(Text(verbatim: KnowledgeCardText.sectionTitle))
     }
 

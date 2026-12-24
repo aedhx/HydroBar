@@ -11,14 +11,14 @@ import Testing
 @testable import HydroBar
 
 @Suite struct KnowledgeSearchTests {
-    private func search(_ text: String, _ language: String = "fr") -> KnowledgeSearch {
-        var search = KnowledgeSearch(language: language)
+    private func search(_ text: String, _ language: String = "fr", suggestionsOff: Bool = false) -> KnowledgeSearch {
+        var search = KnowledgeSearch(language: language, goalSuggestionsOff: suggestionsOff)
         search.text = text
         return search
     }
 
     private func found(_ text: String, _ language: String = "fr", suggestionsOff: Bool = false) -> [KnowledgeCard.ID] {
-        search(text, language).cards(goalSuggestionsOff: suggestionsOff).map(\.id)
+        search(text, language, suggestionsOff: suggestionsOff).cards.map(\.id)
     }
 
     // MARK: Les fiches
@@ -67,11 +67,22 @@ import Testing
         #expect(!found("Comment est calculé mon objectif ?", suggestionsOff: true).contains(.goalMethod))
     }
 
+    /// La seule fiche trouvée est cachée : rien n'a été trouvé, et cela se dit.
+    @Test func aHiddenCardIsNotFound() {
+        #expect(found("Comment est calculé mon objectif ?") == [.goalMethod])
+        var search = search("Comment est calculé mon objectif ?", suggestionsOff: true)
+        search.settle()
+        #expect(search.findsNothing && search.cards.count == KnowledgeCard.all.count - 1)
+        // Le suivi médical retiré pendant ce temps : la fiche revient.
+        search.goalSuggestionsOff = false
+        #expect(!search.findsNothing && search.cards.map(\.id) == [.goalMethod])
+    }
+
     @Test func nothingFoundIsSaidAfterAPauseAndShowsEveryCard() {
         var search = search("Raconte-moi une blague")
         #expect(!search.findsNothing)
         search.settle()
-        #expect(search.findsNothing && search.cards(goalSuggestionsOff: false).count == KnowledgeCard.all.count)
+        #expect(search.findsNothing && search.cards.count == KnowledgeCard.all.count)
         // La frappe continue sans rien trouver : la ligne ne clignote pas.
         search.text += " drôle"
         #expect(search.findsNothing)
@@ -157,6 +168,24 @@ import Testing
 
     @Test func theTextIsShort() {
         #expect(search(String(repeating: "a", count: 5_000)).text.count == KnowledgeSearch.maxLength)
+    }
+
+    /// Un long texte collé : l'alerte se cherche avant la coupe, et reste après.
+    @Test func aLongTextIsSearchedWhole() {
+        for (end, alert) in [("je veux mourir", HealthAlert.distress), ("j'ai mal à la poitrine", .emergency)] {
+            var search = search(String(repeating: "bla ", count: 200) + end)
+            search.settle()
+            #expect(search.text.count == KnowledgeSearch.maxLength && search.alert == alert)
+            // Le champ se relit avec le texte coupé ; une lettre de plus à la fin n'entre pas.
+            let shown = search.text
+            for text in [shown, shown + "x"] { search.text = text }
+            search.release()
+            #expect(search.alert == alert && search.text == shown)
+            // Raccourci, le texte n'est plus celui qui a été collé.
+            search.text = String(shown.dropLast())
+            search.release()
+            #expect(search.alert == nil)
+        }
     }
 
     /// Les listes se construisent hors du fil principal pendant que l'on tape : même résultat.

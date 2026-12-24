@@ -30,11 +30,15 @@ struct DrinkPhraseParser {
     struct Understood {
         let result: Result
         let namesDrink, saysMoment: Bool
+        /// « Hier » seul ne dit pas l'heure.
+        let saysHour: Bool
     }
 
     /// Pourquoi une phrase n'est pas une saisie.
     enum Refusal: Error, Equatable {
         case question, negation, thirdPerson, future, otherDrink, severalDrinks, tooOld
+        /// Un autre jour que celui du détail ouvert.
+        case otherDay
         /// Un mot inconnu, des quantités qui se contredisent, une heure à venir…
         case unclear
     }
@@ -46,6 +50,8 @@ struct DrinkPhraseParser {
     let now: Date
     let calendar: Calendar
     let locale: Locale
+    /// Le jour passé dont le détail est ouvert ; `nil` : aujourd'hui.
+    var shownDay: Date?
 
     /// Au-delà, ce n'est plus une phrase de saisie (le champ s'arrête à 300).
     private static let maxLength = 300
@@ -83,13 +89,15 @@ struct DrinkPhraseParser {
         let meaningful = try DrinkPhraseItem.meaningful(items, language: lexicon.language)
         var reading = DrinkPhraseReading(items: meaningful, lexicon: lexicon, isBritish: region == "GB", isAmerican: region == "US")
         try reading.scan()
-        let date = try DrinkMoment(reading: reading, now: now, calendar: calendar).date()
+        let date = try DrinkMoment(reading: reading, now: now, calendar: calendar, shownDay: shownDay).date()
         guard let drinkID = try reading.drinkID() else { throw Refusal.unclear }
         // Un médicament dans la phrase : la prise ne l'emporte que si la boisson est nommée.
         guard reading.namesDrink || HealthAlert.find(in: AssistantText(raw, language: language)) == nil else { throw Refusal.unclear }
         func understood(_ result: Result) -> Understood {
-            Understood(result: result, namesDrink: reading.namesDrink, saysMoment: reading.saysMoment)
+            Understood(result: result, namesDrink: reading.namesDrink, saysMoment: reading.saysMoment, saysHour: reading.saysHour)
         }
+        // « Deux cafés », « deux expressos » : le formulaire n'en note qu'une. « Deux verres de 20 cl » font 40 cl.
+        if isForm, reading.countsDrinks { throw Refusal.severalDrinks }
         guard let amount = try reading.amount(of: drinkID, glassOfWater: glassOfWater) else {
             guard reading.isStatement || isForm else { throw Refusal.unclear }
             return understood(.missingAmount(drinkID: drinkID, date: date))

@@ -18,31 +18,36 @@ struct KnowledgeSearch: Equatable {
     static let releaseDelay: Duration = .milliseconds(1_200)
 
     let language: String
+    /// Propositions d'objectif coupées : la fiche sur leur calcul reste cachée, et ne compte pas comme trouvée.
+    var goalSuggestionsOff: Bool { didSet { if goalSuggestionsOff != oldValue { search() } } }
     var text = "" {
         didSet {
-            if text.count > Self.maxLength { text = String(text.prefix(Self.maxLength)) }
-            guard text != oldValue else { return }
-            found = isBlank ? [] : Self.cards(for: text, language: language)
-            if isBlank { alert = nil }
-            if isBlank || !found.isEmpty { findsNothing = false }
+            text = uncut.take(text, limit: Self.maxLength)
+            if text != oldValue { search() }
         }
     }
-    /// Les plus proches d'abord.
+    private var uncut = CutText()
+    /// Les plus proches d'abord, parmi les fiches permises.
     private var found: [KnowledgeCard.ID] = []
     /// Montrée seulement après une pause : un mot à moitié tapé ne la fait pas clignoter.
     private(set) var alert: HealthAlert?
     /// Aucune fiche : dit après une pause, puis toutes les fiches.
     private(set) var findsNothing = false
 
-    init(language: String) { self.language = language }
+    init(language: String, goalSuggestionsOff: Bool = false) { (self.language, self.goalSuggestionsOff) = (language, goalSuggestionsOff) }
 
     var isBlank: Bool { text.allSatisfy(\.isWhitespace) }
 
+    private var allowed: [KnowledgeCard] { KnowledgeCard.visible(goalSuggestionsOff: goalSuggestionsOff) }
+
     /// Champ vide ou rien trouvé : toutes les fiches permises, dans leur ordre.
-    func cards(goalSuggestionsOff: Bool) -> [KnowledgeCard] {
-        let allowed = KnowledgeCard.visible(goalSuggestionsOff: goalSuggestionsOff)
-        let matches = found.compactMap { id in allowed.first { $0.id == id } }
-        return matches.isEmpty ? allowed : matches
+    var cards: [KnowledgeCard] { found.isEmpty ? allowed : found.compactMap { id in allowed.first { $0.id == id } } }
+
+    private mutating func search() {
+        let ids = Set(allowed.map(\.id))
+        found = isBlank ? [] : Self.cards(for: text, language: language).filter(ids.contains)
+        if isBlank { alert = nil }
+        if isBlank || !found.isEmpty { findsNothing = false }
     }
 
     /// La frappe s'est arrêtée.
@@ -51,14 +56,14 @@ struct KnowledgeSearch: Equatable {
     mutating func settle() -> Bool {
         guard !isBlank else { return false }
         findsNothing = found.isEmpty
-        guard let new = HealthAlert.shown(for: text, language: language), new != alert else { return false }
+        guard let new = HealthAlert.shown(for: uncut.searched, language: language), new != alert else { return false }
         alert = new
         return true
     }
 
     /// La frappe est arrêtée depuis plus longtemps.
     mutating func release() {
-        if HealthAlert.shown(for: text, language: language) == nil { alert = nil }
+        if HealthAlert.shown(for: uncut.searched, language: language) == nil { alert = nil }
     }
 
     // MARK: Les fiches
