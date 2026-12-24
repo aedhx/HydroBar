@@ -92,14 +92,43 @@ enum ReminderContent {
 
     // MARK: Saisie libre
 
-    /// Quantité tapée dans la notification (« 33 », « 1,5 »), dans l'unité
-    /// affichée, convertie en ml. `nil` si illisible ou hors bornes.
+    /// Quantité tapée dans la notification (« 33 », « 1,5 L », « 8 fl oz »),
+    /// convertie en ml. Une unité écrite l'emporte sur l'unité affichée.
+    /// `nil` si illisible, d'une unité inconnue ou hors bornes : on ne devine
+    /// jamais, « 2 verres » ne doit pas devenir 2 cl.
     static func amountMl(fromTyped text: String, unit: AppUnit, locale: Locale = .current) -> Double? {
-        let digits = text.trimmingCharacters(in: .whitespacesAndNewlines)
-            .trimmingCharacters(in: CharacterSet.letters.union(.whitespaces))
-        guard let value = NumberInput.parse(digits, locale: locale) else { return nil }
-        let ml = unit.toMl(value)
+        let compact = text.lowercased().filter { !$0.isWhitespace }
+        let suffix = String(compact.reversed().prefix(while: \.isLetter).reversed())
+        let typedUnit: AppUnit
+        switch suffix {
+        case "":   typedUnit = unit
+        case "ml": typedUnit = .ml
+        case "cl": typedUnit = .cl
+        case "l":  typedUnit = .liter
+        // « oz » ne dit pas laquelle : celle des réglages, l'américaine sinon.
+        case "oz", "floz": typedUnit = unit == .ozUK ? .ozUK : .oz
+        default:   return nil
+        }
+        guard let value = NumberInput.parse(String(compact.dropLast(suffix.count)), locale: locale) else {
+            return nil
+        }
+        let ml = typedUnit.toMl(value)
         return ml.isFinite && HydrationLimits.single.contains(ml) ? ml : nil
+    }
+
+    /// Longueur au-delà de laquelle le texte refusé est coupé dans le message.
+    private static let quotedTextLimit = 30
+
+    /// Message d'une saisie refusée : ce qui a été reçu, et un exemple lisible.
+    /// - Parameter example: une quantité dans l'unité de l'app (« 25 cl »).
+    static func refusedAmountBody(typed: String, example: String) -> String {
+        var quoted = typed.split(whereSeparator: \.isWhitespace).joined(separator: " ")
+        if quoted.count > quotedTextLimit {
+            quoted = quoted.prefix(quotedTextLimit) + "…"
+        }
+        return String(format: String(localized: "Couldn’t log “%@”. Type an amount such as %@.",
+                                     comment: "Refused typed amount; first %@ is the text received, second an example"),
+                      quoted, example)
     }
 
     // MARK: Outils
