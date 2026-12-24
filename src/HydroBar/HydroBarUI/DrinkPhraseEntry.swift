@@ -27,12 +27,21 @@ struct DrinkPhraseEntry: Equatable {
         var date: Date
     }
 
-    /// La dernière phrase qui a rempli le formulaire, les champs avant elle, et une fois remplis.
-    private struct Filled: Equatable {
-        /// `nil` : la phrase a été effacée, la suivante est neuve.
-        var phrase: String?
-        let before, after: Fields
+    /// Un champ rempli par la phrase : sa valeur d'avant elle, et celle qu'elle y a mise ; `nil` : corrigée à la main.
+    private struct Mark<Value: Equatable>: Equatable {
+        let before: Value
+        let after: Value?
     }
+
+    /// La dernière phrase qui a rempli le formulaire ; `nil` : effacée, la suivante est neuve.
+    private struct Filled: Equatable {
+        var phrase: String?
+        let drink, amount: Mark<String>
+        let date: Mark<Date>
+    }
+
+    /// Ce que disait la phrase, pas encore lue, quand on a touché chaque champ.
+    private struct Touched: Equatable { var drink, amount, date: String? }
 
     var text = "" {
         didSet {
@@ -41,12 +50,15 @@ struct DrinkPhraseEntry: Equatable {
             if trimmed.isEmpty {
                 (note, alert, read, refused) = (nil, nil, "", nil)
                 filled?.phrase = nil
+                touched = Touched()
             }
         }
     }
     private(set) var note: Note?
     /// Une urgence tapée ici : le formulaire ne bouge pas.
     private(set) var alert: HealthAlert?
+    /// Quand une urgence a été lue pour la dernière fois : elle revient à l'écran, même si c'est la même.
+    private(set) var alertedAt: ContinuousClock.Instant?
     /// La boisson dite, montrée en tête : hors champ, on la validerait sans la voir.
     private(set) var drinkID: String?
     /// Quand la phrase a changé le formulaire pour la dernière fois.
@@ -55,12 +67,15 @@ struct DrinkPhraseEntry: Equatable {
     /// La phrase déjà lue : la relire effacerait une correction faite à la main.
     private var read = ""
     private var filled: Filled?
+    private var touched = Touched()
     /// Les champs quand la phrase a été refusée ; `nil` : rien de refusé, ou un choix fait à la main depuis.
     private var refused: Fields?
 
     private var trimmed: String { text.trimmingCharacters(in: .whitespacesAndNewlines) }
     /// Coupée au même endroit, une autre phrase collée est bien une autre phrase.
     private var searched: String { uncut.searched.trimmingCharacters(in: .whitespacesAndNewlines) }
+    /// Une phrase est là, ou a rempli le formulaire avant d'être effacée.
+    var isUsed: Bool { !trimmed.isEmpty || filled != nil }
     var isUnread: Bool { !trimmed.isEmpty && searched != read }
 
     /// Dans un champ de plusieurs lignes, Entrée arrive comme un retour à la
@@ -79,11 +94,20 @@ struct DrinkPhraseEntry: Equatable {
         refused == nil && filledAt.map { now >= $0.advanced(by: Self.rereadDelay) } ?? true
     }
 
-    /// Une boisson, une quantité ou une heure choisie à la main : le formulaire vaut de nouveau par lui-même.
-    mutating func choose() { refused = nil }
+    /// Une boisson choisie à la main, même celle qui l'était déjà.
+    mutating func chooseDrink() {
+        refused = nil
+        if isUnread { touched.drink = searched }
+    }
 
-    /// Pareil, si les champs ont changé depuis le refus.
-    mutating func notice(_ fields: Fields) { if let refused, fields != refused { choose() } }
+    /// Les champs ont changé. Si la phrase n'est pas encore lue, c'est à la main : elle n'y touchera pas.
+    mutating func notice(from old: Fields, to new: Fields) {
+        if let refused, new != refused { self.refused = nil }
+        guard isUnread else { return }
+        if new.drinkID != old.drinkID { touched.drink = searched }
+        if new.amount != old.amount { touched.amount = searched }
+        if new.date != old.date { touched.date = searched }
+    }
 
     // MARK: Lire
 
@@ -108,37 +132,41 @@ struct DrinkPhraseEntry: Equatable {
             case .notUnderstood: note = .notUnderstood
             case .filled(let saidDrink, let ml, let date):
                 let old = fields
-                // Relue maintenant : « il y a 10 minutes » avance avec l'heure, sans que la phrase ait changé.
-                fill(&fields, with: (saidDrink, ml.map(amountText), date), last: filled?.phrase.map(filling), amountText: amountText)
+                fill(&fields, with: Said(drinkID: saidDrink, amount: ml.map(amountText), date: date)) {
+                    // Relue maintenant : « il y a 10 minutes » avance avec l'heure, sans que la phrase ait changé.
+                    guard case .filled(let drinkID, let ml, let date) = filling($0) else { return Said() }
+                    return Said(drinkID: drinkID, amount: ml.map(amountText), date: date)
+                }
                 drinkID = saidDrink
                 if fields != old { filledAt = now }
                 return true
             }
         }
+        if alert != nil { alertedAt = now }
         refused = fields
         return false
     }
 
-    private mutating func fill(_ fields: inout Fields, with said: (drinkID: String?, amount: String?, date: Date?), last: DrinkPhraseFilling?,
-                               amountText: (Double) -> String) {
-        var known: (drinkID: String?, amount: String?, date: Date?) = (nil, nil, nil)
-        if case .filled(let drinkID, let ml, let date)? = last { known = (drinkID, ml.map(amountText), date) }
-        /// La valeur d'avant la phrase, celle que le champ montre, et celle que la phrase y a mise.
-        func value<Value: Equatable>(_ field: KeyPath<Fields, Value>, said: Value?, known: Value?) -> (before: Value, now: Value, after: Value) {
-            let current = fields[keyPath: field]
-            guard let filled else { return (current, said ?? current, said ?? current) }
-            let (before, after) = (filled.before[keyPath: field], filled.after[keyPath: field])
-            if current == after { return (before, said ?? before, said ?? before) }
-            // Corrigé à la main.
-            guard let said, filled.phrase == nil || said != known else { return (current, current, after) }
-            return (current, said, said)
+    private struct Said { var drinkID, amount: String?, date: Date? }
+
+    private mutating func fill(_ fields: inout Fields, with said: Said, reading: (String) -> Said) {
+        let last = filled?.phrase.map(reading) ?? Said()
+        /// Le champ une fois la phrase lue, et sa marque. `touched` : ce qu'elle en disait quand on l'a touché.
+        func value<Value: Equatable>(_ current: Value, said: Value?, mark: Mark<Value>?, last: Value?, touched: Value??) -> (Value, Mark<Value>) {
+            let isByHand = touched != nil || mark.map { $0.after != current } ?? false
+            guard isByHand else {
+                let before = mark?.before ?? current, value = said ?? before
+                return (value, Mark(before: before, after: value))
+            }
+            guard let said, said != (touched ?? last) else { return (current, Mark(before: current, after: nil)) }
+            return (said, Mark(before: current, after: said))
         }
-        let drink = value(\.drinkID, said: said.drinkID, known: known.drinkID)
-        let amount = value(\.amount, said: said.amount, known: known.amount)
-        let date = value(\.date, said: said.date, known: known.date)
-        fields = Fields(drinkID: drink.now, amount: amount.now, date: date.now)
-        filled = Filled(phrase: read, before: Fields(drinkID: drink.before, amount: amount.before, date: date.before),
-                        after: Fields(drinkID: drink.after, amount: amount.after, date: date.after))
+        let drink = value(fields.drinkID, said: said.drinkID, mark: filled?.drink, last: last.drinkID, touched: touched.drink.map { reading($0).drinkID })
+        let amount = value(fields.amount, said: said.amount, mark: filled?.amount, last: last.amount, touched: touched.amount.map { reading($0).amount })
+        let date = value(fields.date, said: said.date, mark: filled?.date, last: last.date, touched: touched.date.map { reading($0).date })
+        fields = Fields(drinkID: drink.0, amount: amount.0, date: date.0)
+        filled = Filled(phrase: read, drink: drink.1, amount: amount.1, date: date.1)
+        touched = Touched()
     }
 }
 

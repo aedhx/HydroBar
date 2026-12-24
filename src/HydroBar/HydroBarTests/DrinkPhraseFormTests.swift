@@ -216,6 +216,73 @@ private let year = now.addingTimeInterval(-365 * 86_400)...now
         #expect(fields.drinkID == "coffee")
     }
 
+    /// Touchée pendant que la phrase attend d'être lue, une valeur reste ; ce que la phrase dit ensuite compte.
+    @Test func whatIsTouchedBeforeTheReadingStays() {
+        func touch(_ entry: inout DrinkPhraseEntry, _ fields: inout Fields, _ change: (inout Fields) -> Void) {
+            let old = fields
+            change(&fields)
+            entry.notice(from: old, to: fields)
+        }
+        for (field, kept) in [("drink", Fields(drinkID: "tea", amount: "25", date: at(23, 9))), ("amount", Fields(drinkID: "coffee", amount: "40", date: at(23, 9))),
+                              ("date", Fields(drinkID: "coffee", amount: "25", date: at(23, 11)))] {
+            var entry = DrinkPhraseEntry(), fields = start
+            entry.text = "un café de 25 cl ce matin"
+            touch(&entry, &fields) {
+                switch field {
+                case "drink": $0.drinkID = "tea"
+                case "amount": $0.amount = "40"
+                default: $0.date = at(23, 11)
+                }
+            }
+            let isFilled = read(&entry, &fields)
+            #expect(isFilled && fields == kept, "\(field)")
+            // Et elle reste ensuite, comme une correction faite après la lecture.
+            type("un café de 25 cl ce matin au bureau", in: &entry, &fields)
+            #expect(fields == kept, "\(field)")
+        }
+        // La boisson déjà choisie, touchée quand même.
+        var entry = DrinkPhraseEntry(), fields = start
+        entry.text = "un café"
+        entry.chooseDrink()
+        _ = read(&entry, &fields)
+        #expect(fields.drinkID == "water")
+        // Touchée, puis dite : la phrase a changé depuis.
+        (entry, fields) = (DrinkPhraseEntry(), start)
+        entry.text = "un café"
+        touch(&entry, &fields) { $0.amount = "40" }
+        type("un café de 25 cl", in: &entry, &fields)
+        #expect(fields.amount == "25")
+        // Une phrase déjà lue, puis changée : la quantité touchée pendant la nouvelle attente reste aussi.
+        entry.text = "un café de 33 cl"
+        touch(&entry, &fields) { $0.amount = "40" }
+        _ = read(&entry, &fields)
+        #expect(fields.amount == "40")
+    }
+
+    /// Le popover fermé n'efface que ce qu'une phrase a touché.
+    @Test func aPhraseCountsAsUsed() {
+        var entry = DrinkPhraseEntry(), fields = start
+        entry.text = "  "
+        #expect(!entry.isUsed)
+        entry.text = "un café"
+        #expect(entry.isUsed)
+        // Effacée sans avoir été lue : rien n'a servi. Après, le formulaire garde ce qu'elle a mis.
+        entry.text = ""
+        #expect(!entry.isUsed)
+        type("un café", in: &entry, &fields)
+        entry.text = ""
+        #expect(entry.isUsed)
+    }
+
+    /// La même urgence, relue : elle doit revenir à l'écran.
+    @Test func everyReadingOfAnAlertCounts() {
+        var entry = DrinkPhraseEntry(), fields = start
+        type("j'ai mal à la poitrine", in: &entry, &fields)
+        let first = entry.alertedAt
+        type("j'ai mal à la poitrine depuis ce matin", in: &entry, &fields)
+        #expect(first != nil && entry.alert == .emergency && entry.alertedAt != first)
+    }
+
     // MARK: Ajouter
 
     @Test func addingWaitsForARereading() throws {
@@ -236,7 +303,7 @@ private let year = now.addingTimeInterval(-365 * 86_400)...now
             var entry = DrinkPhraseEntry(), fields = start
             type(text, in: &entry, &fields)
             #expect(!entry.allowsAdding(), "\(text)")
-            entry.notice(fields)
+            entry.notice(from: fields, to: fields)
             #expect(!entry.allowsAdding())
             // La phrase effacée.
             var cleared = entry
@@ -244,11 +311,12 @@ private let year = now.addingTimeInterval(-365 * 86_400)...now
             #expect(cleared.allowsAdding())
             // Une quantité choisie à la main, même remise ensuite.
             var chosen = entry
-            chosen.notice(Fields(drinkID: "water", amount: "33", date: now))
-            chosen.notice(fields)
+            let other = Fields(drinkID: "water", amount: "33", date: now)
+            chosen.notice(from: fields, to: other)
+            chosen.notice(from: other, to: fields)
             #expect(chosen.allowsAdding())
             // La même boisson, touchée.
-            entry.choose()
+            entry.chooseDrink()
             #expect(entry.allowsAdding())
         }
     }

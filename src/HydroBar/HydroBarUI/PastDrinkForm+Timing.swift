@@ -38,7 +38,7 @@ struct FormTiming: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            .onChange(of: fields) { phrase.notice(fields) }
+            .onChange(of: fields) { old, new in phrase.notice(from: old, to: new) }
             .task(id: phrase.filledAt) {
                 guard phrase.filledAt != nil else { return }
                 isSettling = true

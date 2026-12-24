@@ -53,7 +53,8 @@ données inventées.
 14. ★ Note un verre avec une touche, puis écris quelques mots dans ce champ et fais ⌘Z → tes mots
     s'effacent, **le verre reste**. Annule le formulaire, puis ⌘Z → cette fois, le verre est retiré.
 15. Écris une phrase sans l'ajouter, change la quantité, clique ailleurs, rouvre HydroBar → la phrase
-    n'est plus là, et tout le formulaire est remis à neuf.
+    n'est plus là, et tout le formulaire est remis à neuf. Sans phrase, choisis Thé, clique ailleurs,
+    rouvre → Thé est toujours choisi.
 
 ## Pour Claude : les commandes
 

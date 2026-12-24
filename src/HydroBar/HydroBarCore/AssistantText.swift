@@ -126,12 +126,12 @@ struct AssistantText: Equatable {
 
     /// Les fautes courantes, lues aussi comme le mot juste ; ce qui est écrit
     /// reste. En japonais et en chinois, la suite de caractères est remplacée.
-    func respelled(_ typos: [String: String]) -> AssistantText {
-        if Self.isSpaceless(language) {
-            let right = typos.reduce(folded) { $1.key.allSatisfy(\.isASCII) ? $0 : $0.replacingOccurrences(of: $1.key, with: $1.value) }
-            if right != folded { return AssistantText(right, language: language).respelled(typos.filter { $0.key.allSatisfy(\.isASCII) }) }
+    func respelled(_ typos: HealthTypos) -> AssistantText {
+        if !typos.patterns.isEmpty {
+            let right = typos.corrected(folded)
+            return right == folded ? self : AssistantText(right, language: language)
         }
-        let known = spelledWords.map { word in word + word.compactMap { typos[$0] } }
+        let known = spelledWords.enumerated().map { index, word in word + word.compactMap { typos.right(for: $0, at: index, in: words) } }
         guard known != spelledWords else { return self }
         var text = self
         (text.spelledWords, text.wordStarts) = (known, Self.firstLetters(known))

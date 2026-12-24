@@ -38,6 +38,11 @@ import Testing
             return all(host).filter(\.isEditable)
         }
 
+        var datePicker: NSDatePicker? {
+            func all(_ view: NSView) -> [NSDatePicker] { ((view as? NSDatePicker).map { [$0] } ?? []) + view.subviews.flatMap(all) }
+            return all(host).first
+        }
+
         /// Remplace le texte du champ, sans prendre le clavier : SwiftUI partage
         /// un seul éditeur entre les fenêtres, et d'autres tests y tapent en même temps.
         func type(_ text: String, in field: NSTextField) throws {
@@ -142,6 +147,7 @@ import Testing
             try #require(fields.count == 2)
             let amount = NumberInput.fieldText(manager.selectedUnit.fromMl(250), fractionDigits: manager.selectedUnit.inputFractionDigits)
             try screen.type("99", in: fields[1])
+            try await screen.wait(.milliseconds(50))
             try screen.type(phrase, in: fields[0])
             try await screen.wait { fields[1].stringValue == amount }
             #expect(fields[1].stringValue == amount && fields[0].stringValue == phrase)
@@ -168,6 +174,7 @@ import Testing
         let amount = screen.fields[1].stringValue, height = screen.host.fittingSize.height
         for text in [phrase, "blabla"] {
             try screen.type("99", in: screen.fields[1])
+            try await screen.wait(.milliseconds(50))
             try screen.type(text, in: screen.fields[0])
             try await screen.wait { text == phrase ? screen.fields[1].stringValue != "99" : screen.host.fittingSize.height > height }
             try screen.type("99", in: screen.fields[1])
@@ -176,6 +183,50 @@ import Testing
             #expect(screen.fields.map(\.stringValue) == ["", amount], "\(text)")
             #expect(screen.host.fittingSize.height == height, "\(text)")
         }
+    }
+
+    /// Sans phrase, une saisie à la main survit comme avant la phrase : la date reste, la quantité revient.
+    @Test func aClosedFormKeepsWhatWasSetByHand() async throws {
+        let screen = Screen(PastDrinkForm(manager: .shared, onDone: {}), width: 280)
+        try await screen.wait()
+        let amount = screen.fields[1].stringValue, opened = try #require(screen.datePicker).dateValue
+        let chosen = Calendar.current.date(byAdding: .day, value: -3, to: opened) ?? opened
+        func choose() async throws {
+            let picker = try #require(screen.datePicker)
+            picker.dateValue = chosen
+            picker.sendAction(picker.action, to: picker.target)
+            try await screen.wait()
+        }
+        try await choose()
+        try screen.type("99", in: screen.fields[1])
+        try await screen.close()
+        try await screen.reopen()
+        #expect(abs(try #require(screen.datePicker).dateValue.timeIntervalSince(chosen)) < 60 && screen.fields[1].stringValue == amount)
+        // Une phrase tapée, même effacée après avoir rempli : tout repart à neuf.
+        for clears in [false, true] {
+            try screen.type(phrase, in: screen.fields[0])
+            try await screen.wait { screen.fields[1].stringValue != amount }
+            if clears { try screen.type("", in: screen.fields[0]) }
+            try await choose()
+            try await screen.close()
+            try await screen.reopen()
+            #expect(abs(try #require(screen.datePicker).dateValue.timeIntervalSince(chosen)) > 86_400, "\(clears)")
+        }
+    }
+
+    /// La quantité changée pendant que la phrase attend d'être lue reste.
+    @Test func whatIsTypedWhileThePhraseWaitsStays() async throws {
+        let screen = Screen(PastDrinkForm(manager: .shared, onDone: {}), width: 280)
+        try await screen.wait()
+        let opened = try #require(screen.datePicker).dateValue
+        try screen.type(phrase, in: screen.fields[0])
+        try await screen.wait(.milliseconds(100))
+        try screen.type("33", in: screen.fields[1])
+        // La phrase est lue : son heure est choisie.
+        let isRead = { abs(screen.datePicker?.dateValue.timeIntervalSince(opened) ?? 0) > 90 }
+        try await screen.wait(until: isRead)
+        try await screen.wait()
+        #expect(isRead() && screen.fields[1].stringValue == "33")
     }
 
     // MARK: Entrée
@@ -216,6 +267,7 @@ import Testing
         let screen = Screen(PastDrinkForm(manager: .shared, onAdded: { added.append($0) }, onDone: {}), width: 280)
         try await screen.wait()
         try screen.type("99", in: screen.fields[1])
+        try await screen.wait(.milliseconds(50))
         try screen.type(phrase, in: screen.fields[0])
         try await screen.wait(.milliseconds(50))
         for _ in 0..<2 { try screen.pressReturn(isRepeat: false) }

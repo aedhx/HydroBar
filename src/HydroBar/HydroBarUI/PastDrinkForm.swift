@@ -35,6 +35,9 @@ struct PastDrinkForm: View {
     @FocusState private var isTypingPhrase: Bool
     #if os(iOS)
     @FocusState private var isTypingAmount: Bool
+    #else
+    /// Une phrase a servi avant la fermeture du popover : l'ouverture repart à neuf.
+    @State private var startsAfresh = true
     #endif
 
     init(manager: HydrationManager, day: Date? = nil, onAdded: @escaping (Double) -> Void = { _ in },
@@ -119,7 +122,8 @@ struct PastDrinkForm: View {
             amountText = defaultAmount
             #if DEBUG
             // Debug `-HBPhrase <phrase>` (captures) : la phrase arrive seule dans le champ.
-            if let text = UserDefaults.standard.string(forKey: "HBPhrase") { phrase.text = text }
+            // Après la quantité par défaut, qui sinon passerait pour un choix fait à la main.
+            if let text = UserDefaults.standard.string(forKey: "HBPhrase") { Task { phrase.text = text } }
             #endif
         }
     }
@@ -166,7 +170,7 @@ struct PastDrinkForm: View {
             HealthAlertView(alert: alert)
                 .modifier(PrivacyMask(isPrivate: true))
                 // Le clavier fermé, le message et son bouton d'appel remontent à l'écran.
-                .background(ScrollsIntoView(trigger: alert))
+                .background(ScrollsIntoView(trigger: phrase.alertedAt))
         } else if let note = phrase.note {
             Text(verbatim: DrinkPhraseText.note(note, unit: manager.selectedUnit))
                 .font(BrandFonts.text(13, relativeTo: .footnote))
@@ -300,9 +304,13 @@ struct PastDrinkForm: View {
         .background(Color.primary.opacity(0.04))
         .cornerRadius(6)
         .modifier(FormTiming(phrase: $phrase, isSettling: $isSettling, fields: fields))
-        // Le popover fermé oublie tout le formulaire, la phrase comme le reste.
-        .onAppear(perform: startAfresh)
-        .onDisappear(perform: startAfresh)
+        // Le popover fermé oublie la phrase et ce qu'elle a rempli. Sans phrase,
+        // la boisson et l'heure choisies à la main restent ; la quantité revient.
+        .onAppear { if startsAfresh { startAfresh() } else { amountText = defaultAmount } }
+        .onDisappear {
+            startsAfresh = phrase.isUsed
+            if startsAfresh { startAfresh() }
+        }
     }
 
     private func startAfresh() {
@@ -347,7 +355,7 @@ struct PastDrinkForm: View {
     private var chosenDrink: Binding<String> {
         Binding(get: { drinkID }, set: {
             drinkID = $0
-            phrase.choose()
+            phrase.chooseDrink()
         })
     }
 

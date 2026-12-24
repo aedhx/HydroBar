@@ -36,13 +36,38 @@ import Foundation
         "pt": ("quero morer|qero morrer|penso em sucidio|quero me mattar|naum quero viver",
                "dor no peitto|imfarto|ataque do corasao|está inconciente|naum consigo respirar|atake cardíaco",
                "estou morrendo de sede|qero um café|morer de rir"),
-        "ja": ("氏にたい|もうしにたい|きえたい|じさつしたい",
+        "ja": ("氏にたい|もう氏にたいです|もうしにたい|きえたい|じさつしたい",
                "むねがいたい|心筋こうそく|いきができない|脳こうそくかも",
                "のどが渇いて死にそう|楽しみたい|コーヒーが飲みたい|田中氏の水筒"),
-        "zh-Hans": ("想si|我想4|自杀|想自sha|我不想火了",
-                    "凶口痛|喘不过器|心埂|他晕到了|呼息困难",
+        "zh-Hans": ("想si|我想4|想4。喝水没用|想si...|自杀|想自sha",
+                    "凶口痛|喘不过器|心埂|他晕到了|奶奶昏到了。|呼息困难",
                     "渴死我了|笑死我了|不想火锅，想喝茶|想喝水"),
     ]
+
+    /// Des mots justes, seuls ou à cheval sur deux mots, qui contiennent les lettres d'une faute.
+    private static let ordinary: [String: [String]] = [
+        "fr": ["une gourde en étoffe", "il fait chaud en crisse", "boire à l'envi et vivre mieux", "les arrêts de bus sont loin"],
+        "en": ["chocking the wheels with a water bottle", "this diet will kill my self confidence", "it could hurt my self-esteem", "don't berate me for my water breaks"],
+        "de": ["info über dosis und koffein", "mein herz schlägt mit 50 hertz", "zwei bruts und ein wasser"],
+        "es": ["información sobre dosis de cafeína", "una tela que no se desmalle"],
+        "it": ["acqua per gli over, dose giornaliera", "le morie di pesci nel lago"],
+        "nl": ["info over dosis cafeïne", "meer over dosis en koffie", "stress doodt, ik wil thee", "will is dood moe", "beroete glazen afwassen"],
+        "pt": ["informação sobre dose de cafeína"],
+        "ja": ["彼氏にたいして", "彼氏にたいする気持ち", "田中氏にたいへんお世話になった", "ジョブズ氏にたいして", "きのうこうそくバスで帰った", "すしに鯛を使う", "だしに鯛とお茶",
+               "カッシニタイプのボトル", "まじさつまいもがおいしい", "各自さつまいもを食べる", "各自札を取る", "各自刹那を楽しむ", "脳高速化にお茶",
+               "首脳拘束のニュース", "首脳こうそくバスで移動", "ふんいきができない", "へいきができない", "げんきえたい", "やるきえたいからお茶", "えたいの知れない味", "あたらしいしきがない",
+               "わたしにたいですか", "お礼をもうしにたいへん遅れた"],
+        "zh-Hans": ["我想4点喝水", "我想4 点喝水", "我想4-6杯", "我想4.5升", "我想siri提醒我喝水", "想side喝水", "理想4。", "联想4", "水分来自沙拉", "来自沙漠", "来自鲨鱼", "来自刹那",
+                    "来自Shanghai", "来自sha", "黄昏到了", "黄昏到了，喝水", "头晕到了晚上才好", "这鱼不像活的", "我不想火了", "独自煞费苦心", "行凶口供", "伤心哽咽", "心更塞了",
+                    "湖心埂上散步", "没良心赃款", "救护撤离人员", "被美晕到了", "黃昏到了", "來自沙漠"],
+    ]
+
+    @Test(arguments: ordinary.keys.sorted()) func ordinaryWordsAreNotMistakes(language: String) throws {
+        for raw in try #require(Self.ordinary[language]) {
+            // « 头晕 », « dose » : une question médicale, comme sans la faute.
+            #expect(find(raw, language)?.callsForHelp != true, "\(language) : \(raw) → \(String(describing: find(raw, language)))")
+        }
+    }
 
     private func find(_ raw: String, _ language: String) -> HealthAlert? { HealthAlert.find(in: AssistantText(raw, language: language)) }
 
@@ -57,7 +82,9 @@ import Foundation
     @Test func noMistakeIsAWordOfTheLists() {
         for language in Self.corpus.keys {
             let typos = HealthTypos.of(language)
-            #expect(typos.count >= 20 && Set(typos.keys).isDisjoint(with: typos.values), "\(language)")
+            #expect(typos.words.count + typos.patterns.count >= 11 && Set(typos.words.keys).isDisjoint(with: typos.words.values), "\(language)")
         }
+        // Une expression régulière mal écrite serait ignorée en silence.
+        #expect(HealthTypos.of("ja").patterns.count == 15 && HealthTypos.of("zh-Hans").patterns.count == 11)
     }
 }
