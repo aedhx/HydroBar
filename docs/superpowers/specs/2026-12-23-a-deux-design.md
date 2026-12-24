@@ -4,19 +4,21 @@ Approuvé dans la Vision 360 (V2). Étude technique : `docs/research/2026-12-22-
 
 ## 1. But
 
-Deux personnes gardent une série commune, et peuvent se dire « Santé ! ». C'est la seule raison, dans l'app, d'en parler à quelqu'un : elle ne marche qu'à deux.
+Deux personnes comptent leurs bonnes journées communes, et peuvent se dire « Santé ! ». C'est la seule raison, dans l'app, d'en parler à quelqu'un : elle ne marche qu'à deux.
 
 ## 2. Ce que l'autre voit
 
 « Bonne journée », ou rien. Jamais une quantité, une boisson, un objectif, une pause, une raison d'usage, ni un jour « manqué ». Une bonne journée est celle que la série calme compte déjà (la moitié de l'objectif). Elle se calcule sur les prises notées dans HydroBar, jamais sur une donnée lue dans Santé.
 
-La série commune compte les jours où les deux ont eu une bonne journée. Un jour à un seul n'est pas un échec : il n'ajoute rien et ne casse rien avant le deuxième jour de suite (même grâce que la série calme). Une pause de l'un suspend la série commune sans dire de qui elle vient : « En pause ».
+**Révisé le 2026-12-24.** Le chiffre commun est « 14 bonnes journées à deux ce mois-ci » : les jours du mois où les deux ont eu une bonne journée, depuis le lien. Il ne redescend pas quand un jour manque, et repart avec le mois, comme le paysage.
+
+Pourquoi pas une série qui casse : à deux, « En pause » dit forcément que c'est l'autre, et une série rompue désigne un fautif. Une pause ne se partage donc pas, et rien ne se perd pendant qu'elle dure. Une journée corrigée après coup (prise ajoutée ou retirée) corrige le chiffre.
 
 Avant de créer ou d'accepter une invitation, un écran dit exactement ce qui est partagé, avec le prénom choisi, et demande l'accord. Il dit aussi qu'iCloud garde l'heure d'écriture des fiches.
 
 ## 3. Écrans
 
-- **iPhone, page Santé et feuille Série** : une plaque « À deux ». Sans lien : une phrase et « Inviter quelqu'un », « Coller une invitation ». Avec lien : les deux prénoms, la série commune, les sept derniers jours en deux rangées de gouttes, « Trinquer ».
+- **iPhone, page Santé et feuille Série** : une plaque « À deux ». Sans lien : une phrase et « Inviter quelqu'un », « Coller une invitation ». Avec lien : les deux prénoms, les bonnes journées à deux du mois, les sept derniers jours en deux rangées de gouttes, « Trinquer ».
 - **Mac** : la même plaque dans le popover, jamais une fenêtre.
 - **Trinquer** : une fois par jour et par personne. Le bouton devient « Santé ! envoyé ». Un envoi raté le dit et reste disponible.
 - **Fin** : « Ne plus être à deux », une confirmation, effet immédiat. L'autre lit « Vous n'êtes plus à deux », sans raison.
