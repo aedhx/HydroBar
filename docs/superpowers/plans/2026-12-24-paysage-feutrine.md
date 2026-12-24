@@ -31,7 +31,12 @@
 - Le petit bloc d'Aujourd'hui (moins de 210 pt) ne montre pas les pointillés : le contraste n'y tient pas. Le texte nomme la pièce à venir.
 - Le mois de la scène est grégorien, le bilan du mois suit le calendrier de l'appareil : les bornes à donner à `Landscape.state` et le titre viennent du mois grégorien (`DayKey.gregorian(like:)`).
 
+- `LandscapeView.swift:56` : garder la demande dans `Rendered` et ne rien refaire si elle est identique (le popover Mac vide le cache à chaque fermeture).
+- `LandscapeRenderer.swift:7` : corriger « un seul rendu par scène ». Le petit bloc (sans pointillés) et la feuille Série (avec) en font deux ; le compter dans la mesure sur iPhone.
+- `check-core-imports.sh:60` : sans node, échouer quand `CI` est défini, et le montrer dans la sortie de `vert`.
+
 ### Task 4: Mac (carte dans les statistiques, Partager, Copier l'image)
+- Sur un écran non Retina, le popover (320 px au plus) ne montre pas les pointillés : le texte nomme toujours la pièce à venir.
 ### Task 5: Rivière, mer, jardin
 ### Task 6: Fin de mois, carte à partager, recette `docs/TESTFLIGHT_PAYSAGE.md`
 
