@@ -318,26 +318,38 @@ private struct Dilated: ViewModifier {
 
 /// L'objectif se prépare au repos, dès le premier affichage : passé en un verre, sa matière est
 /// déjà là. Après la première image, pour laisser passer ce qui est à l'écran.
+/// L'anneau d'avant (autre taille, apparence ou couleur) est rendu tout de suite.
 private struct FeltGoalPreparation: ViewModifier {
     let size: FeltRingSize
     let theme: RingTheme
     @Environment(\.colorScheme) private var scheme
-    @Environment(\.colorSchemeContrast) private var contrast
+    @Environment(\.isFeltPlain) private var isPlain
     @Environment(\.displayScale) private var scale
     @Environment(\.drawsFeltAtOnce) private var atOnce
+    #if os(iOS)
+    @Environment(\.scenePhase) private var scenePhase
+    private var isInBackground: Bool { scenePhase == .background }
+    #else
+    private let isInBackground = false
+    #endif
 
     private struct Need: Equatable {
         let size: FeltRingSize, theme: RingTheme, isNight, isPlain: Bool, scale: CGFloat
+        /// L'app partie, rien ne se prépare : la réserve vient d'être rendue.
+        let isInBackground: Bool
         /// La réserve vidée (alerte mémoire), tout est à refaire.
         let emptied: Int
     }
 
     func body(content: Content) -> some View {
-        let need = Need(size: size, theme: theme, isNight: scheme == .dark, isPlain: contrast == .increased, scale: scale,
-                        emptied: FeltReserve.shared.emptied)
+        let need = Need(size: size, theme: theme, isNight: scheme == .dark, isPlain: isPlain, scale: scale,
+                        isInBackground: isInBackground, emptied: FeltReserve.shared.emptied)
         content.task(id: need) {
-            guard !atOnce, (try? await Task.sleep(for: .seconds(1))) != nil else { return }
-            FeltRingMaterial.prepare(FeltPalette.of(scheme).ringTones(for: theme, isGoalReached: true), size, isPlain: need.isPlain, scale: scale)
+            guard !atOnce, !isInBackground else { return }
+            let palette = FeltPalette.of(scheme)
+            FeltRingMaterial.keepOnly(size, palette, theme)
+            guard (try? await Task.sleep(for: .seconds(1))) != nil else { return }
+            FeltRingMaterial.prepare(palette.ringTones(for: theme, isGoalReached: true), size, isPlain: need.isPlain, scale: scale)
         }
     }
 }
@@ -389,12 +401,18 @@ struct FeltWaterRing: View, Animatable {
             FeltRail(size: size)
             FeltRingWater(state: state, waves: waves, tones: tones, size: size, number: room(for: text, size: size))
             // À l'objectif, il change de feutrine avec l'eau, dans la même image : un fondu montrait le rail nu.
-            FeltTube(progress: state.progress, tones: tones, size: size)
+            FeltTube(progress: tubeProgress, tones: tones, size: size)
             if let pace = state.paceFraction { FeltPaceButton(fraction: pace, size: size) }
             percent(text, palette, tones, waves: waves, size: size)
         }
         .frame(width: size.diameter, height: size.diameter)
         .modifier(FeltGoalPreparation(size: size, theme: theme))
+    }
+
+    /// Le ressort dépasse sa cible d'un rien : arrivé à 100 %, un second tour ferait un point
+    /// foncé à midi le temps d'un clin d'œil. Il attend une arrivée au-delà.
+    private var tubeProgress: Double {
+        percentBounds.map { min(state.progress, max($0.upperBound, 1)) } ?? state.progress
     }
 
     /// La place d'un chiffre de ce corps, un filet compris : un estimé large, sans mesurer à chaque image.

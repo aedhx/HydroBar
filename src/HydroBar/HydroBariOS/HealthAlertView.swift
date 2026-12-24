@@ -14,16 +14,20 @@ struct HealthAlertView: View {
 
     /// Rouge sombre : le texte blanc y garde un contraste de 6 pour 1.
     private static let red = Color(red: 0.75, green: 0.09, blue: 0.14)
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    /// Un malaise : le numéro d'abord. Des idées noires : les mots d'abord, sauf aux plus grandes
+    /// tailles, où ils repousseraient le bouton sous le clavier.
+    private var callsFirst: Bool { alert == .emergency || dynamicTypeSize.isAccessibilitySize }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            // Un malaise : le numéro d'abord. Des idées noires : les mots d'abord.
-            if alert == .emergency { call }
+            if alert.callsForHelp, callsFirst { call }
             Text(verbatim: HealthAlertText.message(alert))
                 .font(BrandFonts.text(17, weight: .medium, relativeTo: .body))
                 .foregroundStyle(Theme.label)
                 .fixedSize(horizontal: false, vertical: true)
-            if alert == .distress { call }
+            if alert.callsForHelp, !callsFirst { call }
         }
         .multilineTextAlignment(.leading)
         .frame(maxWidth: .infinity, alignment: .leading)

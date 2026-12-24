@@ -106,10 +106,10 @@ import Testing
     }
 
     private static func ring(_ progress: Double, theme: RingTheme = .ocean, tilt: Double = 0, phase: Double = 0, energy: Double = 1,
-                             pace: Double? = nil, text: String? = nil) -> FeltWaterRing {
+                             pace: Double? = nil, text: String? = nil, bounds: ClosedRange<Double>? = nil) -> FeltWaterRing {
         var state = state(progress, tilt: tilt, phase: phase, energy: energy)
         state.paceFraction = pace
-        return FeltWaterRing(state: state, theme: theme, fixedPercentText: text, accessibilityLabel: "") {
+        return FeltWaterRing(state: state, theme: theme, fixedPercentText: text, percentBounds: bounds, accessibilityLabel: "") {
             .system(size: $0, weight: .heavy, design: .rounded)
         }
     }
@@ -251,6 +251,49 @@ import Testing
             let angle = degrees * .pi / 180, (x, y) = (180 + sin(angle) * 143, 180 - cos(angle) * 143)
             #expect(ScreenPixels.gap(at.color(x, y), past.color(x, y)) < 40, "\(degrees)")
         }
+    }
+
+    /// Le vrai ressort, de 90 à 100 % : au plus haut de son dépassement, l'image est celle de 100 %.
+    /// Parti pour 105 %, le second tour est là.
+    @Test func theSpringShowsNoSecondLapAtTheGoal() throws {
+        let source = try String(contentsOf: SourceCatalog.root.appendingPathComponent("HydroBarBrand/BrandPalette.swift"), encoding: .utf8)
+        let cut = try #require(try /springy = Animation\.spring\(response: ([\d.]+), dampingFraction: ([\d.]+)\)/.firstMatch(in: source))
+        let spring = Spring(response: try #require(Double(cut.1)), dampingRatio: try #require(Double(cut.2)))
+        let peak = 0.9 + (stride(from: 0.0, to: 2, by: 0.005).map { spring.value(target: 0.1, time: $0) }.max() ?? 0)
+        #expect(peak > 1.001, "\(peak) : assez pour montrer le second tour")
+        func shot(_ progress: Double, to arrival: Double) throws -> ScreenPixels {
+            try ScreenPixels(Self.onCard(Self.ring(progress, text: "", bounds: -.infinity...arrival), night: false), dark: false)
+        }
+        let (at, past, beyond) = try (shot(1, to: 1), shot(peak, to: 1), shot(peak, to: 1.05))
+        var (gap, lap) = (0, 0)
+        for degrees in stride(from: -8.0, through: 8, by: 0.5) {
+            for radius in [136.0, 143, 150] {
+                let angle = degrees * .pi / 180, (x, y) = (180 + sin(angle) * radius, 180 - cos(angle) * radius)
+                gap = max(gap, ScreenPixels.gap(at.color(x, y), past.color(x, y)))
+                lap = max(lap, ScreenPixels.gap(at.color(x, y), beyond.color(x, y)))
+            }
+        }
+        #expect(gap == 0, "\(gap)")
+        #expect(lap > 60, "\(lap)")
+    }
+
+    /// Un seul grand anneau dans la réserve : ni l'autre taille, ni l'autre apparence, ni l'autre couleur.
+    @Test func onlyOneLargeRingIsKept() {
+        // Des tailles que rien d'autre ne dessine.
+        let (old, new) = (FeltRingSize(diameter: 333), FeltRingSize(diameter: 335)), (day, night) = (FeltPalette.day, FeltPalette.night)
+        func rail(_ size: FeltRingSize, _ palette: FeltPalette) -> ObjectIdentifier? {
+            autoreleasepool {
+                FeltRingMaterial.rail(size, tone: palette.rail, thread: palette.railStitch, scale: 2, atOnce: true).map(ObjectIdentifier.init)
+            }
+        }
+        func isKept(_ size: FeltRingSize, _ palette: FeltPalette) -> Bool {
+            FeltReserve.shared.images(.ring(.rail(thread: palette.railStitch.hex), size, tone: palette.rail.hex, scale: 2)) { throw FeltDrawingError() } != nil
+        }
+        _ = (rail(old, day), rail(new, day), rail(new, night))
+        FeltRingMaterial.keepOnly(new, night, .ocean)
+        #expect(isKept(new, night))
+        #expect(!isKept(new, day))
+        #expect(!isKept(old, day))
     }
 
     /// À 0, le boudin ne laisse rien, pas même un point à midi.

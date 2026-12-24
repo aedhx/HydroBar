@@ -9,6 +9,7 @@
 //
 
 import SwiftUI
+import os
 
 /// Une image impossible à créer (mémoire, taille) : la vue garde son aplat.
 struct FeltDrawingError: Error {}
@@ -32,6 +33,13 @@ final class FeltReserve {
 
     private struct Shown { weak var image: CGImage? }
 
+    /// Un dessin demandé. Repris avant son tour, il n'est pas fait.
+    private final class Order: Sendable {
+        private let withdrawn = OSAllocatedUnfairLock(initialState: false)
+        var isWithdrawn: Bool { withdrawn.withLock { $0 } }
+        func withdraw() { withdrawn.withLock { $0 = true } }
+    }
+
     private struct Slot {
         /// Gardées par la réserve ; nil : seulement retrouvées tant qu'une vue les montre.
         var held: [CGImage]?
@@ -51,15 +59,14 @@ final class FeltReserve {
     /// Combien de fois la réserve a été vidée : ce qu'on avait préparé est à refaire.
     private(set) var emptied = 0
     @ObservationIgnored private var slots: [FeltKey: Slot] = [:]
-    @ObservationIgnored private var inProgress: Set<FeltKey> = []
+    @ObservationIgnored private var inProgress: [FeltKey: Order] = [:]
     /// Les dessins impossibles : on ne les retente pas à chaque image.
     @ObservationIgnored private var refused: Set<FeltKey> = []
     @ObservationIgnored private var rank = 0
-    @ObservationIgnored private var era = 0
-    /// Le jour et la nuit d'un iPhone, anneau compris, tiennent dedans.
+    /// Le grand anneau d'une apparence, le fond et les pièces des deux : 63 Mo au plus sur le plus grand iPhone.
     private let budget: Int
 
-    init(budget: Int = 96_000_000) { self.budget = budget }
+    init(budget: Int = 70_000_000) { self.budget = budget }
 
     /// Ce que la réserve garde, en octets.
     var weight: Int { slots.values.reduce(0) { $0 + ($1.held == nil ? 0 : $1.weight) } }
@@ -86,28 +93,36 @@ final class FeltReserve {
 
     /// Lance le dessin hors du fil principal, une seule fois. Déjà là, l'image redevient récente : elle va servir.
     func prepare(_ key: FeltKey, draw: @escaping Drawing) {
-        guard known(key) == nil, !refused.contains(key), inProgress.insert(key).inserted else { return }
-        let era = era
+        guard known(key) == nil, !refused.contains(key), inProgress[key] == nil else { return }
+        let order = Order()
+        inProgress[key] = order
         Self.easel.async {
-            let made = autoreleasepool { try? draw() }
-            Task { @MainActor in self.arrived(made, for: key, era: era) }
+            let made = order.isWithdrawn ? nil : autoreleasepool { try? draw() }
+            Task { @MainActor in self.arrived(made, for: key, order: order) }
         }
     }
 
     /// Alerte mémoire, ou thème quitté : tout ce qui n'est plus à l'écran s'en va.
     func release() {
-        era += 1
         emptied += 1
-        inProgress = []
         refused = []
-        for key in slots.keys { slots[key]?.held = nil }
+        forget { _ in true }
+    }
+
+    /// Ces images-là ne serviront plus : rendues, sauf à l'écran, et celles qui attendent leur tour ne se dessinent pas.
+    func forget(where isUseless: (FeltKey) -> Bool) {
+        for (key, order) in inProgress where isUseless(key) {
+            order.withdraw()
+            inProgress[key] = nil
+        }
+        for key in slots.keys where isUseless(key) { slots[key]?.held = nil }
         forgetTheGone()
     }
 
-    private func arrived(_ made: [CGImage]?, for key: FeltKey, era: Int) {
-        // Demandée avant `release()` : si elle sert encore, la vue l'attend toujours et la redemande.
-        if era == self.era {
-            inProgress.remove(key)
+    private func arrived(_ made: [CGImage]?, for key: FeltKey, order: Order) {
+        // Reprise entre-temps : si elle sert encore, la vue l'attend toujours et la redemande.
+        if inProgress[key] === order {
+            inProgress[key] = nil
             _ = known(key) ?? keep(made, for: key)
         }
         arrivals += 1

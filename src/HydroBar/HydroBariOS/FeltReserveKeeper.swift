@@ -3,7 +3,8 @@
 //  HydroBariOS
 //
 //  La réserve d'images de la Feutrine et la vie de l'app : préparée dès le
-//  lancement, rendue sur alerte mémoire et quand on revient au Verre.
+//  lancement, rendue sur alerte mémoire, quand on quitte l'app et quand on
+//  revient au Verre. Ce qui est à l'écran y reste : au retour, pas d'éclair.
 //
 
 import SwiftUI
@@ -16,6 +17,9 @@ struct FeltReserveKeeper: ViewModifier {
         content
             .onChange(of: isFelt) { if !isFelt { FeltReserve.shared.release() } }
             .onReceive(NotificationCenter.default.publisher(for: UIApplication.didReceiveMemoryWarningNotification)) { _ in
+                FeltReserve.shared.release()
+            }
+            .onReceive(NotificationCenter.default.publisher(for: UIApplication.didEnterBackgroundNotification)) { _ in
                 FeltReserve.shared.release()
             }
     }

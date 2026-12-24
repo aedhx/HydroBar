@@ -64,6 +64,8 @@ Accents aujourd'hui en `waterLight` : 1C67D0 le jour, 8FD0F7 la nuit.
 - Verre inchangé au pixel près : captures avant / après identiques.
 - Le mouvement reste fluide : pas de matière recalculée à chaque image ; seules l'eau et la découpe du boudin bougent.
 - « Augmenter le contraste » : la trame disparaît sous les textes, les coutures restent ; sans grain pour les fondre, les ombres de l'eau sont lisses, sans marches.
+- **Mémoire** : les images de feutrine tiennent en 70 Mo au plus. Un seul grand anneau est gardé, celui de l'apparence et de la couleur en cours ; de l'autre apparence, seulement le fond et les pièces. App en arrière-plan : tout est rendu, et rien ne se prépare.
+- Second tour du boudin seulement si l'arrivée dépasse 100 % : le ressort, qui dépasse un peu sa cible, n'y suffit pas.
 - Aucun fichier de réglage existant n'est renommé ni réécrit.
 - 9 langues pour chaque texte neuf (« Thème », « Verre », « Feutrine »).
 

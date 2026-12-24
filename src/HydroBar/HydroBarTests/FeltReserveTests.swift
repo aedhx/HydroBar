@@ -121,4 +121,21 @@ import Testing
         reserve.release()
         #expect(reserve.images(Self.key(1), draw: Self.image) != nil)
     }
+
+    /// L'anneau d'avant est rendu, sauf à l'écran ; ce qui attendait son tour ne se dessine pas.
+    @Test func whatIsForgottenIsNeitherKeptNorDrawn() async throws {
+        let reserve = FeltReserve(), trace = Trace()
+        let shown = try #require(reserve.images(Self.key(1), draw: Self.image)?.first)
+        autoreleasepool { for tone in UInt32(2)...3 { _ = reserve.images(Self.key(tone), draw: Self.image) } }
+        // Un dessin long occupe le chevalet : le suivant attend.
+        reserve.prepare(Self.key(4)) { Thread.sleep(forTimeInterval: 0.2); return try Self.image() }
+        reserve.prepare(Self.key(5)) { trace.note(); return try Self.image() }
+        reserve.forget { [Self.key(1), Self.key(2), Self.key(5)].contains($0) }
+        #expect(reserve.weight == (try unit()))
+        #expect(await wait(for: reserve, 4) != nil)
+        #expect(trace.seen.isEmpty)
+        #expect(reserve.images(Self.key(1)) { throw FeltDrawingError() }?.first === shown)
+        #expect(reserve.images(Self.key(2)) { throw FeltDrawingError() } == nil)
+        #expect(reserve.images(Self.key(3)) { throw FeltDrawingError() } != nil)
+    }
 }

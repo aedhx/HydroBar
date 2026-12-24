@@ -16,6 +16,11 @@ struct PauseForm: View {
     @State private var days = 3
     @State private var failed = false
 
+    /// Un mot : la phrase entière ne tenait pas entre les deux boutons.
+    private static var title: String {
+        String(localized: "pause.title", defaultValue: "Pause", comment: "Title of the streak pause form: one short word, between two buttons")
+    }
+
     var body: some View {
         NavigationStack {
             Form {
@@ -43,7 +48,7 @@ struct PauseForm: View {
                 .feltRows()
             }
             .feltForm()
-            .navigationTitle(Text("Pause streak", comment: "Streak pause form title"))
+            .feltTitle(Text(verbatim: Self.title))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {

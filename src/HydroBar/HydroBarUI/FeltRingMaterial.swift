@@ -47,13 +47,32 @@ enum FeltRingMaterial {
         for tone in tones.waves { FeltMaterial.prepareCloth(tone, grain: waterGrain(isPlain: isPlain), scale: scale) }
     }
 
+    /// Un seul grand anneau à la fois : une autre taille, l'autre apparence ou une autre couleur s'en vont.
+    /// Les vignettes ne pèsent rien. `theme` : la couleur choisie, avant et après l'objectif.
+    @MainActor static func keepOnly(_ size: FeltRingSize, _ palette: FeltPalette, _ theme: RingTheme) {
+        guard isLarge(size) else { return }
+        let tones = [false, true].map { palette.ringTones(for: theme, isGoalReached: $0) }
+        let kept = Set((tones.flatMap { [$0.tube, $0.secondLap] } + [palette.rail, palette.hole, palette.pace, shadowTone]).map(\.hex))
+        let water = Set(tones.flatMap(\.waves).map(\.hex)), grain = waterGrain(isPlain: false)
+        FeltReserve.shared.forget {
+            switch $0 {
+            case .ring(_, let other, let tone, _): isLarge(other) && (other != size || !kept.contains(tone))
+            case .cloth(let tone, grain, _): !water.contains(tone)
+            default: false
+            }
+        }
+    }
+
+    private static func isLarge(_ size: FeltRingSize) -> Bool { size.diameter >= 160 }
+    private static let shadowTone = FeltTone(0x050D29)
+
     /// La trame de l'eau, retirée sous le pourcentage en contraste élevé.
     static func waterGrain(isPlain: Bool) -> Double { isPlain ? 0 : 0.6 }
 
     /// L'ombre du boudin, sans sa descente : l'écran la pose un peu plus bas, bouts tournés compris.
     @MainActor static func shadow(_ size: FeltRingSize, atOnce: Bool) -> Roll? {
         // Floue : un point par pixel suffit.
-        FeltReserve.shared.awaited(.ring(.shadow, size, tone: 0x050D29, scale: 1), atOnce: atOnce) { try drawShadow(size) }.map(Roll.init)
+        FeltReserve.shared.awaited(.ring(.shadow, size, tone: shadowTone.hex, scale: 1), atOnce: atOnce) { try drawShadow(size) }.map(Roll.init)
     }
 
     /// Le trou : un rond de feutrine que l'eau recouvre. `isPlain` : sans trame sous le pourcentage.
