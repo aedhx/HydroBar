@@ -25,7 +25,7 @@ struct KnowledgeSettingsForm: View {
     var body: some View {
         // Liste descendue, l'alerte s'ajoute en haut, hors de l'écran : la page y remonte.
         ScrollViewReader { page in
-            form.onChange(of: search.alert) {
+            form.onChange(of: search.alertedAt) {
                 guard search.alert != nil else { return }
                 Task {
                     // La ligne doit d'abord exister.

@@ -31,6 +31,8 @@ struct KnowledgeSearch: Equatable {
     private var found: [KnowledgeCard.ID] = []
     /// Montrée seulement après une pause : un mot à moitié tapé ne la fait pas clignoter.
     private(set) var alert: HealthAlert?
+    /// Quand une alerte a été lue pour la dernière fois : elle revient à l'écran, même si c'est la même.
+    private(set) var alertedAt: ContinuousClock.Instant?
     /// Aucune fiche : dit après une pause, puis toutes les fiches.
     private(set) var findsNothing = false
 
@@ -53,10 +55,12 @@ struct KnowledgeSearch: Equatable {
     /// La frappe s'est arrêtée.
     /// - Returns: vrai si une alerte vient d'apparaître, ou d'en remplacer une autre.
     @discardableResult
-    mutating func settle() -> Bool {
+    mutating func settle(at now: ContinuousClock.Instant = .now) -> Bool {
         guard !isBlank else { return false }
         findsNothing = found.isEmpty
-        guard let new = HealthAlert.shown(for: uncut.searched, language: language), new != alert else { return false }
+        guard let new = HealthAlert.shown(for: uncut.searched, language: language) else { return false }
+        alertedAt = now
+        guard new != alert else { return false }
         alert = new
         return true
     }

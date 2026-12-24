@@ -122,6 +122,22 @@ import Testing
         #expect(!again && search.alert == .emergency)
     }
 
+    /// La même alerte, la phrase allongée : ni redite ni remplacée, mais la page y remonte.
+    @Test func everyReadingOfAnAlertCounts() {
+        var search = search("j'ai mal à la poitrine")
+        #expect(search.alertedAt == nil)
+        search.settle()
+        let first = search.alertedAt
+        search.text += " depuis ce matin"
+        search.settle()
+        let second = search.alertedAt
+        #expect(first != nil && second != nil && second != first)
+        // Une phrase qui n'évoque plus rien ne fait pas bouger la page.
+        search.text = "café"
+        search.settle()
+        #expect(search.alertedAt == second)
+    }
+
     /// Effacer ou reprendre un mot ne la fait pas clignoter : elle part après une longue pause.
     @Test func anAlertDoesNotFlicker() {
         var search = search("je veux mourir")
