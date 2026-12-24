@@ -18,30 +18,39 @@ enum DuoPublishing {
     static let keptDays = 35
 
     /// Ce que cet appareil retient d'une publication à l'autre. Repart à vide
-    /// avec un nouveau lien.
+    /// avec un nouveau lien, c'est-à-dire un autre `DuoLink.Start.linkedAt` :
+    /// le lien peut changer sans passer par `.ended`.
     struct Ledger: Equatable, Codable {
-        /// Les jours publiés par cet appareil. Lui seul retire un jour
-        /// redevenu insuffisant : un autre n'a peut-être pas encore reçu tout
-        /// le journal.
+        /// Les jours publiés par cet appareil depuis son dernier voyage. Lui
+        /// seul retire un jour redevenu insuffisant : un autre n'a peut-être
+        /// pas encore reçu tout le journal.
         private(set) var days: Set<String> = []
         /// Le fuseau de la dernière publication.
         private(set) var timeZone: String?
-        /// Avant ce jour, cet appareil n'écrit ni ne retire plus rien : vues
-        /// d'un autre fuseau, les prises du soir changent de journée.
+        /// Avant ce jour, cet appareil n'écrit plus rien : vues d'un autre
+        /// fuseau, les prises du soir changent de journée.
         private(set) var frozenBefore: String?
 
-        /// L'heure d'été ne change pas l'identifiant du fuseau : ce n'est pas
-        /// un voyage. Un registre vide alors que des jours sont déjà publiés
-        /// (app réinstallée, autre appareil) ne sait pas d'où ils viennent :
-        /// il ne touche pas au passé non plus.
+        /// Un voyage oublie `days` : rien de publié avant lui n'est retiré, pas
+        /// même un jour que l'on revit vers l'ouest. Un registre vide alors que
+        /// des jours sont déjà publiés (app réinstallée, autre appareil) ne
+        /// sait pas d'où ils viennent : il ne touche pas au passé non plus.
         fileprivate mutating func noteZone(published: Set<String>, now: Date, calendar: Calendar) {
             let today = DayKey.string(for: now, calendar: calendar)
-            let zone = calendar.timeZone.identifier
-            let moved = timeZone.map { $0 != zone } ?? !published.isEmpty
+            let moved = timeZone.map { !Self.sameTime($0, calendar.timeZone, before: now) } ?? !published.isEmpty
             // Figé dans le futur : l'horloge était en avance.
             let ahead = frozenBefore.map { $0 > today } ?? false
             if moved || ahead { frozenBefore = today }
-            timeZone = zone
+            if moved { days = [] }
+            timeZone = calendar.timeZone.identifier
+        }
+
+        /// Même heure sur tous les jours gardés : Paris et Bruxelles
+        /// découpent les journées pareil, et l'heure d'été n'est pas un voyage.
+        private static func sameTime(_ identifier: String, _ zone: TimeZone, before now: Date) -> Bool {
+            guard let other = TimeZone(identifier: identifier) else { return false }
+            return (0...keptDays).map { now.addingTimeInterval(TimeInterval(-86_400 * $0)) }
+                .allSatisfy { other.secondsFromGMT(for: $0) == zone.secondsFromGMT(for: $0) }
         }
 
         /// Après un envoi réussi seulement.
@@ -65,20 +74,22 @@ enum DuoPublishing {
         return days
     }
 
-    /// Rien sans être à deux. Ne pas appeler avec un journal illisible : ses
-    /// journées passeraient pour corrigées.
+    /// Rien sans être à deux, ni sans avoir relu le début du lien : la zone
+    /// peut être neuve, et l'autre une nouvelle personne. Ne pas appeler avec
+    /// un journal illisible : ses journées passeraient pour corrigées.
     /// - Parameters:
     ///   - goodDays: le résultat de `goodDays(history:today:calendar:)`.
     ///   - ledger: à garder dès le retour, même si l'envoi échoue, puis à
     ///     compléter par `record` s'il réussit.
     static func changes(goodDays: Set<String>, link: DuoLink, ledger: inout Ledger, now: Date, calendar: Calendar) -> Changes {
         let kept = DuoDays.last(keptDays + 1, now: now, calendar: calendar)
-        guard case .live(let snapshot, let firstDay?) = link, snapshot.isTogether, let oldest = kept.first else { return Changes() }
+        guard case .live(let snapshot, let since?) = link, snapshot.isTogether, snapshot.linkedAt != nil,
+              let oldest = kept.first else { return Changes() }
         let published = snapshot.mine.goodDays
         ledger.noteZone(published: published, now: now, calendar: calendar)
         let frozenBefore = ledger.frozenBefore ?? ""
-        let corrected = ledger.days.filter { $0 >= frozenBefore }.subtracting(goodDays)
-        return Changes(write: goodDays.intersection(kept.filter { $0 >= firstDay && $0 >= frozenBefore }).subtracting(published),
+        let corrected = ledger.days.subtracting(goodDays)
+        return Changes(write: goodDays.intersection(kept.filter { $0 >= since.dayKey && $0 >= frozenBefore }).subtracting(published),
                        remove: published.filter { $0 < oldest || corrected.contains($0) })
     }
 }

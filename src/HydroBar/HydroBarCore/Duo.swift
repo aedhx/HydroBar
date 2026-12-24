@@ -37,7 +37,7 @@ struct DuoSnapshot: Equatable {
     var role: DuoRole
     var owner = Person()
     var guest = Person()
-    /// Quelqu'un occupe la place ; toujours vrai lu par l'invité.
+    /// Quelqu'un occupe la place, d'après le partage.
     var guestIn = false
     /// Entrée de l'invité, une date du serveur ; `nil` tant que personne
     /// n'est entré.
@@ -46,15 +46,23 @@ struct DuoSnapshot: Equatable {
     var mine: Person { role == .owner ? owner : guest }
     var theirs: Person { role == .owner ? guest : owner }
 
-    var isTogether: Bool { guestIn && !owner.left && !guest.left }
+    /// L'invité qui lit la zone y est forcément.
+    var isGuestThere: Bool { guestIn || role == .guest }
+    var isTogether: Bool { isGuestThere && !owner.left && !guest.left }
 }
 
 /// Ce que l'appareil retient d'une lecture à l'autre.
 enum DuoLink: Equatable {
+    /// Le début du lien. `dayKey` est figé dans le fuseau où l'appareil l'a
+    /// appris : rien ne compte avant.
+    struct Start: Equatable {
+        let linkedAt: Date
+        let dayKey: String
+    }
+
     case none
-    /// `firstDay` : le jour du lien, figé dans le fuseau où l'appareil l'a
-    /// appris. Rien ne compte avant ; `nil`, rien ne compte.
-    case live(DuoSnapshot, firstDay: String?)
+    /// `since` : `nil` tant que le début n'est pas connu, rien ne compte.
+    case live(DuoSnapshot, since: Start?)
     /// L'autre est parti, ou la zone n'existe plus.
     case ended
 }

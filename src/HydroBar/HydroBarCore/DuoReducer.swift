@@ -24,8 +24,8 @@ enum DuoReducer {
         case .success(let snapshot?):
             // Parti depuis un autre appareil : rien à annoncer.
             if snapshot.mine.left { return .none }
-            if snapshot.theirs.left || (!snapshot.guestIn && wasTogether(known, in: snapshot)) { return .ended }
-            return .live(snapshot, firstDay: firstDay(of: snapshot, known: known, calendar: calendar))
+            if snapshot.theirs.left || (!snapshot.isGuestThere && wasTogether(known, in: snapshot)) { return .ended }
+            return .live(snapshot, since: start(of: snapshot, known: known, calendar: calendar))
         case .success(nil):
             switch known {
             case .none: return .none
@@ -36,21 +36,24 @@ enum DuoReducer {
         }
     }
 
-    /// L'invité peut sortir du partage sans écrire `left`. Sa fiche reste
-    /// (`linkedAt`) : après la fin, la même zone vidée n'est pas une
-    /// nouvelle invitation.
+    /// L'invité peut sortir du partage sans écrire `left`. Sa fiche reste :
+    /// le même `linkedAt` dit que c'est la même zone, et non une nouvelle
+    /// invitation, faite depuis un autre appareil après l'avoir retiré.
     private static func wasTogether(_ known: DuoLink, in snapshot: DuoSnapshot) -> Bool {
         switch known {
         case .none: false
-        case .live(let last, _): last.isTogether
+        case .live(let last, let since): last.isTogether && since != nil && since?.linkedAt == snapshot.linkedAt
         case .ended: snapshot.linkedAt != nil
         }
     }
 
-    /// Appris une fois, le jour du lien ne suit plus les voyages.
-    private static func firstDay(of snapshot: DuoSnapshot, known: DuoLink, calendar: Calendar) -> String? {
-        if case .live(let last, let firstDay?) = known, last.linkedAt == snapshot.linkedAt { return firstDay }
-        return snapshot.linkedAt.map { DayKey.string(for: $0, calendar: calendar) }
+    /// Appris une fois, le jour du lien ne suit plus les voyages. Si la fiche
+    /// de l'invité manque un instant, le début connu reste.
+    private static func start(of snapshot: DuoSnapshot, known: DuoLink, calendar: Calendar) -> DuoLink.Start? {
+        if case .live(_, let start?) = known, start.linkedAt == snapshot.linkedAt || (snapshot.linkedAt == nil && snapshot.isGuestThere) {
+            return start
+        }
+        return snapshot.linkedAt.map { DuoLink.Start(linkedAt: $0, dayKey: DayKey.string(for: $0, calendar: calendar)) }
     }
 
     // MARK: - État
@@ -59,8 +62,8 @@ enum DuoReducer {
         switch link {
         case .none: .none
         case .ended: .ended
-        case .live(let snapshot, let firstDay):
-            snapshot.isTogether ? .together(together(snapshot, firstDay: firstDay, now: now, calendar: calendar)) : .waiting
+        case .live(let snapshot, let since):
+            snapshot.isTogether ? .together(together(snapshot, firstDay: since?.dayKey, now: now, calendar: calendar)) : .waiting
         }
     }
 

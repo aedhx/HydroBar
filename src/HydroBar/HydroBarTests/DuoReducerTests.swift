@@ -33,7 +33,7 @@ private func snapshot(_ role: DuoRole = .owner, mine: Set<String> = [], theirs: 
 }
 
 private func live(_ snapshot: DuoSnapshot, _ calendar: Calendar = paris) -> DuoLink {
-    .live(snapshot, firstDay: snapshot.linkedAt.map { DayKey.string(for: $0, calendar: calendar) })
+    .live(snapshot, since: snapshot.linkedAt.map { DuoLink.Start(linkedAt: $0, dayKey: DayKey.string(for: $0, calendar: calendar)) })
 }
 
 private func link(after snapshot: DuoSnapshot?, known: DuoLink, _ calendar: Calendar = paris) -> DuoLink {
@@ -245,7 +245,7 @@ private struct Offline: Error {}
     @Test func aFirstReadingGivesTheState() {
         #expect(state(link(after: nil, known: .none)) == .none)
         #expect(state(link(after: Self.waiting, known: .none)) == .waiting)
-        #expect(link(after: snapshot(), known: live(Self.waiting)) == .live(snapshot(), firstDay: "2026-11-01"))
+        #expect(link(after: snapshot(), known: live(Self.waiting)) == live(snapshot()))
         #expect(together(snapshot(), at(12, 24)) != nil)
     }
 
@@ -299,10 +299,49 @@ private struct Offline: Error {}
         gone.guestIn = false
         #expect(link(after: gone, known: live(snapshot())) == .ended)
         #expect(link(after: gone, known: .ended) == .ended)
-        // Sorti avant d'avoir rien écrit.
-        #expect(link(after: Self.waiting, known: live(snapshot())) == .ended)
         // Jamais vu à deux : rien à annoncer.
         #expect(link(after: gone, known: live(Self.waiting)) == live(gone))
+    }
+
+    /// « Ce n'est pas la bonne personne » sur l'iPhone, qui réinvite : le Mac
+    /// connaissait l'ancien lien et lit une zone neuve. Rien n'a pris fin.
+    @Test func aFreshInvitationIsNotAnEnd() {
+        let old = live(snapshot())
+        #expect(link(after: Self.waiting, known: old) == live(Self.waiting))
+        // La nouvelle personne a écrit sa fiche ; le partage est lu trop tôt.
+        var entering = snapshot(linkedAt: at(12, 20))
+        entering.guestIn = false
+        #expect(link(after: entering, known: old) == live(entering))
+        // Entrée de date inconnue des deux côtés : rien ne dit que c'est la même.
+        #expect(link(after: Self.waiting, known: live(snapshot(linkedAt: nil))) == live(Self.waiting))
+    }
+
+    /// L'invité lit la zone : il y est, quoi que dise le partage.
+    @Test func aGuestReadingTheZoneIsIn() {
+        var data = snapshot(.guest)
+        data.guestIn = false
+        for known in [DuoLink.none, live(snapshot(.guest))] {
+            let result = link(after: data, known: known)
+            #expect(result == live(data))
+            #expect(together(result, at(12, 24)) != nil)
+        }
+        #expect(DuoReducer.acceptance(isOwnInvitation: false, snapshot: data) == .refusedAlreadyTogether)
+    }
+
+    /// Le profil de l'invité manque un instant : le début du lien reste connu,
+    /// avec son jour, et la fin se reconnaît encore après.
+    @Test(arguments: DuoRole.allCases)
+    func aMissingProfileKeepsTheStart(_ role: DuoRole) throws {
+        let days: Set<String> = ["2026-12-22", "2026-12-23"]
+        let known = live(snapshot(role, mine: days, theirs: days, linkedAt: at(12, 23, 2)))
+        let blink = link(after: snapshot(role, mine: days, theirs: days, linkedAt: nil), known: known, newYork)
+        #expect(try #require(together(blink, at(12, 24))).goodDaysThisMonth == 1)
+        let back = snapshot(role, mine: days, theirs: days, linkedAt: at(12, 23, 2))
+        #expect(link(after: back, known: blink, newYork) == known)
+        guard role == .owner else { return }
+        var gone = back
+        gone.guestIn = false
+        #expect(link(after: gone, known: blink) == .ended)
     }
 
     // MARK: - Jour du lien
@@ -312,17 +351,17 @@ private struct Offline: Error {}
     @Test func theLinkDayDoesNotTravel() throws {
         let data = snapshot(mine: ["2026-12-22", "2026-12-23"], theirs: ["2026-12-22", "2026-12-23"], linkedAt: at(12, 23, 2))
         let inParis = link(after: data, known: live(Self.waiting))
-        #expect(inParis == .live(data, firstDay: "2026-12-23"))
+        #expect(inParis == .live(data, since: DuoLink.Start(linkedAt: at(12, 23, 2), dayKey: "2026-12-23")))
         #expect(link(after: data, known: inParis, newYork) == inParis)
         #expect(try #require(together(inParis, at(12, 24), newYork)).goodDaysThisMonth == 1)
         let inNewYork = link(after: data, known: .none, newYork)
-        #expect(link(after: data, known: inNewYork, paris) == .live(data, firstDay: "2026-12-22"))
+        #expect(link(after: data, known: inNewYork, paris) == .live(data, since: DuoLink.Start(linkedAt: at(12, 23, 2), dayKey: "2026-12-22")))
     }
 
     /// Un autre lien, appris sans avoir vu la fin du premier, a son propre jour.
     @Test func aNewLinkHasItsOwnDay() {
         let second = snapshot(linkedAt: at(12, 20))
-        #expect(link(after: second, known: live(snapshot())) == .live(second, firstDay: "2026-12-20"))
+        #expect(link(after: second, known: live(snapshot())) == live(second))
     }
 
     // MARK: - Accepter
