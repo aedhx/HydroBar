@@ -37,9 +37,11 @@ enum LandscapeText {
 
     /// « Paysage, décembre : la montagne le soir. 17 pièces. La dernière : le
     /// voilier. » Le mois est à part : « de avril » ne se dit pas.
-    static func spoken(_ picture: LandscapePicture, month: Date, locale: Locale = .current, timeZone: TimeZone = .current) -> String {
+    static func spoken(_ picture: LandscapePicture, month: Date, locale: Locale = .current, calendar: Calendar = .current) -> String {
         var style = Date.FormatStyle.dateTime.month(.wide).locale(locale)
-        style.timeZone = timeZone
+        // Les scènes suivent les mois grégoriens, comme les clés de jour.
+        style.calendar = DayKey.gregorian(like: calendar)
+        style.timeZone = calendar.timeZone
         let monthName = month.formatted(style)
         var sentences: [String] = []
         if let place = scene(picture.scene) {

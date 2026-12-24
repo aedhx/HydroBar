@@ -27,6 +27,26 @@ struct LandscapeArt: Decodable, Equatable {
         let day: String?
         let evening: String?
 
+        private enum CodingKeys: String, CodingKey { case morning, day, evening }
+
+        /// Les trois valeurs sont écrites, `null` compris : un oubli n'est pas une absence.
+        init(from decoder: Decoder) throws {
+            let container = try decoder.container(keyedBy: CodingKeys.self)
+            func tone(_ key: CodingKeys) throws -> String? {
+                let hex = try container.decode(String?.self, forKey: key)
+                guard hex.map(Self.isColor) ?? true else {
+                    throw DecodingError.dataCorruptedError(forKey: key, in: container, debugDescription: "couleur illisible : \(hex ?? "")")
+                }
+                return hex
+            }
+            (morning, day, evening) = (try tone(.morning), try tone(.day), try tone(.evening))
+        }
+
+        /// `rrggbb` ou `rrggbbaa`, et rien d'autre : `UInt64` accepterait un signe.
+        static func isColor(_ hex: String) -> Bool {
+            [6, 8].contains(hex.count) && hex.allSatisfy { $0.isASCII && $0.isHexDigit }
+        }
+
         subscript(light: LandscapeLight) -> String? {
             switch light {
             case .morning: morning

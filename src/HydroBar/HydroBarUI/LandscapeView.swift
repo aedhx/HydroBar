@@ -10,9 +10,9 @@
 
 import SwiftUI
 
-/// Tout ce que le dessin montre. `Equatable` : l'image n'est refaite que
+/// Tout ce que le dessin montre. `Hashable` : l'image n'est refaite que
 /// lorsqu'il change.
-struct LandscapePicture: Equatable {
+struct LandscapePicture: Hashable {
     let scene: Landscape
     let sewn: [String]
     /// La pièce à venir, en pointillés.
@@ -28,31 +28,45 @@ extension LandscapeState {
 
 /// Le paysage d'un mois, en image. Rien pour un lieu qui n'est pas dessiné.
 struct LandscapeView: View {
+    struct Rendered {
+        let scene: Landscape
+        let image: CGImage
+    }
+
     let picture: LandscapePicture
     /// Une date quelconque du mois, pour VoiceOver.
     let month: Date
-    /// Le côté de l'image, en pixels : moins pour une vignette.
-    var side: CGFloat = LandscapeArt.side
+    /// La largeur affichée, en points : moins pour une vignette.
+    var width: CGFloat = 360
 
-    @State private var rendered: (picture: LandscapePicture, image: CGImage)?
+    @Environment(\.displayScale) private var displayScale
+    @State private var rendered: Rendered?
 
     var body: some View {
         if let art = LandscapeArt.bundled(picture.scene.place) {
+            let request = LandscapeRequest(picture, points: width, displayScale: displayScale)
             ZStack {
                 // Le ciel attend l'image, jamais un cadre blanc.
-                art.colors["sky1"]?[picture.scene.light].map { FeltTint(hex: $0).color }
-                if let image = LandscapeRenderer.known(picture, side: side) ?? rendered?.image {
+                art.colors["sky1"]?[picture.scene.light].flatMap(FeltTint.init(hex:))?.color
+                if let image = LandscapeRenderer.shared.known(request) ?? Self.image(for: request, rendered: rendered) {
                     Image(decorative: image, scale: 1).resizable().interpolation(.high)
                 }
             }
             .aspectRatio(1, contentMode: .fit)
-            .task(id: picture) {
-                if let image = LandscapeRenderer.image(picture, art: art, side: side) { rendered = (picture, image) }
+            .task(id: request) {
+                guard let image = await LandscapeRenderer.shared.image(request, art: art, after: LandscapeRenderer.opening), !Task.isCancelled else { return }
+                rendered = Rendered(scene: picture.scene, image: image)
             }
             .accessibilityElement(children: .ignore)
             .accessibilityAddTraits(.isImage)
             .accessibilityLabel(Text(verbatim: LandscapeText.spoken(picture, month: month)))
         }
+    }
+
+    /// La dernière image reste pendant qu'on coud une pièce, jamais quand on change de mois.
+    static func image(for request: LandscapeRequest, rendered: Rendered?) -> CGImage? {
+        guard let rendered, rendered.scene == request.picture.scene else { return nil }
+        return rendered.image
     }
 }
 
@@ -91,8 +105,8 @@ struct LandscapeLayer: View {
     var body: some View {
         ZStack {
             ForEach(Array(shapes.enumerated()), id: \.offset) { _, shape in
-                if let hex = art.colors[shape.role]?[light] {
-                    LandscapePatch(shape: shape, path: Path(shape.path), tint: FeltTint(hex: hex))
+                if let tint = art.colors[shape.role]?[light].flatMap(FeltTint.init(hex:)) {
+                    LandscapePatch(shape: shape, path: Path(shape.path), tint: tint)
                 }
             }
         }
@@ -108,8 +122,9 @@ struct FeltTint {
     /// À part : sous la trame, une couleur translucide la laisserait voir seule.
     let opacity: Double
 
-    init(hex: String) {
-        let value = UInt64(hex, radix: 16) ?? 0
+    /// `nil` pour un texte qui n'est pas une couleur : jamais du noir à sa place.
+    init?(hex: String) {
+        guard LandscapeArt.Tones.isColor(hex), let value = UInt64(hex, radix: 16) else { return nil }
         let hasAlpha = hex.count == 8
         let rgb = hasAlpha ? value >> 8 : value
         let channels = [rgb >> 16 & 0xFF, rgb >> 8 & 0xFF, rgb & 0xFF].map { Double($0) / 255 }
@@ -256,6 +271,10 @@ enum FeltFuzz {
 /// trait suit la taille de la pièce : une fleur n'a pas les points d'un lac.
 struct LandscapeDashes: View {
     static let edgeOpacity = 0.8
+    /// Le plus petit côté, en pixels, où la crème et sa bordure gardent 3:1
+    /// pour chaque pièce et chaque lumière. Mesuré : à 360, le glacier, la
+    /// barque et le drapeau n'y sont plus.
+    static let smallestSide = 420
 
     let path: Path
 
@@ -324,33 +343,5 @@ extension LandscapeArt.Layer {
             let isInside = frames.enumerated().contains { $0.offset != contour.offset && $0.element.contains(frames[contour.offset]) }
             if !isInside { outline.addPath(contour.element) }
         }
-    }
-}
-
-@MainActor
-enum LandscapeRenderer {
-    private struct Key: Equatable {
-        let picture: LandscapePicture
-        let side: CGFloat
-    }
-
-    /// Les derniers rendus : le même mois sert à plusieurs écrans.
-    private static var recent: [(key: Key, image: CGImage)] = []
-    private static let recentLimit = 6
-
-    static func known(_ picture: LandscapePicture, side: CGFloat) -> CGImage? {
-        let key = Key(picture: picture, side: side)
-        return recent.first { $0.key == key }?.image
-    }
-
-    /// - Parameter side: le côté de l'image, en pixels.
-    static func image(_ picture: LandscapePicture, art: LandscapeArt, side: CGFloat = LandscapeArt.side) -> CGImage? {
-        if let image = known(picture, side: side) { return image }
-        let renderer = ImageRenderer(content: LandscapeDrawing(art: art, picture: picture))
-        renderer.scale = side / LandscapeArt.side
-        renderer.isOpaque = true
-        guard let image = renderer.cgImage else { return nil }
-        recent = [(Key(picture: picture, side: side), image)] + recent.prefix(recentLimit - 1)
-        return image
     }
 }

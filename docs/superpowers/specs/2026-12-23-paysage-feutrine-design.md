@@ -24,7 +24,7 @@ Chaque journée régulière (au moins la moitié de l'objectif) coud une pièce 
 ## 4. Fabrication
 - Dessin en tracés, pas en images : trois lumières ne coûtent alors qu'une palette, et le poids de l'app ne bouge pas.
 - Source : un fichier SVG par lieu dans `src/marketing/scenes/`, un groupe par pièce (identifiant, rang), une classe par rôle de couleur. Un script en tire un JSON embarqué dans l'app, et vérifie : 31 pièces, rangs uniques, rôles connus, tracés dans le cadre, moins de 60 Ko par lieu.
-- Rendu par `FeltPiece` et `FeltStitch`, comme les cartes. L'écran montre une image calculée une fois par changement (31 ombres en direct coûteraient trop) ; seule la pièce du jour est dessinée en direct pendant son animation.
+- Rendu par `FeltPiece` et `FeltStitch`, comme les cartes. L'écran montre une image calculée une fois par changement, à 1 080 de côté, une fois l'écran posé ; les vignettes en sont des réductions (31 ombres en direct coûteraient trop) ; seule la pièce du jour est dessinée en direct pendant son animation.
 - Core, pur : `Landscape.scene(for month)`, `Landscape.state(month:history:today:calendar:)` → pièces cousues, pièce du jour, prochaine pièce. Le caractère régulier vient de `StreakEngine.isRegular`, jamais recalculé.
 
 ## 5. Où on le voit
@@ -32,7 +32,7 @@ Chaque journée régulière (au moins la moitié de l'objectif) coud une pièce 
 - **Feuille Série** : la scène du mois en haut. La première ouverture après une journée devenue régulière montre la pièce qui se pose et se coud (moins de deux secondes).
 - **Tableau de bord** : carte « Votre paysage », au-dessus du bilan du mois ; un toucher ouvre la scène en grand, les mois passés par balayage, Partager.
 - **Aujourd'hui** : un bloc « Paysage » (`TodayBlock`), petite bande de la scène avec « Nouvelle pièce : le voilier ». Montré en Complet, masqué en Essentiel, comme tout bloc ajouté après la création d'Essentiel.
-- Sous la scène : « Aujourd'hui : le voilier. Il se coud à la moitié de votre objectif. », puis « Demain : le phare. » une fois la journée régulière. La prochaine pièce est en pointillés.
+- Sous la scène : « Aujourd'hui : le voilier. À coudre à la moitié de votre objectif. », puis « Demain : le phare. » une fois la journée régulière. La prochaine pièce est en pointillés.
 
 **Mac** : la même carte dans les statistiques du popover, Partager et « Copier l'image ». Pas de fenêtre.
 
@@ -44,9 +44,9 @@ Chaque journée régulière (au moins la moitié de l'objectif) coud une pièce 
 1 080 × 1 350, mêmes polices et même signature que les autres cartes. Le mois en titre (« Décembre »), la scène, rien d'autre : ni quantité, ni pourcentage, ni nombre de jours manqués. Le mois en cours se partage aussi.
 
 ## 7. Accessibilité
-- VoiceOver : « Paysage de décembre, la montagne le soir. 17 pièces. La dernière : le voilier. » Un seul élément, Partager à part.
+- VoiceOver : « Paysage, décembre : la montagne le soir. 17 pièces. La dernière : le voilier. » Un seul élément, Partager à part. Le mois dit est grégorien, comme la scène, quel que soit le calendrier de l'appareil.
 - « Réduire les animations » : la pièce apparaît en fondu.
-- La pièce en pointillés garde un contraste de 3:1 sur les trois lumières.
+- La pièce en pointillés garde un contraste de 3:1 sur les trois lumières, mesuré sur l'image à la taille affichée. En petit format (moins de 420 px, à deux pixels par point au plus), les pointillés ne se montrent pas.
 
 ## 8. Tests
 - Mois de 28 à 31 jours, premier jour en milieu de mois, minuit, changement de fuseau, objectif modifié en cours de mois, prise ajoutée après coup ou supprimée.

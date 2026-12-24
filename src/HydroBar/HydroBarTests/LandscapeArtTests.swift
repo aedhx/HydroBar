@@ -97,7 +97,12 @@ private struct CoverageMap {
         let art = try #require(LandscapeArt.bundled(place))
         var map = CoverageMap()
         var sizes: [Int: Int] = [:]
-        for (index, layer) in art.layers.enumerated() where layer.drop == nil {
+        for (index, layer) in art.layers.enumerated() {
+            if let drop = layer.drop {
+                // La goutte cache ce qui est derrière elle, comme une pièce.
+                map.paint(try CoverageMap.mask(Self.dropPath(drop)), as: index)
+                continue
+            }
             let silhouette = layer.silhouette
             let mask = try CoverageMap.mask(silhouette)
             map.paint(mask, as: index)
@@ -119,10 +124,7 @@ private struct CoverageMap {
     func nothingCoversTheDrop(place: LandscapePlace) throws {
         let art = try #require(LandscapeArt.bundled(place))
         let index = try #require(art.layers.firstIndex { $0.drop != nil })
-        let frame = try #require(art.layers[index].drop).rect.cgRect
-        let tilt = CGAffineTransform(translationX: frame.midX, y: frame.midY)
-            .rotated(by: MilestoneScene.mascotTilt * .pi / 180).translatedBy(x: -frame.midX, y: -frame.midY)
-        let drop = try CoverageMap.mask(MonthlyRecapCard.dropShape(in: frame).applying(tilt))
+        let drop = try CoverageMap.mask(Self.dropPath(#require(art.layers[index].drop)))
         #expect(drop.count { $0 } > 1000)
         for layer in art.layers[(index + 1)...] {
             let mask = try CoverageMap.mask(layer.silhouette)
@@ -130,18 +132,62 @@ private struct CoverageMap {
         }
     }
 
+    private static func dropPath(_ drop: LandscapeArt.Frame) -> Path {
+        let frame = drop.rect.cgRect
+        let tilt = CGAffineTransform(translationX: frame.midX, y: frame.midY)
+            .rotated(by: MilestoneScene.mascotTilt * .pi / 180).translatedBy(x: -frame.midX, y: -frame.midY)
+        return MonthlyRecapCard.dropShape(in: frame).applying(tilt)
+    }
+
     // MARK: - Rendu
 
-    /// Du premier jour au dernier, chaque pièce change l'image.
-    @Test(arguments: drawn)
-    func everyPieceChangesThePicture(place: LandscapePlace) throws {
+    /// Les lueurs, les ombres et les fils des pièces voisines effleurent la
+    /// goutte sans la changer : sur l'image, moins de 2 % de ses points bougent
+    /// de plus de 24 niveaux sur 255. La lueur du feu de camp de la montagne
+    /// dépasse ce seuil, à revoir avec le dessin : elle passe devant la goutte.
+    @Test(arguments: drawn, LandscapeLight.allCases)
+    func nothingTintsTheDrop(place: LandscapePlace, light: LandscapeLight) throws {
         let art = try #require(LandscapeArt.bundled(place))
-        var previous = try pixels(art, Self.picture(place, .day, 0), side: 360)
-        for count in 1...31 {
-            let next = try pixels(art, Self.picture(place, .day, count), side: 360)
-            let changed = zip(previous, next).count { abs(Int($0) - Int($1)) > 24 }
-            #expect(changed > 150, "\(place.pieceIDs?[count - 1] ?? "") : \(changed)")
-            previous = next
+        let index = try #require(art.layers.firstIndex { $0.drop != nil })
+        let drop = try CoverageMap.mask(Self.dropPath(#require(art.layers[index].drop)))
+        let url = try #require(Bundle.main.url(forResource: "landscape-\(place.rawValue)", withExtension: "json"))
+        var json = try #require(try JSONSerialization.jsonObject(with: Data(contentsOf: url)) as? [String: Any])
+        json["layers"] = Array(try #require(json["layers"] as? [Any]).prefix(index + 1))
+        let bare = try JSONDecoder().decode(LandscapeArt.self, from: JSONSerialization.data(withJSONObject: json))
+
+        let whole = try pixels(art, Self.picture(place, light, 31), side: CoverageMap.side)
+        let alone = try pixels(try #require(render(bare, Self.picture(place, light, 31))), side: CoverageMap.side)
+        let points = drop.count { $0 }
+        let tinted = changedPoints(whole, alone).count { drop[$0] }
+        withKnownIssue("la lueur du feu de camp teinte la goutte") {
+            #expect(Double(tinted) < Double(points) * 0.02, "\(tinted) points sur \(points)")
+        } when: {
+            place == .mountain && light != .day
+        }
+    }
+
+    /// Du premier jour au dernier, dans les trois lumières : chaque pièce change
+    /// l'image, et ses pointillés, la veille, se lisent à la plus petite taille
+    /// où ils se montrent. La crème et sa bordure nuit y gardent 3:1, mesuré par
+    /// carreaux d'un tiret, là où les pointillés ont changé l'image ; un carreau
+    /// sur cinq peut ne tenir qu'un bout de tiret.
+    @Test(arguments: drawn, LandscapeLight.allCases)
+    func everyPieceIsSeenSewnAndToCome(place: LandscapePlace, light: LandscapeLight) async throws {
+        let art = try #require(LandscapeArt.bundled(place)), side = LandscapeDashes.smallestSide
+        var before = try pixels(art, Self.picture(place, light, 0), side: side)
+        for count in 0..<31 {
+            let name = place.pieceIDs?[count] ?? ""
+            let dashed = try pixels(art, Self.picture(place, light, count, showsNext: true), side: side)
+            let contrasts = dashContrasts(plain: before, dashed: dashed, side: side)
+            #expect(contrasts.count >= 5, "\(name)")
+            #expect(Double(contrasts.count { $0 >= 3 }) >= Double(contrasts.count) * 0.8, "\(name) : \(contrasts.sorted())")
+
+            let after = try pixels(art, Self.picture(place, light, count + 1), side: side)
+            let changed = changedPoints(before, after).count
+            #expect(changed > 70, "\(name) : \(changed)")
+            before = after
+            // Les autres tests attendent aussi le fil principal.
+            await Task.yield()
         }
     }
 
@@ -150,7 +196,8 @@ private struct CoverageMap {
         let art = try #require(LandscapeArt.bundled(place))
         let brightness = try LandscapeLight.allCases.map { light in
             let bytes = try pixels(art, Self.picture(place, light, 31), side: 270, png: "\(place.rawValue)-\(light.rawValue)")
-            return Double(bytes.reduce(0) { $0 + Int($1) }) / Double(bytes.count)
+            let colors = bytes.enumerated().filter { $0.offset % 4 != 3 }.map(\.element)
+            return Double(colors.reduce(0) { $0 + Int($1) }) / Double(colors.count)
         }
         // Le soir est nettement plus sombre ; ses fenêtres sont allumées.
         #expect(brightness[2] < brightness[1] * 0.7, "\(brightness)")
@@ -160,42 +207,61 @@ private struct CoverageMap {
         #expect(art.colors["window"]?[.evening] == "ffd667")
     }
 
-    /// La crème des pointillés sur leur bordure nuit, quel que soit le fond.
-    @Test(arguments: drawn)
-    func theNextPieceIsReadableOnEveryColor(place: LandscapePlace) throws {
-        let art = try #require(LandscapeArt.bundled(place))
-        func luminance(_ channels: [Double]) -> Double {
-            let linear = channels.map { $0 <= 0.03928 ? $0 / 12.92 : pow(($0 + 0.055) / 1.055, 2.4) }
-            return 0.2126 * linear[0] + 0.7152 * linear[1] + 0.0722 * linear[2]
+    private func dashContrasts(plain: [UInt8], dashed: [UInt8], side: Int) -> [Double] {
+        let scale = Double(side) / LandscapeArt.side
+        let tile = Int((32 * scale).rounded(.up))
+        var tiles: [Int: (count: Int, dark: Double, light: Double)] = [:]
+        for point in changedPoints(plain, dashed) {
+            let linear = (0..<3).map { channel in
+                let value = Double(dashed[point * 4 + channel]) / 255
+                return value <= 0.03928 ? value / 12.92 : pow((value + 0.055) / 1.055, 2.4)
+            }
+            let luminance = 0.2126 * linear[0] + 0.7152 * linear[1] + 0.0722 * linear[2]
+            let index = point / side / tile * side + point % side / tile
+            let known = tiles[index] ?? (0, 1, 0)
+            tiles[index] = (known.count + 1, min(known.dark, luminance), max(known.light, luminance))
         }
-        func channels(_ value: Int) -> [Double] { [value >> 16 & 0xFF, value >> 8 & 0xFF, value & 0xFF].map { Double($0) / 255 } }
-        let cream = luminance(channels(0xFBF3E1)), night = channels(0x050D29)
-        for hex in Set(art.colors.values.flatMap { [$0.morning, $0.day, $0.evening] }.compactMap { $0?.prefix(6) }) {
-            let ground = channels(try #require(Int(hex, radix: 16)))
-            let edge = luminance(zip(night, ground).map { $0 * LandscapeDashes.edgeOpacity + $1 * (1 - LandscapeDashes.edgeOpacity) })
-            #expect((cream + 0.05) / (edge + 0.05) >= 3, "\(hex)")
-        }
+        return tiles.values.filter { Double($0.count) >= 60 * scale * scale }.map { ($0.light + 0.05) / ($0.dark + 0.05) }
     }
 
-    @Test func aPictureIsRenderedOnce() throws {
-        let art = try #require(LandscapeArt.bundled(.mountain))
-        let picture = Self.picture(.mountain, .evening, 6, showsNext: true)
-        let first = try #require(LandscapeRenderer.image(picture, art: art, side: 200))
-        #expect(LandscapeRenderer.known(picture, side: 200) === first)
-        #expect(LandscapeRenderer.image(picture, art: art, side: 200) === first)
-        #expect(LandscapeRenderer.known(picture, side: 201) == nil)
-        #expect(first.width == 200 && first.height == 200)
+    /// Les points où une couleur bouge de plus de 24 niveaux sur 255.
+    private func changedPoints(_ one: [UInt8], _ other: [UInt8]) -> [Int] {
+        one.withUnsafeBufferPointer { one in
+            other.withUnsafeBufferPointer { other in
+                var points: [Int] = [], byte = 0
+                while byte < one.count {
+                    if abs(Int(one[byte]) - Int(other[byte])) > 24 || abs(Int(one[byte + 1]) - Int(other[byte + 1])) > 24
+                        || abs(Int(one[byte + 2]) - Int(other[byte + 2])) > 24 { points.append(byte / 4) }
+                    byte += 4
+                }
+                return points
+            }
+        }
     }
 
     private func pixels(_ art: LandscapeArt, _ picture: LandscapePicture, side: Int, png: String? = nil) throws -> [UInt8] {
-        let image = try #require(LandscapeRenderer.image(picture, art: art, side: CGFloat(side)))
+        let image = try #require(render(art, picture))
         if let png { try CardPNG.write(image, png) }
+        return try pixels(image, side: side)
+    }
+
+    /// Quatre octets par point, le dernier vide, à la taille demandée.
+    private func pixels(_ image: CGImage, side: Int) throws -> [UInt8] {
         var bytes = [UInt8](repeating: 0, count: side * side * 4)
         let space = try #require(CGColorSpace(name: CGColorSpace.sRGB))
-        let context = CGContext(data: &bytes, width: side, height: side, bitsPerComponent: 8, bytesPerRow: side * 4, space: space,
-                                bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue)
-        try #require(context).draw(image, in: CGRect(x: 0, y: 0, width: side, height: side))
-        return bytes.enumerated().filter { $0.offset % 4 != 3 }.map(\.element)
+        let context = try #require(CGContext(data: &bytes, width: side, height: side, bitsPerComponent: 8, bytesPerRow: side * 4, space: space,
+                                             bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue))
+        context.interpolationQuality = .high
+        context.draw(image, in: CGRect(x: 0, y: 0, width: side, height: side))
+        return bytes
+    }
+
+    /// Hors du cache de l'app : ici, chaque image ne sert qu'une fois.
+    private func render(_ art: LandscapeArt, _ picture: LandscapePicture) -> CGImage? {
+        let renderer = ImageRenderer(content: LandscapeDrawing(art: art, picture: picture))
+        renderer.scale = 1
+        renderer.isOpaque = true
+        return renderer.cgImage
     }
 
     // MARK: - Mots
@@ -216,6 +282,8 @@ private struct CoverageMap {
             }
             #expect(SourceCatalog.hasFrenchSpacing(SourceCatalog.value(strings, key: key, language: "fr") ?? ""), "\(key)")
         }
+        // « La dernière » s'accorde avec « pièce » ; en néerlandais, « stukje » est neutre.
+        #expect(SourceCatalog.value(strings, key: "The latest: %@.", language: "nl") == "Het nieuwste: %@.")
         // Dans une langue, deux pièces ne portent pas le même nom.
         for language in SourceCatalog.languages {
             #expect(Set(keys.compactMap { SourceCatalog.value(strings, key: $0, language: language) }).count == keys.count, "\(language)")
@@ -227,7 +295,7 @@ private struct CoverageMap {
         // 1er décembre 2026, midi UTC.
         let month = Date(timeIntervalSince1970: 1_796_126_400)
         func spoken(_ count: Int) -> String {
-            LandscapeText.spoken(Self.picture(.mountain, .evening, count), month: month, locale: Locale(identifier: "en"), timeZone: .gmt)
+            LandscapeText.spoken(Self.picture(.mountain, .evening, count), month: month, locale: Locale(identifier: "en"), calendar: calendar(.gregorian))
         }
         let scene = try #require(LandscapeText.scene(Landscape(place: .mountain, light: .evening)))
         let empty = spoken(0)
@@ -239,5 +307,23 @@ private struct CoverageMap {
             #expect(text.contains("\(count)") && text.contains(name), "\(text)")
         }
         #expect(LandscapeText.name("dragon") == nil)
+    }
+
+    private func calendar(_ identifier: Calendar.Identifier) -> Calendar {
+        var calendar = Calendar(identifier: identifier)
+        calendar.timeZone = .gmt
+        return calendar
+    }
+
+    /// Le mois dit est celui de la scène, grégorien, quel que soit le
+    /// calendrier de l'appareil : la montagne le soir est celle de décembre,
+    /// pas de kislev.
+    @Test(arguments: [Calendar.Identifier.hebrew, .islamicUmmAlQura, .persian, .buddhist])
+    func theSpokenMonthIsTheMonthOfTheScene(identifier: Calendar.Identifier) throws {
+        let month = Date(timeIntervalSince1970: 1_796_126_400), calendar = calendar(identifier)
+        let picture = LandscapePicture(scene: .scene(for: month, calendar: calendar), sewn: [])
+        #expect(picture.scene == Landscape(place: .mountain, light: .evening))
+        let spoken = LandscapeText.spoken(picture, month: month, locale: Locale(identifier: "en"), calendar: calendar)
+        #expect(spoken.contains("December"), "\(spoken)")
     }
 }

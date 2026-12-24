@@ -25,6 +25,12 @@
 - [ ] Planche : 1, 6, 15, 22, 31 pièces × 3 lumières, plus un petit format de 160 pt. **Montrée à Antoine avant de dessiner les autres lieux.**
 
 ### Task 3: iPhone (feuille Série, carte « Votre paysage », bloc Aujourd'hui, pièce qui se coud)
+- Mesurer sur un vrai iPhone la durée du rendu (fil principal, 1 080 px) : à l'ouverture de la feuille Série, au balayage des mois et pendant `LandscapeRenderer.shared.prepare`. Sur le Mac, code optimisé : 0,04 s en moyenne. Si une image se perd, allonger l'attente (`LandscapeRenderer.opening`, 0,5 s) ou alléger le dessin.
+- `prepare` : les mois voisins, une fois la feuille posée, dans la tâche de l'écran.
+- Sous la scène : « Aujourd'hui : le voilier. À coudre à la moitié de votre objectif. » : aucun pronom, les pièces sont au masculin, au féminin ou au pluriel. De même dans les huit autres langues.
+- Le petit bloc d'Aujourd'hui (moins de 210 pt) ne montre pas les pointillés : le contraste n'y tient pas. Le texte nomme la pièce à venir.
+- Le mois de la scène est grégorien, le bilan du mois suit le calendrier de l'appareil : les bornes à donner à `Landscape.state` et le titre viennent du mois grégorien (`DayKey.gregorian(like:)`).
+
 ### Task 4: Mac (carte dans les statistiques, Partager, Copier l'image)
 ### Task 5: Rivière, mer, jardin
 ### Task 6: Fin de mois, carte à partager, recette `docs/TESTFLIGHT_PAYSAGE.md`

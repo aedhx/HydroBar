@@ -47966,7 +47966,7 @@
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "De nieuwste: %@."
+            "value" : "Het nieuwste: %@."
           }
         },
         "pt" : {
