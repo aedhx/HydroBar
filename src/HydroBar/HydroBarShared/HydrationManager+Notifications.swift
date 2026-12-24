@@ -32,6 +32,7 @@ extension HydrationManager {
         static let legacyDrinkAction = "DRINK_ACTION"
         static let lastCall = ReminderSchedule.lastCallIdentifier
         static let afterCall = ReminderSchedule.afterCallIdentifier
+        static let refusedAmountPrefix = "TYPED_AMOUNT_REFUSED_"
         static let thread = "hydration-reminders"
         /// Date prévue d'un rappel, en secondes depuis 1970 : sert à ceux
         /// programmés en durée (voir `ReminderTrigger.dueDate`).
@@ -133,7 +134,7 @@ extension HydrationManager {
             snoozeReminders(.oneHour)
         case NotificationID.customAction:
             guard let typedText,
-                  let amount = ReminderContent.amountMl(fromTyped: typedText, unit: selectedUnit)
+                  let amount = acceptedAmountMl(fromTyped: typedText)
             else { return }
             logFromNotification(.amount(amount))
         case NotificationID.legacyDrinkAction:
@@ -146,6 +147,31 @@ extension HydrationManager {
             logFromNotification(.bottleLevel(Double(percent) / 100))
         default:
             break
+        }
+    }
+
+    /// La quantité tapée, en ml. Refusée, elle est signalée et rien n'est noté.
+    private func acceptedAmountMl(fromTyped text: String) -> Double? {
+        let amount = ReminderContent.amountMl(fromTyped: text, unit: selectedUnit)
+        if amount == nil { notifyRefusedAmount(text) }
+        return amount
+    }
+
+    /// Avec les boutons d'un rappel, pour pouvoir retaper la quantité.
+    private func notifyRefusedAmount(_ text: String) {
+        let content = UNMutableNotificationContent()
+        content.title = String(localized: "Amount not logged", comment: "Refused typed amount notification title")
+        content.body = ReminderContent.refusedAmountBody(typed: text, example: displayValue(for: 250))
+        content.categoryIdentifier = NotificationID.reminderCategory
+        content.threadIdentifier = NotificationID.thread
+        // L'identifiant ne commence pas comme celui d'un rappel : ni la
+        // reprogrammation ni le ménage ne l'effacent.
+        let request = UNNotificationRequest(identifier: "\(NotificationID.refusedAmountPrefix)\(UUID().uuidString)",
+                                            content: content, trigger: nil)
+        UNUserNotificationCenter.current().add(request) { error in
+            if let error {
+                Self.logger.error("Échec du signalement d'une saisie refusée: \(error.localizedDescription, privacy: .public)")
+            }
         }
     }
 

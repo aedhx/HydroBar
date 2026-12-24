@@ -309,6 +309,11 @@ clique 5 fois sur le numéro de version dans Réglages › Général, puis
 - **Même porte pour les textes** : les deux descriptions, les textes promotionnels et les
   notes de version du Mac annoncent la gratuité, l'iPhone et la synchro iCloud. Ils partent
   le jour J, avec le prix à 0 €, pas avant.
+- **Tes propres appareils, au passage à TestFlight ou à l'App Store** : les versions d'essai se
+  synchronisent dans la base d'essai d'iCloud, les versions publiées dans la vraie, et l'app ne fait
+  pas la différence. Sans rien faire, les prises déjà envoyées à la première ne partiraient jamais
+  vers la seconde. Sauvegarde JSON, puis coupe « Synchroniser avec iCloud » sur l'iPhone et sur le
+  Mac **avant** de changer de version ; rallume-la sur chacun une fois la version publiée installée.
 - Relecture par des locuteurs natifs des 8 langues non françaises : légendes, et textes
   des deux dossiers (`metadata/`, `metadata_ios/`).
 - **Notes pour l'équipe de review** : écrites pour les deux apps (`review_information/notes.txt`
