@@ -155,6 +155,9 @@ import Testing
                 }
             }
             #expect(palette.settingsGround != palette.settingsRow)
+            // « Commencer », « Abandonner », et le creux d'un champ de nombre.
+            for text in [palette.accent, palette.danger] { expect(text, on: palette.key, atLeast: Self.text, "bouton de ligne") }
+            expect(palette.ink, on: palette.well.over(palette.settingsRow), atLeast: Self.text, "champ")
         }
         expect(FeltPalette.day.accent, on: FeltPalette.day.settingsRow, atLeast: Self.text, "lien des Réglages")
         expect(FeltPalette.day.accent, on: FeltPalette.day.settingsGround, atLeast: Self.text, "lien sur le sable")

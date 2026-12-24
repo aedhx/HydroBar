@@ -101,6 +101,9 @@ struct TodayLogSheet: View {
             Text("Today", comment: "Title for today's view")
                 .font(BrandFonts.display(22, relativeTo: .title2))
                 .foregroundStyle(Brand.labelOnDark)
+                // Aux plus grandes tailles, le mot rapetisse au lieu de se couper en deux.
+                .lineLimit(1)
+                .minimumScaleFactor(0.5)
                 .accessibilityAddTraits(.isHeader)
             Spacer()
             SheetDoneButton()

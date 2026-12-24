@@ -22,7 +22,7 @@ struct HourRangePicker: View {
                 EmptyView()
             }
             Text("to", comment: "Separator between start and end hour")
-                .foregroundStyle(.secondary)
+                .settingsNote()
             Picker(selection: $end) {
                 ForEach(HydrationPace.selectableEndHours.filter { $0 > start }, id: \.self) { hour in
                     Text(verbatim: Self.label(for: hour)).tag(hour)

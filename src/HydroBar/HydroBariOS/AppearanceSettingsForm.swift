@@ -95,9 +95,11 @@ struct AppearanceSettingsForm: View {
 
     private var preview: some View {
         ZStack(alignment: .topTrailing) {
-            // Sous la Feutrine, l'anneau est posé sur la carte, comme dans Aujourd'hui.
+            // Sous la Feutrine, la carte cousue sur son ciel, comme dans Aujourd'hui : seule, elle se
+            // fondrait la nuit dans le fond des Réglages, de la même couleur.
             if isFelt {
-                FeltCloth(\.card, grain: FeltFill.cardGrain)
+                FeltCloth(\.sky)
+                FeltFill(.card, \.card, grain: FeltFill.cardGrain, lift: .card, stitch: \.cardStitch).padding(12)
             } else {
                 WallpaperView(style: previewWallpaper ?? manager.effectiveWallpaper)
             }
@@ -110,10 +112,10 @@ struct AppearanceSettingsForm: View {
                 .frame(width: 130, height: 130)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
             if let icon = previewIcon {
-                iconImage(icon, size: 60).padding(10)
+                iconImage(icon, size: 60).padding(isFelt ? 26 : 10)
             }
         }
-        .frame(height: 180)
+        .frame(height: isFelt ? 208 : 180)
         .modifier(CardStyleRoot())
         .environment(\.keepsFeltGrain, !UIAccessibility.isDarkerSystemColorsEnabled)
         .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))

@@ -19,7 +19,7 @@ Maquette validée : `build/maquette/{jour,nuit}-{essentiel,complet}.png` (hors g
 - Mac : le popover entier (en-tête, Aujourd'hui, statistiques, formulaire et sa phrase). Le choix du thème sur le Mac arrive avec lui, pas avant.
 - Restent comme aujourd'hui : les Réglages du Mac, les widgets, la montre, les notifications, les cartes à partager (déjà en feutrine, couleurs fixes), l'icône de la barre des menus.
 - **Réglages de l'iPhone** : le formulaire du système, sans matière ni couture. Sous la Feutrine il prend seulement ses couleurs : fond sable et lignes papier le jour, deux bleus la nuit (§ 4). Pas d'orange : les textes du système s'y liraient mal. Sous le Verre, rien ne change.
-- **Seuls écarts admis sous le Verre** : le titre « Pause » du formulaire de pause (« Mettre la série en pause » était tronqué) ; la ligne « Urgence médicale ? », montée à 4,5:1 ; aux tailles d'accessibilité, le bouton d'appel passe avant les mots dans toutes les alertes, pour rester entier au-dessus du clavier.
+- **Seuls écarts admis sous le Verre** : le titre « Pause » du formulaire de pause (« Mettre la série en pause » était tronqué) ; la ligne « Urgence médicale ? », montée à 4,5:1 ; aux tailles d'accessibilité, le bouton d'appel passe avant les mots dans toutes les alertes, pour rester entier au-dessus du clavier ; à ces mêmes tailles, le titre « Aujourd'hui » du journal rapetisse au lieu de se couper en deux.
 
 ## 3. La matière
 
@@ -68,7 +68,7 @@ Accents aujourd'hui en `waterLight` : 1C67D0 le jour, 8FD0F7 la nuit.
 - Verre inchangé au pixel près : captures avant / après identiques.
 - Le mouvement reste fluide : pas de matière recalculée à chaque image ; seules l'eau et la découpe du boudin bougent.
 - « Augmenter le contraste » : la trame disparaît sous les textes, les coutures restent ; sans grain pour les fondre, les ombres de l'eau sont lisses, sans marches.
-- **Mémoire** : les images de feutrine tiennent en 70 Mo au plus. Un seul grand anneau est gardé, celui de l'apparence et de la couleur en cours ; de l'autre apparence, seulement le fond et les pièces. App en arrière-plan : tout est rendu, et rien ne se prépare.
+- **Mémoire** : les images de feutrine tiennent en 70 Mo au plus. Un seul grand anneau est gardé, celui de l'apparence et de la couleur en cours ; de l'autre apparence, seulement le fond et les pièces. App en arrière-plan : tout est rendu, et rien ne se prépare. Au retour, le fond et les pièces de l'autre apparence se préparent de nouveau.
 - Second tour du boudin seulement si l'arrivée dépasse 100 % : le ressort, qui dépasse un peu sa cible, n'y suffit pas.
 - Aucun fichier de réglage existant n'est renommé ni réécrit.
 - 9 langues pour chaque texte neuf (« Thème », « Verre », « Feutrine »).

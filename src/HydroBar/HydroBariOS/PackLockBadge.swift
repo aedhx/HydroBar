@@ -18,7 +18,7 @@ struct PackLockBadge: View {
             Text("Support pack", comment: "Badge on a cosmetic item reserved to the support pack")
         }
         .font(.caption)
-        .foregroundStyle(.secondary)
+        .settingsNote()
         .accessibilityLabel(Self.text)
     }
 }

@@ -15,6 +15,7 @@ struct DrinksSettingsForm: View {
     /// Le thème du système, réappliqué par SettingsSheet : la feuille de
     /// l'éditeur le reprend explicitement, comme la teinte des contrôles.
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.hasFeltSettings) private var hasFeltSettings
 
     /// Ce que la feuille de l'éditeur ouvre.
     enum EditorTarget: Identifiable {
@@ -81,7 +82,7 @@ struct DrinksSettingsForm: View {
             NavigationStack {
                 DrinkEditor(manager: manager, original: target.drink) { editing = nil }
             }
-            .tint(colorScheme == .dark ? Brand.waterLight : Brand.action)
+            .tint(colorScheme == .dark ? Brand.waterLight : hasFeltSettings ? Color(FeltPalette.day.accent) : Brand.action)
             .preferredColorScheme(colorScheme)
             .glassSheet()
         }

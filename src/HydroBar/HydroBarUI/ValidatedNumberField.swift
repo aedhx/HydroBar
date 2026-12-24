@@ -102,7 +102,11 @@ struct ValidatedNumberField: View {
             .keyboardType(.decimalPad)
             #endif
         if isBordered {
+            #if os(iOS)
+            input.modifier(SettingsField(isFocused: isFocused))
+            #else
             input.textFieldStyle(.roundedBorder)
+            #endif
         } else {
             let well = RoundedRectangle(cornerRadius: Theme.Radius.row, style: .continuous)
             input
@@ -144,3 +148,27 @@ struct ValidatedNumberField: View {
         }
     }
 }
+
+#if os(iOS)
+/// Le champ à bordure du système ; dans les Réglages sous la Feutrine, un creux de sa palette :
+/// celui du système y serait noir la nuit, blanc le jour.
+private struct SettingsField: ViewModifier {
+    let isFocused: Bool
+    @Environment(\.hasFeltSettings) private var hasFeltSettings
+    @Environment(\.colorScheme) private var scheme
+
+    func body(content: Content) -> some View {
+        if hasFeltSettings {
+            let palette = FeltPalette.of(scheme), well = RoundedRectangle(cornerRadius: Theme.Radius.row, style: .continuous)
+            content
+                .textFieldStyle(.plain)
+                .padding(.horizontal, 7)
+                .padding(.vertical, 6)
+                .background(well.fill(Color(palette.well)))
+                .overlay(well.strokeBorder(Color(isFocused ? palette.accent : palette.hairline), lineWidth: isFocused ? 2 : 1))
+        } else {
+            content.textFieldStyle(.roundedBorder)
+        }
+    }
+}
+#endif

@@ -93,9 +93,10 @@ extension View {
 private struct RowButton: ViewModifier {
     let role: KeyPath<FeltPalette, FeltTone>
     @Environment(\.isFelt) private var isFelt
+    @Environment(\.hasFeltSettings) private var hasFeltSettings
 
     func body(content: Content) -> some View {
-        if isFelt {
+        if isFelt || hasFeltSettings {
             content.buttonStyle(FeltRowButtonStyle(role: role))
         } else {
             content
@@ -108,15 +109,20 @@ private struct RowButton: ViewModifier {
 
 private struct FeltRowButtonStyle: PrimitiveButtonStyle {
     let role: KeyPath<FeltPalette, FeltTone>
+    @Environment(\.isFelt) private var isFelt
+    @Environment(\.colorScheme) private var scheme
 
     func makeBody(configuration: Configuration) -> some View {
+        let palette = FeltPalette.of(scheme)
         Button(role: configuration.role, action: configuration.trigger) {
             configuration.label
                 .fontWeight(.medium)
-                .feltText(role)
+                .foregroundStyle(Color(palette[keyPath: role]))
                 .padding(.horizontal, 12)
                 .padding(.vertical, 6)
-                .background { FeltFill(.capsule, \.key, lift: .badge) }
+                // Dans les Réglages, les mêmes couleurs sans matière : la capsule du système, teintée,
+                // ne laissait que 4:1 à son texte la nuit.
+                .background { if isFelt { FeltFill(.capsule, \.key, lift: .badge) } else { Capsule().fill(Color(palette.key)) } }
                 // La cible dépasse la pièce : 44 pt de haut, sans grandir la ligne.
                 .contentShape(Rectangle().inset(by: -8))
         }

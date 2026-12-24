@@ -46,6 +46,9 @@ private struct LayoutChooser: View {
         VStack(alignment: .leading, spacing: 12) {
             // Le thème d'abord : l'écran entier le montre au toucher.
             ThemeChoice(style: .keys, wallpaper: wallpaper)
+                // Rien à l'écran ne dit de quoi « Verre » et « Feutrine » sont le choix : VoiceOver le dit.
+                .accessibilityElement(children: .contain)
+                .accessibilityLabel(Text(verbatim: ThemeText.title))
             pair {
                 ForEach(TodayPreset.allCases, id: \.self) { choice($0) }
             }

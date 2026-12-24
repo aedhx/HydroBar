@@ -221,7 +221,13 @@ struct ThemedLabel: ShapeStyle {
     let isSecondary: Bool
 
     func resolve(in environment: EnvironmentValues) -> Color {
-        guard environment.isFelt else { return isSecondary ? .secondary : .primary }
+        guard environment.isFelt else {
+            #if os(iOS)
+            // Dans une ligne sable des Réglages, `.secondary` ne ferait que 3,9:1 (`settingsNote`).
+            if isSecondary, environment.hasFeltSettings { return Color(uiColor: .secondaryLabel) }
+            #endif
+            return isSecondary ? .secondary : .primary
+        }
         let palette = environment.colorScheme == .dark ? FeltPalette.night : .day
         return Color(isSecondary ? palette.ink2 : palette.ink)
     }
