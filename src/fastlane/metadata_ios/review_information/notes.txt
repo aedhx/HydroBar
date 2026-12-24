@@ -1,36 +1,40 @@
-HydroBar logs drinks against a daily goal. It has no sign-in, so there is no demo account. Every permission below is optional; the app works without any of them.
+HydroBar logs drinks against a daily goal. No sign-in, so no demo account. Every permission below is optional.
 
 GETTING STARTED
-- The welcome screens ask what brings the person here (optional), then set the goal, presets, Today screen and reminders. They are skipped if HydroBar data arrives from iCloud.
-- On Today, tap a preset to log a drink. The gear button opens Settings.
+- The welcome screens ask what brings the person here (optional), then set goal, presets, Today and reminders. Skipped if data arrives from iCloud.
+- On Today, tap a preset to log a drink. The gear opens Settings.
+
+ASK AND COACH (no AI, on the device)
+- "Ask" (bottom of Today, or Settings > Good to Know) takes a question or a drink in words. Answers are texts written in advance, health facts linked to their sources, or figures from the log. Not medical advice, as the app says. Nothing is logged before a tap on "Add". The words typed are neither kept nor sent.
+- In Ask, a line with the region's emergency number (if known) always shows. "I have chest pain" gives only that number and a short message. The app never calls on its own.
+- Coach (Settings > Coach, on by default): one tip at a time on Today, from the log.
 
 NOTIFICATIONS
-- Asked when reminders are turned on, in the welcome screens or in Settings > Reminders. Also asked if reminders were turned on from the person's Mac and this iPhone was never asked.
-- Shortest custom interval: 5 minutes.
+- Asked when reminders are turned on (welcome screens or Settings), or if they were turned on from the person's Mac. Shortest custom interval: 5 minutes.
 
 HEALTH (all off by default)
-- Settings > Health > "Write water to Health" writes the water part of drinks logged after it is turned on. The same prompt asks to read workouts, used only by the two options below. HydroBar never reads water from other apps. "Remove HydroBar Data from Health" deletes what it wrote.
-- Settings > Adaptive Goal > "Exercise" reads today's workouts and suggests a higher goal for the day: from 20 minutes, or 45 for walking and hiking. Nothing changes without a tap.
-- Settings > Programs > "After a workout" sends a reminder to drink. It needs reminders to be on, and follows the same durations and hours as the suggestions. HealthKit background delivery is active only while one of these two options is on.
-- To test: turn on "Exercise", add a 45-minute run that ended today in the Health app, then reopen HydroBar.
+- Settings > Health > "Write water to Health" writes the water part of drinks logged from then on. The same prompt asks to read workouts, only for the two options below. Water from other apps is never read. "Remove HydroBar Data from Health" deletes what it wrote.
+- Settings > Adaptive Goal > "Exercise" reads today's workouts and suggests a higher goal: from 20 minutes, or 45 for walking and hiking. Nothing changes without a tap.
+- Settings > Programs > "After a workout" sends a reminder to drink, if reminders are on, with the same durations and hours. Background delivery runs only while one of the two is on.
+- To test: turn on "Exercise", add a 45-minute run that ended today in Health, reopen HydroBar.
 
 HEAT (off by default)
-- Settings > Adaptive Goal > "Heat" asks for location (when in use, reduced accuracy). At most once a day (again if Heat is turned off and on), HydroBar gets the day's high from WeatherKit. It suggests more from 28 °C (82 °F), so nothing shows on a cooler day. Only the temperature is kept, on the iPhone, never the location.
-- Exercise and Heat suggestions come during active hours and stop two hours before they end.
-- If the person chooses "I follow medical advice" (welcome screens or Settings > Hydration), Exercise and Heat are hidden and no higher goal is suggested. "After a workout", if turned on, can still send a plain reminder with no suggested amount (its buttons are the person's own presets). HydroBar gives general reminders, not medical advice.
+- Settings > Adaptive Goal > "Heat" asks for location (when in use, reduced accuracy). At most once a day (again if turned off and on), HydroBar gets the day's high from WeatherKit and suggests more from 28 °C (82 °F). The temperature is kept on the iPhone, the location never.
+- Exercise and Heat suggestions show only in active hours, except the last two.
+- If the person chooses "I follow medical advice" (Settings > Hydration), Exercise and Heat are hidden, no higher goal is suggested, the coach is silent and Ask refers health questions to a doctor. "After a workout", if on, still sends a plain reminder with no suggested amount (its buttons are the person's presets).
 
 PHOTOS
-- Add-only access, asked only if the person shares a milestone or monthly summary image and picks Save Image.
+- Add-only, asked only if the person shares an image and picks Save Image.
 
 ICLOUD SYNC
-- HydroBar has no server, analytics or ads. If the iPhone is signed in to iCloud, sync is on by default, through the person's private CloudKit database and silent push. The developer cannot read it.
-- Turn it off in Settings > Data > "Sync with iCloud". New data then stays on the iPhone; what is already in iCloud stays there.
+- No server, analytics or ads. If signed in to iCloud, sync is on by default, through the person's private CloudKit database and silent push. The developer cannot read it. Turn it off in Settings > Data.
 
-GUIDELINE 5.1.3(ii): WHAT IS IN ICLOUD
-- Drinks the person logs by hand in HydroBar (time, amount, type), daily goals and custom drinks.
-- Shared settings: unit, presets, hidden drinks, bottle size, active hours, days off, reminders, wake-up and bedtime reminders, challenges, streak display, pauses (dates, an ID and a fixed value; no reason asked) and milestones.
-- The optional reason for using the app, except "I follow medical advice": that answer stays on the device where it was chosen. Other devices only get an empty reason and a neutral "no goal suggestions" setting.
-- Nothing read from HealthKit is stored in iCloud: no workout, type, duration or identifier. If the person accepts a higher goal, only the added amount and its day sync, without saying where it came from.
+GUIDELINE 5.1.3(ii): IN ICLOUD
+- Drinks logged (time, amount, type), daily goals, custom drinks.
+- Settings: unit, presets, hidden drinks, bottle size, active hours, days off, reminders (wake-up and bedtime too), challenges, streak display, pauses (dates, an ID, a fixed value; no reason asked), milestones.
+- Coach: on or off; per kind of tip, last days accepted and declined, refusals in a row; the moment chosen for a daily glass (from a list, with time and start day). A moment in the person's own words stays on the device.
+- The optional reason for using the app, except "I follow medical advice": it stays on the device where it was chosen. Other devices only get an empty reason and a neutral "no goal suggestions" setting.
+- Nothing read from HealthKit: no workout, type, duration or identifier. If a higher goal is accepted, only the added amount and its day sync, not its origin.
 
 IN-APP PURCHASE
-- Settings > Support HydroBar. Optional and cosmetic: colours, wallpapers and app icons, chosen in Settings > Appearance. Three non-consumable products at three prices unlock the same things; one is enough and also covers the Mac app. "Restore purchases" is on the same page.
+- Settings > Support HydroBar. Optional and cosmetic: colours, wallpapers, app icons. Three non-consumables at three prices: each unlocks everything and covers the Mac app. "Restore purchases" is there too.

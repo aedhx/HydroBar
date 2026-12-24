@@ -1,34 +1,37 @@
-HydroBar is a menu bar app: it has no Dock icon and no main window. It has no sign-in, so there is no demo account.
+HydroBar is a menu bar app: no Dock icon, no main window. It has no sign-in, so there is no demo account.
 
 GETTING STARTED
-- On first launch, a short welcome window asks what brings the person here (optional), then sets the goal and unit, the presets and the reminders. The fifth and last screen lists other features. If HydroBar data already in iCloud arrives in the first seconds, the welcome is skipped.
+- On first launch, a welcome window asks what brings the person here (optional), then sets the goal and unit, the presets and the reminders. If HydroBar data already in iCloud arrives in the first seconds, the welcome is skipped.
 - Then click the ring icon in the menu bar to open HydroBar. Click a preset to log a drink.
-- Right-click (or Control-click) the icon for the menu: presets, Undo, Keyboard Shortcuts, Settings…, About, View Repository (opens GitHub in the browser) and Quit. "Pause Reminders" appears only while reminders are on. "Today Is a Day Off" appears only once "Different settings on days off" is on (Settings > Reminders).
+- Right-click (or Control-click) the icon for the menu: presets, Undo, Keyboard Shortcuts, Settings…, About, View Repository (opens GitHub in the browser) and Quit. "Pause Reminders" shows only while reminders are on, "Today Is a Day Off" only once "Different settings on days off" is on (Settings > Reminders).
+
+ASK AND COACH (no AI, all on the Mac)
+- "Ask" (in the popover, right of "Today's log", or Settings > Hydration > Good to Know) takes a question or a drink in words. It answers with texts written in advance, whose health facts link to their sources, or with figures from the log. Not medical advice, as the app says. Nothing is logged before the person clicks "Add". The words typed are neither kept nor sent.
+- In Ask, a line with the region's emergency number (if known) always shows, with a copy button. "I have chest pain" gives only that number and a short message.
+- Coach (Settings > Hydration, on by default): one tip at a time in the popover, from the log.
 
 REMINDERS
-- Turn reminders on in the welcome window or in Settings > Reminders. HydroBar asks for notification permission at that moment. It can also ask if reminders were turned on from the person's iPhone and this Mac was never asked.
-- The shortest custom interval is 5 minutes, to see a reminder quickly.
-- Reminder buttons log a preset, take a typed amount (Other Amount…) or snooze for one hour.
+- Turn them on in the welcome window or in Settings > Reminders. HydroBar then asks for notification permission. It can also ask if they were turned on from the person's iPhone and this Mac was never asked.
+- Shortest custom interval: 5 minutes. Reminder buttons log a preset, take a typed amount (Other Amount…) or snooze for one hour.
 
 PERMISSIONS AND PRIVACY
-- "Hold during calls" appears in Settings > Reminders once reminders are on, and is on by default. It only reads whether any app is using the microphone or the camera, through the Core Audio and Core Media IO "is running" properties. After two continuous minutes of use, it counts as a call and reminders wait. HydroBar never opens the microphone or the camera, never receives audio or video, and shows no permission prompt.
-- The optional goal suggestion in the welcome window uses the weight the person types (about 30 ml per kg). It is computed on the Mac and never stored. The screen says it is not medical advice.
+- "Hold during calls" (Settings > Reminders, once reminders are on) is on by default. It only reads whether any app is using the microphone or the camera, through the Core Audio and Core Media IO "is running" properties. After two continuous minutes, it counts as a call and reminders wait. HydroBar never opens the microphone or the camera, never receives audio or video, and shows no permission prompt.
+- The optional goal suggestion in the welcome window uses the weight typed (about 30 ml per kg), on the Mac, never stored. The screen says it is not medical advice.
 - Launch at login is off by default and uses SMAppService.
 
 ICLOUD SYNC AND NETWORK
-- HydroBar has no server, no account of its own, no analytics and no ads.
-- If the Mac is signed in to iCloud, sync is on by default. Drinks, goals, custom drinks and shared settings go to the person's private CloudKit database, and silent push notifications signal changes from the person's other devices. The developer cannot read this data.
-- To turn it off: Settings > General > iCloud > "Sync with iCloud". The app works fully without iCloud. New data then stays on the Mac; what is already in iCloud stays there.
-- The app's other network use is StoreKit, for the in-app purchase.
-- Data is stored in the app's sandbox container. An App Group shares a small snapshot with the widget: today's total, goal, presets, last days and streak. It also carries drinks added from the widget, until the app records them.
+- No server, account, analytics or ads.
+- If the Mac is signed in to iCloud, sync is on by default. Drinks, goals, custom drinks and shared settings go to the person's private CloudKit database, with silent push. The developer cannot read it.
+- Guideline 5.1.3(ii): shared settings include the coach (on or off, tips accepted and declined with dates, the moment chosen for a daily glass and its time). The answer "I follow medical advice" and a moment in the person's own words stay on the Mac. The Mac app does not use HealthKit.
+- To turn it off: Settings > General > iCloud > "Sync with iCloud". New data then stays on the Mac; what is already in iCloud stays there.
+- The only other network use is StoreKit.
+- Data is in the sandbox container. An App Group shares a small snapshot with the widget (today's total, goal, presets, last days, streak) and carries drinks added from the widget.
 
 IN-APP PURCHASE
-- Settings > Support. The support pack is optional and cosmetic: ring colours and two menu bar icon styles (Drop, Gauge). Every other feature is free.
-- There are three non-consumable products at three prices. All three unlock the same things, and one purchase is enough. The same purchase covers the iPhone app.
-- "Restore purchases" is on the same page.
+- Settings > Support. Optional and cosmetic: ring colours and two menu bar icon styles (Drop, Gauge). Every other feature is free. Three non-consumables at three prices: each unlocks everything and covers the iPhone app. "Restore purchases" is on the same page.
 
 INTEGRATIONS
 - Focus filter: System Settings > Focus > choose a Focus > Focus Filters > HydroBar.
-- Shortcuts app: six actions (Log Water, Log a Preset, Get Hydration Status, Undo Last Drink, Set Daily Goal, Set Today's Day Type).
+- Shortcuts: Log Water, Log a Preset, Get Hydration Status, Undo Last Drink, Set Daily Goal, Set Today's Day Type.
 - Desktop widget, and on macOS 26 an "Add Water" control for Control Center.
 - URL scheme hydrobar:// (for example hydrobar://add?ml=250).
