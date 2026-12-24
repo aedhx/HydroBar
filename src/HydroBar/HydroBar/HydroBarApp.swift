@@ -724,10 +724,11 @@ class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCenterDele
             }
             
             // Ajouter ou mettre à jour l'item Undo
-            if let existingUndo = editMenu.items.first(where: { $0.action == #selector(self?.performUndo) }) {
+            if let existingUndo = editMenu.items.first(where: { $0.action == #selector(self?.performEditUndo) }) {
                 existingUndo.isEnabled = HydrationManager.shared.canUndo
             } else {
-                let undoItem = NSMenuItem(title: String(localized: "Undo", comment: "Undo menu item"), action: #selector(self?.performUndo), keyEquivalent: "z")
+                let undoItem = NSMenuItem(title: String(localized: "Undo", comment: "Undo menu item"),
+                                          action: #selector(self?.performEditUndo), keyEquivalent: "z")
                 undoItem.target = self
                 undoItem.isEnabled = HydrationManager.shared.canUndo
                 editMenu.insertItem(undoItem, at: 0)
