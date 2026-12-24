@@ -84,8 +84,10 @@ struct HydroRing: View {
 /// Le formateur local qu'il remplace utilisait un autre facteur pour l'once et
 /// d'autres décimales que l'app.
 private func formatMl(_ ml: Double, unit: String) -> String {
-    (AppUnit(rawValue: unit) ?? .cl).format(ml: ml)
+    appUnit(unit).format(ml: ml)
 }
+
+private func appUnit(_ raw: String) -> AppUnit { AppUnit(rawValue: raw) ?? .cl }
 
 /// Green intensity matching the app's monthly heatmap style.
 /// 0 → faint veil, >0–50% → light green, 50–100% → medium green, 100%+ → full green
@@ -106,7 +108,7 @@ struct SmallWidgetView: View {
     var body: some View { iosBody }
     #else
     var body: some View {
-        VStack(spacing: 8) {
+        VStack(spacing: 12) {
             // Ring — smaller lineWidth so the percentage fits without the subtitle
             ZStack {
                 HydroRing(progress: entry.snapshot.rawProgress, lineWidth: 9)
@@ -120,29 +122,9 @@ struct SmallWidgetView: View {
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
 
-            // Preset buttons
-            HStack(spacing: 4) {
-                ForEach(Array(entry.snapshot.widgetPresets.enumerated()), id: \.offset) { _, preset in
-                    Button(intent: AddWaterIntent(preset: preset)) {
-                        HStack(spacing: 2) {
-                            if !preset.isWater {
-                                Image(systemName: preset.symbol)
-                                    .foregroundStyle(widgetTint(preset.tintHex))
-                            }
-                            Text("+\(formatMl(preset.ml, unit: unit))")
-                        }
-                            .font(.system(size: 9, weight: .medium))
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.6)
-                            .frame(maxWidth: .infinity)
-                            .padding(.vertical, 5)
-                            .background(.fill.secondary, in: RoundedRectangle(cornerRadius: 7))
-                    }
-                    .buttonStyle(.plain)
-                }
-            }
+            WidgetKeyRow(keys: entry.snapshot.widgetPresets, unit: appUnit(unit), steps: WidgetKeyFit.smallSteps)
         }
-        .padding(10)
+        // Les marges du système suffisent.
         .containerBackground(.fill.tertiary, for: .widget)
     }
     #endif
@@ -193,7 +175,7 @@ struct MediumWidgetView: View {
                         .font(.system(size: 15, weight: .bold))
                         .foregroundStyle(.primary)
                     Text(formatMl(entry.snapshot.currentMl, unit: unit))
-                        .font(.system(size: 9))
+                        .font(.system(size: 11))
                         .foregroundStyle(renderingMode == .accented ? .primary : .secondary)
                 }
             }
@@ -206,7 +188,7 @@ struct MediumWidgetView: View {
                     HStack(spacing: 0) {
                         ForEach(paddedHistory, id: \.date) { day in
                             Text(dayInitial(day.date))
-                                .font(.system(size: 9, weight: .semibold))
+                                .font(.system(size: 11, weight: .semibold))
                                 .foregroundStyle(.secondary)
                                 .frame(maxWidth: .infinity)
                         }
@@ -226,33 +208,10 @@ struct MediumWidgetView: View {
                     }
                 }
 
-                // Preset buttons
-                HStack(spacing: 5) {
-                    ForEach(Array(entry.snapshot.widgetPresets.enumerated()), id: \.offset) { _, preset in
-                        Button(intent: AddWaterIntent(preset: preset)) {
-                            HStack(spacing: 2) {
-                                if !preset.isWater {
-                                    Image(systemName: preset.symbol)
-                                        .foregroundStyle(widgetTint(preset.tintHex))
-                                }
-                                Text("+\(formatMl(preset.ml, unit: unit))")
-                            }
-                                .font(.system(size: 10, weight: .medium))
-                                .lineLimit(1)
-                                .minimumScaleFactor(0.7)
-                                .frame(maxWidth: .infinity)
-                                .padding(.vertical, 4)
-                                .background(.fill.secondary, in: RoundedRectangle(cornerRadius: 7))
-                        }
-                        .buttonStyle(.plain)
-                    }
-                }
+                WidgetKeyRow(keys: entry.snapshot.widgetPresets, unit: appUnit(unit), steps: WidgetKeyFit.mediumSteps)
             }
-
-            Spacer(minLength: 0)
         }
-        .padding(.horizontal, 14)
-        .padding(.vertical, 10)
+        // Les marges du système suffisent.
         .containerBackground(.fill.tertiary, for: .widget)
     }
     #endif
@@ -261,22 +220,42 @@ struct MediumWidgetView: View {
 // MARK: - iPhone : widgets aux couleurs du site
 
 /// Vitre sombre du site, sauf en rendu teinté (iOS 18) : le système retire alors
-/// le fond d'écran, et une vitre translucide y serait illisible.
+/// le fond d'écran, et une vitre translucide y serait illisible. Le widget pose
+/// lui-même sa marge (`contentMarginsDisabled`) : étroite, sinon celle du
+/// système s'ajoutait à celle de la vitre et les touches n'avaient plus de
+/// place ; jamais plus large que celle du système (StandBy, CarPlay).
 private struct WidgetGlass: ViewModifier {
     @Environment(\.widgetRenderingMode) private var renderingMode
+    @Environment(\.widgetContentMargins) private var systemMargins
+
+    private var margins: EdgeInsets {
+        let most = WidgetKeyFit.glassMargin
+        return EdgeInsets(top: min(systemMargins.top, most), leading: min(systemMargins.leading, most),
+                          bottom: min(systemMargins.bottom, most), trailing: min(systemMargins.trailing, most))
+    }
 
     func body(content: Content) -> some View {
+        // Au-delà de xxLarge, plus rien ne tiendrait dans la hauteur d'un widget.
+        let padded = content.padding(WidgetKeyFit.glassPadding).dynamicTypeSize(...DynamicTypeSize.xxLarge)
         if renderingMode == .accented {
-            content
+            padded.padding(margins)
         } else {
             // Vitre plate : un widget ne floute pas son fond et clippe les ombres,
-            // donc ni matériau ni ombre portée.
-            let shape = RoundedRectangle(cornerRadius: 18, style: .continuous)
-            content
-                .background(shape.fill(Brand.matDark))
-                .overlay(shape.strokeBorder(Brand.rim, lineWidth: 1))
+            // donc ni matériau ni ombre portée. Ses coins suivent ceux du widget.
+            padded
+                .background(ContainerRelativeShape().fill(Brand.matDark))
+                .overlay(ContainerRelativeShape().strokeBorder(Brand.rim, lineWidth: 1))
+                .padding(margins)
         }
     }
+}
+
+/// Les widgets de l'écran verrouillé gardent les marges du système, que
+/// `contentMarginsDisabled` retire à toutes les tailles.
+private struct SystemMargins: ViewModifier {
+    @Environment(\.widgetContentMargins) private var margins
+
+    func body(content: Content) -> some View { content.padding(margins) }
 }
 
 /// Anneau d'eau fixe : ni gyroscope, ni minuterie, ni animation. Le widget le
@@ -300,87 +279,55 @@ private struct WidgetRing: View {
         .overlay {
             if showsAmount {
                 GeometryReader { proxy in
-                    Text(formatMl(snapshot.currentMl, unit: snapshot.unit))
-                        .font(BrandFonts.text(11, weight: .medium, relativeTo: .caption))
-                        .monospacedDigit()
-                        // En teinté, la couleur du pourcentage : plus pâle, elle se perdrait dans l'eau.
-                        .foregroundStyle(renderingMode == .accented ? Brand.labelOnDark : Brand.labelOnDark2)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.6)
-                        .frame(width: proxy.size.width * 0.5)
-                        // Sous le pourcentage (corps 0,2 d, ligne ~ 0,25 d) sans le
-                        // toucher : voir le calcul dans le rapport de la Task 3.
-                        .position(x: proxy.size.width / 2,
-                                  y: proxy.size.height / 2 + min(proxy.size.width, proxy.size.height) * 0.23)
+                    let diameter = min(proxy.size.width, proxy.size.height)
+                    ViewThatFits(in: .horizontal) {
+                        amount(formatMl(snapshot.currentMl, unit: snapshot.unit))
+                        amount(appUnit(snapshot.unit).formattedNumber(ml: snapshot.currentMl))
+                    }
+                    .frame(width: diameter * 0.56)
+                    // Sous le pourcentage (corps 0,2 d, ligne ~ 0,25 d) sans le toucher.
+                    .position(x: proxy.size.width / 2, y: proxy.size.height / 2 + diameter * 0.23)
                 }
             }
         }
         .widgetAccentable()
     }
-}
 
-/// Touche de preset interactive : l'intention reste `AddWaterIntent`.
-private struct WidgetPresetButton: View {
-    let preset: SnapshotPreset
-    let unit: String
-    let fontSize: CGFloat
-    let height: CGFloat
-
-    var body: some View {
-        Button(intent: AddWaterIntent(preset: preset)) {
-            HStack(spacing: 3) {
-                if !preset.isWater {
-                    Image(systemName: preset.symbol)
-                        .foregroundStyle(widgetTint(preset.tintHex))
-                }
-                Text(verbatim: "+\(formatMl(preset.ml, unit: unit))")
-            }
-                .font(BrandFonts.text(fontSize, weight: .semibold, relativeTo: .caption2))
-                .monospacedDigit()
-                .foregroundStyle(Brand.labelOnDark)
-                .lineLimit(1)
-                .minimumScaleFactor(0.6)
-                .frame(maxWidth: .infinity, minHeight: height)
-                .background(Brand.waterTint, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-                .widgetAccentable()
-        }
-        .buttonStyle(.plain)
-    }
-}
-
-/// La rangée de boutons du widget : une seule ligne, quelle que soit la
-/// configuration (le libellé de série de la gamification garde sa place).
-private struct WidgetKeyRow: View {
-    let keys: [SnapshotPreset]
-    let unit: String
-    let fontSize: CGFloat
-    let height: CGFloat
-
-    var body: some View {
-        HStack(spacing: 6) {
-            ForEach(Array(keys.enumerated()), id: \.offset) { _, preset in
-                WidgetPresetButton(preset: preset, unit: unit, fontSize: fontSize, height: height)
-            }
-        }
+    private func amount(_ text: String) -> some View {
+        Text(verbatim: text)
+            .font(BrandFonts.text(12, weight: .semibold, relativeTo: .caption))
+            .monospacedDigit()
+            // En teinté, la couleur du pourcentage : plus pâle, elle se perdrait dans l'eau.
+            .foregroundStyle(renderingMode == .accented ? Brand.labelOnDark : Brand.labelOnDark2)
+            .lineLimit(1)
+            .minimumScaleFactor(0.8)
     }
 }
 
 extension SmallWidgetView {
-    /// Mesures pour un widget de 158 pt : marges par défaut 16, vitre 6, soit
-    /// 114 pt utiles ; la touche en prend 32 et l'espacement 6, l'anneau ~76 pt.
+    /// Mesures pour un widget de 158 pt : marge 7, vitre 8, soit 128 pt utiles ;
+    /// la touche en prend 38 et l'espacement 6, l'anneau 84. La série se range
+    /// à côté de l'anneau, la goutte sur le nombre : dessous, elle le rapetissait.
     fileprivate var iosBody: some View {
         let snapshot = entry.snapshot
         return VStack(spacing: 6) {
-            WidgetRing(snapshot: snapshot, showsAmount: true)
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-            if let streak = snapshot.streak {
-                WidgetStreakLabel(streak: streak).foregroundStyle(Brand.labelOnDark2)
+            HStack(spacing: 6) {
+                WidgetRing(snapshot: snapshot, showsAmount: true)
+                    .aspectRatio(1, contentMode: .fit)
+                    .layoutPriority(1)
+                if let streak = snapshot.streak {
+                    WidgetStreakLabel(streak: streak, font: BrandFonts.text(14, weight: .semibold, relativeTo: .caption), isStacked: true)
+                        .foregroundStyle(Brand.labelOnDark2)
+                        .frame(maxWidth: .infinity)
+                }
             }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
             // Deux boutons sur une rangée (spec Personnalisation § 6.3).
             WidgetKeyRow(keys: entry.keys ?? snapshot.widgetPresets(limit: WidgetKeys.smallCount),
-                         unit: snapshot.unit, fontSize: 12, height: 32)
+                         unit: appUnit(snapshot.unit), steps: WidgetKeyFit.smallSteps)
         }
-        .padding(6)
+        // Deux touches étroites : le texte y grandit moins que dans le moyen.
+        .dynamicTypeSize(...DynamicTypeSize.xLarge)
         .modifier(WidgetGlass())
         .containerBackground(for: .widget) { WallpaperView() }
     }
@@ -401,12 +348,12 @@ extension MediumWidgetView {
             ForEach(paddedHistory, id: \.date) { day in
                 VStack(spacing: 2) {
                     Text(dayInitial(day.date))
-                        .font(BrandFonts.text(9, weight: .semibold, relativeTo: .caption2))
+                        .font(BrandFonts.text(11, weight: .semibold, relativeTo: .caption2))
                         .foregroundStyle(Brand.labelOnDark2)
                         .lineLimit(1)
                     RoundedRectangle(cornerRadius: 7, style: .continuous)
                         .fill(dayColor(day))
-                        .frame(height: 16)
+                        .frame(minHeight: 12, maxHeight: 20)
                         .widgetAccentable()
                 }
                 .frame(maxWidth: .infinity)
@@ -416,38 +363,52 @@ extension MediumWidgetView {
         }
     }
 
-    fileprivate var iosBody: some View {
+    /// Le total, l'objectif et la série sur une ligne. Trop long, l'unité ne se
+    /// dit qu'une fois (« 1 250 / 2 500 ml »), puis la ligne se réduit.
+    private func summary(showsUnitTwice: Bool, scale: CGFloat = 1) -> some View {
         let snapshot = entry.snapshot
-        return HStack(spacing: 14) {
-            WidgetRing(snapshot: snapshot)
-                .aspectRatio(1, contentMode: .fit)
-            VStack(alignment: .leading, spacing: 4) {
-                HStack(alignment: .firstTextBaseline, spacing: 4) {
-                    Text(formatMl(snapshot.currentMl, unit: snapshot.unit))
-                        .font(BrandFonts.display(26, weight: .bold, relativeTo: .title))
-                        .monospacedDigit()
-                        .foregroundStyle(Brand.labelOnDark)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.5)
-                        .widgetAccentable()
-                    Text(verbatim: "/ \(formatMl(snapshot.targetMl, unit: snapshot.unit))")
-                        .font(BrandFonts.text(12, weight: .medium, relativeTo: .caption))
-                        .monospacedDigit()
-                        .foregroundStyle(Brand.labelOnDark2)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.7)
-                    Spacer(minLength: 0)
-                    if let streak = snapshot.streak {
-                        WidgetStreakLabel(streak: streak).foregroundStyle(Brand.labelOnDark2)
-                    }
-                }
-                weekStrip
-                // Jusqu'à quatre boutons, sur une seule rangée.
-                WidgetKeyRow(keys: entry.keys ?? snapshot.widgetPresets(limit: WidgetKeys.mediumCount),
-                             unit: snapshot.unit, fontSize: 11, height: 28)
+        let unit = appUnit(snapshot.unit)
+        return HStack(alignment: .firstTextBaseline, spacing: 4) {
+            Text(verbatim: showsUnitTwice ? unit.format(ml: snapshot.currentMl) : unit.formattedNumber(ml: snapshot.currentMl))
+                .font(BrandFonts.display(26 * scale, weight: .bold, relativeTo: .title))
+                .foregroundStyle(Brand.labelOnDark)
+                .widgetAccentable()
+            Text(verbatim: "/ " + unit.format(ml: snapshot.targetMl))
+                .font(BrandFonts.text(max(14 * scale, 13), weight: .medium, relativeTo: .caption))
+                .foregroundStyle(Brand.labelOnDark2)
+            Spacer(minLength: 4)
+            if let streak = snapshot.streak {
+                WidgetStreakLabel(streak: streak, font: BrandFonts.text(13, weight: .semibold, relativeTo: .caption))
+                    .foregroundStyle(Brand.labelOnDark2)
             }
         }
-        .padding(10)
+        .monospacedDigit()
+        .lineLimit(1)
+        .minimumScaleFactor(0.5)
+    }
+
+    /// En haut, l'anneau, le total et la semaine ; dessous, les touches sur
+    /// toute la largeur : à droite de l'anneau, il leur restait 37 pt.
+    fileprivate var iosBody: some View {
+        let snapshot = entry.snapshot
+        return VStack(spacing: 8) {
+            HStack(spacing: 14) {
+                WidgetRing(snapshot: snapshot)
+                    .aspectRatio(1, contentMode: .fit)
+                VStack(alignment: .leading, spacing: 4) {
+                    ViewThatFits(in: .horizontal) {
+                        summary(showsUnitTwice: true)
+                        summary(showsUnitTwice: false)
+                        summary(showsUnitTwice: false, scale: 0.9)
+                        summary(showsUnitTwice: false, scale: 0.8)
+                    }
+                    weekStrip
+                }
+            }
+            // Jusqu'à quatre boutons, sur une seule rangée.
+            WidgetKeyRow(keys: entry.keys ?? snapshot.widgetPresets(limit: WidgetKeys.mediumCount),
+                         unit: appUnit(snapshot.unit), steps: WidgetKeyFit.mediumSteps)
+        }
         .modifier(WidgetGlass())
         .containerBackground(for: .widget) { WallpaperView() }
     }
@@ -469,11 +430,11 @@ struct HydroBarWidgetEntryView: View {
             MediumWidgetView(entry: entry)
         #if os(iOS)
         case .accessoryCircular:
-            AccessoryCircularView(snapshot: entry.snapshot)
+            AccessoryCircularView(snapshot: entry.snapshot).modifier(SystemMargins())
         case .accessoryRectangular:
-            AccessoryRectangularView(snapshot: entry.snapshot)
+            AccessoryRectangularView(snapshot: entry.snapshot).modifier(SystemMargins())
         case .accessoryInline:
-            AccessoryInlineView(snapshot: entry.snapshot)
+            AccessoryInlineView(snapshot: entry.snapshot).modifier(SystemMargins())
         #endif
         default:
             SmallWidgetView(entry: entry)
@@ -496,6 +457,8 @@ struct HydroBarWidget: Widget {
         .configurationDisplayName("HydroBar")
         .description("Track your daily hydration.")
         .supportedFamilies([.systemSmall, .systemMedium, .accessoryCircular, .accessoryRectangular, .accessoryInline])
+        // Chaque vue pose sa marge : `WidgetGlass` ou `SystemMargins`.
+        .contentMarginsDisabled()
         #else
         StaticConfiguration(kind: kind, provider: HydroBarTimelineProvider()) { entry in
             HydroBarWidgetEntryView(entry: entry)

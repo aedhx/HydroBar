@@ -54,14 +54,18 @@ enum HydroBarIntentError: Error, CustomLocalizedStringResourceConvertible {
     case daysOffDisabled
     case notLogged
 
+    /// La phrase part traduite : Raccourcis et Siri l'affichent depuis leur propre
+    /// processus et n'y trouvaient qu'une clé, en anglais.
+    var localizedStringResource: LocalizedStringResource { "\(text)" }
+
     // Mêmes textes que les erreurs de deep links : déjà traduits.
-    var localizedStringResource: LocalizedStringResource {
+    private var text: String {
         switch self {
-        case .amountOutOfRange: return "Invalid or out-of-range amount."
-        case .presetNotFound:   return "This preset does not exist."
-        case .nothingToUndo:    return "Nothing to undo."
-        case .daysOffDisabled:  return "Turn on Days Off in HydroBar's settings first."
-        case .notLogged:        return "Nothing was logged. Open HydroBar to see why."
+        case .amountOutOfRange: String(localized: "Invalid or out-of-range amount.")
+        case .presetNotFound: String(localized: "This preset does not exist.")
+        case .nothingToUndo: String(localized: "Nothing to undo.")
+        case .daysOffDisabled: String(localized: "Turn on Days Off in HydroBar's settings first.")
+        case .notLogged: String(localized: "Nothing was logged. Open HydroBar to see why.")
         }
     }
 }
@@ -69,12 +73,14 @@ enum HydroBarIntentError: Error, CustomLocalizedStringResourceConvertible {
 /// Le journal refuse la prise : Raccourcis et Siri le disent, au lieu
 /// d'annoncer un total inchangé. Mêmes textes que `ReadOnlyNotice`.
 extension JournalRefusal: CustomLocalizedStringResourceConvertible {
-    var localizedStringResource: LocalizedStringResource {
+    var localizedStringResource: LocalizedStringResource { "\(text)" }
+
+    private var text: String {
         switch self {
         case .unavailable:
-            return "HydroBar can't read your log right now. Logging will resume as soon as it can."
+            String(localized: "HydroBar can't read your log right now. Logging will resume as soon as it can.")
         case .newerVersion:
-            return "This data comes from a newer version of HydroBar. Update HydroBar on this device to keep logging."
+            String(localized: "This data comes from a newer version of HydroBar. Update HydroBar on this device to keep logging.")
         }
     }
 }

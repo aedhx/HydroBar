@@ -1094,6 +1094,16 @@ autre jour que l'essai 27. Entre deux essais, supprimez les prises sans toucher 
     l'écran ne remonte pas seul. Notez si le journal bouge sous vos yeux.
 73. Regardez « Maintenir pour ajouter » et « Annuler » → « Annuler » n'est jamais coupé.
 
+**Widgets de l'écran d'accueil**
+
+74. ★ Unité en litres, quatre touches dont un café et un lait : posez le widget moyen → les quatre
+    quantités se lisent en entier, sans « … », sous l'anneau et la semaine. Touchez-en une → la
+    prise est notée.
+75. Posez le petit widget avec les mêmes touches, puis passez l'écran d'accueil en teinté → les
+    icônes et les quantités restent lisibles (l'unité peut disparaître des touches).
+76. Regardez les widgets de l'écran verrouillé, puis le moyen en mode StandBy → rien n'est coupé, et
+    ceux de l'écran verrouillé n'ont pas changé de place.
+
 ## 20. Rappels qui s'espacent et réglage par appareil (plan 2026-12-22)
 
 **Faites d'abord les 6 essais marqués ★.** Installez la même version sur l'iPhone et sur le Mac, avec

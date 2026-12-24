@@ -11,6 +11,10 @@ import SwiftUI
 
 struct WidgetStreakLabel: View {
     let streak: StreakSnapshot
+    /// Par défaut, celle de l'écran verrouillé.
+    var font: Font = .caption2.weight(.semibold)
+    /// Petit widget : la goutte au-dessus du nombre.
+    var isStacked = false
 
     private var symbol: String {
         if streak.paused { return "pause.circle" }
@@ -26,12 +30,13 @@ struct WidgetStreakLabel: View {
     }
 
     var body: some View {
-        HStack(spacing: 3) {
+        let layout = isStacked ? AnyLayout(VStackLayout(spacing: 2)) : AnyLayout(HStackLayout(spacing: 3))
+        layout {
             Image(systemName: symbol)
             Text(streak.current, format: .number)
                 .monospacedDigit()
         }
-        .font(.caption2.weight(.semibold))
+        .font(font)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text("\(streak.current) regular days",
                                  comment: "Streak length; a regular day reaches half of the goal"))
