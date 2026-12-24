@@ -57,7 +57,7 @@ struct HabitCueEditor: View {
             }
         }
         .presentationDetents([.large])
-        .presentationBackground { WallpaperView(style: manager.effectiveWallpaper) }
+        .presentationBackground { ThemedWallpaper(style: manager.effectiveWallpaper) }
         .themedColorScheme()
     }
 
@@ -102,7 +102,13 @@ struct HabitCueEditor: View {
             .padding(.horizontal, 14)
             .padding(.vertical, 8)
             .frame(minHeight: 44)
-            .background(shape.fill(isChosen ? Brand.action : Brand.inset))
+            .background {
+                if isChosen {
+                    PieceFill(shape, Brand.action, felt: FeltFill(.rounded(22), \.action, lift: .badge))
+                } else {
+                    shape.fill(Brand.inset)
+                }
+            }
             .overlay(shape.strokeBorder(isChosen ? Color.clear : Brand.keyRim, lineWidth: 1))
             .contentShape(shape)
         }

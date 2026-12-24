@@ -148,12 +148,12 @@ struct PastDrinkForm: View {
     @ViewBuilder private var formButtons: some View {
         if check == nil {
             Button { onDone() } label: {
-                pill(String(localized: "Cancel", comment: "Cancel button"), fill: Brand.pillFill, label: Brand.labelOnDark)
+                pill(String(localized: "Cancel", comment: "Cancel button"), isMain: false)
             }
             .buttonStyle(PressableStyle())
         }
         Button(action: add) {
-            pill(String(localized: "Add", comment: "Past drink form: confirm"), fill: Brand.action, label: Brand.labelOnAction)
+            pill(String(localized: "Add", comment: "Past drink form: confirm"), isMain: true)
         }
         .buttonStyle(PressableStyle())
         // « Demander » : la touche Entrée d'un clavier vient de poser la question.
@@ -211,15 +211,21 @@ struct PastDrinkForm: View {
         }
     }
 
-    private func pill(_ title: String, fill: Color, label: Color) -> some View {
+    private func pill(_ title: String, isMain: Bool) -> some View {
         Text(verbatim: title)
             .font(BrandFonts.text(LogFormFit.fontSize, weight: .bold, relativeTo: .subheadline))
-            .foregroundStyle(label)
+            .foregroundStyle(isMain ? Brand.labelOnAction : Brand.labelOnDark)
             .lineLimit(1)
             .minimumScaleFactor(LogFormFit.minimumButtonScale)
             .padding(.horizontal, LogFormFit.buttonPadding)
             .frame(minHeight: 44)
-            .background(Capsule().fill(fill))
+            .background {
+                if isMain {
+                    PieceFill(Capsule(), Brand.action, felt: FeltFill(.capsule, \.action))
+                } else {
+                    Capsule().fill(Brand.pillFill)
+                }
+            }
             .contentShape(Capsule())
     }
     #else

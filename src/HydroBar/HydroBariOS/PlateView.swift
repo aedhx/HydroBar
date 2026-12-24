@@ -30,6 +30,7 @@ struct PlateView<Extra: View>: View {
     /// Où le doigt a lâché la plaque écartée : la sortie part de là.
     @State private var dismissX: CGFloat = 0
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.isFelt) private var isFelt
 
     init(symbol: String, symbolColor: Color, title: String, message: String, actionTitle: String?,
          onAction: @escaping () -> Void, onDismiss: @escaping () -> Void, dismissTitle: String? = nil,
@@ -56,9 +57,9 @@ struct PlateView<Extra: View>: View {
             HStack(alignment: .top, spacing: 12) {
                 Image(systemName: symbol)
                     .font(.system(size: 17, weight: .semibold))
-                    .foregroundStyle(symbolColor)
+                    .foregroundStyle(isFelt ? Brand.labelOnBadge : symbolColor)
                     .frame(width: 34, height: 34)
-                    .background(Circle().fill(Brand.pillFill))
+                    .background { PieceFill(Circle(), Brand.pillFill, felt: FeltFill(.capsule, \.badge, lift: .badge)) }
                     .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 1) {
                     Text(verbatim: title)
@@ -77,7 +78,7 @@ struct PlateView<Extra: View>: View {
                         .font(.system(size: 12, weight: .semibold))
                         .foregroundStyle(Brand.labelOnDark2)
                         .frame(width: 26, height: 26)
-                        .background(Circle().fill(Brand.labelOnDark.opacity(0.10)))
+                        .background { if !isFelt { Circle().fill(Brand.labelOnDark.opacity(0.10)) } }
                         .frame(width: 44, height: 44)
                         .contentShape(Rectangle())
                 }
@@ -91,7 +92,10 @@ struct PlateView<Extra: View>: View {
                         .font(BrandFonts.text(15, weight: .semibold, relativeTo: .subheadline))
                         .foregroundStyle(Brand.labelOnAction)
                         .frame(maxWidth: .infinity, minHeight: 44)
-                        .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Brand.action))
+                        .background {
+                            PieceFill(RoundedRectangle(cornerRadius: 12, style: .continuous), Brand.action,
+                                      felt: FeltFill(.rounded(12), \.action))
+                        }
                 }
                 .buttonStyle(PressableStyle())
                 .padding(.trailing, 6)

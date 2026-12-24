@@ -43,14 +43,47 @@ struct DrinkIcon: View {
 struct DrinkBadge: View {
     let drink: DrinkKind
     let diameter: CGFloat
+    @Environment(\.isFelt) private var isFelt
+
+    var body: some View {
+        if isFelt { FeltDrinkBadge(drink: drink, diameter: diameter) } else { GlassDrinkBadge(drink: drink, diameter: diameter) }
+    }
+}
+
+/// La pastille du Verre, sans condition : dans le menu de « Maintenir pour
+/// ajouter », une condition dans l'étiquette la décale d'un pixel.
+struct GlassDrinkBadge: View {
+    let drink: DrinkKind
+    let diameter: CGFloat
+
+    var body: some View {
+        DrinkGlyph(drink: drink, diameter: diameter)
+            .background(Circle().fill(Color(drinkTint: DrinkPalette.tint(at: drink.tint).badgeDisc)))
+            .accessibilityHidden(true)
+    }
+}
+
+/// Le même disque, en feutrine.
+struct FeltDrinkBadge: View {
+    let drink: DrinkKind
+    let diameter: CGFloat
+
+    var body: some View {
+        DrinkGlyph(drink: drink, diameter: diameter)
+            .background { FeltFill(.capsule, tone: FeltTone(DrinkPalette.tint(at: drink.tint).badgeDisc), lift: .badge) }
+            .accessibilityHidden(true)
+    }
+}
+
+private struct DrinkGlyph: View {
+    let drink: DrinkKind
+    let diameter: CGFloat
 
     var body: some View {
         Image(systemName: drink.symbol)
             .font(.system(size: diameter * 0.52, weight: .semibold))
             .foregroundStyle(Brand.labelOnAction)
             .frame(width: diameter, height: diameter)
-            .background(Circle().fill(Color(drinkTint: DrinkPalette.tint(at: drink.tint).badgeDisc)))
-            .accessibilityHidden(true)
     }
 }
 #endif
@@ -133,7 +166,13 @@ struct DrinkChipRow: View {
             .padding(.leading, hasIcon ? 11 : 14)
             .padding(.trailing, 14)
             .frame(minHeight: 44)
-            .background(Capsule().fill(isSelected ? Brand.action : Brand.pillFill))
+            .background {
+                if isSelected {
+                    PieceFill(Capsule(), Brand.action, felt: FeltFill(.capsule, \.action, lift: .badge))
+                } else {
+                    Capsule().fill(Brand.pillFill)
+                }
+            }
             .contentShape(Capsule())
     }
     #else

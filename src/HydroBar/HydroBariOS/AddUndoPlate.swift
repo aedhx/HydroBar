@@ -76,6 +76,7 @@ struct AddUndoPlate: View {
     let manager: HydrationManager
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.isFelt) private var isFelt
 
     var body: some View {
         Group {
@@ -103,8 +104,9 @@ struct AddUndoPlate: View {
                 .padding(.leading, 6)
                 .padding(.trailing, 4)
                 .cardSurface(.pill)
-                .overlay(alignment: .bottom) { countdownLine }
-                .clipShape(Capsule())
+                .overlay(alignment: .bottom) { if !isFelt { countdownLine } }
+                .overlay { if isFelt { Color.clear.overlay(alignment: .bottom) { countdownLine }.clipShape(Capsule()) } }
+                .modifier(GlassClip(shape: Capsule()))
                 .transition(.opacity.combined(with: .scale(scale: 0.95)))
             }
         }

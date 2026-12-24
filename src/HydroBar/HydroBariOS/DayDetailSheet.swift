@@ -65,7 +65,7 @@ struct DayDetailSheet: View {
         .padding(.bottom, 12)
         .drinkUndoPlate(undo, manager: manager, isAddingPastDrink: addsPastDrink)
         .presentationDetents([.medium, .large])
-        .presentationBackground { WallpaperView(style: manager.effectiveWallpaper) }
+        .presentationBackground { ThemedWallpaper(style: manager.effectiveWallpaper) }
         .themedColorScheme()
     }
 

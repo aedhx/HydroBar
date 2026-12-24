@@ -76,7 +76,7 @@ struct AssistantSheet: View {
             .toolbar { toolbar }
         }
         .presentationDetents([.large])
-        .presentationBackground { WallpaperView(style: manager.effectiveWallpaper) }
+        .presentationBackground { ThemedWallpaper(style: manager.effectiveWallpaper) }
         .themedColorScheme()
         .onAppear(perform: open)
         // Le journal devient illisible, ou revient : la réponse suit, et VoiceOver le dit.

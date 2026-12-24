@@ -99,6 +99,13 @@ struct FeltPalette {
     let rail, railStitch, hole, cardStitch: FeltTone
     /// La mer du bas de l'écran, du fond vers l'avant.
     let sea: [FeltTone]
+    /// Les fils : du bouton principal, puis des trois vagues de la mer.
+    let actionStitch: FeltTone
+    let seaStitch: [FeltTone]
+    /// Les petites étoiles du ciel de nuit.
+    let star: FeltTone
+    /// La pastille d'icône d'une plaque, et son icône.
+    let badge, onBadge: FeltTone
 
     // Les textes, icônes et repères.
     let ink, ink2: FeltTone
@@ -126,6 +133,7 @@ struct FeltPalette {
         action: 0x1C67D0, actionPressed: 0x1757B2,
         rail: 0xD5E6EA, railStitch: 0x7FB4CF, hole: 0xC3E2EE, cardStitch: 0xF2A077,
         sea: [0x4AA9EA, 0x2B87E3, 0x1C67D0],
+        actionStitch: 0xBFE2FF, seaStitch: [0xD3F0FF, 0xBFE2FF, 0xA9D6FF], star: 0xFFE9A8, badge: 0xDF5F2F, onBadge: 0xFFFFFF,
         ink: 0x14255C, ink2: 0x475385, skyInk2: 0x3A2A5E,
         accent: 0x1756AE, water: 0x2B87E3,
         goal: 0x17693A, goalLight: 0x3E9B66, warning: 0x9A4008, onGoal: 0xFFFFFF,
@@ -139,11 +147,12 @@ struct FeltPalette {
         action: 0x1F6BD6, actionPressed: 0x1A5ABB,
         rail: 0x2C3674, railStitch: 0x6F7FCF, hole: 0x10163B, cardStitch: 0x4C5AA8,
         sea: [0x2B57A8, 0x1F438C, 0x163370],
+        actionStitch: 0xA9D6FF, seaStitch: [0x8FB6EE, 0x7FA6E2, 0x6C92D2], star: 0xFFE9A8, badge: 0x5FB6EC, onBadge: 0x14255C,
         ink: 0xFBF3E1, ink2: 0xC3CDF0, skyInk2: 0xC3CDF0,
         accent: 0x8FD0F7, water: 0x3F9FEE,
         goal: 0x63D391, goalLight: 0xB9F0D0, warning: 0xFFB25C, onGoal: 0x10163B,
         pace: 0xFFCF5C, paceHoles: 0x3A2404, onWater: 0xFBF3E1,
-        control: cream(0.12), controlRim: cream(0.16), keyRim: cream(0.12), rim: cream(0.10), hairline: cream(0.16), skyControl: 0x28326C,
+        control: cream(0.12), controlRim: cream(0.16), keyRim: cream(0.12), rim: cream(0.10), hairline: cream(0.16), skyControl: 0x323C80,
         inset: cream(0.06), pill: cream(0.12), emptyCell: cream(0.12), well: cream(0.12), glassWall: cream(0.60))
 
     private static func ink(_ alpha: Double) -> FeltTone { FeltTone(0x14255C, alpha: alpha) }

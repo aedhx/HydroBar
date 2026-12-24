@@ -65,7 +65,7 @@ struct StreakSheet: View {
         // Carte ouverte, un balayage vers le bas ferme la carte (`MilestoneOverlay`), pas la feuille.
         .interactiveDismissDisabled(reopened != nil)
         .presentationDetents([.large])
-        .presentationBackground { WallpaperView(style: manager.effectiveWallpaper) }
+        .presentationBackground { ThemedWallpaper(style: manager.effectiveWallpaper) }
         .themedColorScheme()
     }
 
@@ -178,7 +178,7 @@ struct StreakSheet: View {
             .foregroundStyle(Brand.labelOnDark)
             .frame(maxWidth: .infinity)
             .padding(.vertical, 12)
-            .background(Capsule().fill(Brand.skyControl))
+            .background { PieceFill(Capsule(), Brand.skyControl, felt: FeltFill(.capsule, \.skyControl)) }
         } else {
             Button(String(localized: "Pause streak…", comment: "Opens the streak pause form")) {
                 showsPauseForm = true
@@ -188,7 +188,7 @@ struct StreakSheet: View {
             .foregroundStyle(Brand.labelOnDark)
             .frame(maxWidth: .infinity)
             .padding(.vertical, 12)
-            .background(Capsule().fill(Brand.skyControl))
+            .background { PieceFill(Capsule(), Brand.skyControl, felt: FeltFill(.capsule, \.skyControl)) }
         }
     }
 

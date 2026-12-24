@@ -46,6 +46,7 @@ struct HoldToAddButton: View {
     /// que la prise qui l'a lancé, jamais une prise plus récente.
     @State private var sessionID = 0
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.isFelt) private var isFelt
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     /// Le segment « Choisir la boisson » et sa pastille suivent Dynamic Type.
@@ -80,8 +81,7 @@ struct HoldToAddButton: View {
         HStack(spacing: 0) {
             holdArea
             // Filet entre le maintien et le choix de la boisson.
-            Rectangle()
-                .fill(Color.white.opacity(0.25))
+            divider
                 .frame(width: HoldLabelFit.dividerWidth)
                 .padding(.vertical, 12)
                 .accessibilityHidden(true)
@@ -94,23 +94,19 @@ struct HoldToAddButton: View {
         .fixedSize(horizontal: false, vertical: true)
         .frame(maxWidth: .infinity)
         .background {
-            shape.fill(isHolding ? Brand.actionPressed : Brand.action)
-                .overlay(alignment: .bottom) {
-                    GeometryReader { proxy in
-                        // L'eau qui monte pendant l'appui : un voile, pas
-                        // un liseré, d'où la valeur écrite en clair.
-                        Rectangle()
-                            .fill(Color.white.opacity(0.14))
-                            .overlay(alignment: .top) {
-                                Rectangle().fill(Brand.waterLine.opacity(0.9)).frame(height: 2)
-                            }
-                            .frame(height: isHolding ? proxy.size.height * fill : 0)
-                            .frame(maxHeight: .infinity, alignment: .bottom)
-                    }
-                }
+            if isFelt {
+                FeltFill(.key, \.action, lift: .button)
+                    // Déjà prête sous le doigt : rien à dessiner au début de l'appui.
+                    .overlay { FeltFill(.key, \.actionPressed, lift: .badge).opacity(isHolding ? 1 : 0) }
+                    .overlay { water(fill).clipShape(shape) }
+                    .overlay { FeltSeam(radius: 14, style: .button, \.actionStitch) }
+            } else {
+                shape.fill(isHolding ? Brand.actionPressed : Brand.action)
+                    .overlay(alignment: .bottom) { water(fill) }
+            }
         }
-        .overlay(shape.strokeBorder(Brand.keyRim, lineWidth: 1))
-        .clipShape(shape)
+        .overlay { GlassRim(shape, Brand.keyRim) }
+        .modifier(GlassClip(shape: shape))
         // L'appui enfonce la touche comme PressableStyle (0,97, courbe
         // du site en 0,2 s). L'animation ne porte que sur l'échelle.
         .animation(reduceMotion ? nil : Brand.uiCurve(0.2)) {
@@ -126,6 +122,25 @@ struct HoldToAddButton: View {
         .onChange(of: scenePhase) { _, phase in
             if phase != .active { stop() }
         }
+    }
+
+    /// L'eau qui monte pendant l'appui : un voile, pas un liseré, d'où la valeur
+    /// écrite en clair.
+    private func water(_ fill: Double) -> some View {
+        GeometryReader { proxy in
+            Rectangle()
+                .fill(Color.white.opacity(0.14))
+                .overlay(alignment: .top) {
+                    Rectangle().fill(Brand.waterLine.opacity(0.9)).frame(height: 2)
+                }
+                .frame(height: isHolding ? proxy.size.height * fill : 0)
+                .frame(maxHeight: .infinity, alignment: .bottom)
+        }
+    }
+
+    /// Entre le maintien et le choix de la boisson : un filet, ou une couture.
+    @ViewBuilder private var divider: some View {
+        if isFelt { FeltSeam(style: .divider, \.actionStitch) } else { Rectangle().fill(Color.white.opacity(0.25)) }
     }
 
     /// La zone du maintien : le libellé, le geste et l'action VoiceOver.
@@ -193,8 +208,17 @@ struct HoldToAddButton: View {
 
     /// Le segment « Choisir la boisson » : pastille de la boisson du maintien
     /// et chevron ; le menu système coche la boisson actuelle.
-    private var drinkMenu: some View {
+    @ViewBuilder private var drinkMenu: some View {
+        if isFelt {
+            drinkMenu { FeltDrinkBadge(drink: drink, diameter: badgeSize) }
+        } else {
+            drinkMenu { GlassDrinkBadge(drink: drink, diameter: badgeSize) }
+        }
+    }
+
+    private func drinkMenu(@ViewBuilder badge: () -> some View) -> some View {
         let current = drink
+        let badge = badge()
         return Menu {
             Picker(selection: Binding(get: { current.id },
                                       set: { id in
@@ -211,7 +235,7 @@ struct HoldToAddButton: View {
             }
         } label: {
             HStack(spacing: 3) {
-                DrinkBadge(drink: current, diameter: badgeSize)
+                badge
                 Image(systemName: "chevron.down")
                     .font(.system(size: 11, weight: .bold))
                     .foregroundStyle(Color.white.opacity(0.85))

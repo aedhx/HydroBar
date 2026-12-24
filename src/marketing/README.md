@@ -18,6 +18,7 @@ npm run screenshots:ios           # le rendu iPhone seul (après capture-ios.sh)
 npm run readme                    # images du README
 node render-icons.cjs             # icônes iPhone, pack Soutien et Mac (icon.html)
 node render-cards.cjs             # images des cartes de partage de l'app (felt.html), après une nouvelle icône
+node render-theme-felt.cjs        # trame et bords du thème Feutrine (FeltFibres, FeltEdge*, FeltCrest), 600 Ko au plus
 ```
 
 ## Deux chaînes

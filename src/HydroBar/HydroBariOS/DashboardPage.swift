@@ -63,7 +63,7 @@ struct DashboardPage: View {
     #endif
 }
 
-/// Indicateur de page discret, en bas, au-dessus du bord de la vitre.
+/// Indicateur de page discret, sur la mer sous la Feutrine, en bas, au-dessus du bord de la vitre.
 /// VoiceOver : « Page 1 sur 2 », réglable par balayage vertical.
 struct PageDots: View {
     /// La place que chaque page lui laisse en bas.
@@ -75,7 +75,7 @@ struct PageDots: View {
         HStack(spacing: 8) {
             ForEach(0..<count, id: \.self) { index in
                 Circle()
-                    .fill(Brand.labelOnDark.opacity(index == selection ? 0.95 : 0.35))
+                    .fill(Brand.labelOnWater.opacity(index == selection ? 0.95 : 0.35))
                     .frame(width: 7, height: 7)
             }
         }

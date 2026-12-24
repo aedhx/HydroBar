@@ -141,7 +141,7 @@ struct EmergencyBar: View {
                     .padding(.vertical, 12)
                     .frame(maxWidth: .infinity, minHeight: 60)
                     // Sans numéro, rien à toucher : pas l'air d'un bouton.
-                    .background(shape.fill(number == nil ? Brand.inset : alert == .medical ? Self.red : Brand.action))
+                    .background { background(isMedical: alert == .medical) }
                     .contentShape(shape)
             } else {
                 label(AssistantAnswerText.emergencyLine(number: number), size: 14)
@@ -157,6 +157,16 @@ struct EmergencyBar: View {
         .padding(.horizontal, 14)
         .padding(.vertical, alert == nil ? 2 : 14)
         .overlay(alignment: .top) { Rectangle().fill(Brand.hairline).frame(height: 1) }
+    }
+
+    @ViewBuilder private func background(isMedical: Bool) -> some View {
+        if number == nil {
+            shape.fill(Brand.inset)
+        } else if isMedical {
+            PieceFill(shape, Self.red, felt: FeltFill(.rounded(20), tone: 0xBF1724, lift: .button))
+        } else {
+            PieceFill(shape, Brand.action, felt: FeltFill(.rounded(20), \.action, lift: .button))
+        }
     }
 
     private var shape: RoundedRectangle { RoundedRectangle(cornerRadius: 20, style: .continuous) }

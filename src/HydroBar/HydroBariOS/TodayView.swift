@@ -97,6 +97,7 @@ struct TodayView: View {
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.dynamicTypeSize) var dynamicTypeSize
     @Environment(\.accessibilityReduceMotion) var reduceMotion
+    @Environment(\.isFelt) private var isFelt
 
     init(manager: HydrationManager, initialSheet: InitialSheet = .none,
          settingsDestination: SettingsDestination? = nil, isCovered: Bool = false,
@@ -328,7 +329,7 @@ struct TodayView: View {
         // même courbe (instantané avec « Réduire les animations »).
         .animation(reduceMotion ? nil : Self.plateCurve, value: addUndo.event?.id)
         .frame(maxHeight: .infinity)
-        .cardSurface(.card, tint: isGoalReached ? .goal : .neutral)
+        .cardSurface(.card, tint: isGoalReached ? .goal : .neutral, isSewn: true)
         .animation(reduceMotion ? nil : Brand.uiCurve(0.6), value: isGoalReached)
         .darkUnderGlass()
         .task { bonusCenter.update() }
@@ -476,7 +477,13 @@ struct TodayView: View {
         .padding(.top, 14)
         .padding(.bottom, 16)
         .overlay(alignment: .top) {
-            Rectangle().fill(Brand.hairline).frame(height: 1)
+            if isFelt {
+                FeltSeam(style: .hairline, \.cardStitch)
+                    .frame(height: 2)
+                    .padding(.horizontal, HoldLabelFit.controlsMargin)
+            } else {
+                Rectangle().fill(Brand.hairline).frame(height: 1)
+            }
         }
     }
 

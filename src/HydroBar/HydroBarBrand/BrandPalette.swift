@@ -36,14 +36,14 @@ enum Brand {
     static let labelOnAction = Color.white
     /// La coche sur le vert de l'objectif.
     static let labelOnGoal = Color.white.felt(\.onGoal)
+    /// L'icône d'une plaque, sur sa pastille de feutrine.
+    static let labelOnBadge = Color.white.felt(\.onBadge)
     /// Texte secondaire posé à même le fond de l'écran, hors de toute carte.
     static let labelOnSky2 = Color(red: 201 / 255, green: 214 / 255, blue: 238 / 255).felt(\.skyInk2)
     /// Bouton rond posé à même le fond de l'écran : une vitre, ou une pièce de feutrine.
     static let skyControl = Color.white.opacity(0.14).felt(\.skyControl)
     /// Le trou de l'anneau, au-dessus de l'eau.
     static let ringHole = Color(red: 14 / 255, green: 16 / 255, blue: 22 / 255).opacity(0.72 * 0.5).felt(\.hole)
-    /// Le fond de l'écran sous la Feutrine ; le Verre a `WallpaperView`.
-    static let sky = Color.clear.felt(\.sky)
     /// Le pourcentage, posé sur l'eau.
     static let labelOnWater = Color.white.felt(\.onWater)
     /// Le repère d'allure de l'anneau, et ce qui le cerne sous la Feutrine.

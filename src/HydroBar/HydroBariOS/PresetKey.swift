@@ -38,6 +38,7 @@ struct PresetKey: View {
     @State private var taps = 0
     @State private var center: CGPoint = .zero
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.isFelt) private var isFelt
 
     private static let shape = RoundedRectangle(cornerRadius: 14, style: .continuous)
 
@@ -64,7 +65,7 @@ struct PresetKey: View {
     // MARK: - Touche
 
     /// Le dessus de la touche : pastille de la boisson et volume.
-    private func face(fill: Color, label: Color = Brand.labelOnDark) -> some View {
+    private func face(isLit: Bool = false) -> some View {
         VStack(spacing: 2) {
             // Chaque touche porte la pastille de sa boisson, l'eau comprise :
             // la rangée reste homogène, lisible aussi sur le flash bleu.
@@ -72,7 +73,7 @@ struct PresetKey: View {
             Text(verbatim: manager.displayValue(for: preset.ml))
                 .font(BrandFonts.text(18, weight: .bold, relativeTo: .headline))
                 .monospacedDigit()
-                .foregroundStyle(label)
+                .foregroundStyle(isLit ? Brand.labelOnAction : Brand.labelOnDark)
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
         }
@@ -81,8 +82,15 @@ struct PresetKey: View {
         // Même hauteur pour toutes les touches de la rangée (la rangée
         // fige sa hauteur sur la plus haute).
         .frame(maxWidth: .infinity, minHeight: 52, maxHeight: .infinity)
-        .background(Self.shape.fill(fill))
-        .overlay(Self.shape.strokeBorder(Brand.keyRim, lineWidth: 1))
+        .background {
+            if isFelt {
+                // Deux pièces l'une sur l'autre : l'éclat fond de l'une à l'autre.
+                FeltFill(.key, \.key).overlay { FeltFill(.key, \.action).opacity(isLit ? 1 : 0) }
+            } else {
+                Self.shape.fill(isLit ? Brand.action : Brand.waterTint)
+            }
+        }
+        .overlay { GlassRim(Self.shape, Brand.keyRim) }
         .contentShape(Self.shape)
     }
 
@@ -91,7 +99,7 @@ struct PresetKey: View {
         return Button {
             add(manager.drink(withID: preset.drinkID))
         } label: {
-            face(fill: flash ? Brand.action : Brand.waterTint, label: flash ? Brand.labelOnAction : Brand.labelOnDark)
+            face(isLit: flash)
         }
         .buttonStyle(PressableStyle())
         // L'aperçu de l'appui long suit les coins arrondis de la touche.
@@ -130,7 +138,7 @@ struct PresetKey: View {
     /// En mode Modifier : le même dessus, un crayon, et l'éditeur au toucher.
     private var editingKey: some View {
         Button(action: onEdit) {
-            face(fill: Brand.waterTint)
+            face()
                 .overlay(alignment: .topTrailing) {
                     Image(systemName: "pencil.circle.fill")
                         .font(.system(size: 18, weight: .semibold))

@@ -85,7 +85,10 @@ struct NotificationPlate: View {
             glyph
                 .font(.system(size: bannerGlyphSize, weight: .semibold))
                 .frame(width: 38, height: 38)
-                .background(RoundedRectangle(cornerRadius: 9, style: .continuous).fill(Brand.action))
+                .background {
+                    PieceFill(RoundedRectangle(cornerRadius: 9, style: .continuous), Brand.action,
+                              felt: FeltFill(.rounded(9), \.action, lift: .badge))
+                }
                 .accessibilityHidden(true)
         case .preview:
             let tile = RoundedRectangle(cornerRadius: previewIconSize * 0.24, style: .continuous)
@@ -93,9 +96,9 @@ struct NotificationPlate: View {
                 // Le glyphe suit la tuile (qui suit Dynamic Type), sans plus.
                 .font(.system(size: previewIconSize * 0.42, weight: .semibold))
                 .frame(width: previewIconSize, height: previewIconSize)
-                .background(tile.fill(Brand.action))
+                .background { PieceFill(tile, Brand.action, felt: FeltFill(.rounded(previewIconSize * 0.24), \.action, lift: .badge)) }
                 // Liseré de l'icône, à 18 % : propre à la tuile, pas de jeton.
-                .overlay(tile.strokeBorder(Color.white.opacity(0.18), lineWidth: 1))
+                .overlay { GlassRim(tile, Color.white.opacity(0.18)) }
                 .accessibilityHidden(true)
         }
     }

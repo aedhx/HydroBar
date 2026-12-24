@@ -127,7 +127,7 @@ struct RootView: View {
                          selection: Binding(get: { page.rawValue },
                                             set: { page = Page(rawValue: $0) ?? .today }))
             }
-            .background { WallpaperView(style: manager.effectiveWallpaper).ignoresSafeArea() }
+            .background { ThemedWallpaper(style: manager.effectiveWallpaper, isMainScreen: true, hasStars: page == .today).ignoresSafeArea() }
             // Sous la carte, rien n'est lu : ni les pages, ni les points du pager.
             .accessibilityHidden(shownMilestone != nil)
             .overlay { milestoneCard }

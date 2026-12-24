@@ -132,7 +132,7 @@ struct PhoneOnboardingView: View {
         .background { Color.clear.cardSurface(.card) }
         .padding(12)
         .frame(maxWidth: .infinity)
-        .background { WallpaperView(style: manager.effectiveWallpaper).ignoresSafeArea() }
+        .background { ThemedWallpaper(style: manager.effectiveWallpaper).ignoresSafeArea() }
         .foregroundStyle(Brand.labelOnDark)
         .tint(Brand.action)
         .darkUnderGlass()
@@ -402,8 +402,8 @@ extension PhoneOnboardingView {
                 .minimumScaleFactor(0.8)
                 .padding(.horizontal, 14)
                 .frame(minHeight: 44)
-                .background(shape.fill(Brand.waterTint))
-                .overlay(shape.strokeBorder(Brand.keyRim, lineWidth: 1))
+                .background { PieceFill(shape, Brand.waterTint, felt: FeltFill(.rounded(10), \.key)) }
+                .overlay { GlassRim(shape, Brand.keyRim) }
                 .contentShape(shape)
         }
         .buttonStyle(PressableStyle())
@@ -513,8 +513,8 @@ extension PhoneOnboardingView {
                     .padding(.horizontal, 12)
                     .padding(.vertical, 12)
                     .frame(maxWidth: .infinity, minHeight: 56)
-                    .background(shape.fill(Brand.action))
-                    .overlay(shape.strokeBorder(Brand.keyRim, lineWidth: 1))
+                    .background { PieceFill(shape, Brand.action, felt: FeltFill(.key, \.action, lift: .button)) }
+                    .overlay { GlassRim(shape, Brand.keyRim) }
                     .contentShape(shape)
             }
             .buttonStyle(PressableStyle())

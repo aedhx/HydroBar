@@ -64,7 +64,7 @@ struct DrinkingGlassView: View {
         .padding(.horizontal, 20)
         .padding(.vertical, 12)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background { WallpaperView(style: manager.effectiveWallpaper).ignoresSafeArea() }
+        .background { ThemedWallpaper(style: manager.effectiveWallpaper).ignoresSafeArea() }
         .contentShape(Rectangle())
         .gesture(DragGesture(minimumDistance: 30).onEnded { value in
             if value.translation.height > 120 { dismiss() }
@@ -103,7 +103,10 @@ struct DrinkingGlassView: View {
                         .font(BrandFonts.text(17, weight: .bold, relativeTo: .headline))
                         .foregroundStyle(.white)
                         .frame(maxWidth: .infinity, minHeight: 52)
-                        .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Brand.action))
+                        .background {
+                            PieceFill(RoundedRectangle(cornerRadius: 14, style: .continuous), Brand.action,
+                                      felt: FeltFill(.key, \.action, lift: .button))
+                        }
                 }
                 .buttonStyle(PressableStyle())
             }

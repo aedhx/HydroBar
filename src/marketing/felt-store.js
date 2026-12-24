@@ -68,13 +68,13 @@ const FeltStore = (() => {
       fill.setTransform(new DOMMatrix().scale(side / image.width));
       return fill;
     };
-    const texture = (pen, path) => {
+    const texture = (pen, path, grain) => {
       pen.save();
       pen.clip(path);
-      pen.globalCompositeOperation = 'multiply'; pen.globalAlpha = 0.22;
+      pen.globalCompositeOperation = 'multiply'; pen.globalAlpha = 0.22 * grain;
       pen.fillStyle = pattern(pen, relief, 300);
       pen.fillRect(origin, 0, width, height);
-      pen.globalCompositeOperation = 'soft-light'; pen.globalAlpha = 1;
+      pen.globalCompositeOperation = 'soft-light'; pen.globalAlpha = grain;
       pen.fillStyle = pattern(pen, strands, fibres.side);
       pen.fillRect(origin, 0, width, height);
       pen.restore();
@@ -109,8 +109,8 @@ const FeltStore = (() => {
       pen.restore();
     };
 
-    /** Une pièce de feutrine : ombre douce, aplat, trame, brins du bord. */
-    const piece = (pen, outline, hex, { edge = outline, seed = 1, hair = 1, blur = 16, lift = -5, shadow = 0.5 } = {}) => {
+    /** Une pièce de feutrine : ombre douce, aplat, trame (`grain`, de 0 à 1), brins du bord. */
+    const piece = (pen, outline, hex, { edge = outline, seed = 1, hair = 1, blur = 16, lift = -5, shadow = 0.5, grain = 1 } = {}) => {
       const path = trace(outline);
       pen.save();
       if (shadow) {
@@ -119,7 +119,7 @@ const FeltStore = (() => {
       pen.fillStyle = hex;
       pen.fill(path);
       pen.restore();
-      texture(pen, path);
+      if (grain) texture(pen, path, grain);
       if (edge) fuzz(pen, edge, rgb(hex), seed, hair);
     };
 

@@ -4,24 +4,15 @@
 //
 //  Le fond d'écran du site, dessiné en vectoriel : dégradé vert-bleu,
 //  deux taches de couleur, des rubans colorés et une tache marine floutés.
+//  Celui du Verre ; l'app pose `ThemedWallpaper`, qui suit le thème.
 //
 
 import SwiftUI
 
 struct WallpaperView: View {
     var style: WallpaperStyle = .origin
-    @Environment(\.isFelt) private var isFelt
 
-    /// Feutrine : le ciel, en aplat en attendant la matière et la mer.
-    @ViewBuilder var body: some View {
-        if isFelt {
-            Brand.sky.accessibilityHidden(true)
-        } else {
-            wallpaper
-        }
-    }
-
-    private var wallpaper: some View {
+    var body: some View {
         let colors = Self.palette(for: style)
         return Canvas { context, size in
             let rect = CGRect(origin: .zero, size: size)

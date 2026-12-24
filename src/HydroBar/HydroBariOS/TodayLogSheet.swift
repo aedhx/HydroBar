@@ -91,7 +91,7 @@ struct TodayLogSheet: View {
             Text("The \(events.count) drinks logged today will be removed. You can undo right after.",
                  comment: "Confirmation message before resetting the day; %lld is the number of drinks")
         }
-        .presentationBackground { WallpaperView(style: manager.effectiveWallpaper) }
+        .presentationBackground { ThemedWallpaper(style: manager.effectiveWallpaper) }
         .themedColorScheme()
     }
 

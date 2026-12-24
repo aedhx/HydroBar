@@ -36,6 +36,7 @@ extension Brand {
 private struct CardSurfaceModifier: ViewModifier {
     let level: SurfaceLevel
     let tint: SurfaceTint
+    let isSewn: Bool
     @Environment(\.cardStyle) private var style
 
     func body(content: Content) -> some View {
@@ -51,7 +52,7 @@ private struct CardSurfaceModifier: ViewModifier {
         switch style {
         case .glass: glass(content, shape: shape)
         case .liquid: liquid(content, shape: shape)
-        case .felt: content.clipShape(shape).background { shape.fill(feltColor) }
+        case .felt: content.clipShape(shape).background { felt }
         case .solid:
             content
                 .clipShape(shape)
@@ -132,9 +133,15 @@ private struct CardSurfaceModifier: ViewModifier {
         }
     }
 
-    /// Aplat, en attendant la matière. L'objectif atteint garde la couleur de la
-    /// carte : c'est l'eau qui passe au vert (spec 2026-12-24 § 4).
-    private var feltColor: Color { level == .card ? Brand.matDark : Brand.plate }
+    /// L'objectif atteint garde la couleur de la carte : c'est l'eau qui passe
+    /// au vert (spec 2026-12-24 § 4).
+    private var felt: FeltFill {
+        switch level {
+        case .card: FeltFill(.card, \.card, grain: FeltFill.cardGrain, lift: .card, stitch: isSewn ? \.cardStitch : nil)
+        case .plate: FeltFill(.plate, \.plate)
+        case .pill: FeltFill(.capsule, \.plate)
+        }
+    }
 
     private var solidColor: Color {
         if level == .pill { return Brand.solidRaised }
@@ -149,8 +156,9 @@ private struct CardSurfaceModifier: ViewModifier {
 
 extension View {
     /// Fond de surface : carte (rayon 26), plaque (18) ou pastille (capsule),
-    /// dans le style de carte courant.
-    func cardSurface(_ level: SurfaceLevel, tint: SurfaceTint = .neutral) -> some View {
-        modifier(CardSurfaceModifier(level: level, tint: tint))
+    /// dans le style de carte courant. `isSewn` : la grande carte d'Aujourd'hui,
+    /// seule à porter une couture sous la Feutrine.
+    func cardSurface(_ level: SurfaceLevel, tint: SurfaceTint = .neutral, isSewn: Bool = false) -> some View {
+        modifier(CardSurfaceModifier(level: level, tint: tint, isSewn: isSewn))
     }
 }

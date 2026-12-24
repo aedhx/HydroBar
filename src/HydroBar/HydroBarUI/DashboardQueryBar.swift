@@ -98,8 +98,8 @@ struct DashboardQueryBar: View {
                 .font(.system(size: 20, weight: .semibold))
                 .foregroundStyle(query.isFiltered ? Brand.waterLight : Brand.labelOnDark)
                 .frame(width: 44, height: 44)
-                .background(Circle().fill(Brand.skyControl))
-                .overlay(Circle().strokeBorder(Brand.glassControlRim, lineWidth: 1))
+                .background { PieceFill(Circle(), Brand.skyControl, felt: FeltFill(.capsule, \.skyControl)) }
+                .overlay { GlassRim(Circle(), Brand.glassControlRim) }
                 .contentShape(Circle())
                 #else
                 .font(Theme.Font.control)

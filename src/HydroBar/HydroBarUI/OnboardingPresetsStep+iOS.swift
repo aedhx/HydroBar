@@ -75,13 +75,13 @@ extension PhoneOnboardingView {
         .padding(.horizontal, 6)
         .padding(.vertical, 16)
         .frame(maxWidth: .infinity)
-        .background(shape.fill(Brand.waterTint))
+        .background { PieceFill(shape, Brand.waterTint, felt: FeltFill(.key, \.key)) }
         .overlay {
             // Le preset de l'aperçu porte un liseré d'eau claire.
             if index == shownPreviewPreset {
                 shape.strokeBorder(Brand.waterLight.opacity(0.85), lineWidth: 2)
             } else {
-                shape.strokeBorder(Brand.keyRim, lineWidth: 1)
+                GlassRim(shape, Brand.keyRim)
             }
         }
         .contentShape(shape)
