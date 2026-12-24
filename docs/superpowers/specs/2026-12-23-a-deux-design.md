@@ -8,11 +8,15 @@ Deux personnes comptent leurs bonnes journées communes, et peuvent se dire « S
 
 ## 2. Ce que l'autre voit
 
-« Bonne journée », ou rien. Jamais une quantité, une boisson, un objectif, une pause, une raison d'usage, ni un jour « manqué ». Une bonne journée est celle que la série calme compte déjà (la moitié de l'objectif). Elle se calcule sur les prises notées dans HydroBar, jamais sur une donnée lue dans Santé.
+« Bonne journée », ou rien. Jamais une quantité, une boisson, un objectif, une pause, une raison d'usage, ni un jour « manqué ». Une bonne journée est celle que la série calme compte déjà (la moitié de l'objectif). Elle se calcule sur les prises notées dans HydroBar, jamais sur une prise lue dans Santé. Le seuil est la moitié de l'objectif du jour ; si la personne a accepté à la main un supplément après le sport, il en fait partie, comme pour sa série. La politique de confidentialité et les notes de relecture le disent.
 
 **Révisé le 2026-12-24.** Le chiffre commun est « 14 bonnes journées à deux ce mois-ci » : les jours du mois où les deux ont eu une bonne journée, depuis le lien. Il ne redescend pas quand un jour manque, et repart avec le mois, comme le paysage.
 
 Pourquoi pas une série qui casse : à deux, « En pause » dit forcément que c'est l'autre, et une série rompue désigne un fautif. Une pause ne se partage donc pas, et rien ne se perd pendant qu'elle dure. Une journée corrigée après coup (prise ajoutée ou retirée) corrige le chiffre.
+
+Un voyage ne réécrit pas le passé : quand un appareil change de fuseau, il ne publie ni ne retire plus rien pour les jours d'avant. Le jour du lien est figé au moment du lien.
+
+Retirer quelqu'un (« Ce n'est pas la bonne personne ») supprime toute la zone ; une nouvelle invitation en crée une autre.
 
 Avant de créer ou d'accepter une invitation, un écran dit exactement ce qui est partagé, avec le prénom choisi, et demande l'accord. Il dit aussi qu'iCloud garde l'heure d'écriture des fiches.
 
