@@ -21,6 +21,7 @@ struct KnowledgeSettingsCard: View {
         SettingsCard(footer: isExpanded ? Text(verbatim: KnowledgeCardText.disclaimer) : nil) {
             DisclosureGroup(isExpanded: expansion) {
                 VStack(alignment: .leading, spacing: 8) {
+                    askButton
                     KnowledgeCardRows(goalSuggestionsOff: goalSuggestionsOff)
                 }
                 .padding(.top, 8)
@@ -32,5 +33,26 @@ struct KnowledgeSettingsCard: View {
                     .onTapGesture { expansion.wrappedValue.toggle() }
             }
         }
+    }
+    /// Le champ s'ouvre dans le popover de la barre des menus, jamais dans une fenêtre.
+    private var askButton: some View {
+        Button {
+            AppNavigation.shared.isAskRequested = true
+            DeepLinkRouter.shared.presenter?.presentPopover(showing: .main)
+        } label: {
+            Label {
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(verbatim: AssistantAnswerText.title).fontWeight(.medium)
+                    Text(verbatim: AssistantAnswerText.placeholder)
+                        .font(Theme.Font.caption)
+                        .foregroundStyle(.secondary)
+                }
+            } icon: {
+                Image(systemName: "text.bubble.fill").foregroundStyle(Theme.water)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
     }
 }

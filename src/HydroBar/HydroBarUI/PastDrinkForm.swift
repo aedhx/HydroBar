@@ -17,6 +17,32 @@ struct IntakeCheck {
     let date: Date
     /// « Ajouter » : la quantité, la boisson et l'heure telles que corrigées.
     let onConfirm: (_ ml: Double, _ drinkID: String, _ date: Date) -> Void
+    /// Mac : la touche Entrée ajoute. Faux tant que le champ de la question a
+    /// le focus : elle y pose la question.
+    var takesReturn = true
+}
+
+/// « Ajouter » sur la carte de « Demander » : une seule fois, et jamais par une
+/// touche Entrée tenue, ou frappée deux fois en posant la question.
+struct IntakeConfirmation: Equatable {
+    /// La carte qui arrive ignore la touche Entrée ce temps-là.
+    static let returnDelay: TimeInterval = 0.6
+
+    /// La touche Entrée, tapée ou restée enfoncée.
+    enum ReturnKey { case pressed, held }
+
+    var shownAt: Date
+    private var isDone = false
+
+    init(shownAt: Date) { self.shownAt = shownAt }
+
+    /// - Parameter key: la touche Entrée ; nil pour un clic ou un toucher.
+    /// - Returns: vrai une seule fois : la prise peut partir.
+    mutating func claim(at now: Date, key: ReturnKey?) -> Bool {
+        guard !isDone, key != .held, key != .pressed || now.timeIntervalSince(shownAt) >= Self.returnDelay else { return false }
+        isDone = true
+        return true
+    }
 }
 
 struct PastDrinkForm: View {
@@ -39,6 +65,7 @@ struct PastDrinkForm: View {
     @State private var isInvalid = false
     /// Eau par défaut (spec § 3.5).
     @State private var drinkID: String
+    @State private var confirmation = IntakeConfirmation(shownAt: Date())
 
     init(manager: HydrationManager, day: Date? = nil, check: IntakeCheck? = nil, onAdded: @escaping (Double) -> Void = { _ in },
          onDone: @escaping () -> Void = {}) {
@@ -129,7 +156,8 @@ struct PastDrinkForm: View {
             pill(String(localized: "Add", comment: "Past drink form: confirm"), fill: Brand.action)
         }
         .buttonStyle(PressableStyle())
-        .keyboardShortcut(.defaultAction)
+        // « Demander » : la touche Entrée d'un clavier vient de poser la question.
+        .keyboardShortcut(check == nil ? .defaultAction : nil)
     }
 
     private var whenTitle: Text { Text("When", comment: "Past drink form: date and time") }
@@ -195,9 +223,11 @@ struct PastDrinkForm: View {
             .contentShape(Capsule())
     }
     #else
+    @FocusState private var isTypingAmount: Bool
+
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            DrinkChipRow(manager: manager, selectedID: $drinkID)
+            DrinkChipRow(manager: manager, selectedID: $drinkID, firstID: check?.drinkID)
 
             DatePicker(String(localized: "When", comment: "Past drink form: date and time"),
                        selection: $date, in: allowedDates, displayedComponents: dateComponents)
@@ -210,11 +240,14 @@ struct PastDrinkForm: View {
                 TextField("", text: $amountText)
                     .textFieldStyle(.roundedBorder)
                     .frame(width: 70)
+                    .focused($isTypingAmount)
                     .onSubmit(add)
                 Text(verbatim: manager.selectedUnit.symbol)
                     .font(Theme.Font.callout)
                     .foregroundColor(.secondary)
-                Spacer()
+                Spacer(minLength: 0)
+                // « Demander » : tout tient sans défiler, et sa croix annule déjà.
+                if check != nil { addButton }
             }
 
             if isInvalid {
@@ -226,23 +259,45 @@ struct PastDrinkForm: View {
                     .foregroundColor(.orange)
             }
 
-            HStack {
-                Spacer()
-                Button(String(localized: "Cancel", comment: "Cancel button")) { onDone() }
-                Button(String(localized: "Add", comment: "Past drink form: confirm"), action: add)
-                    .keyboardShortcut(.defaultAction)
+            if check == nil {
+                HStack {
+                    Spacer()
+                    Button(String(localized: "Cancel", comment: "Cancel button")) { onDone() }
+                    addButton
+                }
+                .controlSize(.small)
             }
-            .controlSize(.small)
         }
         .padding(8)
         .background(Color.primary.opacity(0.04))
         .cornerRadius(6)
-        .onAppear { amountText = fieldText(manager.quickPresets.first?.ml ?? 250) }
+        .onAppear {
+            guard let check else { amountText = fieldText(manager.quickPresets.first?.ml ?? 250); return }
+            amountText = check.ml.map(fieldText) ?? ""
+            // Entrée ajoute, une fois la carte lue ; la quantité se corrige aussitôt.
+            isTypingAmount = true
+            confirmation.shownAt = Date()
+        }
+    }
+
+    private var addButton: some View {
+        Button(String(localized: "Add", comment: "Past drink form: confirm"), action: add)
+            .keyboardShortcut(check?.takesReturn ?? true ? .defaultAction : nil)
     }
     #endif
 
     private func fieldText(_ ml: Double) -> String {
         NumberInput.fieldText(manager.selectedUnit.fromMl(ml), fractionDigits: manager.selectedUnit.inputFractionDigits)
+    }
+
+    /// La touche Entrée qui a déclenché « Ajouter » ; l'iPhone n'en a pas ici.
+    private static var returnKey: IntakeConfirmation.ReturnKey? {
+        #if os(macOS)
+        guard let event = NSApp.currentEvent, event.type == .keyDown else { return nil }
+        return event.isARepeat ? .held : .pressed
+        #else
+        nil
+        #endif
     }
 
     private func add() {
@@ -256,7 +311,10 @@ struct PastDrinkForm: View {
             isInvalid = true
             return
         }
-        if let check { return check.onConfirm(ml, drinkID, min(date, manager.displayedNow)) }
+        if let check {
+            guard confirmation.claim(at: Date(), key: Self.returnKey) else { return }
+            return check.onConfirm(ml, drinkID, min(date, manager.displayedNow))
+        }
         manager.addPastDrink(amount: ml, at: min(date, Date()), drink: manager.drink(withID: drinkID))
         onAdded(ml)
         onDone()

@@ -10,9 +10,16 @@ import SwiftUI
 
 struct KnowledgeSettingsForm: View {
     @ObservedObject var manager: HydrationManager
+    @State private var showsAssistant = false
+    /// La prise ajoutée d'ici : la plaque « Annuler » d'Aujourd'hui est derrière les réglages.
+    @State private var added: IntakeEvent?
 
     var body: some View {
         Form {
+            Section {
+                askButton
+                if let added { addedRow(added) }
+            }
             Section {
                 KnowledgeCardRows(goalSuggestionsOff: manager.goalSuggestionsAreOff)
             } footer: {
@@ -20,6 +27,42 @@ struct KnowledgeSettingsForm: View {
             }
         }
         .navigationTitle(Text(verbatim: KnowledgeCardText.sectionTitle))
+        .sheet(isPresented: $showsAssistant) {
+            AssistantSheet(manager: manager) { added = $0 }
+        }
+    }
+
+    private var askButton: some View {
+        Button {
+            added = nil
+            showsAssistant = true
+        } label: {
+            Label {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(verbatim: AssistantAnswerText.title).foregroundStyle(Color.primary)
+                    Text(verbatim: AssistantAnswerText.placeholder)
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                }
+            } icon: {
+                Image(systemName: "text.bubble.fill")
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .contentShape(Rectangle())
+        }
+    }
+
+    private func addedRow(_ event: IntakeEvent) -> some View {
+        HStack {
+            Text(verbatim: AssistantAnswerText.added(manager.addedText(for: event)))
+                .foregroundStyle(.secondary)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            Button(String(localized: "Undo", comment: "Undo menu item")) {
+                manager.removeEvent(id: event.id)
+                added = nil
+            }
+            .buttonStyle(.borderless)
+        }
     }
 }
 

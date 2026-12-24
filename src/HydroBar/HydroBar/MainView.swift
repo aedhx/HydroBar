@@ -118,6 +118,8 @@ struct MainView: View {
     @State private var plates = PopoverPlateState()
     /// L'éditeur du déclic, à la place d'Aujourd'hui ou des statistiques.
     @State private var cue = HabitCueEditing()
+    /// « Demander » : la question ne vit qu'ici, le popover fermé l'oublie.
+    @State private var asking = AssistantAsking()
     @AppStorage(TodayLogView.expandedKey) private var isLogExpanded = false
 
     /// La hauteur libre sous l'en-tête : le bas d'Aujourd'hui reste accessible.
@@ -125,7 +127,7 @@ struct MainView: View {
         PopoverHeight.content(screen: navigation.popoverScreenHeight ?? NSScreen.main?.visibleFrame.height ?? 800)
     }
 
-    private var isTodayShown: Bool { currentView != .statistics && !cue.isOpen(in: .today) }
+    private var isTodayShown: Bool { currentView != .statistics && !cue.isOpen(in: .today) && !asking.isOpen }
     
     var body: some View {
         VStack(spacing: 0) {
@@ -179,11 +181,12 @@ struct MainView: View {
                 case .main, .settings:
                     // Les réglages ont leur fenêtre : le popover n'affiche
                     // jamais `.settings`.
-                    if let draft = $cue.draft(in: .today) {
+                    // « Demander », ouvert des réglages, passe devant une saisie en cours, qui revient ensuite.
+                    if !asking.isOpen, let draft = $cue.draft(in: .today) {
                         HabitCueEditorMac(manager: manager, draft: draft, onClose: finishCue)
                             .padding(Theme.Spacing.inset)
                     } else {
-                        MainContentView(manager: manager, plates: $plates, maxHeight: maxContentHeight,
+                        MainContentView(manager: manager, plates: $plates, asking: $asking, maxHeight: maxContentHeight,
                                         onEditCue: { cue.open($0, in: .today, fromOffer: true) },
                                         openStatistics: { currentView = .statistics })
                     }
@@ -210,14 +213,28 @@ struct MainView: View {
             // Vue demandée par un deep link `hydrobar://open/...`.
             if let request, request.view != .settings { currentView = request.view }
         }
+        .onChange(of: navigation.isAskRequested) { openRequestedAsk() }
+        .onChange(of: currentView) { if currentView != .main { asking.close() } }
         .background(PopoverPlateClock(manager: manager, isLogOpen: isLogExpanded && isTodayShown, plates: $plates).equatable())
-        .onDisappear { cue.popoverClosed(at: Date()) }
+        .onDisappear {
+            cue.popoverClosed(at: Date())
+            asking.close()
+        }
         .onAppear {
             // Une saisie trop ancienne s'efface : le popover s'ouvre sur l'anneau.
             if cue.popoverOpened(at: Date(), isAllowed: manager.showsHabits, calendar: .current) { currentView = .main }
             // Une semaine finie entre dans l'historique à l'ouverture du popover.
             manager.recordFinishedChallenge()
+            openRequestedAsk()
         }
+    }
+
+    /// « Demander », en tête de « Comprendre » : le champ s'ouvre ici, jamais dans une fenêtre.
+    private func openRequestedAsk() {
+        guard navigation.isAskRequested else { return }
+        navigation.isAskRequested = false
+        currentView = .main
+        asking.open()
     }
 
     /// L'éditeur se ferme : ouvert depuis « En faire une habitude ? », il y a répondu.
@@ -242,6 +259,7 @@ struct MainView: View {
 struct MainContentView: View {
     @ObservedObject var manager: HydrationManager
     @Binding var plates: PopoverPlateState
+    @Binding var asking: AssistantAsking
     /// Au-delà, le journal raccourcit, puis tout défile (`PopoverHeight`).
     let maxHeight: CGFloat
     /// Ouvre l'éditeur du déclic à la place de ce contenu.
@@ -253,6 +271,9 @@ struct MainContentView: View {
     @State private var isConfirmingReset = false
     @State private var contentHeight: CGFloat = 0
     @State private var logListHeight: CGFloat = 0
+    /// Le bas de l'anneau : « Demander » commence dessous.
+    @State private var ringHeight: CGFloat = 0
+    private static let topID = "top"
 
     /// Libellé du bouton : son rôle au repos, le total ajouté pendant l'appui.
     private var holdButtonLabel: String {
@@ -265,14 +286,28 @@ struct MainContentView: View {
     /// couperait un ajout maintenu en cours. Elle ne fait alors rien.
     var body: some View {
         let fits = contentHeight <= maxHeight
-        ScrollView {
-            content
-                .onGeometryChange(for: CGFloat.self, of: { $0.size.height }) { contentHeight = $0 }
+        ScrollViewReader { reader in
+            ScrollView {
+                content
+                    .onGeometryChange(for: CGFloat.self, of: { $0.size.height }) { contentHeight = $0 }
+                    .id(Self.topID)
+            }
+            .scrollDisabled(fits || asking.isOpen)
+            .scrollClipDisabled(fits)
+            .scrollIndicators(fits || asking.isOpen ? .hidden : .automatic)
+            .onChange(of: asking.isOpen) { if asking.isOpen { reader.scrollTo(Self.topID, anchor: .top) } }
         }
-        .scrollDisabled(fits)
-        .scrollClipDisabled(fits)
-        .scrollIndicators(fits ? .hidden : .automatic)
         .frame(maxHeight: maxHeight)
+        // Par-dessus, et non à la place : le popover garde sa hauteur au point près.
+        .overlay(alignment: .top) {
+            if asking.isOpen {
+                AssistantPanelMac(manager: manager, asking: $asking)
+                    .padding(.horizontal, 20)
+                    .padding(.bottom, 16)
+                    .padding(.top, ringHeight)
+                    .transition(.opacity)
+            }
+        }
     }
 
     private var content: some View {
@@ -280,7 +315,27 @@ struct MainContentView: View {
             // Jauge circulaire
             ProgressRingView(manager: manager, theme: manager.effectiveRingTheme)
                 .padding(.top, 20)
+                // La marge du haut, l'anneau et l'écart qui le suit.
+                .onGeometryChange(for: CGFloat.self, of: { $0.size.height + 16 + 24 }) { ringHeight = $0 }
 
+            // Sous « Demander », tout garde sa place, invisible et inerte :
+            // ni clic, ni raccourci clavier.
+            underTheRing
+                .opacity(asking.isOpen ? 0 : 1)
+                .disabled(asking.isOpen)
+                .allowsHitTesting(!asking.isOpen)
+                .accessibilityHidden(asking.isOpen)
+        }
+        .padding(.vertical, 16)
+        .onChange(of: asking.isOpen) { stopHolding() }
+        .onDisappear {
+            stopHolding()
+            isConfirmingReset = false
+        }
+    }
+
+    private var underTheRing: some View {
+        VStack(spacing: 24) {
             // Bonus d'objectif accepté sur l'iPhone (synchronisé).
             GoalBonusMention(manager: manager)
                 .padding(.top, -12)
@@ -346,17 +401,13 @@ struct MainContentView: View {
             // Journal du jour (F17)
             TodayLogView(manager: manager,
                          maxListHeight: PopoverHeight.logList(available: maxHeight, rest: contentHeight - logListHeight),
-                         onListHeight: { logListHeight = $0 })
+                         onListHeight: { logListHeight = $0 },
+                         onAsk: { asking.open() })
                 .padding(.horizontal, 20)
 
             // Footer - Reset : la question se pose ici, jamais dans une fenêtre.
             resetFooter
                 .padding(.vertical, 16)
-        }
-        .padding(.vertical, 16)
-        .onDisappear {
-            stopHolding()
-            isConfirmingReset = false
         }
     }
 
@@ -379,6 +430,8 @@ struct MainContentView: View {
                 }
             }
             .font(Theme.Font.caption)
+        } else if let event = asking.undoable(logCount: manager.log.events.count) {
+            AssistantAddedLine(manager: manager, event: event) { asking.undone() }
         } else {
             Button { isConfirmingReset = true } label: {
                 Label(String(localized: "Reset my day", comment: "Button to reset daily progress"), systemImage: "arrow.counterclockwise")

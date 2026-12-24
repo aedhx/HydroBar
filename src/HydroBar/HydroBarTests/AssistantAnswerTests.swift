@@ -148,6 +148,19 @@ private typealias Situation = AssistantSuggestion.Situation
         #expect(AssistantAnswerText.announcement(.emergency(.distress, number: "112")).hasPrefix(AssistantAnswerText.emergencyMessage(.distress)))
     }
 
+    /// Ce qu'on valide s'entend : la boisson, la quantité et l'heure, puis la question.
+    @Test func aDrinkIsAnnouncedWithItsAmountAndTime() {
+        let manager = HydrationManager.shared
+        let date = Date(timeIntervalSince1970: 1_798_043_400), time = date.formatted(date: .omitted, time: .shortened)
+        let coffee = manager.drinkName(manager.drink(withID: "coffee"))
+        let text = AssistantAnswerText.announcement(.intake(drinkID: "coffee", ml: 250, date: date, isEstimated: false), manager: manager)
+        #expect(text.hasPrefix(coffee) && text.contains(manager.displayValue(for: 250)) && text.contains(time), "\(text)")
+        #expect(text.contains(AssistantAnswerText.checkTitle))
+        // Sans quantité, elle n'est pas inventée.
+        let missing = AssistantAnswerText.announcement(.intake(drinkID: "coffee", ml: nil, date: date, isEstimated: false), manager: manager)
+        #expect(missing.hasPrefix(coffee) && missing.contains(AssistantAnswerText.amountTitle), "\(missing)")
+    }
+
     // MARK: Textes
 
     /// Tous les textes de l'écran, traduits et ponctués, sans jamais parler d'intelligence artificielle.
@@ -197,7 +210,8 @@ private typealias Situation = AssistantSuggestion.Situation
     @Test(.enabled(if: SourceCatalog.isReadable))
     func nothingIsKept() {
         for file in ["HydroBariOS/AssistantSheet.swift", "HydroBarUI/AssistantAnswerView.swift", "HydroBarUI/AssistantAnswerText.swift",
-                     "HydroBariOS/TodayView+Assistant.swift", "HydroBarCore/AssistantSuggestion.swift"] {
+                     "HydroBariOS/TodayView+Assistant.swift", "HydroBarCore/AssistantSuggestion.swift", "HydroBarUI/AssistantAsking.swift",
+                     "HydroBar/AssistantPanelMac.swift", "HydroBar/AssistantAnswerMac.swift"] {
             let source = SourceCatalog.source(file)
             #expect(!source.isEmpty, "\(file)")
             for word in ["SceneStorage", "Logger(", "os_log", "print(", "URLSession", ".set("] { #expect(!source.contains(word), "\(file) : \(word)") }

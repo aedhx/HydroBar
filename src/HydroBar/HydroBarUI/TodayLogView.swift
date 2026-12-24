@@ -18,6 +18,8 @@ struct TodayLogView: View {
     var maxListHeight: CGFloat = PopoverHeight.logList
     /// La hauteur que la liste occupe ; 0 repliée ou vide.
     var onListHeight: (CGFloat) -> Void = { _ in }
+    /// « Demander », au bout de la ligne du journal : aucune hauteur de plus.
+    var onAsk: () -> Void = {}
 
     /// Replié par défaut : le popover reste centré sur l'anneau et les presets.
     @AppStorage(TodayLogView.expandedKey) private var isExpanded = false
@@ -28,25 +30,35 @@ struct TodayLogView: View {
         let events = manager.todayEvents
 
         VStack(alignment: .leading, spacing: 6) {
-            Button {
-                withAnimation(.easeOut(duration: 0.2)) { isExpanded.toggle() }
-            } label: {
-                HStack(spacing: 6) {
-                    Image(systemName: "chevron.right")
-                        .font(Theme.Font.footnoteEmphasis)
-                        .rotationEffect(.degrees(isExpanded ? 90 : 0))
-                    Text(String(format: String(localized: "Today's log (%lld)",
-                                               comment: "Disclosure title for today's intake list; %lld is the number of entries"),
-                                events.count))
-                        .font(Theme.Font.calloutMedium)
-                    Spacer()
+            HStack(spacing: 8) {
+                Button {
+                    withAnimation(.easeOut(duration: 0.2)) { isExpanded.toggle() }
+                } label: {
+                    HStack(spacing: 6) {
+                        Image(systemName: "chevron.right")
+                            .font(Theme.Font.footnoteEmphasis)
+                            .rotationEffect(.degrees(isExpanded ? 90 : 0))
+                        Text(String(format: String(localized: "Today's log (%lld)",
+                                                   comment: "Disclosure title for today's intake list; %lld is the number of entries"),
+                                    events.count))
+                            .font(Theme.Font.calloutMedium)
+                        Spacer()
+                    }
+                    .foregroundColor(.secondary)
+                    .contentShape(Rectangle())
                 }
-                .foregroundColor(.secondary)
-                .contentShape(Rectangle())
+                .buttonStyle(.plain)
+                .accessibilityHint(Text("Shows or hides the list of today's entries",
+                                        comment: "VoiceOver hint for the today's log disclosure"))
+                Button(action: onAsk) {
+                    Label(AssistantAnswerText.title, systemImage: "text.bubble.fill")
+                        .font(Theme.Font.calloutMedium)
+                        .foregroundStyle(Theme.water)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .fixedSize()
             }
-            .buttonStyle(.plain)
-            .accessibilityHint(Text("Shows or hides the list of today's entries",
-                                    comment: "VoiceOver hint for the today's log disclosure"))
 
             if isExpanded {
                 if events.isEmpty {

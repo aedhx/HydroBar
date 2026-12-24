@@ -65,7 +65,11 @@ enum AssistantAnswerText {
     }
 
     static var privacy: String {
+        #if os(macOS)
+        String(localized: "Your question stays on your Mac.", comment: "Ask field on the Mac: under the text field; the question is neither kept nor sent")
+        #else
         String(localized: "Your question stays on your iPhone.", comment: "Ask sheet: under the text field; the question is neither kept nor sent")
+        #endif
     }
 
     static var firstNotice: String {
@@ -171,10 +175,26 @@ enum AssistantAnswerText {
     }
 
     static func intakeNote(isEstimated: Bool) -> String {
-        isEstimated
-            ? String(localized: "The amount is an estimate. Nothing is logged until you tap “Add”.",
-                     comment: "Ask sheet: under the title of the card; “Add” is the button")
-            : String(localized: "Nothing is logged until you tap “Add”.", comment: "Ask sheet: under the title of the card; “Add” is the button")
+        #if os(macOS)
+        if isEstimated {
+            return String(localized: "The amount is an estimate. Nothing is logged until you click “Add”.",
+                          comment: "Ask field on the Mac: under the title of the card; “Add” is the button")
+        }
+        return String(localized: "Nothing is logged until you click “Add”.",
+                      comment: "Ask field on the Mac: under the title of the card; “Add” is the button")
+        #else
+        if isEstimated {
+            return String(localized: "The amount is an estimate. Nothing is logged until you tap “Add”.",
+                          comment: "Ask sheet: under the title of the card; “Add” is the button")
+        }
+        return String(localized: "Nothing is logged until you tap “Add”.", comment: "Ask sheet: under the title of the card; “Add” is the button")
+        #endif
+    }
+
+    /// La prise qui vient d'être ajoutée ; `text` : « +20 cl · Café ».
+    static func added(_ text: String) -> String {
+        String(format: String(localized: "Added: %@",
+                              comment: "VoiceOver announcement after adding a drink on Today; %@ is the amount (and drink)"), text)
     }
 
     // MARK: Urgence
@@ -208,24 +228,45 @@ enum AssistantAnswerText {
         }
     }
 
+    /// Mac : le numéro se copie, rien ne s'ouvre.
+    static var copyNumber: String {
+        String(localized: "Copy the Number", comment: "Ask field on the Mac: button next to the emergency number")
+    }
+
+    static var numberCopied: String {
+        String(localized: "Number Copied", comment: "Ask field on the Mac: the emergency number is now in the clipboard")
+    }
+
     /// Ouvre le téléphone, qui demande confirmation : l'app n'appelle jamais seule.
     static func phoneURL(number: String?) -> URL? {
         number.flatMap { URL(string: "tel:\($0)") }
     }
 
     /// Ce que VoiceOver annonce quand la réponse arrive.
-    static func announcement(_ answer: AssistantAnswer) -> String {
+    static func announcement(_ answer: AssistantAnswer, manager: HydrationManager = .shared) -> String {
         switch answer {
         case .emergency(let kind, let number):
             let parts = [emergencyCall(number: number) + ".", emergencyMessage(kind)]
             return AlsoPageText.joined(kind == .distress ? parts.reversed() : parts)
-        case .intake(_, let ml, _, let isEstimated):
-            return AlsoPageText.joined([ml == nil ? amountTitle : checkTitle, intakeNote(isEstimated: isEstimated)])
+        case .intake(let drinkID, let ml, let date, let isEstimated):
+            // La boisson, la quantité et l'heure comprises : c'est ce qu'on valide.
+            let understood = [manager.drinkName(manager.drink(withID: drinkID)), ml.map(manager.displayValue(for:)), moment(date)]
+            return AlsoPageText.joined([understood.compactMap(\.self).joined(separator: ", ") + ".", ml == nil ? amountTitle : checkTitle,
+                                        intakeNote(isEstimated: isEstimated)])
         case .readOnly: return ""
         case .sentence(let text): return text
         case .cards(let ids): return ids.first.flatMap(KnowledgeCard.card).map { AlsoPageText.joined([$0.title, $0.answer]) } ?? ""
         case .topics: return AlsoPageText.joined([nothingFound, topicsTitle])
         }
+    }
+
+    /// « Aujourd'hui à 09:00 », « hier à 21:00 ».
+    static func moment(_ date: Date) -> String {
+        let formatter = DateFormatter()
+        formatter.dateStyle = .medium
+        formatter.timeStyle = .short
+        formatter.doesRelativeDateFormatting = true
+        return formatter.string(from: date)
     }
 
     /// « 200 cl » ne se coupe pas en fin de ligne.
