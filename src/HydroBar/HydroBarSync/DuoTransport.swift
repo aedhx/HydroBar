@@ -60,6 +60,10 @@ enum DuoTransportError: Error, Equatable {
     /// La zone existe, son partage manque ou ne se lit pas : on ne sait pas si
     /// quelqu'un est entré.
     case shareUnreadable
+    /// Notre invitation est fermée, sa zone n'a pas pu être supprimée :
+    /// personne ne peut plus y entrer. Inviter, accepter ou `leave` la
+    /// suppriment.
+    case invitationClosed
     /// L'invitation existe, mais iCloud ne rend pas son lien.
     case linkUnavailable
     /// Chacun a accepté l'invitation de l'autre en même temps, et supprimé la

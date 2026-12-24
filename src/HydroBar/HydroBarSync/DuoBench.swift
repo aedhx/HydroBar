@@ -49,13 +49,13 @@ final class DuoBench: ObservableObject {
     @Published private(set) var received: DuoInvitation?
     @Published private(set) var link: URL?
 
-    private let transport: (any DuoTransport)?
+    private var transport: CloudDuoTransport?
     private let defaults: UserDefaults
     private let account: () async throws -> String
     private let allowNotifications: () async throws -> Bool
     private var known = DuoLink.none
 
-    init(transport: (any DuoTransport)?, defaults: UserDefaults = .standard,
+    init(transport: CloudDuoTransport?, defaults: UserDefaults = .standard,
          account: @escaping () async throws -> String = DuoBench.accountMark,
          allowNotifications: @escaping () async throws -> Bool = DuoBench.askForNotifications) {
         self.transport = transport
@@ -64,6 +64,17 @@ final class DuoBench: ObservableObject {
         self.allowNotifications = allowNotifications
         lines = defaults.stringArray(forKey: Self.logKey) ?? []
         note("—— Banc ouvert : \(Self.device), \(ProcessInfo.processInfo.operatingSystemVersionString)")
+        self.transport?.onStatus = { [weak self] in self?.note("Statut reçu : \($0.rawValue), \(Self.meaning(of: $0))") }
+    }
+
+    private static func meaning(of status: CKShare.ParticipantAcceptanceStatus) -> String {
+        switch status {
+        case .unknown: "inconnu"
+        case .pending: "à prendre"
+        case .accepted: "déjà acceptée"
+        case .removed: "retirée"
+        @unknown default: "nouveau"
+        }
     }
 
     // MARK: - Ouverture

@@ -12,11 +12,13 @@ import CloudKit
 
 struct CloudDuoTransport: DuoTransport {
     let cloud: any DuoCloud
+    /// Pour le banc : ce qu'iCloud répond sur une invitation reçue.
+    var onStatus: (@MainActor @Sendable (CKShare.ParticipantAcceptanceStatus) -> Void)?
 
     /// `nil` derrière une barrière fermée : `CKContainer` planterait dans une
     /// app non signée.
     @MainActor static func live(gate: SyncCoordinator.Gate = AppSync.gate) -> CloudDuoTransport? {
-        ContainerDuoCloud(gate: gate).map(CloudDuoTransport.init)
+        ContainerDuoCloud(gate: gate).map { CloudDuoTransport(cloud: $0) }
     }
 
     // MARK: - Inviter, accepter
@@ -45,6 +47,7 @@ struct CloudDuoTransport: DuoTransport {
     func accept(_ invitation: DuoInvitation, name: String) async throws {
         // Lue avant de toucher à la nôtre : un lien mort ne doit rien coûter.
         let card = try await cloud.card(for: invitation)
+        await onStatus?(card.status)
         let place = try await place()
         if let place, try await isAlreadyIn(place, card: card, name: name) { return }
 
@@ -54,9 +57,12 @@ struct CloudDuoTransport: DuoTransport {
         case .refusedAlreadyTogether: throw DuoTransportError.alreadyTogether
         case .accept, .acceptAfterDroppingOwn: break
         }
-        guard card.status == .pending else { throw DuoTransportError.invitationUsed }
+        // `unknown` ne dit pas que la place est prise : iCloud tranchera, si
+        // notre invitation n'est pas en jeu.
+        let open: Set<CKShare.ParticipantAcceptanceStatus> = Self.isWaiting(current) ? [.pending] : [.pending, .unknown]
+        guard open.contains(card.status) else { throw DuoTransportError.invitationUsed }
         if let place, let current {
-            if place.role == .owner, case .opened = invitation { try await checkAgain(card) }
+            if place.role == .owner, case .opened = invitation { try await checkAgain(card, open: open) }
             try await clear(place, seat: current.seat)
         }
         do {
@@ -64,20 +70,29 @@ struct CloudDuoTransport: DuoTransport {
         } catch let error as CKError where place?.role == .owner && (Self.isGone(error) || error.code == .unknownItem) {
             throw DuoTransportError.bothInvitationsGone
         }
-        // L'ancien lien peut rouvrir une zone quittée : sans l'ancien profil,
-        // son départ et sa date de début, c'est un nouveau lien.
-        let joined = DuoPlace(role: .guest, zoneID: card.zoneID)
-        try await cloud.modify(in: .guest, saving: [], deleting: [DuoRecordCodec.profileID(of: .guest, in: joined.zoneID)])
-        try await writeProfile(name, in: joined)
+        try await start(in: DuoPlace(role: .guest, zoneID: card.zoneID), name: name)
+    }
+
+    /// L'ancien lien peut rouvrir une zone quittée : sans l'ancien profil, son
+    /// départ et sa date de début, c'est un nouveau lien.
+    private func start(in place: DuoPlace, name: String) async throws {
+        try await cloud.modify(in: .guest, saving: [], deleting: [DuoRecordCodec.profileID(of: .guest, in: place.zoneID)])
+        try await writeProfile(name, in: place)
+    }
+
+    /// Notre invitation, que quelqu'un peut encore accepter.
+    private static func isWaiting(_ current: (snapshot: DuoSnapshot?, seat: DuoSeat)?) -> Bool {
+        guard let current, case .waiting = current.seat else { return false }
+        return current.snapshot?.linkedAt == nil
     }
 
     /// Acceptée une première fois, réponse perdue, ou lien touché deux fois.
-    /// Le profil, écrit ensuite, a pu manquer.
+    /// Le profil, écrit ensuite, a pu manquer. Parti sans avoir pu sortir : on
+    /// revient, et c'est un nouveau lien.
     private func isAlreadyIn(_ place: DuoPlace, card: DuoCard, name: String) async throws -> Bool {
         guard place.role == .guest, place.zoneID == card.zoneID else { return false }
         let snapshot = try await read(place).snapshot
-        guard !snapshot.guest.left else { return false }
-        if snapshot.linkedAt == nil { try await writeProfile(name, in: place) }
+        if snapshot.guest.left || snapshot.linkedAt == nil { try await start(in: place, name: name) }
         return true
     }
 
@@ -85,10 +100,12 @@ struct CloudDuoTransport: DuoTransport {
     /// avant. À relire quand l'accepter supprime la nôtre. iCloud peut refuser
     /// cette lecture à qui n'est pas encore entré : on demande alors le lien,
     /// qui se lit toujours.
-    private func checkAgain(_ card: DuoCard) async throws {
+    private func checkAgain(_ card: DuoCard, open: Set<CKShare.ParticipantAcceptanceStatus>) async throws {
         let refusals: [CKError.Code] = [.unknownItem, .permissionFailure, .participantMayNeedVerification]
         do {
-            guard try await cloud.reread(card).status == .pending else { throw DuoTransportError.invitationUsed }
+            let status = try await cloud.reread(card).status
+            await onStatus?(status)
+            guard open.contains(status) else { throw DuoTransportError.invitationUsed }
         } catch let error as CKError where Self.isGone(error) || refusals.contains(error.code) {
             throw DuoTransportError.linkNeeded
         }
@@ -99,7 +116,10 @@ struct CloudDuoTransport: DuoTransport {
     func snapshot() async throws -> DuoSnapshot? {
         guard let place = try await place() else { return nil }
         do {
-            return try await read(place).snapshot
+            let (snapshot, seat) = try await read(place)
+            // Plus de place, et personne n'est jamais entré : ni attente, ni fin.
+            if seat == .vacant, snapshot.linkedAt == nil { throw DuoTransportError.invitationClosed }
+            return snapshot
         } catch let error as CKError where Self.isGone(error) {
             // Disparue pendant la lecture ? Seule la liste des zones le dit.
             guard try await self.place() == nil else { throw error }

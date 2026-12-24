@@ -22,6 +22,8 @@ final class DuoFakeServer: @unchecked Sendable {
         /// `nil` : zone sans partage. Un lien par zone, jamais le même deux fois.
         var link: URL?
         var guest: String?
+        /// Place retirée du partage.
+        var isClosed = false
         var records: [String: Stored] = [:]
     }
 
@@ -54,6 +56,10 @@ final class DuoFakeCloud: DuoCloud, @unchecked Sendable {
     var before: [String: () async throws -> Void] = [:]
     /// Appels faits pour de bon, dont la réponse se perd, une fois.
     var lostAnswers: Set<String> = []
+    /// Ce qu'un lien collé, puis une relecture répondent, si ce n'est pas le
+    /// vrai statut.
+    var linkStatus: CKShare.ParticipantAcceptanceStatus?
+    var rereadStatus: CKShare.ParticipantAcceptanceStatus?
     /// Les invitations touchées, lues par le système au moment du toucher.
     private var opened: [ObjectIdentifier: DuoCard] = [:]
 
@@ -104,6 +110,7 @@ final class DuoFakeCloud: DuoCloud, @unchecked Sendable {
     func seat() async throws -> DuoSeat {
         try await step("seat")
         let zone = try zone(DuoRecordCodec.ownZoneID).zone
+        if zone.isClosed { return .vacant }
         guard let link = zone.link else { return .missing }
         return zone.guest == nil ? .waiting(link) : .taken
     }
@@ -119,6 +126,7 @@ final class DuoFakeCloud: DuoCloud, @unchecked Sendable {
         try await step("closeSeat", isChange: true)
         guard try zone(DuoRecordCodec.ownZoneID).zone.guest == nil else { throw DuoTransportError.alreadyTogether }
         server.zones[account]?.link = nil
+        server.zones[account]?.isClosed = true
     }
 
     func deleteOwnZone() async throws {
@@ -156,31 +164,31 @@ final class DuoFakeCloud: DuoCloud, @unchecked Sendable {
     func card(for invitation: DuoInvitation) async throws -> DuoCard {
         try await step("card")
         switch invitation {
-        case .link(let url): return try read(url)
+        case .link(let url): return try read(url, as: linkStatus)
         case .opened(let metadata): return try #require(opened[ObjectIdentifier(metadata)])
         }
     }
 
-    private func read(_ url: URL) throws -> DuoCard {
+    private func read(_ url: URL, as status: CKShare.ParticipantAcceptanceStatus? = nil) throws -> DuoCard {
         guard let found = server.zones.first(where: { $0.value.link == url }),
               found.key == account || found.value.guest == nil || found.value.guest == account
         else { throw CKError(.unknownItem) }
         return DuoCard(zoneID: CKRecordZone.ID(zoneName: "Duo", ownerName: found.key), isOwn: found.key == account,
-                       status: found.key == account || found.value.guest == account ? .accepted : .pending)
+                       status: status ?? (found.key == account || found.value.guest == account ? .accepted : .pending))
     }
 
     /// `CKShare.Metadata` ne se fabrique pas : un objet vide sert de clé.
+    /// - Parameter status: ce que le système a lu, si ce n'est pas le vrai.
     func touch(_ url: URL, status: CKShare.ParticipantAcceptanceStatus? = nil) throws -> DuoInvitation {
         let metadata = try #require(class_createInstance(CKShare.Metadata.self, 0) as? CKShare.Metadata)
-        let card = try read(url)
-        opened[ObjectIdentifier(metadata)] = DuoCard(zoneID: card.zoneID, isOwn: card.isOwn, status: status ?? card.status)
+        opened[ObjectIdentifier(metadata)] = try read(url, as: status)
         return .opened(metadata)
     }
 
     func reread(_ card: DuoCard) async throws -> DuoCard {
         try await step("reread")
         guard let link = server.zones[owner(of: card.zoneID)]?.link else { throw CKError(.unknownItem) }
-        return try read(link)
+        return try read(link, as: rereadStatus)
     }
 
     func accept(_ card: DuoCard) async throws {

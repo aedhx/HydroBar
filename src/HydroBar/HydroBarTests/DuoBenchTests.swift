@@ -99,6 +99,22 @@ import Testing
         #expect(server.zones.isEmpty)
     }
 
+    /// Même refusée : c'est ce que l'essai doit apprendre.
+    @Test func theStatusReceivedIsLogged() async throws {
+        let (_, max) = try await linked()
+        #expect(max.lines.dropLast().last?.contains("Statut reçu : 1, à prendre") == true, "\(max.lines)")
+
+        let link = try await server.account("lea").transport.createInvitation(name: "Léa")
+        let cloud = server.account("tom")
+        cloud.linkStatus = .unknown
+        let refused = bench(cloud)
+        await refused.run(.invite)
+        refused.paste(link.absoluteString)
+        await refused.run(.accept)
+        #expect(refused.lines.dropLast().last?.contains("Statut reçu : 0, inconnu") == true, "\(refused.lines)")
+        #expect(refused.lines.last?.contains("ÉCHEC") == true)
+    }
+
     @Test func aFailureIsLoggedAndTheBenchGoesOn() async {
         let cloud = server.account("zoe")
         let bench = bench(cloud)

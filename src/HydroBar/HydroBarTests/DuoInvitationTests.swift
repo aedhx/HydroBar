@@ -61,6 +61,86 @@ import Testing
         #expect(pair.server.zones["zoe"]?.guest == nil)
     }
 
+    /// iCloud peut ne pas connaître le statut d'une place à usage unique. Sans
+    /// invitation à perdre, c'est lui qui décide.
+    @Test func anUnknownSeatIsTriedWhenNothingIsLost() async throws {
+        let pair = DuoPair()
+        let touched = try pair.max.touch(try await pair.zoe.transport.createInvitation(name: "Zoé"), status: .unknown)
+        try await pair.max.transport.accept(touched, name: "Max")
+        #expect(try await pair.zoe.transport.snapshot()?.isTogether == true)
+    }
+
+    /// Une invitation qui a déjà servi n'est plus à perdre.
+    @Test func anUnknownSeatIsTriedAfterMyLinkEnded() async throws {
+        let pair = DuoPair()
+        try await pair.link()
+        try await pair.max.transport.leave()
+        let lea = pair.server.account("lea")
+        let touched = try pair.zoe.touch(try await lea.transport.createInvitation(name: "Léa"), status: .unknown)
+        pair.zoe.rereadStatus = .unknown
+        try await pair.zoe.transport.accept(touched, name: "Zoé")
+        #expect(try await lea.transport.snapshot()?.isTogether == true)
+    }
+
+    @Test func anUnknownSecondReadingKeepsMyInvitation() async throws {
+        let pair = DuoPair()
+        let mine = try await pair.max.transport.createInvitation(name: "Max")
+        let touched = try pair.max.touch(try await pair.zoe.transport.createInvitation(name: "Zoé"))
+        pair.max.rereadStatus = .unknown
+        await #expect(throws: DuoTransportError.invitationUsed) { try await pair.max.transport.accept(touched, name: "Max") }
+        #expect(pair.server.zones["max"]?.link == mine)
+    }
+
+    // MARK: - Départ à moitié fait
+
+    /// Max a dit au revoir, sa sortie a échoué, puis il reprend le même lien.
+    @Test func comingBackAfterHalfALeaveStartsANewLink() async throws {
+        let pair = DuoPair()
+        let url = try await pair.link()
+        let start = try #require(try await pair.zoe.transport.snapshot()?.linkedAt)
+        pair.max.before["modify"] = { pair.max.before["modify"] = { throw CKError(.networkFailure) } }
+        await #expect(throws: CKError.self) { try await pair.max.transport.leave() }
+        #expect(pair.server.zones["zoe"]?.guest == "max")
+        #expect(try await pair.zoe.transport.snapshot()?.guest.left == true)
+
+        try await pair.max.transport.accept(.link(url), name: "Maxime")
+        let zoe = try #require(try await pair.zoe.transport.snapshot())
+        #expect(zoe.isTogether && !zoe.guest.left && zoe.theirs.name == "Maxime")
+        #expect(try #require(zoe.linkedAt) > start)
+    }
+
+    // MARK: - Invitation fermée
+
+    /// La place est retirée, puis le réseau tombe avant la suppression.
+    private func closedInvitation() async throws -> (pair: DuoPair, other: URL) {
+        let pair = DuoPair()
+        _ = try await pair.zoe.transport.createInvitation(name: "Zoé")
+        let other = try await pair.server.account("lea").transport.createInvitation(name: "Léa")
+        pair.zoe.failures["deleteOwnZone"] = CKError(.networkFailure)
+        await #expect(throws: CKError.self) { try await pair.zoe.transport.accept(.link(other), name: "Zoé") }
+        pair.zoe.failures = [:]
+        return (pair, other)
+    }
+
+    @Test func aClosedInvitationIsNotWaiting() async throws {
+        let (pair, _) = try await closedInvitation()
+        await #expect(throws: DuoTransportError.invitationClosed) { try await pair.zoe.transport.snapshot() }
+    }
+
+    @Test func aClosedInvitationBlocksNothing() async throws {
+        let accepting = try await closedInvitation()
+        try await accepting.pair.zoe.transport.accept(.link(accepting.other), name: "Zoé")
+        #expect(try await accepting.pair.zoe.transport.snapshot()?.isTogether == true)
+
+        let inviting = try await closedInvitation().pair.zoe.transport
+        _ = try await inviting.createInvitation(name: "Zoé")
+        #expect(try await inviting.snapshot()?.guestIn == false)
+
+        let leaving = try await closedInvitation().pair.zoe.transport
+        try await leaving.leave()
+        #expect(try await leaving.snapshot() == nil)
+    }
+
     // MARK: - Réponse perdue
 
     @Test func acceptingAgainAfterALostAnswerSucceeds() async throws {
