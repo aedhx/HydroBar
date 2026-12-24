@@ -20,11 +20,19 @@ extension View {
     func glassTheme() -> some View { modifier(CardStyleRoot(forced: .glass)) }
 
     /// Une feuille entière en Verre, avec ses pages poussées et les teintes de ses boutons.
-    func glassSheet() -> some View { background { GlassSheetTrait() }.glassTheme() }
+    func glassSheet() -> some View { modifier(GlassSheet()) }
 
     /// Un contenu posé sur un voile sombre (la carte de jalon) garde les
     /// couleurs du Verre, même la Feutrine de jour.
     func alwaysOnDark() -> some View { environment(\.colorScheme, .dark).glassTheme() }
+}
+
+private struct GlassSheet: ViewModifier {
+    @Environment(\.hasFeltSettings) private var hasFeltSettings
+
+    func body(content: Content) -> some View {
+        content.background { GlassSheetTrait(raisesContrast: hasFeltSettings) }.glassTheme()
+    }
 }
 
 private struct DarkUnderGlass: ViewModifier {

@@ -29,7 +29,7 @@ struct SyncSettingsSection: View {
                     Image(systemName: SyncStatusText.symbol(for: sync.state))
                 }
                 .font(BrandFonts.text(15, relativeTo: .subheadline))
-                .foregroundStyle(.secondary)
+                .settingsNote()
                 .accessibilityElement(children: .combine)
             }
             Button(String(localized: "Sync Now", comment: "Button: sync with iCloud right away")) {

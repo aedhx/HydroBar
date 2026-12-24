@@ -83,7 +83,9 @@ import Testing
     @Test(.enabled(if: SourceCatalog.isReadable))
     func theSeaIsOnlyWhereNothingScrolls() throws {
         let expected = ["HydroBariOS/HydroBariOSApp.swift: page == .today", "HydroBariOS/DrinkingGlassView.swift: true",
-                        "HydroBarUI/OnboardingView+iOS.swift: true"]
+                        "HydroBarUI/OnboardingView+iOS.swift: true",
+                        // Une vignette, sans texte.
+                        "HydroBariOS/ThemeChoice.swift: true"]
         var found: [String] = []
         for folder in ["HydroBariOS", "HydroBarUI", "HydroBar"] {
             let root = SourceCatalog.root.appendingPathComponent(folder)

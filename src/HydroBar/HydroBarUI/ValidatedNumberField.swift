@@ -89,7 +89,7 @@ struct ValidatedNumberField: View {
             if rejected, rejection == nil {
                 Text(Self.boundsHint(range: range, format: format))
                     .font(Theme.Font.footnote)
-                    .foregroundStyle(Theme.warning)
+                    .foregroundStyle(SettingsWarningStyle())
                     .fixedSize(horizontal: fieldWidth != nil, vertical: true)
             }
         }

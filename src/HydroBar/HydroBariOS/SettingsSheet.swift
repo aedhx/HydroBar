@@ -19,6 +19,8 @@ struct SettingsSheet: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.scenePhase) private var scenePhase
     @StateObject private var system = SystemScheme()
+    @AppStorage(AppTheme.storageKey) private var storedTheme = AppTheme.glass.rawValue
+    private var isFelt: Bool { CardStyleRoot.theme(stored: storedTheme) == .felt }
     /// Debug `-HBSettings drinks|newDrink` (captures) : ouvre Réglages ›
     /// Boissons, et l'éditeur d'une nouvelle boisson. Toujours faux en Release.
     @State private var opensDebugDrinks = false
@@ -47,7 +49,7 @@ struct SettingsSheet: View {
 
     var body: some View {
         NavigationStack(path: $path) {
-            Form {
+            SettingsForm {
                 Section {
                     NavigationLink(value: SettingsDestination.hydration) {
                         Label { Text("Hydration", comment: "Settings tab") } icon: { Image(systemName: "drop.fill") }
@@ -131,7 +133,7 @@ struct SettingsSheet: View {
                 }
             }
         }
-        .tint(system.scheme == .dark ? Brand.waterLight : Brand.action)
+        .tint(system.scheme == .dark ? Brand.waterLight : isFelt ? Color(FeltPalette.day.accent) : Brand.action)
         // Réapplique le thème du système (voir `SystemScheme`).
         .preferredColorScheme(system.scheme)
         .onAppear { system.refresh() }
@@ -140,8 +142,9 @@ struct SettingsSheet: View {
         .onReceive(NotificationCenter.default.publisher(for: UIApplication.didBecomeActiveNotification)) { _ in
             system.refresh()
         }
-        // Les Réglages restent ceux du système, quel que soit le thème de l'app.
+        // Les Réglages restent les formulaires du système ; la Feutrine leur donne ses couleurs (`SettingsForm`).
         .glassSheet()
+        .environment(\.hasFeltSettings, isFelt)
     }
 }
 

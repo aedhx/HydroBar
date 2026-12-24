@@ -37,7 +37,7 @@ struct KnowledgeSettingsForm: View {
     }
 
     private var form: some View {
-        Form {
+        SettingsForm {
             if let alert = search.alert {
                 Section { HealthAlertView(alert: alert).id(Self.alertRow) }
             }

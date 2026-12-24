@@ -11,7 +11,7 @@ import SwiftUI
 import Testing
 @testable import HydroBar
 
-struct ScreenPixels {
+struct ScreenPixels: Equatable {
     let width: Int
     let height: Int
     let scale: CGFloat

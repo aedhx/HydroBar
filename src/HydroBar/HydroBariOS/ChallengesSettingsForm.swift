@@ -20,7 +20,7 @@ struct ChallengesSettingsForm: View {
     var body: some View {
         let running = manager.isChallengeRunning()
         let current = manager.activeChallenge?.id
-        Form {
+        SettingsForm {
             Group {
                 Section {
                     ForEach(ChallengeID.rhythm) { id in
@@ -111,7 +111,7 @@ struct ChallengesSettingsForm: View {
                     }
                     .font(.footnote)
                     .feltText(\.ink2)
-                    .foregroundStyle(.secondary)
+                    .settingsNote()
                     Button(role: .destructive) { confirmsGiveUp = true } label: {
                         Text("Give Up", comment: "Button: give up the current challenge")
                             .font(.subheadline)

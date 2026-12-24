@@ -12,7 +12,7 @@ struct StreakSettingsForm: View {
     @ObservedObject var manager: HydrationManager
 
     var body: some View {
-        Form {
+        SettingsForm {
             Section {
                 Toggle(isOn: Binding(get: { manager.showStreak }, set: setShowStreak)) {
                     Text("Show streak and milestones", comment: "Settings toggle for the streak")

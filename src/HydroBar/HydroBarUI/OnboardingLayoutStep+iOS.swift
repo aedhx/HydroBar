@@ -4,7 +4,8 @@
 //
 //  L'étape « Votre écran Aujourd'hui » de l'accueil iPhone (spec Cartes en
 //  feutrine § 2.2) : Essentiel ou Complet, avec une miniature, puis quatre
-//  interrupteurs qui la changent en direct. Rien n'est écrit ici : la
+//  interrupteurs qui la changent en direct. Au-dessus, le thème (spec 2026-12-24
+//  § 6), qui s'applique au toucher. De la disposition, rien n'est écrit ici : la
 //  disposition choisie s'enregistre à « Terminé » (`OnboardingView`).
 //
 
@@ -15,7 +16,8 @@ extension PhoneOnboardingView {
     var iosLayoutStep: some View {
         stepLayout(title: TodayLayoutText.title, subtitle: TodayLayoutText.subtitle, isDense: true) {
             LayoutChooser(layout: $layout, basePreset: $basePreset,
-                          showsStreak: manager.showStreak && reason?.hidesStreak != true)
+                          showsStreak: manager.showStreak && reason?.hidesStreak != true, wallpaper: manager.effectiveWallpaper,
+                          miniatureHeight: stepViewportHeight < 650 ? 96 : 140)
         }
     }
 }
@@ -26,6 +28,10 @@ private struct LayoutChooser: View {
     /// Faux quand la série est masquée, ou le sera par la raison choisie :
     /// ni interrupteur, ni pastille dans les miniatures.
     let showsStreak: Bool
+    let wallpaper: WallpaperStyle
+    /// Plus basse quand l'écran l'est : la page tient sur un iPhone 17 ; sur un petit iPhone, les deux
+    /// choix sont entiers et le premier interrupteur dépasse, qui dit que la page défile.
+    let miniatureHeight: CGFloat
     /// Compte les choix d'Essentiel ou de Complet : un retour haptique chacun.
     /// Les interrupteurs ont déjà celui du système.
     @State private var choiceCount = 0
@@ -38,6 +44,8 @@ private struct LayoutChooser: View {
             ? AnyLayout(VStackLayout(spacing: 10)) : AnyLayout(HStackLayout(alignment: .top, spacing: 10))
         let switches = TodayLayout.onboardingSwitches(showsStreak: showsStreak)
         VStack(alignment: .leading, spacing: 12) {
+            // Le thème d'abord : l'écran entier le montre au toucher.
+            ThemeChoice(style: .keys, wallpaper: wallpaper)
             pair {
                 ForEach(TodayPreset.allCases, id: \.self) { choice($0) }
             }
@@ -80,7 +88,7 @@ private struct LayoutChooser: View {
             choiceCount += 1
         } label: {
             VStack(alignment: .leading, spacing: 8) {
-                TodayMiniature(layout: shown, showsStreak: showsStreak)
+                TodayMiniature(layout: shown, showsStreak: showsStreak, height: miniatureHeight)
                 VStack(alignment: .leading, spacing: 3) {
                     HStack(spacing: 6) {
                         Text(verbatim: TodayLayoutText.name(preset))
@@ -119,9 +127,10 @@ private struct LayoutChooser: View {
 private struct TodayMiniature: View {
     let layout: TodayLayout
     let showsStreak: Bool
+    let height: CGFloat
 
     private static let size = CGSize(width: 104, height: 210)
-    private static let scale: CGFloat = 140 / size.height
+    private var scale: CGFloat { height / Self.size.height }
 
     /// Hauteur et largeur (en part) de chaque bloc ; la ligne du journal reste
     /// toujours, l'aperçu la rend plus haute.
@@ -167,8 +176,8 @@ private struct TodayMiniature: View {
         .padding(10)
         .frame(width: Self.size.width, height: Self.size.height)
         .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Brand.miniature))
-        .scaleEffect(Self.scale)
-        .frame(width: Self.size.width * Self.scale, height: Self.size.height * Self.scale)
+        .scaleEffect(scale)
+        .frame(width: Self.size.width * scale, height: height)
         .frame(maxWidth: .infinity)
         .accessibilityHidden(true)
     }

@@ -33,6 +33,7 @@ struct ReminderDeviceToggle: View {
                 Text(verbatim: Self.title)
                 Text("Turns off reminders and the weekly summary here only. Your other devices keep theirs.",
                      comment: "Explanation of the toggle that silences reminders on this device only")
+                    .toggleNote()
             }
         }
     }

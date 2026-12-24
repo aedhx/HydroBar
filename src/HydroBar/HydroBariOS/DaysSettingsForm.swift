@@ -23,7 +23,7 @@ struct DaysSettingsForm: View {
     }
 
     var body: some View {
-        Form {
+        SettingsForm {
             Section {
                 Toggle(isOn: Binding(get: { plan.enabled }, set: { enabled in update { $0.enabled = enabled } })) {
                     Text("Different settings on days off", comment: "Toggle: enable day profiles")
@@ -31,6 +31,7 @@ struct DaysSettingsForm: View {
                     if !plan.enabled {
                         Text("Your usual settings describe a work day. Days off can start later, remind you less often and have their own goal.",
                              comment: "Explanation of days off")
+                            .toggleNote()
                     }
                 }
             }

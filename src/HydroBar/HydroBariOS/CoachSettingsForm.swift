@@ -15,7 +15,7 @@ struct CoachSettingsForm: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
-        Form {
+        SettingsForm {
             if manager.isMedicalProfile {
                 Section {
                     Text(verbatim: CoachSettingsText.medicalNote)
@@ -42,7 +42,7 @@ struct CoachSettingsForm: View {
             if manager.coachEnabled, manager.isCoachPaused() {
                 Text(verbatim: CoachSettingsText.pausedNote)
                     .font(.subheadline)
-                    .foregroundStyle(.secondary)
+                    .settingsNote()
             }
         } footer: {
             Text(verbatim: CoachSettingsText.explanation(unit: manager.selectedUnit))

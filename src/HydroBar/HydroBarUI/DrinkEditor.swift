@@ -56,7 +56,7 @@ struct DrinkEditor: View {
     }
 
     private var form: some View {
-        Form {
+        SettingsForm {
             Section {
                 TextField(String(localized: "Name", comment: "Drink editor: name field"), text: $name)
                     .onChange(of: name) { _, value in

@@ -1,4 +1,5 @@
 import Foundation
+import SwiftUI
 import Testing
 @testable import HydroBar
 
@@ -51,5 +52,21 @@ import Testing
             #expect(!CardStyle.available(supportsLiquidGlass: liquid).contains(.felt))
             #expect(CardStyle.selectable(stored: "felt", supportsLiquidGlass: liquid) == .glass)
         }
+    }
+
+    /// Les encres à deux thèmes, dont celles d'un champ des Réglages partagé avec le Mac :
+    /// hors de la Feutrine, les couleurs du système, au pixel.
+    @Test(arguments: [true, false])
+    @MainActor func glassKeepsTheSystemInks(dark: Bool) throws {
+        func pixels(_ label: some ShapeStyle, _ second: some ShapeStyle, _ warning: some ShapeStyle) throws -> ScreenPixels {
+            try ScreenPixels(VStack {
+                Text(verbatim: "Objectif").foregroundStyle(label)
+                Text(verbatim: "cl").foregroundStyle(second)
+                Text(verbatim: "50 à 500").foregroundStyle(warning)
+            }.font(.body), dark: dark)
+        }
+        let themed = try pixels(Theme.label, Theme.label2, SettingsWarningStyle())
+        #expect(themed == (try pixels(.primary, .secondary, Color.orange)))
+        #expect(themed != (try pixels(.primary, .primary, Color.orange)), "le banc voit la différence")
     }
 }

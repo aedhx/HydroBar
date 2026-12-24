@@ -18,7 +18,7 @@ struct AdaptiveGoalSettingsForm: View {
     @AppStorage(DeviceOnlyKeys.adaptiveHeat) private var heat = false
 
     var body: some View {
-        Form {
+        SettingsForm {
             if manager.isMedicalProfile {
                 Section {
                     Text("Follow your doctor's goal.", comment: "Adaptive goal settings with a medical reason")
@@ -52,12 +52,13 @@ struct AdaptiveGoalSettingsForm: View {
                                                      comment: "Exercise bonus explanation; %@ are amounts"),
                                       manager.displayValue(for: GoalBonus.sportMlPerHour),
                                       manager.displayValue(for: GoalBonus.walkingMlPerHour)))
+                    .toggleNote()
             }
             .disabled(!HealthAccess.isAvailable)
             if !HealthAccess.isAvailable {
                 Text("Health isn't available in this version of HydroBar.",
                      comment: "Health settings footer in builds without HealthKit")
-                    .foregroundStyle(.secondary)
+                    .settingsNote()
             }
         } footer: {
             Text(verbatim: String(format: String(localized: "HydroBar suggests, you decide: nothing changes without a tap. Up to %@ a day.",
@@ -79,6 +80,7 @@ struct AdaptiveGoalSettingsForm: View {
                                       GoalBonus.temperatureText(celsius: Double(GoalBonus.warmCelsius)),
                                       "+" + manager.displayValue(for: GoalBonus.hotBonusMl),
                                       GoalBonus.temperatureText(celsius: Double(GoalBonus.hotCelsius))))
+                    .toggleNote()
             }
             .disabled(!HeatService.isAvailable)
             if heat && heatService.isDenied {
@@ -87,13 +89,13 @@ struct AdaptiveGoalSettingsForm: View {
                 } label: {
                     Text("Location is turned off for HydroBar in Settings.",
                          comment: "Shown when the heat bonus is on but location access is denied")
-                        .foregroundStyle(Theme.warning)
+                        .foregroundStyle(SettingsWarningStyle())
                 }
             }
             if !HeatService.isAvailable {
                 Text("Weather isn't available in this version of HydroBar.",
                      comment: "Adaptive goal settings in builds without WeatherKit")
-                    .foregroundStyle(.secondary)
+                    .settingsNote()
             }
         } footer: {
             WeatherAttributionView(showsFallback: HeatService.isAvailable)

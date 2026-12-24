@@ -144,6 +144,22 @@ import Testing
         }
     }
 
+    /// Les Réglages : l'encre et les gris du système à contraste relevé (`secondaryLabel`), sur le sable
+    /// comme sur les lignes ; de jour, les liens aussi.
+    @Test func theSettingsRead() {
+        for palette in Self.palettes {
+            for ground in [palette.settingsGround, palette.settingsRow] {
+                let grey = palette.isNight ? FeltTone(0xEBEBF5, alpha: 0.7) : FeltTone(0x3C3C43, alpha: 0.8)
+                for text in [palette.ink, palette.ink2, grey.over(ground), palette.warning] {
+                    expect(text, on: ground, atLeast: Self.text, "réglages, \(name(palette))")
+                }
+            }
+            #expect(palette.settingsGround != palette.settingsRow)
+        }
+        expect(FeltPalette.day.accent, on: FeltPalette.day.settingsRow, atLeast: Self.text, "lien des Réglages")
+        expect(FeltPalette.day.accent, on: FeltPalette.day.settingsGround, atLeast: Self.text, "lien sur le sable")
+    }
+
     /// L'icône d'une boisson et sa part dans la barre, sur la carte.
     @Test func everyDrinkReadsOnTheCard() {
         for palette in Self.palettes {

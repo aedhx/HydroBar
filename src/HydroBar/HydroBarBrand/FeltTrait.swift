@@ -90,23 +90,41 @@ struct FeltSceneTrait: UIViewRepresentable {
 /// la teinte d'un bouton de barre relisent les traits de la feuille, pas
 /// l'environnement SwiftUI (vu au simulateur) : on pose donc le trait sur elle.
 struct GlassSheetTrait: UIViewRepresentable {
+    /// Les Réglages sous la Feutrine : les gris du système, à 3,4:1, prennent leur version « contraste augmenté ».
+    /// Tous à la fois, notes et valeurs, sans rien changer sous le Verre.
+    let raisesContrast: Bool
+
     func makeUIView(context: Context) -> Probe {
         let view = Probe()
         view.isHidden = true
         view.isUserInteractionEnabled = false
+        view.raisesContrast = raisesContrast
         return view
     }
 
-    func updateUIView(_ view: Probe, context: Context) {}
+    func updateUIView(_ view: Probe, context: Context) { view.raisesContrast = raisesContrast }
 
     final class Probe: UIView {
+        var raisesContrast = false {
+            didSet { if raisesContrast != oldValue { apply() } }
+        }
+
         override func didMoveToWindow() {
             super.didMoveToWindow()
+            apply()
+        }
+
+        private func apply() {
             guard window != nil else { return }
             let sheet = sequence(first: self as UIResponder, next: \.next).lazy
                 .compactMap { $0 as? UIViewController }
                 .first { $0.parent == nil && $0.presentingViewController != nil }
             sheet?.traitOverrides[FeltTrait.self] = false
+            if raisesContrast {
+                sheet?.traitOverrides.accessibilityContrast = .high
+            } else {
+                sheet?.traitOverrides.remove(UITraitAccessibilityContrast.self)
+            }
         }
     }
 }

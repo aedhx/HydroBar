@@ -2,10 +2,11 @@
 //  AppearanceSettingsForm.swift
 //  HydroBariOS
 //
-//  Réglages › Apparence, une seule page : le style des cartes (gratuit, par
+//  Réglages › Apparence, une seule page : le thème, puis le style des cartes (gratuit, par
 //  appareil, spec 2026-12-17 § 5), puis la couleur de l'anneau, le fond
 //  d'écran et l'icône d'app (pack Soutien, spec § 6). Un élément verrouillé
-//  s'essaie dans l'aperçu sans rien enregistrer.
+//  s'essaie dans l'aperçu sans rien enregistrer. Sous la Feutrine, le style des
+//  cartes et le fond d'écran sont cachés : ils appartiennent au Verre.
 //
 
 import SwiftUI
@@ -13,10 +14,13 @@ import SwiftUI
 struct AppearanceSettingsForm: View {
     @ObservedObject var manager: HydrationManager
     @EnvironmentObject private var support: SupportStore
+    @AppStorage(AppTheme.storageKey) private var storedTheme = AppTheme.glass.rawValue
     @State private var previewTheme: RingTheme?
     @State private var previewWallpaper: WallpaperStyle?
     @State private var previewIcon: AppIconChoice?
     @State private var currentIcon = AppIconChoice(alternateIconName: UIApplication.shared.alternateIconName)
+
+    private var isFelt: Bool { CardStyleRoot.theme(stored: storedTheme) == .felt }
 
     private var hasLockedPreview: Bool {
         (previewTheme.map { !unlocked($0) } ?? false)
@@ -29,8 +33,16 @@ struct AppearanceSettingsForm: View {
     }
 
     var body: some View {
-        Form {
-            CardStyleSection(wallpaper: manager.effectiveWallpaper)
+        SettingsForm {
+            Section {
+                ThemeChoice(style: .thumbnails, wallpaper: manager.effectiveWallpaper)
+                    .listRowInsets(EdgeInsets(top: 12, leading: 16, bottom: 12, trailing: 16))
+            } header: {
+                Text(verbatim: ThemeText.title)
+            } footer: {
+                Text(verbatim: ThemeText.footer)
+            }
+            if !isFelt { CardStyleSection(wallpaper: manager.effectiveWallpaper) }
             Section { preview }
             Section {
                 ForEach(RingTheme.allCases, id: \.self) { theme in
@@ -39,12 +51,14 @@ struct AppearanceSettingsForm: View {
             } header: {
                 Text("Ring colour", comment: "Appearance settings: ring colour section")
             }
-            Section {
-                ForEach(WallpaperStyle.allCases, id: \.self) { style in
-                    wallpaperRow(style)
+            if !isFelt {
+                Section {
+                    ForEach(WallpaperStyle.allCases, id: \.self) { style in
+                        wallpaperRow(style)
+                    }
+                } header: {
+                    Text("Wallpaper", comment: "Appearance settings: wallpaper section")
                 }
-            } header: {
-                Text("Wallpaper", comment: "Appearance settings: wallpaper section")
             }
             Section {
                 ForEach(AppIconChoice.allCases, id: \.self) { choice in
@@ -68,6 +82,8 @@ struct AppearanceSettingsForm: View {
         }
         .navigationTitle(Text("Appearance", comment: "Settings section: look of the app"))
         .navigationBarTitleDisplayMode(.inline)
+        // Un fond essayé sous le Verre n'attend pas caché sous la Feutrine.
+        .onChange(of: isFelt) { previewWallpaper = nil }
         .onDisappear {
             previewTheme = nil
             previewWallpaper = nil
@@ -79,8 +95,13 @@ struct AppearanceSettingsForm: View {
 
     private var preview: some View {
         ZStack(alignment: .topTrailing) {
-            WallpaperView(style: previewWallpaper ?? manager.effectiveWallpaper)
-            WaterRingView(state: WaterRingState(progress: 0.6, paceFraction: nil, tiltRadians: 0,
+            // Sous la Feutrine, l'anneau est posé sur la carte, comme dans Aujourd'hui.
+            if isFelt {
+                FeltCloth(\.card, grain: FeltFill.cardGrain)
+            } else {
+                WallpaperView(style: previewWallpaper ?? manager.effectiveWallpaper)
+            }
+            ThemedWaterRing(state: WaterRingState(progress: 0.6, paceFraction: nil, tiltRadians: 0,
                                                 wavePhase: 0.9, isGoalReached: false, bubbles: false),
                           percentText: "60%",
                           accessibilityLabel: String(localized: "Preview of the water ring",
@@ -93,6 +114,8 @@ struct AppearanceSettingsForm: View {
             }
         }
         .frame(height: 180)
+        .modifier(CardStyleRoot())
+        .environment(\.keepsFeltGrain, !UIAccessibility.isDarkerSystemColorsEnabled)
         .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
         .listRowInsets(EdgeInsets())
     }

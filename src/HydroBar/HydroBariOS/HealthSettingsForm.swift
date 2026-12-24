@@ -16,13 +16,14 @@ struct HealthSettingsForm: View {
     @State private var removalFailed = false
 
     var body: some View {
-        Form {
+        SettingsForm {
             Section {
                 Toggle(isOn: Binding(get: { isEnabled }, set: setEnabled)) {
                     Text("Write water to Health", comment: "Toggle: write each drink to Apple Health")
                     // swiftlint:disable:next line_length
                     Text("Each drink becomes a Water entry in Health, with the part that counts toward your goal. Drinks logged before you turn this on are not added.",
                          comment: "Explanation of writing water to Apple Health")
+                        .toggleNote()
                 }
                 .disabled(!HealthAccess.isAvailable || isWorking)
                 if denied {
@@ -31,7 +32,7 @@ struct HealthSettingsForm: View {
                     } label: {
                         Text("HydroBar can't write to Health. Allow it in the Health app: your profile picture › Apps › HydroBar.",
                              comment: "Shown when Health write access is denied")
-                            .foregroundStyle(Theme.warning)
+                            .foregroundStyle(SettingsWarningStyle())
                     }
                 }
             } footer: {
@@ -54,7 +55,7 @@ struct HealthSettingsForm: View {
                 .disabled(!HealthAccess.isAvailable || isWorking)
                 if removalFailed {
                     Text("The data couldn't be removed. Try again later.", comment: "Shown when removing Health data failed")
-                        .foregroundStyle(Theme.warning)
+                        .foregroundStyle(SettingsWarningStyle())
                 }
             }
         }

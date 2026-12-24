@@ -30,7 +30,7 @@ struct DataSettingsForm: View {
     @State private var message: String?
 
     var body: some View {
-        Form {
+        SettingsForm {
             SyncSettingsSection(sync: AppSync.coordinator)
             Section {
                 // Comme sur Mac (GeneralSettingsPage) : un journal abîmé, mis de
@@ -42,7 +42,7 @@ struct DataSettingsForm: View {
                         Image(systemName: "exclamationmark.triangle.fill")
                     }
                     .font(BrandFonts.text(15, relativeTo: .subheadline))
-                    .foregroundStyle(Theme.warning)
+                    .foregroundStyle(SettingsWarningStyle())
                     .accessibilityElement(children: .combine)
                 }
                 Button(String(localized: "Export as CSV…", comment: "Button: export daily totals as CSV")) {

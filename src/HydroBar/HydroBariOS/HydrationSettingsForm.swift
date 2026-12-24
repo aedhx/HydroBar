@@ -14,7 +14,7 @@ struct HydrationSettingsForm: View {
     @State private var presetRemovals = 0
 
     var body: some View {
-        Form {
+        SettingsForm {
             Section {
                 AmountRow(manager: manager, title: Text("Your daily goal", comment: "Onboarding step title"),
                           valueMl: manager.defaultTargetMl, rangeMl: HydrationLimits.goal) {
@@ -103,6 +103,7 @@ struct HydrationSettingsForm: View {
                     Text("Bottle mode", comment: "Toggle: bottle mode")
                     Text("Drink from a bottle? Log how much of it you've had — a quarter, half, three quarters — and HydroBar records the difference.",
                          comment: "Explanation of bottle mode")
+                        .toggleNote()
                 }
                 if manager.bottleModeEnabled {
                     AmountRow(manager: manager, title: Text("Bottle size", comment: "Bottle mode: capacity label"),

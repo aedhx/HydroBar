@@ -18,7 +18,7 @@ struct RemindersSettingsForm: View {
     }
 
     var body: some View {
-        Form {
+        SettingsForm {
             Section {
                 Toggle(isOn: Binding(
                     get: { manager.remindersAllowed },
@@ -44,7 +44,7 @@ struct RemindersSettingsForm: View {
                              iPhone: shown when the user enables reminders but notifications are denied \
                              (the iOS Settings app, not macOS System Settings)
                              """)
-                            .foregroundStyle(Theme.warning)
+                            .foregroundStyle(SettingsWarningStyle())
                     }
                 }
             }
@@ -118,11 +118,13 @@ struct RemindersSettingsForm: View {
                         Text("Adapt to my pace", comment: "Toggle: reminders adapt to pace and to missed reminders")
                         Text("Reminders stop once your goal is reached, come a bit sooner when you're behind, and space out when you don't respond.",
                              comment: "Explanation of how reminders are scheduled")
+                            .toggleNote()
                     }
                     Toggle(isOn: Binding(get: { manager.lastCallEnabled }, set: { manager.lastCallEnabled = $0 })) {
                         Text("Last call", comment: "Toggle: last call notification")
                         Text("One hour before your day ends, if your goal isn't reached yet.",
                              comment: "Explanation of the last call notification")
+                            .toggleNote()
                     }
                     Toggle(isOn: Binding(get: { manager.weeklySummaryEnabled }, set: { manager.weeklySummaryEnabled = $0 })) {
                         Text("Weekly summary", comment: "Toggle: weekly summary notification")
@@ -137,7 +139,7 @@ struct RemindersSettingsForm: View {
                     }
                     if manager.focusFilterQuiet {
                         Text("A Focus filter is silencing reminders.", comment: "Shown while the HydroBar Focus filter is active on iPhone")
-                            .foregroundStyle(.secondary)
+                            .settingsNote()
                     }
                 }
             }

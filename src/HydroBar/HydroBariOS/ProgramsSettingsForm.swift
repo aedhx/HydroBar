@@ -15,17 +15,19 @@ struct ProgramsSettingsForm: View {
 
     var body: some View {
         let programs = manager.reminderPrograms
-        Form {
+        SettingsForm {
             Section {
                 Toggle(isOn: Binding(get: { programs.wake }, set: { manager.setWakeProgram($0) })) {
                     Text("When you wake up", comment: "Program toggle: reminder at the start of active hours")
                     Text("A glass of water at the start of your active hours, unless you've already had a drink. Active hours are set in Reminders.",
                          comment: "Explanation of the wake-up program, with where to change its time")
+                        .toggleNote()
                 }
                 Toggle(isOn: Binding(get: { programs.bedtime }, set: { manager.setBedtimeProgram($0) })) {
                     Text("Before bed", comment: "Program toggle: reminder before the end of active hours")
                     Text("One last glass before your day ends, unless your goal is already reached.",
                          comment: "Explanation of the bedtime program")
+                        .toggleNote()
                 }
                 if programs.bedtime {
                     Picker(selection: Binding(get: { programs.bedtimeLeadMinutes },
@@ -48,12 +50,13 @@ struct ProgramsSettingsForm: View {
                     Text("After a workout", comment: "Program toggle: reminder after a workout from Health")
                     Text("When a workout from Health ends, a reminder to drink. iOS may deliver it a little later.",
                          comment: "Explanation of the after-workout program")
+                        .toggleNote()
                 }
                 .disabled(!HealthAccess.isAvailable)
                 if !HealthAccess.isAvailable {
                     Text("Health isn't available in this version of HydroBar.",
                          comment: "Health settings footer in builds without HealthKit")
-                        .foregroundStyle(.secondary)
+                        .settingsNote()
                 }
             }
         }

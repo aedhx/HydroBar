@@ -10,13 +10,16 @@ Maquette validée : `build/maquette/{jour,nuit}-{essentiel,complet}.png` (hors g
 - Verre = l'app d'aujourd'hui, au pixel près, avec ses styles de cartes, ses fonds d'écran et ses couleurs d'anneau.
 - Feutrine = fond, cartes, anneau, touches et boutons changent ensemble. Elle suit l'apparence du système : **jour** (clair) et **nuit** (sombre). Verre reste toujours sombre sur iPhone.
 - Sous Feutrine, « Style des cartes » et « Fond d'écran » sont cachés (ils appartiennent au Verre) ; leurs valeurs sont gardées et reviennent avec le Verre. La **couleur de l'anneau** reste proposée : elle teinte le boudin et l'eau. L'icône reste proposée.
+- Réglages › Apparence, en tête : deux vignettes au vrai rendu, « Verre » et « Feutrine », puis « Sur cet appareil seulement. La Feutrine suit le mode clair ou sombre. » Toucher une vignette change l'app aussitôt, page des Réglages comprise : même page, même place dans la page, saisie gardée. Sans cadenas.
 - « Réduire la transparence » : la Feutrine est opaque, elle reste. Elle ne force plus « Plein ».
 
 ## 2. Où elle s'applique
 
 - iPhone : Aujourd'hui, tableau de bord, journal, série, défis, recherche de « Comprendre » (Réglages) et phrase du formulaire, verre « Cul sec », détail d'un jour, éditeur du déclic, accueil.
-- Mac : le popover entier (en-tête, Aujourd'hui, statistiques, formulaire et sa phrase).
-- Restent comme aujourd'hui : les Réglages (formulaires du système, iPhone et Mac), les widgets, la montre, les notifications, les cartes à partager (déjà en feutrine, couleurs fixes), l'icône de la barre des menus.
+- Mac : le popover entier (en-tête, Aujourd'hui, statistiques, formulaire et sa phrase). Le choix du thème sur le Mac arrive avec lui, pas avant.
+- Restent comme aujourd'hui : les Réglages du Mac, les widgets, la montre, les notifications, les cartes à partager (déjà en feutrine, couleurs fixes), l'icône de la barre des menus.
+- **Réglages de l'iPhone** : le formulaire du système, sans matière ni couture. Sous la Feutrine il prend seulement ses couleurs : fond sable et lignes papier le jour, deux bleus la nuit (§ 4). Pas d'orange : les textes du système s'y liraient mal. Sous le Verre, rien ne change.
+- **Seuls écarts admis sous le Verre** : le titre « Pause » du formulaire de pause (« Mettre la série en pause » était tronqué) ; la ligne « Urgence médicale ? », montée à 4,5:1 ; aux tailles d'accessibilité, le bouton d'appel passe avant les mots dans toutes les alertes, pour rester entier au-dessus du clavier.
 
 ## 3. La matière
 
@@ -52,6 +55,7 @@ Maquette validée : `build/maquette/{jour,nuit}-{essentiel,complet}.png` (hors g
 | couture de la carte | F2A077 | 4C5AA8 |
 | mer | 4AA9EA, 2B87E3, 1C67D0 | 2B57A8, 1F438C, 163370 |
 | repère d'allure | FFCF5C | FFCF5C |
+| Réglages : fond / lignes | EFE1C3 / FBF3E1 | 19204F / 28326C |
 
 Objectif atteint : le boudin et l'eau passent au vert (feutrine verte dérivée de `goal`), la carte garde sa couleur. Boudin et eau changent dans la même image.
 **Pourcentage.** De jour, l'eau le coupe en deux couleurs : marine au-dessus, puis marine ou crème sur l'eau, la couleur qui s'y lit le mieux. La nuit, un seul crème partout, cerné d'un fin liseré marine, comme un chiffre de feutre cousu.
@@ -71,5 +75,5 @@ Accents aujourd'hui en `waterLight` : 1C67D0 le jour, 8FD0F7 la nuit.
 
 ## 6. Accueil
 
-iPhone : le choix du thème, deux vignettes, sur la page « Votre écran » (Essentiel / Complet), Verre coché. Pas d'étape en plus. Le choix se voit aussitôt.
+iPhone : le choix du thème sur la page « Votre écran », au-dessus d'Essentiel / Complet : deux touches d'une ligne, « Verre » (coché) et « Feutrine ». Pas de vignettes : l'écran entier prend le thème au toucher. Les miniatures d'Essentiel et de Complet baissent un peu sur un écran moins haut : la page tient sans défiler à partir de 390 × 844 ; plus petit (iPhone mini, SE), elle défilait déjà, et seuls les interrupteurs du bas demandent un geste. Pas d'étape en plus.
 Mac : pas dans l'accueil, seulement dans Réglages › Général › Apparence.

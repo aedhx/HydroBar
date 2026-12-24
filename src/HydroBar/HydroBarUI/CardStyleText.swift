@@ -8,6 +8,20 @@
 
 import Foundation
 
+enum ThemeText {
+    static let title = String(localized: "Theme", comment: "Appearance settings section: the look of the whole app, Glass or Felt")
+
+    static func name(_ theme: AppTheme) -> String {
+        switch theme {
+        case .glass: String(localized: "theme.glass", defaultValue: "Glass", comment: "Theme name: the dark frosted glass look of the whole app")
+        case .felt: String(localized: "theme.felt", defaultValue: "Felt", comment: "Theme name: cut and sewn felt fabric")
+        }
+    }
+
+    static let footer = String(localized: "On this device only. Felt follows light and dark mode.",
+                               comment: "Appearance settings, under the theme choice; Felt is a theme name")
+}
+
 enum CardStyleText {
     static func name(_ style: CardStyle) -> String {
         switch style {

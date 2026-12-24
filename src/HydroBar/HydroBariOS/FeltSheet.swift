@@ -47,7 +47,7 @@ private struct FeltSecondaryText: View {
     @Environment(\.isFelt) private var isFelt
 
     var body: some View {
-        if isFelt { text.feltText(\.ink2) } else { text.foregroundStyle(.secondary) }
+        if isFelt { text.feltText(\.ink2) } else { text.settingsNote() }
     }
 }
 

@@ -40,7 +40,7 @@ struct DrinksSettingsForm: View {
     }
 
     var body: some View {
-        Form {
+        SettingsForm {
             // Boissons intégrées, sans en-tête : le titre de l'écran le dit déjà.
             Section {
                 ForEach(DrinkCatalog.builtIns) { drink in
@@ -96,7 +96,7 @@ struct DrinksSettingsForm: View {
                 // « Compte pour 80 % · Caféine » : les traits des intégrées aussi.
                 Text(verbatim: DrinkTraitText.detail(of: drink))
                     .font(.footnote)
-                    .foregroundStyle(.secondary)
+                    .settingsNote()
             }
         }
         .accessibilityElement(children: .combine)

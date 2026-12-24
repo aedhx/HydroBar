@@ -13,7 +13,7 @@ struct SupportSettingsForm: View {
     @EnvironmentObject private var support: SupportStore
 
     var body: some View {
-        Form {
+        SettingsForm {
             Section {
                 Text("""
                     HydroBar is free, with no ads or subscription. The support pack helps pay for the Apple membership \
@@ -74,21 +74,21 @@ struct SupportSettingsForm: View {
             if support.products.isEmpty {
                 if support.productsLoaded {
                     Text("Prices are unavailable right now.", comment: "Support page: the App Store returned no products")
-                        .foregroundStyle(.secondary)
+                        .settingsNote()
                 } else {
                     HStack(spacing: 8) {
                         ProgressView()
                         Text("Loading prices…", comment: "Support page: prices are being fetched")
-                            .foregroundStyle(.secondary)
+                            .settingsNote()
                     }
                 }
             }
             switch support.state {
             case .pending:
                 Text("Waiting for approval.", comment: "Support page: purchase awaiting Ask to Buy approval")
-                    .font(.caption).foregroundStyle(.secondary)
+                    .font(.caption).settingsNote()
             case .failed(let message):
-                Text(verbatim: message).font(.caption).foregroundStyle(.secondary)
+                Text(verbatim: message).font(.caption).settingsNote()
             case .idle, .purchasing:
                 EmptyView()
             }

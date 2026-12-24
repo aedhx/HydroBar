@@ -134,6 +134,8 @@ struct FeltPalette {
     let inset, pill, emptyCell, well: FeltTone
     /// La paroi du verre de « Cul sec ».
     let glass: FeltTone
+    /// Les Réglages, formulaires du système : le sable du fond et le papier des lignes.
+    let settingsGround, settingsRow: FeltTone
 
     static let day = FeltPalette(
         isNight: false,
@@ -148,7 +150,8 @@ struct FeltPalette {
         barWater: 0x2478D2, barGoal: 0x2F8A57, barBeyond: 0x17693A, danger: 0xAE1C28, onGoal: 0xFFFFFF,
         pace: 0xFFCF5C, paceHoles: 0x3A2404, onWater: 0xFBF3E1,
         control: ink(0.07), controlRim: ink(0.14), keyRim: ink(0.12), rim: ink(0.10), hairline: ink(0.16), skyControl: 0xFBF3E1,
-        inset: ink(0.05), pill: ink(0.07), emptyCell: ink(0.10), well: ink(0.07), glass: 0xE3F1F5)
+        inset: ink(0.05), pill: ink(0.07), emptyCell: ink(0.10), well: ink(0.07), glass: 0xE3F1F5,
+        settingsGround: 0xEFE1C3, settingsRow: 0xFBF3E1)
 
     static let night = FeltPalette(
         isNight: true,
@@ -163,7 +166,8 @@ struct FeltPalette {
         barWater: 0x3F9FEE, barGoal: 0x63D391, barBeyond: 0xB9F0D0, danger: 0xFF9C94, onGoal: 0x10163B,
         pace: 0xFFCF5C, paceHoles: 0x3A2404, onWater: 0xFBF3E1,
         control: cream(0.12), controlRim: cream(0.16), keyRim: cream(0.12), rim: cream(0.10), hairline: cream(0.16), skyControl: 0x323C80,
-        inset: cream(0.06), pill: cream(0.12), emptyCell: cream(0.12), well: cream(0.12), glass: 0x5A6BC0)
+        inset: cream(0.06), pill: cream(0.12), emptyCell: cream(0.12), well: cream(0.12), glass: 0x5A6BC0,
+        settingsGround: 0x19204F, settingsRow: 0x28326C)
 
     /// L'eau qui monte dans « Maintenir pour ajouter » : un voile blanc sous la valeur, blanche elle aussi.
     static let holdVeil = FeltTone(0xFFFFFF, alpha: 0.16)
