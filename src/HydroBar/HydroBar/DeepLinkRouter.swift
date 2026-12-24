@@ -36,6 +36,8 @@ final class AppNavigation: ObservableObject {
     @Published var popoverScreenHeight: CGFloat?
     /// « Demander », depuis les réglages : `MainView` ouvre le champ et le remet à faux.
     @Published var isAskRequested = false
+    /// Vrai tant que « Demander » couvre le popover : ⌘Z n'y retire pas de boisson.
+    var isAsking = false
     private var token = 0
     private init() {}
 

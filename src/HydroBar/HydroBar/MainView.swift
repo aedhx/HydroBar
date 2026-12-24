@@ -225,10 +225,12 @@ struct MainView: View {
         }
         .onChange(of: navigation.isAskRequested) { openRequestedAsk() }
         .onChange(of: currentView) { if currentView != .main { asking.close() } }
+        .onChange(of: asking.isOpen) { navigation.isAsking = asking.isOpen }
         .background(PopoverPlateClock(manager: manager, isLogOpen: holdsPlates, plates: $plates).equatable())
         .onDisappear {
             cue.popoverClosed(at: Date())
             asking.close()
+            navigation.isAsking = false
             GestureTailMonitor.shared.stop()
         }
         .onAppear {

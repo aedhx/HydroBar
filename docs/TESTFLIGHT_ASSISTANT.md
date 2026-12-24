@@ -17,7 +17,7 @@ données inventées.
 2. ★ **L'installation**, c'est Claude qui s'en charge : dis-lui « installe la version de Demander
    sur mon iPhone ». **Avant le Mac, joue l'essai 25 de `TESTFLIGHT_COACH.md`** (« Une mise à jour
    ne perd rien »), en entier : il ne se joue qu'une fois, tant que le Mac a encore l'ancienne
-   version. Ensuite seulement : « et sur mon Mac ».
+   version. Cet essai installe déjà la version de Demander sur le Mac : rien d'autre à y installer.
 
 ## iPhone
 
@@ -83,6 +83,9 @@ données inventées.
 27. ★ Note un verre avec une touche. Ouvre « Demander », écris quelques mots, puis ⌘Z → tes mots
     s'effacent, **le verre reste**, et Entrée ne pose plus rien une fois le champ vidé. Ferme le
     champ, puis ⌘Z → cette fois, le verre est retiré.
+    Note un autre verre, rouvre « Demander », écris « j'ai bu un café », Entrée. Une fois la carte
+    affichée, ⌘Z dans la quantité → **la question ne réapparaît pas**. Clique sur la date, puis ⌘Z
+    → rien ne bouge, **le verre reste**. Ferme « Demander », puis ⌘Z → le verre est retiré.
 28. Avec le champ ouvert et rien d'écrit, garde le clic enfoncé deux secondes dans le vide, sous les
     suggestions → rien ne se note.
 29. Avec le suivi médical choisi dans Réglages : « combien d'eau dois-je boire ? » → la réponse

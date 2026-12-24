@@ -73,6 +73,18 @@ import Testing
         #expect(AppDelegate.editedText(in: nil) == nil)
     }
 
+    /// « Demander » ouvert, le foyer sur la date ou nulle part : ⌘Z ne retire rien
+    /// derrière le panneau. Le texte garde le sien ; fermé, la boisson revient à ⌘Z.
+    @Test func neverRemovesADrinkBehindAsking() {
+        let text = NSTextView(), date = NSDatePicker()
+        #expect(AppDelegate.editUndo(for: date, isAsking: true) == .nothing)
+        #expect(AppDelegate.editUndo(for: nil, isAsking: true) == .nothing)
+        #expect(AppDelegate.editUndo(for: text, isAsking: true) == .typing(text))
+        #expect(AppDelegate.editUndo(for: text, isAsking: false) == .typing(text))
+        #expect(AppDelegate.editUndo(for: date, isAsking: false) == .drink)
+        #expect(AppDelegate.editUndo(for: nil, isAsking: false) == .drink)
+    }
+
     /// Le champ apprend que son texte a changé : la question effacée ne part pas.
     @Test func undoTellsTheField() {
         final class Field: NSObject, NSTextViewDelegate {
