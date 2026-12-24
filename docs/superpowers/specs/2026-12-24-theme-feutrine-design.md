@@ -1,0 +1,63 @@
+# Thème Feutrine — design
+
+Date : 2026-12-24 · Branche : `aedhx/theme` (partie de `aedhx/assistant` eee60f7) · Version visée : V2.
+Demande d'Antoine : « ok thème, construis-le. C'est un thème, on peut avoir soit glass soit feutrine. »
+Maquette validée : `build/maquette/{jour,nuit}-{essentiel,complet}.png` (hors git ; `node build/maquette/rendre.cjs`).
+
+## 1. Le réglage
+
+- **Thème : Verre ou Feutrine.** Un seul choix, gratuit, propre à l'appareil (jamais synchronisé). Verre par défaut : personne ne change d'apparence en mettant à jour.
+- Verre = l'app d'aujourd'hui, au pixel près, avec ses styles de cartes, ses fonds d'écran et ses couleurs d'anneau.
+- Feutrine = fond, cartes, anneau, touches et boutons changent ensemble. Elle suit l'apparence du système : **jour** (clair) et **nuit** (sombre). Verre reste toujours sombre sur iPhone.
+- Sous Feutrine, « Style des cartes » et « Fond d'écran » sont cachés (ils appartiennent au Verre) ; leurs valeurs sont gardées et reviennent avec le Verre. La **couleur de l'anneau** reste proposée : elle teinte le boudin et l'eau. L'icône reste proposée.
+- « Réduire la transparence » : la Feutrine est opaque, elle reste. Elle ne force plus « Plein ».
+
+## 2. Où elle s'applique
+
+- iPhone : Aujourd'hui, tableau de bord, journal, série, défis, « Demander », verre « Cul sec », détail d'un jour, éditeur du déclic, accueil.
+- Mac : le popover entier (en-tête, Aujourd'hui, statistiques, « Demander »).
+- Restent comme aujourd'hui : les Réglages (formulaires du système, iPhone et Mac), les widgets, la montre, les notifications, les cartes à partager (déjà en feutrine, couleurs fixes), l'icône de la barre des menus.
+
+## 3. La matière
+
+- Une pièce = aplat + trame `FeltTile` en multiplication + bord à peine effiloché + ombre courte. La trame est très faible sous les textes (≈ 30 % de celle du fond).
+- **Coutures, seulement ici** : bord de la grande carte, ce qu'il reste de l'anneau, une vague de l'eau, bouton principal, filet du pied de page. Aucune sur les touches, pastilles, plaques.
+- Anneau : un rail cousu, un boudin qui le recouvre. Second tour : boudin plus foncé. Allure : un bouton jaune à quatre trous, à la place du trait.
+- Eau : trois vagues découpées. Elle ondule, penche et suit les secousses comme en Verre. Bulles gardées.
+- Fond : jour, ciel abricot et mer cousue en bas ; nuit, ciel bleu nuit, trois petites étoiles en haut (jamais sous un texte), même mer plus sombre.
+
+## 4. Couleurs
+
+| Rôle | Jour | Nuit |
+|---|---|---|
+| ciel | F79A63 | 232B66 |
+| carte | FBF3E1 | 19204F |
+| texte | 14255C | FBF3E1 |
+| texte secondaire (carte, plaque, touche) | 475385 | C3CDF0 |
+| texte secondaire sur le ciel | 3A2A5E ou plus foncé | C3CDF0 |
+| plaque et pastille | FFE3A1 | 28326C |
+| touche | CBE6F1 | 28397F |
+| bouton principal | 1C67D0, texte blanc | 1F6BD6, texte blanc |
+| rail / couture du rail | D5E6EA / 7FB4CF | 2C3674 / 6F7FCF |
+| trou de l'anneau | C3E2EE | 10163B |
+| boudin (Océan) | 2B87E3 | 3F9FEE |
+| vagues (Océan), du fond vers l'avant | 74C6EE, 2B87E3, 1C67D0 | 5FB6EC, 2F86E0, 1C67D0 |
+| couture de la carte | F2A077 | 4C5AA8 |
+| mer | 4AA9EA, 2B87E3, 1C67D0 | 2B57A8, 1F438C, 163370 |
+| repère d'allure | FFCF5C | FFCF5C |
+
+Objectif atteint : le boudin et l'eau passent au vert (feutrine verte dérivée de `goal`), la carte garde sa couleur. Accents aujourd'hui en `waterLight` : 1C67D0 le jour, 8FD0F7 la nuit.
+**Contraste vérifié par des tests** : ≥ 4,5 pour tout texte, ≥ 3 pour icônes, gros chiffres et repères, dans les deux apparences et pour les cinq couleurs d'anneau.
+
+## 5. Règles
+
+- Verre inchangé au pixel près : captures avant / après identiques.
+- Le mouvement reste fluide : pas de matière recalculée à chaque image ; seules l'eau et la découpe du boudin bougent.
+- « Augmenter le contraste » : la trame disparaît sous les textes, les coutures restent.
+- Aucun fichier de réglage existant n'est renommé ni réécrit.
+- 9 langues pour chaque texte neuf (« Thème », « Verre », « Feutrine »).
+
+## 6. Accueil
+
+iPhone : le choix du thème, deux vignettes, sur la page « Votre écran » (Essentiel / Complet), Verre coché. Pas d'étape en plus. Le choix se voit aussitôt.
+Mac : pas dans l'accueil, seulement dans Réglages › Général › Apparence.
