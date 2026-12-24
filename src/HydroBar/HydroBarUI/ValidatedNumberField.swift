@@ -51,6 +51,10 @@ struct ValidatedNumberField: View {
     @State private var field = NumberFieldState()
     @State private var rejected = false
     @FocusState private var isFocused: Bool
+    #if os(iOS)
+    @Environment(\.hasFeltSettings) private var hasFeltSettings
+    @Environment(\.colorScheme) private var scheme
+    #endif
 
     private var currentText: String { value.map(format) ?? "" }
 
@@ -95,9 +99,18 @@ struct ValidatedNumberField: View {
         }
     }
 
+    /// Le gris du système ne ferait que 3,4 à 4:1 dans le creux des Réglages sous la Feutrine.
+    private var prompt: Text? {
+        guard let placeholder else { return nil }
+        #if os(iOS)
+        if hasFeltSettings { return Text(verbatim: placeholder).foregroundStyle(Color(FeltPalette.of(scheme).ink2)) }
+        #endif
+        return Text(verbatim: placeholder)
+    }
+
     @ViewBuilder
     private var styledField: some View {
-        let input = TextField("", text: $field.text, prompt: placeholder.map { Text(verbatim: $0) })
+        let input = TextField("", text: $field.text, prompt: prompt)
             #if os(iOS)
             .keyboardType(.decimalPad)
             #endif
