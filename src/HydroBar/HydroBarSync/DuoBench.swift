@@ -145,20 +145,19 @@ final class DuoBench: ObservableObject {
         case .account:
             return try await account()
         case .invite:
-            link = try await transport.createInvitation()
-            try await transport.publish(goodDays: [], removing: [], name: Self.name)
+            link = try await transport.createInvitation(name: Self.name)
             return "prête, « Copier le lien »"
         case .accept:
             guard let received else { throw Refusal(description: "aucun lien collé ni touché") }
-            try await transport.accept(received)
+            try await transport.accept(received, name: Self.name)
             self.received = nil
-            try await transport.publish(goodDays: [], removing: [], name: Self.name)
             return "acceptée"
         case .read:
             return try await read(transport)
         case .publish:
             let today = DayKey.string(for: Date(), calendar: .current)
-            try await transport.publish(goodDays: [today], removing: [], name: Self.name)
+            guard let snapshot = try await transport.snapshot() else { throw DuoTransportError.notLinked }
+            try await transport.publish(goodDays: [today], removing: [], name: Self.name, linkedAt: snapshot.linkedAt)
             return "\(today) écrit, l'autre ne doit rien entendre"
         case .cheers:
             try await transport.sendCheers()

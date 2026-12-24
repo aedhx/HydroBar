@@ -110,6 +110,28 @@ enum DuoRecordCodec {
 
     // MARK: - Partage
 
+    /// Prêt à enregistrer, avec sa seule place.
+    static func invitationShare() -> CKShare {
+        let share = emptyShare()
+        // Arrête l'app s'il lui manque le droit
+        // `icloud-extended-share-access` › `InProcessOneTimeLinks`.
+        share.addParticipant(seat())
+        return share
+    }
+
+    /// Le lien seul n'ouvre rien : il faut la place, qui ne sert qu'une fois.
+    static func emptyShare() -> CKShare {
+        let share = CKShare(recordZoneID: ownZoneID)
+        share.publicPermission = .none
+        return share
+    }
+
+    static func seat() -> CKShare.Participant {
+        let seat = CKShare.Participant.oneTimeURLParticipant()
+        seat.permission = .readWrite
+        return seat
+    }
+
     /// - Parameter statuses: les participants, sauf le propriétaire.
     static func isTaken(_ statuses: [CKShare.ParticipantAcceptanceStatus]) throws -> Bool {
         if statuses.contains(.accepted) { return true }

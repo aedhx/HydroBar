@@ -23,9 +23,17 @@ import Testing
 
 #if DEBUG
 @MainActor
-@Suite struct DuoBenchTests {
+@Suite final class DuoBenchTests {
     private let server = DuoFakeServer()
-    private let defaults = UserDefaults(suiteName: "DuoBenchTests-\(UUID().uuidString)")!
+    private let domain = "HydroBarTests.duobench.\(UUID().uuidString)"
+    private let defaults: UserDefaults
+
+    init() {
+        defaults = UserDefaults(suiteName: domain)!
+        defaults.removePersistentDomain(forName: domain)
+    }
+
+    deinit { UserDefaults.standard.removePersistentDomain(forName: domain) }
 
     private func bench(_ cloud: DuoFakeCloud) -> DuoBench {
         DuoBench(transport: cloud.transport, defaults: defaults, account: { "…3f9a" }, allowNotifications: { true })

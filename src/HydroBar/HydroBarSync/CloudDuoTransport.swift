@@ -21,7 +21,14 @@ struct CloudDuoTransport: DuoTransport {
 
     // MARK: - Inviter, accepter
 
-    func createInvitation() async throws -> URL {
+    func createInvitation(name: String) async throws -> URL {
+        let link = try await invitationLink()
+        // Avant de rendre le lien : qui entre doit pouvoir lire le prénom.
+        try await writeProfile(name, in: DuoPlace(role: .owner, zoneID: DuoRecordCodec.ownZoneID))
+        return link
+    }
+
+    private func invitationLink() async throws -> URL {
         if let place = try await place() {
             let (snapshot, seat) = try await readForReplacing(place)
             if snapshot?.isTogether == true { throw DuoTransportError.alreadyTogether }
@@ -30,22 +37,28 @@ struct CloudDuoTransport: DuoTransport {
                 guard let link else { throw DuoTransportError.linkUnavailable }
                 return link
             }
-            try await clear(place)
+            try await clear(place, seat: seat)
         }
         return try await cloud.openInvitation()
     }
 
-    func accept(_ invitation: DuoInvitation) async throws {
+    func accept(_ invitation: DuoInvitation, name: String) async throws {
         // Lue avant de toucher à la nôtre : un lien mort ne doit rien coûter.
         let card = try await cloud.card(for: invitation)
         let place = try await place()
-        let current = if let place { try await readForReplacing(place).snapshot } else { DuoSnapshot?.none }
-        switch DuoReducer.acceptance(isOwnInvitation: card.isOwn, snapshot: current) {
+        if let place, try await isAlreadyIn(place, card: card, name: name) { return }
+
+        let current: (snapshot: DuoSnapshot?, seat: DuoSeat)? = if let place { try await readForReplacing(place) } else { nil }
+        switch DuoReducer.acceptance(isOwnInvitation: card.isOwn, snapshot: current?.snapshot) {
         case .refusedOwnInvitation: throw DuoTransportError.ownInvitation
         case .refusedAlreadyTogether: throw DuoTransportError.alreadyTogether
         case .accept, .acceptAfterDroppingOwn: break
         }
-        if let place { try await clear(place) }
+        guard card.status == .pending else { throw DuoTransportError.invitationUsed }
+        if let place, let current {
+            if place.role == .owner, case .opened = invitation { try await checkAgain(card) }
+            try await clear(place, seat: current.seat)
+        }
         do {
             try await cloud.accept(card)
         } catch let error as CKError where place?.role == .owner && (Self.isGone(error) || error.code == .unknownItem) {
@@ -53,7 +66,32 @@ struct CloudDuoTransport: DuoTransport {
         }
         // L'ancien lien peut rouvrir une zone quittée : sans l'ancien profil,
         // son départ et sa date de début, c'est un nouveau lien.
-        try await cloud.modify(in: .guest, saving: [], deleting: [DuoRecordCodec.profileID(of: .guest, in: card.zoneID)])
+        let joined = DuoPlace(role: .guest, zoneID: card.zoneID)
+        try await cloud.modify(in: .guest, saving: [], deleting: [DuoRecordCodec.profileID(of: .guest, in: joined.zoneID)])
+        try await writeProfile(name, in: joined)
+    }
+
+    /// Acceptée une première fois, réponse perdue, ou lien touché deux fois.
+    /// Le profil, écrit ensuite, a pu manquer.
+    private func isAlreadyIn(_ place: DuoPlace, card: DuoCard, name: String) async throws -> Bool {
+        guard place.role == .guest, place.zoneID == card.zoneID else { return false }
+        let snapshot = try await read(place).snapshot
+        guard !snapshot.guest.left else { return false }
+        if snapshot.linkedAt == nil { try await writeProfile(name, in: place) }
+        return true
+    }
+
+    /// Une invitation touchée a été lue par le système, parfois longtemps
+    /// avant. À relire quand l'accepter supprime la nôtre. iCloud peut refuser
+    /// cette lecture à qui n'est pas encore entré : on demande alors le lien,
+    /// qui se lit toujours.
+    private func checkAgain(_ card: DuoCard) async throws {
+        let refusals: [CKError.Code] = [.unknownItem, .permissionFailure, .participantMayNeedVerification]
+        do {
+            guard try await cloud.reread(card).status == .pending else { throw DuoTransportError.invitationUsed }
+        } catch let error as CKError where Self.isGone(error) || refusals.contains(error.code) {
+            throw DuoTransportError.linkNeeded
+        }
     }
 
     // MARK: - Lire
@@ -69,11 +107,13 @@ struct CloudDuoTransport: DuoTransport {
         }
     }
 
-    /// Invité quelque part passe avant sa propre invitation, que l'on supprime
-    /// en acceptant.
+    /// Une seule zone, ou aucune. Deux, c'est une invitation créée d'un
+    /// appareil pendant que l'autre acceptait : choisir pourrait publier chez
+    /// la mauvaise personne.
     private func place() async throws -> DuoPlace? {
         let places = try await cloud.places()
-        return places.first { $0.role == .guest } ?? places.first
+        guard places.count <= 1 else { throw DuoTransportError.severalLinks }
+        return places.first
     }
 
     /// La place se lit après les fiches : une personne entrée entre les deux
@@ -95,12 +135,22 @@ struct CloudDuoTransport: DuoTransport {
 
     // MARK: - Écrire
 
-    func publish(goodDays: Set<String>, removing: Set<String>, name: String) async throws {
+    func publish(goodDays: Set<String>, removing: Set<String>, name: String, linkedAt: Date?) async throws {
         let place = try await linkedPlace()
-        let days = goodDays.sorted().map { DuoRecordCodec.day($0, of: place.role, in: place.zoneID) }
+        // Relu juste avant d'écrire : la zone a pu être refaite, et la place
+        // reprise, depuis que ces jours ont été calculés.
+        let snapshot = try await read(place).snapshot
+        guard snapshot.isTogether, snapshot.linkedAt == linkedAt,
+              linkedAt != nil || (goodDays.isEmpty && removing.isEmpty) else { throw DuoTransportError.linkChanged }
+        if linkedAt == nil || DuoName.cleaned(snapshot.mine.name) != DuoName.cleaned(name) { try await writeProfile(name, in: place) }
+        guard !goodDays.isEmpty || !removing.isEmpty else { return }
         try await cloud.modify(in: place.role,
-                               saving: [DuoRecordCodec.profile(name: name, of: place.role, in: place.zoneID)] + days,
+                               saving: goodDays.sorted().map { DuoRecordCodec.day($0, of: place.role, in: place.zoneID) },
                                deleting: removing.sorted().map { DuoRecordCodec.dayID($0, of: place.role, in: place.zoneID) })
+    }
+
+    private func writeProfile(_ name: String, in place: DuoPlace) async throws {
+        try await cloud.modify(in: place.role, saving: [DuoRecordCodec.profile(name: name, of: place.role, in: place.zoneID)], deleting: [])
     }
 
     func sendCheers() async throws {
@@ -120,14 +170,17 @@ struct CloudDuoTransport: DuoTransport {
 
     // MARK: - Partir
 
+    /// Quitte tout ce qui porte notre nom : c'est aussi la sortie quand deux
+    /// zones existent à la fois.
     func leave() async throws {
-        guard let place = try await place() else { return }
-        do {
-            if place.role == .guest { try await sayGoodbye(in: place) }
-        } catch let error as CKError where Self.isGone(error) {
-            return
+        for place in try await cloud.places() {
+            do {
+                if place.role == .guest { try await sayGoodbye(in: place) }
+            } catch let error as CKError where Self.isGone(error) {
+                continue
+            }
+            try await clear(place)
         }
-        try await clear(place)
     }
 
     /// Le « Santé ! » de l'invité reste : le supprimer ferait sonner l'autre.
@@ -143,10 +196,14 @@ struct CloudDuoTransport: DuoTransport {
     }
 
     /// Supprime notre zone, ou sort de celle de l'autre. Déjà faite : rien.
-    private func clear(_ place: DuoPlace) async throws {
+    /// - Parameter seat: notre place, si la zone disparaît au profit d'une
+    ///   autre. Libre, elle est d'abord fermée : qui vient d'entrer reste.
+    private func clear(_ place: DuoPlace, seat: DuoSeat? = nil) async throws {
         do {
             switch place.role {
-            case .owner: try await cloud.deleteOwnZone()
+            case .owner:
+                if case .waiting = seat { try await cloud.closeSeat() }
+                try await cloud.deleteOwnZone()
             // « If a participant attempts to delete the share, CloudKit
             // removes the participant » (CKShare.h).
             case .guest: try await cloud.modify(in: .guest, saving: [], deleting: [DuoRecordCodec.shareID(in: place.zoneID)])

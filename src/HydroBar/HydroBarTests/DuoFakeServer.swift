@@ -8,6 +8,7 @@
 
 import CloudKit
 import Foundation
+import Testing
 @testable import HydroBar
 
 final class DuoFakeServer: @unchecked Sendable {
@@ -51,6 +52,10 @@ final class DuoFakeCloud: DuoCloud, @unchecked Sendable {
     var failures: [String: any Error] = [:]
     /// Lancé une fois, juste avant l'appel de ce nom.
     var before: [String: () async throws -> Void] = [:]
+    /// Appels faits pour de bon, dont la réponse se perd, une fois.
+    var lostAnswers: Set<String> = []
+    /// Les invitations touchées, lues par le système au moment du toucher.
+    private var opened: [ObjectIdentifier: DuoCard] = [:]
 
     private let server: DuoFakeServer
     private let account: String
@@ -66,6 +71,10 @@ final class DuoFakeCloud: DuoCloud, @unchecked Sendable {
         try await before.removeValue(forKey: name)?()
         if let error = failures[name] { throw error }
         if isChange { changes.append(name) }
+    }
+
+    private func answer(_ name: String) throws {
+        if lostAnswers.remove(name) != nil { throw CKError(.serverResponseLost) }
     }
 
     private func owner(of zoneID: CKRecordZone.ID) -> String {
@@ -106,6 +115,12 @@ final class DuoFakeCloud: DuoCloud, @unchecked Sendable {
         return link
     }
 
+    func closeSeat() async throws {
+        try await step("closeSeat", isChange: true)
+        guard try zone(DuoRecordCodec.ownZoneID).zone.guest == nil else { throw DuoTransportError.alreadyTogether }
+        server.zones[account]?.link = nil
+    }
+
     func deleteOwnZone() async throws {
         try await step("deleteOwnZone", isChange: true)
         guard server.zones.removeValue(forKey: account) != nil else { throw CKError(.zoneNotFound) }
@@ -140,20 +155,67 @@ final class DuoFakeCloud: DuoCloud, @unchecked Sendable {
     /// Un lien déjà pris, ou dont la zone n'existe plus, n'a plus rien à lire.
     func card(for invitation: DuoInvitation) async throws -> DuoCard {
         try await step("card")
-        guard case .link(let url) = invitation, let found = server.zones.first(where: { $0.value.link == url }),
+        switch invitation {
+        case .link(let url): return try read(url)
+        case .opened(let metadata): return try #require(opened[ObjectIdentifier(metadata)])
+        }
+    }
+
+    private func read(_ url: URL) throws -> DuoCard {
+        guard let found = server.zones.first(where: { $0.value.link == url }),
               found.key == account || found.value.guest == nil || found.value.guest == account
         else { throw CKError(.unknownItem) }
-        return DuoCard(zoneID: CKRecordZone.ID(zoneName: "Duo", ownerName: found.key), isOwn: found.key == account)
+        return DuoCard(zoneID: CKRecordZone.ID(zoneName: "Duo", ownerName: found.key), isOwn: found.key == account,
+                       status: found.key == account || found.value.guest == account ? .accepted : .pending)
+    }
+
+    /// `CKShare.Metadata` ne se fabrique pas : un objet vide sert de clé.
+    func touch(_ url: URL, status: CKShare.ParticipantAcceptanceStatus? = nil) throws -> DuoInvitation {
+        let metadata = try #require(class_createInstance(CKShare.Metadata.self, 0) as? CKShare.Metadata)
+        let card = try read(url)
+        opened[ObjectIdentifier(metadata)] = DuoCard(zoneID: card.zoneID, isOwn: card.isOwn, status: status ?? card.status)
+        return .opened(metadata)
+    }
+
+    func reread(_ card: DuoCard) async throws -> DuoCard {
+        try await step("reread")
+        guard let link = server.zones[owner(of: card.zoneID)]?.link else { throw CKError(.unknownItem) }
+        return try read(link)
     }
 
     func accept(_ card: DuoCard) async throws {
         try await step("accept", isChange: true)
         guard let zone = server.zones[card.zoneID.ownerName], zone.guest == nil else { throw CKError(.unknownItem) }
         server.zones[card.zoneID.ownerName]?.guest = account
+        try answer("accept")
     }
 
     func save(_ subscription: CKSubscription, in role: DuoRole) async throws {
         try await step("save", isChange: true)
         subscriptions.append(subscription)
+    }
+}
+
+/// Zoé invite, Max accepte.
+struct DuoPair {
+    let server = DuoFakeServer()
+    let zoe: DuoFakeCloud
+    let max: DuoFakeCloud
+
+    init() {
+        zoe = server.account("zoe")
+        max = server.account("max")
+    }
+
+    @discardableResult func link() async throws -> URL {
+        let url = try await zoe.transport.createInvitation(name: "Zoé")
+        try await max.transport.accept(.link(url), name: "Max")
+        return url
+    }
+
+    /// Avec le début du lien que l'on vient de lire.
+    func publish(_ days: Set<String>, removing: Set<String> = [], by cloud: DuoFakeCloud, name: String) async throws {
+        let linkedAt = try await cloud.transport.snapshot()?.linkedAt
+        try await cloud.transport.publish(goodDays: days, removing: removing, name: name, linkedAt: linkedAt)
     }
 }

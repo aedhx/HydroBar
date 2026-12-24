@@ -14,7 +14,7 @@ One zone `Duo` in the inviter's private database, one zone-wide `CKShare`, `publ
 - Swift trap: `oneTimeURL(for:)` is marked iOS/macOS 26; on 18/15 call the refined Objective-C method (below). Compiles; runtime on 18 **[?]**.
 - `.readWrite` lets each person modify the other's records too. **[V]** Acceptable for two, but not tamper-proof.
 
-**Identity.** Since iOS 26, participant names are withheld from apps lacking `com.apple.developer.icloud-extended-share-access` ([Apple engineer](https://developer.apple.com/forums/thread/788427)). **[V]** Don't request it: use an in-app display name, stored encrypted. It replaces the iCloud name in our UI only. What Apple's invitation screen displays is outside our control: **[?]**, warn the user.
+**Identity.** Since iOS 26, participant names are withheld from apps lacking `com.apple.developer.icloud-extended-share-access` ([Apple engineer](https://developer.apple.com/forums/thread/788427)). **[V]** For names, don't request `InProcessShareOwnerParticipantInfo`: use an in-app display name, stored encrypted. **Corrected 2026-12-24:** the same entitlement is still required, with the single value `InProcessOneTimeLinks`: without it, adding a one-time seat to a share stops the app on macOS 27 (seen, SIGTRAP) and presumably iOS 26+. [Apple's reference](https://developer.apple.com/documentation/bundleresources/entitlements/com.apple.developer.icloud-extended-share-access) lists it for one-time links. It replaces the iCloud name in our UI only. What Apple's invitation screen displays is outside our control: **[?]**, warn the user.
 
 **Metadata.** Each side can technically read record creation/modification dates, hence roughly when a goal was reached. Never display them; mention them in the privacy text. Absence of a day is also visible: show "rien", never "manqué".
 
@@ -82,7 +82,7 @@ Never write an "orphan zone cleanup": thread 822913 traced its lost zones to exa
 - Apple excludes only the *device* that made the change **[V]**: the sender's Mac would ring for their iPhone's toast. One type per author solves this.
 - **Leave `shouldSendContentAvailable` false.** When true, CloudKit pushes are not delivered after a force-quit ([QA1917](https://developer.apple.com/library/archive/qa/qa1917/_index.html)). **[V]** Alert-only should therefore survive it; confirm on device **[?]**.
 - Silent push + local notification: rejected. Low priority, throttled, no guarantee. **[V]**
-- Text: each recipient saves their *own* subscription, so the partner's name can be baked into `alertBody`; re-save when it changes. `alertLocalizationKey` handles mixed-language devices but, without args, no name. Args on database subscriptions: **[?]**.
+- Text: each recipient saves their *own* subscription, so the partner's name could be baked into `alertBody`. **Rejected 2026-12-24:** iCloud stores that text unencrypted; the alert never carries a name. `alertLocalizationKey` handles mixed-language devices but, without args, no name. Args on database subscriptions: **[?]**.
 - Pushes may be coalesced: no counter; suggest one toast a day.
 - Mac: registration and the push entitlement exist **[R]**; same subscription. Delivery with the app quit **[?]**. iPhone and Mac both ring.
 - Needs notification permission; otherwise show the toast at next opening.
@@ -104,7 +104,7 @@ Conclude "ended" only when `allRecordZones()` **succeeds** without `Duo`, never 
 
 1. In Development, run every write and save **both** subscriptions, then "Deploy Schema Changes". Schema and indexes are copied, not records. **[V]** Four record types, no custom index. Encryption cannot be added to an existing field **[V]**: get `name` right first.
 2. TestFlight/App Store and the DMG use Production; a debug build cannot link with them.
-3. Present **[R]**: CloudKit, container, push (both), `remote-notification` + `fetch` (iPhone), production settings in the DMG. **Missing:** `CKSharingSupported`, scene delegate, Mac callback. No new entitlement.
+3. Present **[R]**: CloudKit, container, push (both), `remote-notification` + `fetch` (iPhone), production settings in the DMG. **Missing:** `CKSharingSupported`, scene delegate, Mac callback. **New entitlement** (corrected 2026-12-24): `com.apple.developer.icloud-extended-share-access` = [`InProcessOneTimeLinks`], to enable on the App ID shared by both apps, then new provisioning profiles, Developer ID included. No approval request, all distribution types.
 4. Keep `AppSync.gate` in front of `CKContainer`, as today.
 
 **App Review.** Guideline 5.1.3(ii) forbids storing "personal health information in iCloud". **[V]** Already relevant to journal sync; sharing makes it more visible. Never derive "bonne journée" from data read in Health; explicit consent screen before linking. 4.5.4: push optional, nothing sensitive: use "Santé !", no hydration status. 1.2: the only free text is the name; cap at 30 characters, one-tap leave. Update the privacy policy. Reviewers need two accounts: attach a video.

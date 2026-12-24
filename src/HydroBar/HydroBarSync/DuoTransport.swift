@@ -9,17 +9,23 @@
 import CloudKit
 
 protocol DuoTransport: Sendable {
-    /// Le lien à envoyer. Une invitation où personne n'est entré garde le sien.
-    func createInvitation() async throws -> URL
-    func accept(_ invitation: DuoInvitation) async throws
+    /// Le lien à envoyer, mon profil écrit. Une invitation où personne n'est
+    /// entré garde le sien.
+    func createInvitation(name: String) async throws -> URL
+    /// Écrit aussi mon profil : il date le début du lien. Refaite après une
+    /// réponse perdue, l'acceptation réussit.
+    func accept(_ invitation: DuoInvitation, name: String) async throws
     /// `nil` : iCloud a répondu, et il n'y a pas de zone. Tout le reste est une
     /// erreur, dont on ne conclut rien.
     func snapshot() async throws -> DuoSnapshot?
-    /// Écrit aussi mon profil. Celui de l'invité date le début du lien : à
-    /// appeler juste après `accept`, même sans aucun jour.
-    func publish(goodDays: Set<String>, removing: Set<String>, name: String) async throws
+    /// Écrit aussi mon profil, s'il manque ou si le prénom change.
+    /// - Parameter linkedAt: le début du lien pour lequel ces jours ont été
+    ///   calculés. S'il n'est plus celui de la zone, rien ne part : une autre
+    ///   personne a pu entrer. `nil`, début inconnu : seul le prénom part.
+    func publish(goodDays: Set<String>, removing: Set<String>, name: String, linkedAt: Date?) async throws
     func sendCheers() async throws
-    /// Être prévenu du « Santé ! » de l'autre. À refaire si le texte change.
+    /// Être prévenu du « Santé ! » de l'autre. Le texte ne porte jamais de
+    /// prénom : iCloud l'enregistre en clair.
     func subscribeToCheers(title: String, body: String) async throws
     /// Qui a invité supprime toute la zone, qu'il parte ou qu'il retire
     /// l'autre ; l'invité retire ses jours, le dit, puis sort.
@@ -41,6 +47,16 @@ enum DuoTransportError: Error, Equatable {
     case ownInvitation
     /// Un lien de partage iCloud, mais pas d'une invitation « À deux ».
     case notAnInvitation
+    /// La place de cette invitation n'est plus à prendre.
+    case invitationUsed
+    /// Le lien touché ne peut pas être vérifié, et l'accepter supprimerait
+    /// notre invitation : « Collez le lien ».
+    case linkNeeded
+    /// Le lien n'est plus celui pour lequel les jours ont été calculés.
+    case linkChanged
+    /// Deux zones à la fois, vues d'ici : on ne choisit pas. Seul `leave`
+    /// passe, et il quitte tout.
+    case severalLinks
     /// La zone existe, son partage manque ou ne se lit pas : on ne sait pas si
     /// quelqu'un est entré.
     case shareUnreadable

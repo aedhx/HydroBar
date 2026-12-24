@@ -31,6 +31,8 @@ enum DuoSeat: Equatable, Sendable {
 struct DuoCard: @unchecked Sendable {
     let zoneID: CKRecordZone.ID
     let isOwn: Bool
+    /// Où en est le compte de cet appareil avec cette place.
+    let status: CKShare.ParticipantAcceptanceStatus
     /// `nil` dans les tests.
     var metadata: CKShare.Metadata?
 }
@@ -42,11 +44,16 @@ protocol DuoCloud: Sendable {
     func seat() async throws -> DuoSeat
     /// Crée notre zone et son partage d'une seule place.
     func openInvitation() async throws -> URL
+    /// Retire la place libre de notre invitation, avant de supprimer la zone :
+    /// échoue si quelqu'un vient de la prendre.
+    func closeSeat() async throws
     func deleteOwnZone() async throws
     /// Écrit seulement les champs portés par les fiches. Supprimer une fiche
     /// absente n'est pas une erreur.
     func modify(in role: DuoRole, saving: [CKRecord], deleting: [CKRecord.ID]) async throws
     func card(for invitation: DuoInvitation) async throws -> DuoCard
+    /// Relit une invitation touchée, que le système a pu garder.
+    func reread(_ card: DuoCard) async throws -> DuoCard
     func accept(_ card: DuoCard) async throws
     func save(_ subscription: CKSubscription, in role: DuoRole) async throws
 }
@@ -87,15 +94,24 @@ struct ContainerDuoCloud: DuoCloud {
         return records
     }
 
-    func seat() async throws -> DuoSeat {
-        let record: CKRecord
+    /// `nil` : iCloud a répondu, la zone n'a pas de partage.
+    private func ownShare() async throws -> CKShare? {
         do {
-            record = try await container.privateCloudDatabase.record(for: DuoRecordCodec.shareID(in: DuoRecordCodec.ownZoneID))
+            let record = try await container.privateCloudDatabase.record(for: DuoRecordCodec.shareID(in: DuoRecordCodec.ownZoneID))
+            guard let share = record as? CKShare else { throw DuoTransportError.shareUnreadable }
+            return share
         } catch let error as CKError where error.code == .unknownItem {
-            return .missing
+            return nil
         }
-        guard let share = record as? CKShare else { throw DuoTransportError.shareUnreadable }
-        let guests = share.participants.filter { $0.role != .owner }
+    }
+
+    private static func guests(of share: CKShare) -> [CKShare.Participant] {
+        share.participants.filter { $0.role != .owner }
+    }
+
+    func seat() async throws -> DuoSeat {
+        guard let share = try await ownShare() else { return .missing }
+        let guests = Self.guests(of: share)
         if try DuoRecordCodec.isTaken(guests.map(\.acceptanceStatus)) { return .taken }
         guard let guest = guests.first(where: { $0.acceptanceStatus == .pending }) else { return .vacant }
         return .waiting(Self.oneTimeURL(of: share, for: guest))
@@ -103,18 +119,24 @@ struct ContainerDuoCloud: DuoCloud {
 
     func openInvitation() async throws -> URL {
         let database = container.privateCloudDatabase
+        // Le partage avant la zone : s'il ne peut pas se faire, rien n'est créé.
+        let share = DuoRecordCodec.invitationShare()
         _ = try await database.save(CKRecordZone(zoneID: DuoRecordCodec.ownZoneID))
-        let share = CKShare(recordZoneID: DuoRecordCodec.ownZoneID)
-        // Le lien seul n'ouvre rien : il faut la place, qui ne sert qu'une fois.
-        share.publicPermission = .none
-        let seat = CKShare.Participant.oneTimeURLParticipant()
-        seat.permission = .readWrite
-        share.addParticipant(seat)
         // Le lien n'existe que sur le partage rendu par le serveur.
-        guard let saved = try await database.save(share) as? CKShare,
-              let guest = saved.participants.first(where: { $0.role != .owner }),
+        guard let saved = try await database.save(share) as? CKShare, let guest = Self.guests(of: saved).first,
               let url = Self.oneTimeURL(of: saved, for: guest) else { throw DuoTransportError.linkUnavailable }
         return url
+    }
+
+    /// Un partage s'enregistre toujours en `ifServerRecordUnchanged`
+    /// (CKModifyRecordsOperation.h) : une entrée depuis la lecture le fait
+    /// refuser, et la zone reste.
+    func closeSeat() async throws {
+        guard let share = try await ownShare() else { return }
+        let guests = Self.guests(of: share)
+        if try DuoRecordCodec.isTaken(guests.map(\.acceptanceStatus)) { throw DuoTransportError.alreadyTogether }
+        guests.forEach(share.removeParticipant)
+        _ = try await container.privateCloudDatabase.save(share)
     }
 
     /// `oneTimeURL(for:)` demande iOS 26 et macOS 26 en Swift ; la méthode
@@ -141,14 +163,22 @@ struct ContainerDuoCloud: DuoCloud {
     }
 
     func card(for invitation: DuoInvitation) async throws -> DuoCard {
-        let metadata = switch invitation {
-        case .link(let url): try await container.shareMetadata(for: url)
-        case .opened(let metadata): metadata
+        switch invitation {
+        case .link(let url): try card(of: await container.shareMetadata(for: url))
+        case .opened(let metadata): try card(of: metadata)
         }
+    }
+
+    private func card(of metadata: CKShare.Metadata) throws -> DuoCard {
         let shareID = metadata.share.recordID
         guard metadata.containerIdentifier == container.containerIdentifier, shareID == DuoRecordCodec.shareID(in: shareID.zoneID),
               shareID.zoneID.zoneName == DuoRecordCodec.zoneName else { throw DuoTransportError.notAnInvitation }
-        return DuoCard(zoneID: shareID.zoneID, isOwn: metadata.participantRole == .owner, metadata: metadata)
+        return DuoCard(zoneID: shareID.zoneID, isOwn: metadata.participantRole == .owner, status: metadata.participantStatus, metadata: metadata)
+    }
+
+    func reread(_ card: DuoCard) async throws -> DuoCard {
+        guard let url = card.metadata?.share.url else { throw DuoTransportError.linkNeeded }
+        return try self.card(of: await container.shareMetadata(for: url))
     }
 
     func accept(_ card: DuoCard) async throws {
