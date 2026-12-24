@@ -7,13 +7,13 @@
 
 import SwiftUI
 
-/// L'anneau vivant de l'écran Aujourd'hui : il anime WaterRingView avec le
-/// gyroscope (ressort de SloshPhysics), les secousses (vagues plus hautes),
-/// les chocs contre le bord, la vibration de l'eau sous la main,
+/// L'anneau vivant de l'écran Aujourd'hui : il anime ThemedWaterRing (Verre ou
+/// Feutrine) avec le gyroscope (ressort de SloshPhysics), les secousses (vagues
+/// plus hautes), les chocs contre le bord, la vibration de l'eau sous la main,
 /// l'ondulation et la montée à l'ouverture. Avec « Réduire les animations », l'eau est plate et le
 /// niveau change sans transition.
 ///
-/// Toute l'animation vit ici ; WaterRingView ne fait qu'afficher un état
+/// Toute l'animation vit ici ; ThemedWaterRing ne fait qu'afficher un état
 /// (et pourra être remplacée par un rendu Rive sans toucher à ce fichier).
 /// La TimelineView ne produit des images que si l'eau bouge ou s'il y a des
 /// bulles : au repos, plus aucun calcul par image.
@@ -50,8 +50,23 @@ struct LiveWaterRing: View {
     }
 
     private var progress: Double {
-        manager.targetMl > 0 ? manager.currentMl / manager.targetMl : 0
+        #if DEBUG
+        if let forced = Self.debugProgress { return forced }
+        #endif
+        return manager.targetMl > 0 ? manager.currentMl / manager.targetMl : 0
     }
+
+    private var showsGoal: Bool {
+        #if DEBUG
+        if let forced = Self.debugProgress { return GoalReach.isReached(ratio: forced) }
+        #endif
+        return isGoalReached
+    }
+
+    #if DEBUG
+    /// `-HBRing <0…2>` : une progression imposée à l'anneau seul (captures de recette).
+    private static let debugProgress = UserDefaults.standard.object(forKey: "HBRing") == nil ? nil : UserDefaults.standard.double(forKey: "HBRing")
+    #endif
 
     private var showsBubbles: Bool { bubbles && !reduceMotion }
 
@@ -66,7 +81,7 @@ struct LiveWaterRing: View {
                        paceFraction: manager.expectedProgress.map { hasOpened ? $0 : 0 },
                        tiltRadians: reduceMotion ? 0 : slosh.angle,
                        wavePhase: phase,
-                       isGoalReached: isGoalReached,
+                       isGoalReached: showsGoal,
                        bubbles: showsBubbles,
                        waveAmplitudeScale: reduceMotion ? 1 : energy.amplitudeScale)
     }
@@ -75,9 +90,9 @@ struct LiveWaterRing: View {
         TimelineView(.animation(paused: isPaused)) { context in
             // Sans texte imposé : le pourcentage se lit sur la progression
             // interpolée, il compte avec l'eau (ouverture, prises).
-            WaterRingView(state: state,
-                          accessibilityLabel: manager.progressAccessibilitySummary,
-                          percentBounds: percentBounds)
+            ThemedWaterRing(state: state,
+                            accessibilityLabel: manager.progressAccessibilitySummary,
+                            percentBounds: percentBounds)
                 // L'état avance après chaque image, jamais pendant le calcul de body.
                 .onChange(of: context.date) { _, date in advance(to: date) }
         }

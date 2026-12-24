@@ -145,9 +145,9 @@ private struct TodayMiniature: View {
 
     var body: some View {
         VStack(spacing: 5) {
-            WaterRingView(state: WaterRingState(progress: 0.59, paceFraction: nil, tiltRadians: 0, wavePhase: 0.9,
-                                                isGoalReached: false, bubbles: false),
-                          percentText: "", accessibilityLabel: "")
+            ThemedWaterRing(state: WaterRingState(progress: 0.59, paceFraction: nil, tiltRadians: 0, wavePhase: 0.9,
+                                                  isGoalReached: false, bubbles: false),
+                            percentText: "", accessibilityLabel: "")
                 .aspectRatio(1, contentMode: .fit)
                 .frame(maxWidth: .infinity, minHeight: 40, maxHeight: .infinity)
             ForEach(bars, id: \.id) { bar in

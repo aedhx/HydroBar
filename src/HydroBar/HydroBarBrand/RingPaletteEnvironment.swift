@@ -10,6 +10,8 @@
 import SwiftUI
 
 struct RingColors: Equatable {
+    /// L'anneau en feutrine en tire son boudin et ses vagues.
+    let theme: RingTheme
     let water: Color, waterLight: Color, goal: Color, goalLight: Color
     let waterLap2: Color, goalLap2: Color
     var waterGradient: LinearGradient { LinearGradient(colors: [water, waterLight], startPoint: .topLeading, endPoint: .bottomTrailing) }
@@ -27,7 +29,8 @@ struct RingColors: Equatable {
             ? (water: Color(ringHex: 0x064f99), goal: Color(ringHex: 0x1f9e45))
             : (water: Color(ringHex: p.water, scale: 0.6), goal: Color(ringHex: p.goal, scale: 0.65))
         let day = FeltPalette.day.ringFelt(for: theme), night = FeltPalette.night.ringFelt(for: theme)
-        // En attendant la matière : l'eau va du boudin, en surface, à la vague de devant.
+        self.theme = theme
+        // Sous la Feutrine, pour l'eau du verre « Cul sec » et l'arc d'un jour passé.
         water = Color(ringHex: p.water).felt(day: day.water.waves[2], night: night.water.waves[2])
         waterLight = Color(ringHex: p.waterLight).felt(day: day.water.tube, night: night.water.tube)
         goal = Color(ringHex: p.goal).felt(day: day.goal.waves[2], night: night.goal.waves[2])
@@ -56,7 +59,7 @@ extension EnvironmentValues {
 }
 
 extension View {
-    /// Teinte l'anneau et l'eau de `WaterRingView` dans cette hiérarchie (pack Soutien).
+    /// Teinte l'anneau et l'eau dans cette hiérarchie (pack Soutien).
     func ringTheme(_ theme: RingTheme) -> some View { environment(\.ringColors, .colors(for: theme)) }
 }
 

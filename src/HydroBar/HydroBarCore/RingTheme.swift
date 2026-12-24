@@ -172,7 +172,8 @@ struct RingFelt: Equatable {
 }
 
 extension FeltPalette {
-    /// Océan reprend la spec ; les autres couleurs d'anneau, et le vert de
+    /// Océan reprend la spec, la vague du milieu à peine plus sombre : la trame l'éclaircit
+    /// par endroits, et le pourcentage crème doit y tenir 3. Les autres couleurs d'anneau, et le vert de
     /// l'objectif, sont tirés vers le sombre (ou vers le clair, la nuit) juste
     /// assez pour que le boudin se lise sur le rail et le pourcentage sur l'eau.
     func ringFelt(for theme: RingTheme) -> RingFelt {
@@ -181,14 +182,14 @@ extension FeltPalette {
         guard theme == .ocean else { return RingFelt(water: tones(from: FeltTone(palette.water)), goal: goal) }
         let tube: FeltTone = isNight ? 0x3F9FEE : 0x2982DC
         return RingFelt(water: .init(tube: tube, secondLap: tube.mixed(with: 0x000000, by: 0.38),
-                                     waves: isNight ? [0x5FB6EC, 0x2F86E0, 0x1C67D0] : [0x74C6EE, 0x2B87E3, 0x1C67D0]),
+                                     waves: isNight ? [0x5FB6EC, 0x2B80D8, 0x1C67D0] : [0x74C6EE, 0x2982DC, 0x1C67D0]),
                         goal: goal)
     }
 
     private func tones(from base: FeltTone) -> RingFelt.Tones {
         let tube = base.pulled(toward: isNight ? 0xFFFFFF : 0x000000, until: 3, on: rail)
         let front = base.pulled(toward: 0x000000, until: 4.5, on: onWater)
-        let middle = base.pulled(toward: 0x000000, until: 3, on: onWater)
+        let middle = base.pulled(toward: 0x000000, until: 3.5, on: onWater)
         return .init(tube: tube, secondLap: tube.mixed(with: 0x000000, by: 0.38),
                      waves: [middle.mixed(with: 0xFFFFFF, by: 0.42), middle, front])
     }

@@ -6,35 +6,16 @@
 //  arc épais à bouts ronds en dégradé, repère d'allure) et, dans son trou,
 //  de l'eau dont la surface ondule et penche. Vue d'affichage pure : elle
 //  n'a ni état ni minuterie, l'appelant anime ses entrées. Elle sert aussi au
-//  widget, d'où l'absence de HydrationManager ici.
+//  widget, d'où l'absence de HydrationManager ici. C'est l'anneau du Verre ;
+//  sous la Feutrine, `ThemedWaterRing` pose `FeltWaterRing` à sa place.
 //
 
 import SwiftUI
-
-/// Tout ce que l'anneau affiche. Les valeurs sont déjà calculées et amorties
-/// par l'appelant (LiveWaterRing sur l'écran Aujourd'hui, le widget à plat).
-struct WaterRingState: Equatable {
-    /// Total du jour / objectif ; peut dépasser 1 (second tour).
-    var progress: Double
-    /// Où l'on devrait être à cette heure, 0…1 ; nil sans allure.
-    var paceFraction: Double?
-    /// Inclinaison de la surface de l'eau, en radians, déjà amortie.
-    var tiltRadians: Double
-    /// Phase de l'ondulation, en radians ; avance avec le temps.
-    var wavePhase: Double
-    var isGoalReached: Bool
-    /// Petites bulles qui montent dans l'eau (« Maintenir pour ajouter »).
-    var bubbles: Bool
-    /// Hauteur des vagues : 1 au calme, jusqu'à 2,5 après une secousse
-    /// (spec Sensations § 3.3). 1 par défaut : widget et onboarding plats.
-    var waveAmplitudeScale: Double = 1
-}
 
 struct WaterRingView: View, Animatable {
     var state: WaterRingState
     @Environment(\.ringColors) private var ring
     @Environment(\.waterOpacity) private var waterOpacity
-    @Environment(\.isFelt) private var isFelt
     /// Texte du centre imposé par l'appelant ; nil : le pourcentage se lit
     /// sur la progression animée et défile avec l'eau.
     private let fixedPercentText: String?
@@ -64,8 +45,7 @@ struct WaterRingView: View, Animatable {
 
     private var percentText: String {
         if let fixedPercentText { return fixedPercentText }
-        let shown = percentBounds.map { min(max(state.progress, $0.lowerBound), $0.upperBound) } ?? state.progress
-        return "\(ProgressPercent.whole(shown))%"
+        return state.percentText(within: percentBounds)
     }
 
     /// Épaisseur de l'arc pour un anneau de ce diamètre.
@@ -99,12 +79,6 @@ struct WaterRingView: View, Animatable {
         .accessibilityLabel(accessibilityLabel)
     }
 
-    /// Feutrine de jour : le trou est clair au-dessus de l'eau, une encre crème
-    /// n'y tiendrait pas. Le chiffre est crème une fois l'eau à sa hauteur.
-    private var percentColor: Color {
-        isFelt && RingFill.waterLevel(progress: state.progress) >= 0.55 ? Brand.labelOnWater : Brand.labelOnDark
-    }
-
     // MARK: - Anatomie
 
     private func ring(diameter: CGFloat) -> some View {
@@ -132,7 +106,7 @@ struct WaterRingView: View, Animatable {
                 .font(BrandFonts.display(diameter * 0.2, weight: .bold, relativeTo: .largeTitle))
                 .monospacedDigit()
                 .contentTransition(.numericText())
-                .foregroundStyle(percentColor)
+                .foregroundStyle(Brand.labelOnDark)
                 .lineLimit(1)
                 .minimumScaleFactor(0.5)
                 .frame(width: holeRadius * 1.7)
@@ -197,7 +171,6 @@ struct WaterRingView: View, Animatable {
     private func paceTick(at fraction: Double, radius: CGFloat, thickness: CGFloat) -> some View {
         Capsule()
             .fill(Brand.paceTick)
-            .overlay { if isFelt { Capsule().strokeBorder(Brand.paceHoles, lineWidth: 1) } }
             .frame(width: max(thickness * 0.22, 2), height: thickness * 1.3)
             .shadow(color: .black.opacity(0.35), radius: 1.5)
             .offset(y: -radius)

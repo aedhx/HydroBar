@@ -105,15 +105,15 @@ extension PhoneOnboardingView {
         let amount = presets.indices.contains(shownPreviewPreset) ? presets[shownPreviewPreset] : 0
         let progress = goal > 0 ? min(amount / goal, 1) : 0
         return VStack(spacing: 12) {
-            WaterRingView(state: WaterRingState(progress: progress,
-                                                paceFraction: nil,
-                                                tiltRadians: 0,
-                                                wavePhase: 0.9,
-                                                isGoalReached: false,
-                                                bubbles: false),
-                          // Même mise en forme que l'anneau d'Aujourd'hui.
-                          percentText: "\(ProgressPercent.whole(progress))%",
-                          accessibilityLabel: "")
+            ThemedWaterRing(state: WaterRingState(progress: progress,
+                                                  paceFraction: nil,
+                                                  tiltRadians: 0,
+                                                  wavePhase: 0.9,
+                                                  isGoalReached: false,
+                                                  bubbles: false),
+                            // Même mise en forme que l'anneau d'Aujourd'hui.
+                            percentText: "\(ProgressPercent.whole(progress))%",
+                            accessibilityLabel: "")
                 .aspectRatio(1, contentMode: .fit)
                 .containerRelativeFrame(.horizontal) { width, _ in width * 0.52 }
                 .animation(reduceMotion ? nil : Brand.uiCurve(0.6), value: progress)

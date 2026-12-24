@@ -160,14 +160,14 @@ extension PhoneOnboardingView {
         let label = String(format: String(localized: "Step %lld of %lld", comment: "Onboarding progress for VoiceOver"),
                            step + 1, stepCount)
         return HStack(spacing: 10) {
-            WaterRingView(state: WaterRingState(progress: Double(step + 1) / Double(stepCount),
-                                                paceFraction: nil,
-                                                tiltRadians: 0,
-                                                wavePhase: 0.9,
-                                                isGoalReached: false,
-                                                bubbles: false),
-                          percentText: "",
-                          accessibilityLabel: label)
+            ThemedWaterRing(state: WaterRingState(progress: Double(step + 1) / Double(stepCount),
+                                                  paceFraction: nil,
+                                                  tiltRadians: 0,
+                                                  wavePhase: 0.9,
+                                                  isGoalReached: false,
+                                                  bubbles: false),
+                            percentText: "",
+                            accessibilityLabel: label)
                 .frame(width: 36, height: 36)
                 .scaleEffect(isFinishing ? 4 : 1)
                 .opacity(isFinishing ? 0 : 1)

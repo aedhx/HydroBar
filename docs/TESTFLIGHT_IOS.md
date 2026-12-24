@@ -1202,6 +1202,7 @@ accepte ces arguments de `xcrun simctl launch` :
 - `-HBReview force|log` : `force` demande l'avis après chaque fête, sans la règle ni
   enregistrement ; `log` écrit la décision de la règle (`[review] …`) ;
 - `-HBWaveEnergy <0…1>` : l'eau de l'anneau démarre agitée (vagues hautes) ;
+- `-HBRing <0…2>` : impose une progression à l'anneau d'Aujourd'hui, seul (les chiffres dessous ne bougent pas ; 1.3 : second tour) ;
 - `-HBGlass on` : ouvre le verre « Cul sec ! » au lancement ;
 - `-HBGlassTilt <degrés>` : impose une bascule au verre (par exemple 90 : il se vide en 4 s).
 - `-HBSyncState uptodate|syncing|noaccount|quotafull|newer|accountchanged|clouddeleted|error|disabled` :

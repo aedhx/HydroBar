@@ -78,6 +78,7 @@ import Testing
                 expect(set.tube, on: palette.card, atLeast: Self.mark, "boudin sur la carte, \(place)")
                 expect(set.tube, on: set.secondLap, atLeast: 1.5, "second tour, \(place)")
                 expect(palette.onWater, on: set.waves[2], atLeast: Self.text, "pourcentage, vague de devant, \(place)")
+                expect(palette.onWater, on: set.waves[1], atLeast: 3.4, "pourcentage, vague du milieu, \(place)")
                 for color in [set.tube, set.secondLap, palette.rail] {
                     let seen = max(palette.pace.contrast(with: color), palette.paceHoles.contrast(with: color))
                     #expect(seen >= Self.mark, "allure, \(place) : \(seen)")
@@ -110,7 +111,7 @@ import Testing
         }
     }
 
-    /// Les valeurs de la spec § 4 qui n'ont pas bougé.
+    /// Les valeurs de la spec § 4 ; la vague du milieu est un peu plus sombre, pour le pourcentage.
     @Test func thePiecesAreTheMockups() {
         let day = FeltPalette.day, night = FeltPalette.night
         #expect([day.sky, day.card, day.plate, day.key, day.action] == [0xF79A63, 0xFBF3E1, 0xFFE3A1, 0xCBE6F1, 0x1C67D0])
@@ -119,7 +120,7 @@ import Testing
         #expect([day.rail, day.railStitch, day.hole, day.cardStitch] == [0xD5E6EA, 0x7FB4CF, 0xC3E2EE, 0xF2A077])
         #expect([night.rail, night.railStitch, night.hole, night.cardStitch] == [0x2C3674, 0x6F7FCF, 0x10163B, 0x4C5AA8])
         #expect(day.sea == [0x4AA9EA, 0x2B87E3, 0x1C67D0] && night.sea == [0x2B57A8, 0x1F438C, 0x163370])
-        #expect(day.ringFelt(for: .ocean).water.waves == [0x74C6EE, 0x2B87E3, 0x1C67D0])
-        #expect(night.ringFelt(for: .ocean).water.waves == [0x5FB6EC, 0x2F86E0, 0x1C67D0])
+        #expect(day.ringFelt(for: .ocean).water.waves == [0x74C6EE, 0x2982DC, 0x1C67D0])
+        #expect(night.ringFelt(for: .ocean).water.waves == [0x5FB6EC, 0x2B80D8, 0x1C67D0])
     }
 }

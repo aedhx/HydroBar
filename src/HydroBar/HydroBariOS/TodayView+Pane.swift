@@ -108,7 +108,7 @@ extension TodayView {
             .font(.system(size: 15, weight: .bold))
             .foregroundStyle(Brand.labelOnGoal)
             .frame(width: 30, height: 30)
-            .background(Circle().fill(Brand.goal))
+            .background { PieceFill(Circle(), Brand.goal, felt: FeltFill(.capsule, \.goal, lift: .piece)) }
             .accessibilityHidden(true)
             .transition(.scale.combined(with: .opacity))
     }

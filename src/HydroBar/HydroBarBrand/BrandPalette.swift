@@ -42,13 +42,12 @@ enum Brand {
     static let labelOnSky2 = Color(red: 201 / 255, green: 214 / 255, blue: 238 / 255).felt(\.skyInk2)
     /// Bouton rond posé à même le fond de l'écran : une vitre, ou une pièce de feutrine.
     static let skyControl = Color.white.opacity(0.14).felt(\.skyControl)
-    /// Le trou de l'anneau, au-dessus de l'eau.
-    static let ringHole = Color(red: 14 / 255, green: 16 / 255, blue: 22 / 255).opacity(0.72 * 0.5).felt(\.hole)
-    /// Le pourcentage, posé sur l'eau.
+    /// Le trou de l'anneau du Verre, au-dessus de l'eau.
+    static let ringHole = Color(red: 14 / 255, green: 16 / 255, blue: 22 / 255).opacity(0.72 * 0.5)
+    /// Posé sur l'eau : les points de page, au-dessus de la mer.
     static let labelOnWater = Color.white.felt(\.onWater)
-    /// Le repère d'allure de l'anneau, et ce qui le cerne sous la Feutrine.
-    static let paceTick = Color.white.opacity(0.85).felt(\.pace)
-    static let paceHoles = Color.clear.felt(\.paceHoles)
+    /// Le repère d'allure de l'anneau du Verre.
+    static let paceTick = Color.white.opacity(0.85)
     /// Le trait d'eau qui monte dans le bouton « Maintenir pour ajouter ».
     static let waterLine = Color(red: 100 / 255, green: 210 / 255, blue: 1).felt(day: 0x8FD0F7, night: 0x8FD0F7)
     /// La paroi du verre « Cul sec ».
