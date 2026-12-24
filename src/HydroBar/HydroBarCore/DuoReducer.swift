@@ -17,22 +17,40 @@ enum DuoReducer {
     ///   - reading: une lecture de la zone. `nil` : iCloud a répondu, et la
     ///     zone n'existe pas. Une erreur ne conclut jamais rien.
     ///   - known: ce que l'appareil savait avant.
-    static func link(after reading: Result<DuoSnapshot?, any Error>, known: DuoLink) -> DuoLink {
+    static func link(after reading: Result<DuoSnapshot?, any Error>, known: DuoLink, calendar: Calendar) -> DuoLink {
         switch reading {
         case .failure:
             return known
         case .success(let snapshot?):
             // Parti depuis un autre appareil : rien à annoncer.
             if snapshot.mine.left { return .none }
-            return snapshot.theirs.left ? .ended : .live(snapshot)
+            if snapshot.theirs.left || (!snapshot.guestIn && wasTogether(known, in: snapshot)) { return .ended }
+            return .live(snapshot, firstDay: firstDay(of: snapshot, known: known, calendar: calendar))
         case .success(nil):
             switch known {
             case .none: return .none
             case .ended: return .ended
             // Une invitation retirée avant que quelqu'un n'entre n'est pas une fin.
-            case .live(let last): return last.isTogether ? .ended : .none
+            case .live(let last, _): return last.isTogether ? .ended : .none
             }
         }
+    }
+
+    /// L'invité peut sortir du partage sans écrire `left`. Sa fiche reste
+    /// (`linkedAt`) : après la fin, la même zone vidée n'est pas une
+    /// nouvelle invitation.
+    private static func wasTogether(_ known: DuoLink, in snapshot: DuoSnapshot) -> Bool {
+        switch known {
+        case .none: false
+        case .live(let last, _): last.isTogether
+        case .ended: snapshot.linkedAt != nil
+        }
+    }
+
+    /// Appris une fois, le jour du lien ne suit plus les voyages.
+    private static func firstDay(of snapshot: DuoSnapshot, known: DuoLink, calendar: Calendar) -> String? {
+        if case .live(let last, let firstDay?) = known, last.linkedAt == snapshot.linkedAt { return firstDay }
+        return snapshot.linkedAt.map { DayKey.string(for: $0, calendar: calendar) }
     }
 
     // MARK: - État
@@ -41,12 +59,12 @@ enum DuoReducer {
         switch link {
         case .none: .none
         case .ended: .ended
-        case .live(let snapshot): snapshot.isTogether ? .together(together(snapshot, now: now, calendar: calendar)) : .waiting
+        case .live(let snapshot, let firstDay):
+            snapshot.isTogether ? .together(together(snapshot, firstDay: firstDay, now: now, calendar: calendar)) : .waiting
         }
     }
 
-    private static func together(_ snapshot: DuoSnapshot, now: Date, calendar: Calendar) -> DuoTogether {
-        let firstDay = snapshot.firstDay(calendar: calendar)
+    private static func together(_ snapshot: DuoSnapshot, firstDay: String?, now: Date, calendar: Calendar) -> DuoTogether {
         func day(_ key: String) -> DuoTogether.Day {
             let linked = firstDay.map { $0 <= key } ?? false
             return DuoTogether.Day(dayKey: key, mine: linked && snapshot.mine.goodDays.contains(key),
@@ -55,7 +73,8 @@ enum DuoReducer {
         // `yyyy-MM` : le mois grégorien d'aujourd'hui, 31 jours au plus.
         let month = DayKey.string(for: now, calendar: calendar).prefix(7)
         let thisMonth = DuoDays.last(31, now: now, calendar: calendar).filter { $0.hasPrefix(month) }.map(day)
-        // Un « Santé ! » d'un autre jour, passé ou à venir, ne bloque rien.
+        // `cheersAt` vient du serveur : une horloge en avance, ici ou en
+        // face, ne le date pas de demain et ne bloque pas le bouton demain.
         func isToday(_ date: Date?) -> Bool { date.map { calendar.isDate($0, inSameDayAs: now) } ?? false }
         return DuoTogether(myName: DuoName.cleaned(snapshot.mine.name),
                            theirName: DuoName.cleaned(snapshot.theirs.name),

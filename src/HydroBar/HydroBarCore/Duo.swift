@@ -28,7 +28,8 @@ struct DuoSnapshot: Equatable {
         var goodDays: Set<String> = []
         var name: String?
         var left = false
-        /// Dernier « Santé ! » envoyé.
+        /// Dernier « Santé ! » envoyé : une date du serveur, jamais celle
+        /// d'un appareil, dont l'horloge peut être fausse.
         var cheersAt: Date?
     }
 
@@ -36,27 +37,24 @@ struct DuoSnapshot: Equatable {
     var role: DuoRole
     var owner = Person()
     var guest = Person()
-    /// Quelqu'un a pris la place.
+    /// Quelqu'un occupe la place ; toujours vrai lu par l'invité.
     var guestIn = false
-    /// Début du lien ; `nil` tant que la place est libre.
+    /// Entrée de l'invité, une date du serveur ; `nil` tant que personne
+    /// n'est entré.
     var linkedAt: Date?
 
     var mine: Person { role == .owner ? owner : guest }
     var theirs: Person { role == .owner ? guest : owner }
 
     var isTogether: Bool { guestIn && !owner.left && !guest.left }
-
-    /// Le jour du lien, dans le fuseau de l'appareil. Rien ne compte avant ;
-    /// sans date, rien ne compte.
-    func firstDay(calendar: Calendar) -> String? {
-        linkedAt.map { DayKey.string(for: $0, calendar: calendar) }
-    }
 }
 
 /// Ce que l'appareil retient d'une lecture à l'autre.
 enum DuoLink: Equatable {
     case none
-    case live(DuoSnapshot)
+    /// `firstDay` : le jour du lien, figé dans le fuseau où l'appareil l'a
+    /// appris. Rien ne compte avant ; `nil`, rien ne compte.
+    case live(DuoSnapshot, firstDay: String?)
     /// L'autre est parti, ou la zone n'existe plus.
     case ended
 }
@@ -122,9 +120,12 @@ enum DuoName {
         }
     }
 
+    /// U+2800 est un braille sans aucun point : un signe pour Unicode, un
+    /// vide à l'écran.
     private static func isVisible(_ scalar: Unicode.Scalar) -> Bool {
-        switch scalar.properties.generalCategory {
-        case .format, .spaceSeparator, .nonspacingMark, .enclosingMark: false
+        guard !scalar.properties.isDefaultIgnorableCodePoint, scalar.value != 0x2800 else { return false }
+        return switch scalar.properties.generalCategory {
+        case .spaceSeparator, .nonspacingMark, .enclosingMark: false
         default: true
         }
     }

@@ -32,8 +32,20 @@ private func snapshot(_ role: DuoRole = .owner, mine: Set<String> = [], theirs: 
                        guestIn: true, linkedAt: linkedAt)
 }
 
+private func live(_ snapshot: DuoSnapshot, _ calendar: Calendar = paris) -> DuoLink {
+    .live(snapshot, firstDay: snapshot.linkedAt.map { DayKey.string(for: $0, calendar: calendar) })
+}
+
+private func link(after snapshot: DuoSnapshot?, known: DuoLink, _ calendar: Calendar = paris) -> DuoLink {
+    DuoReducer.link(after: .success(snapshot), known: known, calendar: calendar)
+}
+
 private func together(_ snapshot: DuoSnapshot, _ now: Date, _ calendar: Calendar = paris) -> DuoTogether? {
-    guard case .together(let result) = DuoReducer.state(of: .live(snapshot), now: now, calendar: calendar) else { return nil }
+    together(live(snapshot, calendar), now, calendar)
+}
+
+private func together(_ link: DuoLink, _ now: Date, _ calendar: Calendar = paris) -> DuoTogether? {
+    guard case .together(let result) = DuoReducer.state(of: link, now: now, calendar: calendar) else { return nil }
     return result
 }
 
@@ -193,14 +205,18 @@ private func keys(_ month: String, _ days: ClosedRange<Int>) -> Set<String> {
         #expect(try #require(together(data, at(12, 26, 3), newYork)).cheersReceivedToday == false)
     }
 
-    /// Envoyé avec une horloge en avance d'un an, puis remise à l'heure : le
-    /// bouton n'est pas bloqué, et rien ne s'affiche avant l'heure.
+    /// Envoyé le 24 depuis un appareil qui se croit le 25 : le serveur date
+    /// du 24. Remis à l'heure, il le voit envoyé ; le vrai 25, rien ne bloque.
     @Test func aClockSetAheadBlocksNothing() throws {
         var data = snapshot()
-        data.owner.cheersAt = at(12, 24).addingTimeInterval(365 * 86_400)
-        data.guest.cheersAt = at(12, 25)
-        let duo = try #require(together(data, at(12, 24)))
-        #expect(!duo.cheersSentToday && !duo.cheersReceivedToday)
+        data.owner.cheersAt = at(12, 24)
+        data.guest.cheersAt = at(12, 24)
+        let ahead = try #require(together(data, at(12, 25, 12, 1)))
+        #expect(!ahead.cheersSentToday && !ahead.cheersReceivedToday)
+        let corrected = try #require(together(data, at(12, 24, 12, 1)))
+        #expect(corrected.cheersSentToday && corrected.cheersReceivedToday)
+        let nextDay = try #require(together(data, at(12, 25, 9)))
+        #expect(!nextDay.cheersSentToday && !nextDay.cheersReceivedToday)
     }
 
     /// Quelques minutes d'avance sur l'autre appareil : c'est bien aujourd'hui.
@@ -227,55 +243,86 @@ private struct Offline: Error {}
     }
 
     @Test func aFirstReadingGivesTheState() {
-        #expect(state(DuoReducer.link(after: .success(nil), known: .none)) == .none)
-        #expect(state(DuoReducer.link(after: .success(Self.waiting), known: .none)) == .waiting)
-        #expect(DuoReducer.link(after: .success(snapshot()), known: .live(Self.waiting)) == .live(snapshot()))
+        #expect(state(link(after: nil, known: .none)) == .none)
+        #expect(state(link(after: Self.waiting, known: .none)) == .waiting)
+        #expect(link(after: snapshot(), known: live(Self.waiting)) == .live(snapshot(), firstDay: "2026-11-01"))
         #expect(together(snapshot(), at(12, 24)) != nil)
     }
 
-    @Test(arguments: [DuoLink.none, .live(DuoSnapshot(role: .owner)), .live(snapshot()), .ended])
+    @Test(arguments: [DuoLink.none, live(DuoSnapshot(role: .owner)), live(snapshot()), .ended])
     func anErrorKeepsWhatWasKnown(_ known: DuoLink) {
-        #expect(DuoReducer.link(after: .failure(Offline()), known: known) == known)
+        #expect(DuoReducer.link(after: .failure(Offline()), known: known, calendar: newYork) == known)
     }
 
     /// Hors ligne depuis hier : le dernier état connu se lit au jour d'aujourd'hui.
     @Test func anOldReadingMovesWithTheDays() throws {
-        let link = DuoReducer.link(after: .failure(Offline()), known: .live(snapshot(mine: ["2026-12-31"], theirs: ["2026-12-31"])))
+        let known = live(snapshot(mine: ["2026-12-31"], theirs: ["2026-12-31"]))
         let nextYear = at(12, 31).addingTimeInterval(86_400)
-        guard case .together(let duo) = DuoReducer.state(of: link, now: nextYear, calendar: paris) else {
-            Issue.record("toujours à deux")
-            return
-        }
+        let duo = try #require(together(DuoReducer.link(after: .failure(Offline()), known: known, calendar: paris), nextYear))
         #expect(duo.goodDaysThisMonth == 0)
         #expect(duo.recentDays.last?.dayKey == "2027-01-01")
         #expect(duo.recentDays.dropLast().last?.mine == true)
     }
 
     @Test func aMissingZoneEndsOnlyARealLink() {
-        #expect(DuoReducer.link(after: .success(nil), known: .live(snapshot())) == .ended)
-        #expect(DuoReducer.link(after: .success(nil), known: .ended) == .ended)
+        #expect(link(after: nil, known: live(snapshot())) == .ended)
+        #expect(link(after: nil, known: .ended) == .ended)
         // Une invitation restée sans réponse et retirée d'un autre appareil :
         // personne n'est parti.
-        #expect(DuoReducer.link(after: .success(nil), known: .live(Self.waiting)) == .none)
+        #expect(link(after: nil, known: live(Self.waiting)) == .none)
         #expect(state(.ended) == .ended)
     }
 
     @Test(arguments: DuoRole.allCases)
     func theOtherLeavingEndsIt(_ role: DuoRole) {
-        #expect(DuoReducer.link(after: .success(left(role.other, seenBy: role)), known: .live(snapshot(role))) == .ended)
-        #expect(DuoReducer.link(after: .success(left(role.other, seenBy: role)), known: .none) == .ended)
+        #expect(link(after: left(role.other, seenBy: role), known: live(snapshot(role))) == .ended)
+        #expect(link(after: left(role.other, seenBy: role), known: .none) == .ended)
     }
 
     /// Parti depuis mon autre appareil : je le sais, on ne me l'annonce pas.
     @Test(arguments: DuoRole.allCases)
     func myOwnDepartureIsNotAnnounced(_ role: DuoRole) {
-        let link = DuoReducer.link(after: .success(left(role, seenBy: role)), known: .live(snapshot(role)))
-        #expect(link == .none)
-        #expect(state(link) == .none)
+        let mine = link(after: left(role, seenBy: role), known: live(snapshot(role)))
+        #expect(mine == .none)
+        #expect(state(mine) == .none)
     }
 
     @Test func aNewInvitationReplacesAnEndedLink() {
-        #expect(DuoReducer.link(after: .success(Self.waiting), known: .ended) == .live(Self.waiting))
+        #expect(link(after: Self.waiting, known: .ended) == live(Self.waiting))
+    }
+
+    /// L'invité est sorti du partage, depuis les réglages d'Apple par exemple :
+    /// `left` n'est pas écrit, sa fiche reste. C'est une fin, et elle le reste
+    /// à la lecture suivante, tant que la zone n'est pas supprimée.
+    @Test func aGuestGoneWithoutAWordEndsIt() {
+        var gone = snapshot()
+        gone.guestIn = false
+        #expect(link(after: gone, known: live(snapshot())) == .ended)
+        #expect(link(after: gone, known: .ended) == .ended)
+        // Sorti avant d'avoir rien écrit.
+        #expect(link(after: Self.waiting, known: live(snapshot())) == .ended)
+        // Jamais vu à deux : rien à annoncer.
+        #expect(link(after: gone, known: live(Self.waiting)) == live(gone))
+    }
+
+    // MARK: - Jour du lien
+
+    /// Lié le 23 décembre à 2 h à Paris, soit le 22 à New York : le jour du
+    /// lien reste celui du fuseau où l'appareil l'a appris.
+    @Test func theLinkDayDoesNotTravel() throws {
+        let data = snapshot(mine: ["2026-12-22", "2026-12-23"], theirs: ["2026-12-22", "2026-12-23"], linkedAt: at(12, 23, 2))
+        let inParis = link(after: data, known: live(Self.waiting))
+        #expect(inParis == .live(data, firstDay: "2026-12-23"))
+        #expect(link(after: data, known: inParis, newYork) == inParis)
+        #expect(try #require(together(inParis, at(12, 24), newYork)).goodDaysThisMonth == 1)
+        let inNewYork = link(after: data, known: .none, newYork)
+        #expect(link(after: data, known: inNewYork, paris) == .live(data, firstDay: "2026-12-22"))
+    }
+
+    /// Un autre lien, appris sans avoir vu la fin du premier, a son propre jour.
+    @Test func aNewLinkHasItsOwnDay() {
+        let second = snapshot(linkedAt: at(12, 20))
+        #expect(link(after: second, known: live(snapshot())) == .live(second, firstDay: "2026-12-20"))
     }
 
     // MARK: - Accepter
@@ -316,7 +363,8 @@ private struct Offline: Error {}
         #expect(DuoName.cleaned("Jean Marc") == "Jean Marc")
     }
 
-    @Test(arguments: [nil, "", "   ", "\n\t", "\u{200B}", "\u{200D}\u{FE0F}", "\u{202E}\u{2066}", "\u{0301}"])
+    @Test(arguments: [nil, "", "   ", "\n\t", "\u{200B}", "\u{200D}\u{FE0F}", "\u{202E}\u{2066}", "\u{0301}",
+                      "\u{3164}", "\u{115F}", "\u{FFA0}", "\u{2800}", "\u{3164} \u{2800}\u{115F}"])
     func nothingToSeeIsRefused(_ raw: String?) {
         #expect(DuoName.cleaned(raw) == nil)
     }

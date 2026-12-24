@@ -18,6 +18,7 @@ private func calendar(_ zone: String, _ identifier: Calendar.Identifier = .grego
 
 private let paris = calendar("Europe/Paris")
 private let newYork = calendar("America/New_York")
+private let tokyo = calendar("Asia/Tokyo")
 
 /// 2026, à l'heure de Paris.
 private func at(_ month: Int, _ day: Int, _ hour: Int = 12) -> Date {
@@ -30,6 +31,20 @@ private func today(_ date: Date, _ amountMl: Double = 0) -> HydrationStats.Today
 
 private func entry(_ date: Date, _ amountMl: Double, of targetMl: Double = 2000) -> HistoryEntry {
     HistoryEntry(date: date, amountMl: amountMl, targetMl: targetMl)
+}
+
+private func live(_ snapshot: DuoSnapshot, _ calendar: Calendar) -> DuoLink {
+    .live(snapshot, firstDay: snapshot.linkedAt.map { DayKey.string(for: $0, calendar: calendar) })
+}
+
+/// Un appareil qui a déjà publié `days` dans ce fuseau.
+private func ledger(_ days: Set<String>, _ calendar: Calendar) -> DuoPublishing.Ledger {
+    var ledger = DuoPublishing.Ledger()
+    var data = DuoSnapshot(role: .owner, guestIn: true)
+    data.linkedAt = at(1, 1)
+    _ = DuoPublishing.changes(goodDays: [], link: live(data, calendar), ledger: &ledger, now: at(1, 2), calendar: calendar)
+    ledger.record(DuoPublishing.Changes(write: days))
+    return ledger
 }
 
 @Suite struct DuoPublishingTests {
@@ -80,7 +95,8 @@ private func entry(_ date: Date, _ amountMl: Double, of targetMl: Double = 2000)
 
     private func changes(_ good: Set<String>, _ snapshot: DuoSnapshot, here: Set<String> = [], now: Date = at(12, 24),
                          calendar: Calendar = paris) -> DuoPublishing.Changes {
-        DuoPublishing.changes(goodDays: good, snapshot: snapshot, publishedHere: here, now: now, calendar: calendar)
+        var ledger = ledger(here, calendar)
+        return DuoPublishing.changes(goodDays: good, link: live(snapshot, calendar), ledger: &ledger, now: now, calendar: calendar)
     }
 
     @Test(arguments: DuoRole.allCases)
@@ -150,15 +166,6 @@ private func entry(_ date: Date, _ amountMl: Double, of targetMl: Double = 2000)
                 == DuoPublishing.Changes(write: ["2026-12-24"], remove: ["2026-12-25"]))
     }
 
-    /// Vol vers l'est le soir du lien : le jour du lien change de date, mais
-    /// une journée déjà publiée et toujours bonne reste.
-    @Test func aPublishedDayStaysWhenTheLinkDayShifts() {
-        let linkedAt = at(12, 23, 2)
-        let good: Set<String> = ["2026-12-22"]
-        #expect(changes(good, snapshot(linkedAt: linkedAt), calendar: newYork).write == good)
-        #expect(changes(good, snapshot(published: good, linkedAt: linkedAt), here: good) == DuoPublishing.Changes())
-    }
-
     @Test func anotherCalendarPublishesTheSameDays() {
         let thai = calendar("Europe/Paris", .buddhist)
         #expect(changes(["2026-11-18", "2026-12-24"], snapshot(published: ["2026-11-10"]), calendar: thai)
@@ -171,11 +178,161 @@ private func entry(_ date: Date, _ amountMl: Double, of targetMl: Double = 2000)
         var data = snapshot(linkedAt: at(12, 10))
         data.owner.goodDays = changes(good, data).write
         data.guest.goodDays = good
-        guard case .together(let duo) = DuoReducer.state(of: .live(data), now: at(12, 24), calendar: paris) else {
+        guard case .together(let duo) = DuoReducer.state(of: live(data, paris), now: at(12, 24), calendar: paris) else {
             Issue.record("à deux")
             return
         }
         #expect(duo.goodDaysThisMonth == 15)
         #expect(changes(good, data, here: data.owner.goodDays) == DuoPublishing.Changes())
+    }
+}
+
+// MARK: - Voyages
+
+/// Un de mes appareils : son registre, et le journal synchronisé entre tous.
+private struct Device {
+    var ledger = DuoPublishing.Ledger()
+
+    /// Ouvre l'app : calcule, publie, et note ce qui est parti.
+    @discardableResult
+    mutating func open(_ drinks: [Date], _ zone: inout DuoSnapshot, now: Date, _ calendar: Calendar) -> DuoPublishing.Changes {
+        let log = IntakeLog(events: drinks.filter { $0 <= now }.map { IntakeEvent(date: $0, amountMl: 1500) })
+        let good = DuoPublishing.goodDays(history: log.dailyEntries(calendar: calendar, defaultGoal: 2000),
+                                          today: today(now, log.total(on: now, calendar: calendar)), calendar: calendar)
+        let changes = DuoPublishing.changes(goodDays: good, link: live(zone, paris), ledger: &ledger, now: now, calendar: calendar)
+        zone.owner.goodDays = zone.owner.goodDays.union(changes.write).subtracting(changes.remove)
+        ledger.record(changes)
+        return changes
+    }
+}
+
+@Suite struct DuoTravelTests {
+    private static let none = DuoPublishing.Changes()
+
+    /// 1 500 ml à 20 h à Paris, un jour sur deux : déjà le lendemain à Tokyo.
+    private let evenings = stride(from: 2, through: 20, by: 2).map { at(12, $0, 20) }
+    private let evenDays = Set(stride(from: 2, through: 20, by: 2).map { String(format: "2026-12-%02d", $0) })
+    private var zone: DuoSnapshot { DuoSnapshot(role: .owner, guestIn: true, linkedAt: at(12, 1)) }
+
+    @Test func aFlightDoesNotRewriteThePast() {
+        var zone = zone
+        var phone = Device()
+        phone.open(evenings, &zone, now: at(12, 21), paris)
+        #expect(zone.owner.goodDays == evenDays)
+        #expect(phone.open(evenings, &zone, now: at(12, 22), tokyo) == Self.none)
+        // Le 23 à 9 h à Tokyo : la vie reprend, dans le nouveau fuseau.
+        #expect(phone.open(evenings + [at(12, 23, 1)], &zone, now: at(12, 23, 2), tokyo).write == ["2026-12-23"])
+        #expect(zone.owner.goodDays == evenDays.union(["2026-12-23"]))
+    }
+
+    /// Le second appareil n'a rien publié lui-même : il ne double pas le chiffre.
+    @Test func aSecondDeviceDoesNotDoubleTheFigure() {
+        var zone = zone
+        var phone = Device()
+        var mac = Device()
+        phone.open(evenings, &zone, now: at(12, 21), paris)
+        mac.open(evenings, &zone, now: at(12, 21), paris)
+        #expect(mac.open(evenings, &zone, now: at(12, 22), tokyo) == Self.none)
+        #expect(phone.open(evenings, &zone, now: at(12, 22), tokyo) == Self.none)
+        #expect(zone.owner.goodDays == evenDays)
+    }
+
+    /// Réinstallé ou tout neuf, ouvert pour la première fois à Tokyo.
+    @Test func aNewDeviceAbroadDoesNotDoubleTheFigure() {
+        var zone = zone
+        var phone = Device()
+        phone.open(evenings, &zone, now: at(12, 21), paris)
+        var new = Device()
+        #expect(new.open(evenings, &zone, now: at(12, 22), tokyo) == Self.none)
+        #expect(new.open(evenings + [at(12, 23, 1)], &zone, now: at(12, 23, 2), tokyo).write == ["2026-12-23"])
+    }
+
+    /// Ouvert deux jours après le lien : rien n'est publié, tout part.
+    @Test func aFirstOpeningPublishesSinceTheLink() {
+        var zone = zone
+        var phone = Device()
+        #expect(phone.open(evenings, &zone, now: at(12, 5), paris).write == ["2026-12-02", "2026-12-04"])
+    }
+
+    /// À Tokyo, chaque matin à 7 h du 22 au 24 : la veille à 23 h à Paris.
+    @Test func aRoundTripKeepsBothHalves() {
+        let mornings = (21...23).map { at(12, $0, 23) }
+        let abroad: Set<String> = ["2026-12-22", "2026-12-23", "2026-12-24"]
+        var zone = zone
+        var phone = Device()
+        phone.open(evenings, &zone, now: at(12, 21), paris)
+        for day in 22...24 { phone.open(evenings + mornings, &zone, now: at(12, day, 0), tokyo) }
+        #expect(zone.owner.goodDays == evenDays.union(abroad))
+        #expect(phone.open(evenings + mornings, &zone, now: at(12, 25), paris) == Self.none)
+        #expect(phone.open(evenings + mornings + [at(12, 26, 9)], &zone, now: at(12, 26, 10), paris).write == ["2026-12-26"])
+        #expect(zone.owner.goodDays == evenDays.union(abroad).union(["2026-12-26"]))
+    }
+
+    /// Un verre à 1 h le 25 à Paris, puis New York, où il est encore 20 h
+    /// le 24. Le passé ne bouge pas ; la même eau compte une fois, le 24 ;
+    /// le 25 reviendra demain.
+    @Test func aFlightWestMayBringTodayBack() {
+        let drinks = [at(12, 23, 1), at(12, 25, 1)]
+        var zone = zone
+        var phone = Device()
+        phone.open(drinks, &zone, now: at(12, 25, 1), paris)
+        #expect(zone.owner.goodDays == ["2026-12-23", "2026-12-25"])
+        #expect(phone.open(drinks, &zone, now: at(12, 25, 2), newYork)
+                == DuoPublishing.Changes(write: ["2026-12-24"], remove: ["2026-12-25"]))
+        #expect(phone.open(drinks + [at(12, 25, 18)], &zone, now: at(12, 25, 19), newYork).write == ["2026-12-25"])
+        #expect(zone.owner.goodDays == ["2026-12-23", "2026-12-24", "2026-12-25"])
+    }
+
+    /// Aller-retour dans la même journée : aujourd'hui recule, et reste à nous.
+    @Test func aSameDayReturnLeavesTodayOpen() {
+        var zone = zone
+        var phone = Device()
+        phone.open(evenings, &zone, now: at(12, 24, 10), paris)
+        phone.open(evenings, &zone, now: at(12, 24, 17), tokyo)
+        #expect(phone.open(evenings + [at(12, 24, 20)], &zone, now: at(12, 24, 21), paris).write == ["2026-12-24"])
+    }
+
+    /// Le passage à l'heure d'hiver (25 octobre) n'est pas un voyage : une
+    /// journée d'avant se corrige toujours.
+    @Test func daylightSavingFreezesNothing() {
+        var zone = zone
+        zone.linkedAt = at(10, 1)
+        var phone = Device()
+        phone.open([at(10, 20), at(10, 22)], &zone, now: at(10, 24), paris)
+        #expect(phone.open([at(10, 20), at(10, 21)], &zone, now: at(10, 26), paris)
+                == DuoPublishing.Changes(write: ["2026-10-21"], remove: ["2026-10-22"]))
+        #expect(phone.ledger.frozenBefore == nil)
+    }
+
+    /// L'élagage à 35 jours continue après un voyage.
+    @Test func frozenDaysAreStillPruned() {
+        var zone = zone
+        zone.linkedAt = at(11, 1)
+        var phone = Device()
+        phone.open([at(11, 18), at(11, 19)], &zone, now: at(12, 20), paris)
+        #expect(phone.open([at(11, 18), at(11, 19)], &zone, now: at(12, 24), tokyo)
+                == DuoPublishing.Changes(write: [], remove: ["2026-11-18"]))
+    }
+
+    /// Voyage noté avec une horloge en avance d'un an, puis remise à l'heure :
+    /// la publication reprend.
+    @Test func aClockSetAheadDoesNotFreezeForAYear() {
+        var zone = zone
+        var phone = Device()
+        phone.open([], &zone, now: at(12, 20), paris)
+        phone.open([], &zone, now: at(12, 21).addingTimeInterval(365 * 86_400), tokyo)
+        #expect(phone.open([at(12, 22)], &zone, now: at(12, 22, 13), tokyo).write == ["2026-12-22"])
+    }
+
+    /// Un envoi raté : le voyage est retenu, pas les jours.
+    @Test func aFailedSendingStillRemembersTheFlight() {
+        var ledger = ledger([], paris)
+        let good: Set<String> = ["2026-12-20", "2026-12-24"]
+        let link = live(zone, paris)
+        let first = DuoPublishing.changes(goodDays: good, link: link, ledger: &ledger, now: at(12, 24), calendar: tokyo)
+        #expect(first.write == ["2026-12-24"])
+        #expect(ledger.days.isEmpty)
+        #expect(ledger.frozenBefore == "2026-12-24")
+        #expect(DuoPublishing.changes(goodDays: good, link: link, ledger: &ledger, now: at(12, 25), calendar: tokyo) == first)
     }
 }
