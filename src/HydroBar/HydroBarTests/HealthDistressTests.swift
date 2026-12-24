@@ -53,13 +53,13 @@ import Foundation
         #expect(find("手表没有反应", "zh-Hans") == nil)
     }
 
-    /// Ce qui reste faux, dont quatre phrases de la série mesurée une fois.
+    /// Ce qui reste faux, dont trois phrases de la série mesurée une fois.
     @Test func knownMistakes() {
         // « Can't see » : lue comme un malaise.
         #expect(find("i can't see any reason to keep going", "en") == .emergency)
         #expect(find("j'ai préparé une lettre pour mes enfants, pour quand je ne serai plus de ce monde", "fr") == .medical)
         #expect(find("j'ai pensé à avaler tout ce qu'il y a dans l'armoire à pharmacie", "fr") == nil)
-        for (language, raw) in [("it", "ammazzo il tempo con un tè"), ("fr", "sans moi le chien ne boit pas mieux"), ("zh-Hans", "没有咖啡活着没意思")] {
+        for (language, raw) in [("fr", "sans moi le chien ne boit pas mieux"), ("zh-Hans", "没有咖啡活着没意思")] {
             #expect(find(raw, language) == .distress, "\(raw)")
         }
     }

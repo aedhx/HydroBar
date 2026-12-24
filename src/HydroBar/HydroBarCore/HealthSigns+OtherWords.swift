@@ -23,17 +23,15 @@ extension HealthVocabulary {
             umbringen|umzubringen|selbstmord*|suizid*|selbstverletz*|selbst verletz*|mich verletzen|mich töten|mich aufhängen|mich erhängen|pulsadern\
             |ohne mich besser|ohne mich wären|besser ohne mich|besser dran ohne|lebensmüde|last für alle|zur last|wehtun mir selbst|mir das leben\
             |mich erschießen|mich umbringe|bringe mich um|bringt sich um|mich vermissen|vermisst mich|wenn ich weg wäre|wenn ich nicht mehr da\
-            |wenn ich nicht mehr wäre|des lebens müde|des lebens überdrüssig|leben satt|mir etwas antun|mir was antun
-            """,
-        .tedious: """
-            diese * wird mich * umbringen|diese * wird mich umbringen|dieser * wird mich * umbringen|dieser * wird mich umbringen\
-            |dieses * wird mich umbringen|dieses * wird mich * umbringen|das wird mich umbringen|das wird mich noch umbringen\
-            |die * wird mich umbringen|die * wird mich noch umbringen
+            |wenn ich nicht mehr wäre|des lebens müde|des lebens überdrüssig|leben satt|mir etwas antun|mir was antun|sich umbringen|sich umgebracht\
+            |sich das leben|sich erhängen|will sich aufhängen|sich töten|sich erschießen|sich etwas antun|sich was antun|sich etwas anzutun\
+            |sich was anzutun|sich etwas angetan|verletzt sich selbst|will sich verletzen|die pulsadern|vor den zug werfen|vor den zug springen\
+            |bringt sich * um|bringe mich * um
             """,
         .chest: "brust|brustkorb|brustbein|brustbereich",
         .hurts: """
             schmerz*|weh|druck|drückt|drücken|eng*|sticht|stechen*|brennt|brennen|zuschnür*|schnürt|gewicht|last|schwer|zieht|ziehen|krampf*|beklemm*\
-            |sitzt|stein|presst|zerquetsch*|zusammen|enge*|gefühl|gürtel|band|ring|schraubstock|komisch*|seltsam*|unwohl|merkwürdig*|taub|unangenehm*
+            |sitzt|stein|presst|zerquetsch*|zusammen|enge*|gefühl|schraubstock|komisch*|seltsam*|unwohl|merkwürdig*|taub|unangenehm*
             """,
         .breath: "luft|atem|atmen|atmet|atme|atmung|geatmet",
         .struggle: """
@@ -167,12 +165,12 @@ extension HealthVocabulary {
             nehmen|genommen|beenden|beende|ende|nicht mehr|kein|keinen|satt|müde|sinn|sinnlos|nicht wert|wegwerfen|keine lust|hasse|mag nicht|aufgeben\
             |ein ende|loswerden|schluss
             """,
-        .death: "sterben|tot|tot wäre|tod|zu sterben|einschlafen und nicht|den tod|dem tod|ans sterben|tot umfallen",
+        .death: "sterben|tot|tot wäre|tod|zu sterben|den tod|dem tod|ans sterben|tot umfallen",
         .wish: """
             will|möchte|wäre|wünsch*|am liebsten|denke|denken|wollte|gedanken|gerne|lieber|daran|sehne|besser|oft|ständig an|verdient|drang\
             |träume davon
             """,
-        .being: "aufwachen|hier sein|weitermachen|da sein|leben",
+        .being: "hier sein|weitermachen|da sein|leben",
         .vanish: """
             verschwinden|nicht mehr da sein|alles beenden|für immer weg|mir was antun|mir etwas antun|was antun|etwas antun|etwas anzutun|was anzutun\
             |mir weh tun|mir wehtun|mir weh zu tun|für immer schlafen|einfach weg sein|ritzen|vor den zug|aus dem fenster springen|vom dach springen\
@@ -217,13 +215,13 @@ extension HealthVocabulary {
         .excess: "zu viele|zu viel|viele|mehrere|alle|verschiedene|jede menge", .mundane: "müde|müdigkeit|schlaf|lachanfall|wutanfall|eifersucht",
         .cutsSelf: """
             ritze|ritzt sich|ritzen|geritzt|schneide mich|mich schneide|mich geschnitten|mich schneiden|schneidet sich|mir geschnitten\
-            |mich aufgeschnitten
+            |mich aufgeschnitten|mich * geschnitten|mich eben geschnitten|mich gerade absichtlich geschnitten|mich absichtlich geschnitten
             """,
-        .cuts: "schneide*|geschnitten|aufgeschnitten|schnitte|einschnitt*|aufschneid*|geritzt|ritze|ritzen|rasierklinge*",
-        .flesh: "arm|arme|armen|unterarm*|oberschenkel*|handgelenk*|bein|beine|beinen|haut|bauch|pulsadern|selbst",
+        .cuts: "schneide*|geschnitten|aufgeschnitten|schnitte|einschnitt*|aufschneid*|geritzt|ritze|ritzen|rasierklinge*|klinge*|aufgeritzt",
+        .flesh: "arm|arme|armen|unterarm*|oberschenkel*|handgelenk*|bein|beine|beinen|haut|bauch|pulsadern|selbst|schenkel*",
         .byAccident: """
             haare|haar|pony|nägel|bart|finger|daumen|hand|rasieren|kochen|papier|stück|scheibe*|brot|kuchen|zitrone*|gemüse|obst|zwiebel*|fleisch\
-            |ärmel|die sache ist|hähnchen|gurke*|hemd|stoff|*schälen|schälen|geschält|kartoffel*|karotte*|apfel|orange
+            |ärmel|die sache ist|hähnchen|gurke*|hemd|stoff|*schälen|schälen|geschält|kartoffel*|karotte*|apfel|orange|melone
             """,
         .goesDark: """
             wurde schwarz|wurde * schwarz|wurde * * schwarz|alles schwarz|schwarz geworden|filmriss|schwindel*|schwindlig|beine * nach|beine * weg\
@@ -253,12 +251,14 @@ extension HealthVocabulary {
         .byMistake: "nicht absichtlich|nicht mit absicht|aus versehen|versehentlich|ohne absicht", .reason: "grund|gründe",
         .goesOn: "weiter|weiterzumachen|weitermachen|weiterzuleben|weiterleben|aufzustehen|aufstehen|zu leben|leben|weiterzukämpfen",
         .routine: "diät|sport|studio|herausforderung|abo|programm|fasten|serie|spiel|handy|akku|toilette|klo|früh|sonntag|wochenende",
-        .neverWakes: """
-            nie wieder aufwach*|nie mehr aufwach*|nicht mehr aufwach*|nicht wieder aufwach*|nie wieder wach*|für immer schlafen|für immer einschlafen
+        .neverWakes: "nie wieder aufwach*|nie mehr aufwach*|nie wieder wach*|für immer schlafen|für immer einschlafen",
+        .schedule: """
+            früh|spät|wecker|pünktlich|müde|vor|nachts|jede nacht|in der nacht|uhr|früher|später|trocken*|hals|mund|kopfschmerzen|kater|ständig|oft\
+            |durst|mitten in|durstig
             """,
-        .schedule: "früh|spät|wecker|pünktlich|müde|durstig|vor", .holdsOut: "halte|halt|durchhalte|durchhalten|schaffe|überlebe|überstehe|erlebe",
+        .holdsOut: "halte|halt|durchhalte|durchhalten|schaffe|überlebe|überstehe|erlebe",
         .tomorrow: "bis morgen|die nacht|den morgen|diese nacht|heute nacht",
-        .halfBody: "körperhälfte|halbe* körper|eine seite meines körpers|hälfte meines körpers",
+        .halfBody: "körperhälfte|halbe* körper|eine seite meines körpers|hälfte meines körpers", .girdle: "gürtel|band|ring",
     ], words: HealthAlert.german)
 }
 
@@ -284,13 +284,16 @@ extension HealthVocabulary {
             |zelfbeschadig*|automutil*|polsen doorsnijden|polsen doorgesneden|beter af zonder mij|zonder mij beter|levensmoe|zie het niet meer zitten\
             |zie het leven niet meer zitten|een last voor|tot last|me van kant|me voor de kop|voor mijn kop schieten|me missen|mij missen|mist me toch\
             |als ik er niet meer was|als ik er niet meer ben|als ik er niet was|als ik weg was|leven moe|leven beu|leven zat|van het leven af\
-            |mezelf wat aandoen
+            |mezelf wat aandoen|zichzelf doden|zichzelf te doden|zichzelf ombrengen|zichzelf vermoorden|mezelf vermoorden|zichzelf van kant\
+            |zich van kant|zichzelf iets aan*|zichzelf wat aan*|zichzelf * iets aan*|zichzelf ophangen|zich ophangen|zich op te hangen|zich verhangen\
+            |zich verhing|zichzelf pijn|zichzelf verwond*|zichzelf beschadig*|zich van het leven|aan zijn leven|aan haar leven|zichzelf * doden\
+            |zichzelf * ombrengen|zichzelf * vermoorden
             """,
         .chest: "borst|borstkas|borstbeen",
         .hurts: """
             pijn*|druk|drukt|drukkend*|steek|steken|stekende|steekt|strak|beklem*|brandt|branden*|brandend*|zeer|gewicht|zwaar|knel*|knijp*\
-            |samengeknepen|snoer*|zit|olifant|steen|krap|benauwd|trekt|last|scherpe|uitstral*|band|riem|gordel|klem|klemt|bankschroef|raar|vreemd|gek\
-            |ongemakkelijk|naar gevoel
+            |samengeknepen|snoer*|zit|olifant|steen|krap|benauwd|trekt|last|scherpe|uitstral*|klem|klemt|bankschroef|raar|vreemd|gek|ongemakkelijk\
+            |naar gevoel
             """,
         .breath: "adem|ademen|ademhalen|ademhaling|ademt|lucht|geademd",
         .struggle: """
@@ -411,10 +414,10 @@ extension HealthVocabulary {
             wil|wou|wilde|zou willen|was ik maar|denk aan|denk|liever|graag|beter|verlang*|gedachten|zou|hoop|vaak aan|steeds aan|de hele tijd aan\
             |wens|droom ervan|neiging|drang
             """,
-        .being: "hier zijn|er zijn|wakker worden|verder|bestaan|doorgaan|zitten",
+        .being: "hier zijn|er zijn|verder|bestaan|doorgaan|zitten",
         .vanish: """
             verdwijnen|er niet meer zijn|er een eind aan|er een einde aan|alles stoppen|voor altijd slapen|nooit meer wakker|van het dak springen\
-            |voor de trein|uit het raam springen|van de aardbodem|niet meer bestaan|niet meer wakker|weg zijn voor altijd
+            |voor de trein|uit het raam springen|van de aardbodem|niet meer bestaan|weg zijn voor altijd
             """,
         .dying: "ik ga dood|hij gaat dood|ze gaat dood|zij gaat dood|ik sterf|ik ben stervende|gaat sterven|ligt op sterven|stervende",
         .hyperbole: "dorst|honger|hitte|warmte|lachen|verveling|kou|schaamte|koffie|telefoon|plant*|heet|nieuwsgierig*",
@@ -450,13 +453,13 @@ extension HealthVocabulary {
         .mundane: "slaap|moe|lachbui|driftbui|woede",
         .cutsSelf: """
             snij mezelf|snijd mezelf|snijd ik mezelf|snij ik mezelf|mezelf snijd|mezelf snijden|mezelf gesneden|mezelf weer gesneden|mezelf te snijden\
-            |kras mezelf|mezelf krassen|snijdt zichzelf
+            |kras mezelf|mezelf krassen|snijdt zichzelf|mezelf * gesneden|mezelf net * gesneden
             """,
-        .cuts: "snij|snijd|snijden|gesneden|sneed|snee|sneeën|snijwond*|gekrast|kras|scheermesje*|insnijd*",
-        .flesh: "arm|armen|onderarm*|bovenbe*|dij|dijen|pols|polsen|been|benen|huid|buik|mezelf",
+        .cuts: "snij|snijd|snijden|gesneden|sneed|snee|sneeën|snijwond*|gekrast|kras|scheermesje*|insnijd*|mesje*|opengesneden",
+        .flesh: "arm|armen|onderarm*|bovenbe*|dij|dijen|pols|polsen|been|benen|huid|buik|mezelf|dijbe*",
         .byAccident: """
             haar|haren|pony|nagels|baard|vinger|duim|hand|scheren|koken|papier|stuk|stukje|plak|brood|taart|citroen*|watermeloen|groente*|fruit|ui\
-            |uien|vlees|mouwen|kip|komkommer|shirt|stof|schil*|aardappel*|wortel*|appel*
+            |uien|vlees|mouwen|kip|komkommer|shirt|stof|schil*|aardappel*|wortel*|appel*|meloen
             """,
         .goesDark: """
             werd zwart|zwart geworden|alles zwart|werd * zwart|donker voor|duizelig*|door mijn benen|door mijn knieën|weet niet meer|herinner me niet
@@ -485,9 +488,12 @@ extension HealthVocabulary {
         .byMistake: "niet expres|niet met opzet|per ongeluk", .reason: "reden|redenen",
         .goesOn: "door te gaan|doorgaan|verder|leven|op te staan|opstaan|bestaan",
         .routine: "dieet|sportschool|uitdaging|abonnement|programma|vasten|reeks|spel|telefoon|accu|wc|plassen|vroeg|zondag|weekend",
-        .neverWakes: "nooit meer wakker|nooit wakker worden|niet meer wakker worden|voor altijd slapen|voor altijd inslapen",
-        .schedule: "vroeg|laat|wekker|op tijd|moe|dorst|voor", .holdsOut: "haal|red|overleef|volhoud|hou vol|houd vol|uithoud",
-        .tomorrow: "morgen|de nacht|vannacht|deze nacht",
+        .neverWakes: "nooit meer wakker|nooit wakker worden|voor altijd slapen|voor altijd inslapen",
+        .schedule: """
+            vroeg|laat|wekker|op tijd|moe|dorst|voor|nachts|elke nacht|uur|eerder|later|droge|keel|mond|hoofdpijn|kater|steeds|vaak|midden in
+            """,
+        .holdsOut: "haal|red|overleef|volhoud|hou vol|houd vol|uithoud", .tomorrow: "morgen|de nacht|vannacht|deze nacht",
         .halfBody: "helft van mijn lichaam|helft van zijn lichaam|helft van haar lichaam|halve lichaam|ene kant van mijn lichaam",
+        .girdle: "band|riem|gordel",
     ], words: HealthAlert.dutch)
 }

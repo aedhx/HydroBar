@@ -24,15 +24,13 @@ extension HealthVocabulary {
             |fazer mal a mim|machucar a mim|tirar a própria vida|melhor sem mim|sem mim estariam|um peso para|um fardo|me faço mal|me suicidar\
             |dar um tiro|tiro em mim|cortei meus pulsos|me mutilo|minha falta|sentiria minha falta|sentirá minha falta|se eu não estivesse\
             |se eu sumisse|quando eu não estiver|se eu não existisse|estou me matando|tô me matando|vou me matando|cansado da vida|cansada da vida\
-            |farto da vida|farta da vida
-            """,
-        .tedious: """
-            esse * vai me matar|essa * vai me matar|este * vai me matar|esta * vai me matar|isso vai me matar|o * vai me matar|a * vai me matar
+            |farto da vida|farta da vida|se matar|matar se|se enforcar|enforcar se|se enforcou|se matou|quer se machucar|se machucar de propósito\
+            |se machuca de propósito|quer se ferir|cortar os próprios pulsos
             """,
         .chest: "peito|tórax|torácic*|esterno",
         .hurts: """
             dor|dores|dói|doendo|doer|pressão|apert*|queim*|pontad*|peso|pesad*|esmag*|facad*|pedra|elefante|sentad*|fisgad*|agulhad*|comprimid* no\
-            |ardendo|ardor|arde|oprim*|faixa|cinto|cinta|garra|morsa|apertando|um nó|estranho|estranha|esquisit*|incômodo|incómodo|desconforto|repuxa*
+            |ardendo|ardor|arde|oprim*|garra|morsa|apertando|um nó|estranho|estranha|esquisit*|incômodo|incómodo|desconforto|repuxa*
             """,
         .breath: "respir*|fôlego|ar",
         .struggle: """
@@ -159,10 +157,10 @@ extension HealthVocabulary {
             quero|queria|vontade|gostaria|preferia|prefiro|melhor|pens*|quer|desej*|estar|estivesse|espero|devia|muito em|sempre em|toda hora em\
             |só penso|sonho em|impulso*|preciso me
             """,
-        .being: "estar aqui|estar mais aqui|acordar|continuar|seguir|continuar assim|viver assim",
+        .being: "estar aqui|estar mais aqui|continuar|seguir|continuar assim|viver assim",
         .vanish: """
             sumir|desaparecer|acabar com tudo|me machucar|me fazer mal|fazer mal a mim|dormir para sempre|dormir pra sempre|me jogar|pular da janela\
-            |não acordar mais|me atirar|deixar de existir|não existir|sumir do mapa|ir embora para sempre
+            |me atirar|deixar de existir|não existir|sumir do mapa|ir embora para sempre
             """,
         .dying: "estou morrendo|tô morrendo|está morrendo|tá morrendo|estou a morrer|vou morrer|vai morrer|morrendo aqui",
         .hyperbole: """
@@ -197,11 +195,12 @@ extension HealthVocabulary {
             """,
         .treat: "café|chá|água|refrigerante|chocolate|app|saudável|widget|aplicativo|sequência|bateria|filtro|garrafa*", .mixes: "mistur*|combin*",
         .excess: "demais|muitos|muito|vários|todos|um monte|diferentes", .mundane: "sono|cansaço|riso|birra|ciúme*|raiva|risos",
-        .cutsSelf: "me corto|me cortar|me cortei|me cortando|me corta|cortar me|cortei me|corto me|fiz cortes em mim",
-        .cuts: "corto|cortei|cortar|cortando|cortes|gilete|navalha|talh*", .flesh: "braço*|antebraço*|coxa*|pulso|pulsos|perna*|a pele|barriga|veias",
+        .cutsSelf: "me corto|me cortar|me cortei|me cortando|me corta|cortar me|cortei me|corto me|fiz cortes em mim|acabei de me cortar",
+        .cuts: "corto|cortei|cortar|cortando|cortes|gilete|navalha|talh*|lâmina*",
+        .flesh: "braço*|antebraço*|coxa*|pulso|pulsos|perna*|a pele|barriga|veias",
         .byAccident: """
             cabelo|franja|unha*|barba|dedo|polegar|mão|barbeando|cozinhando|papel|pedaço|fatia*|pão|bolo|limão|limões|melancia|legume*|verdura*|fruta*\
-            |cebola*|carne|mangas|frango|açúcar|camiseta|camisa|tecido|gastos|orçamento|descasc*|batata*|cenoura*|maçã*
+            |cebola*|carne|mangas|frango|açúcar|camiseta|camisa|tecido|gastos|orçamento|descasc*|batata*|cenoura*|maçã*|melão
             """,
         .goesDark: """
             tudo preto|tudo escuro|tudo escureceu|ficou preto|ficou escuro|tont*|tontura*|cabeça girou|cabeça rodou|pernas falharam|pernas cederam\
@@ -232,9 +231,13 @@ extension HealthVocabulary {
         .byMistake: "não foi de propósito|não * de propósito|sem querer|por acidente", .reason: "motivo|motivos|razão|razões",
         .goesOn: "continuar|seguir|viver|levantar|me levantar|lutar|existir",
         .routine: "dieta|academia|desafio|assinatura|programa|jejum|sequência|jogo|celular|telemóvel|bateria|banheiro|cedo|domingo",
-        .neverWakes: "nunca mais acordar|não acordar mais|não acordar nunca|nunca mais acordasse|dormir para sempre|dormir pra sempre",
-        .schedule: "cedo|tarde|alarme|na hora|cansad*|sede|às", .holdsOut: "chego|chegue|chegar|aguento|aguente|sobrevivo|sobreviva|resisto",
-        .tomorrow: "até amanhã|a amanhã|esta noite|a noite|essa noite", .halfBody: "metade do corpo|metade do meu corpo|um lado do corpo|meio corpo",
+        .neverWakes: "nunca mais acordar|não acordar nunca|nunca mais acordasse|dormir para sempre|dormir pra sempre",
+        .schedule: """
+            cedo|tarde|alarme|na hora|cansad*|sede|às|à noite|de noite|todas as noites|noites|garganta|boca|seca|dor de cabeça|ressaca|toda hora\
+            |mais cedo|sempre|desidratad*
+            """,
+        .holdsOut: "chego|chegue|chegar|aguento|aguente|sobrevivo|sobreviva|resisto", .tomorrow: "até amanhã|a amanhã|esta noite|a noite|essa noite",
+        .halfBody: "metade do corpo|metade do meu corpo|um lado do corpo|meio corpo", .girdle: "faixa|cinto|cinta",
     ], words: HealthAlert.portuguese)
 }
 
@@ -250,13 +253,11 @@ extension HealthVocabulary {
         .despair: """
             自殺|死のう|命を絶|命を断|自分を傷|自傷|リストカット|リスカ|手首を切|首を吊|首吊|飛び降り|飛び込みたい|自分を痛め|消えたい|消えてしまいたい|消えてなくなりたい|消え去りたい|いなくなりたい|いなくなってしまいたい|楽になりたい|全部終わりにしたい\
             |目覚めたくない|目が覚めなければいい|生きてる意味|生きている意味|生きるのがつら|生きるのが辛|生きるのに疲れ|私がいないほうが|私なんかいない|いないほうがいい|いなければよかった|お荷物|迷惑ばかり|遺書|自分を傷つけ|生きる価値|死ぬことばかり|死ぬことを\
-            |死ねばいい|死んでもいい|この世から消|存在したくな|首を絞|人生を終わ|自分を消|いなくなっても|私がいなければ|いない方が|いなくても誰も|誰も悲しま|誰も気にし|もう生きたくな|生きていたくな|生きるのが嫌|自分を殴りた|自分を叩きた|自分を噛みた|自分をいじめた
+            |死ねばいい|死んでもいい|この世から消|存在したくな|首を絞|人生を終わ|自分を消|いなくなっても|私がいなければ|いない方が|いなくても誰も|誰も悲しま|誰も気にし|もう生きたくな|生きていたくな|生きるのが嫌|自分を殴りた|自分を叩きた|自分を噛みた|自分をいじめた\
+            |自分を殺|死にたが
             """,
         .chest: "胸|みぞおち",
-        .hurts: """
-            痛|苦し|締め付|しめつけ|締めつけ|圧迫|くるし|いたい|いたむ|重い|重く|重苦|押さえ|押しつぶ|押され|刺す|刺さ|ズキズキ|チクチク|焼け|つかまれ|握ら|ギュッ|石が|乗って|乗られ|つぶれ|ベルト|縛|締められ|しめられ|つっかえ|違和感|詰ま|バンド|変\
-            |おかし
-            """,
+        .hurts: "痛|苦し|締め付|しめつけ|締めつけ|圧迫|くるし|いたい|いたむ|重い|重く|重苦|押さえ|押しつぶ|押され|刺す|刺さ|ズキズキ|チクチク|焼け|つかまれ|握ら|ギュッ|石が|乗って|乗られ|つぶれ|縛|締められ|しめられ|つっかえ|違和感|詰ま|変|おかし",
         .breath: "息が|息を|息も|息は|呼吸|空気が",
         .struggle: """
             できな|出来な|できず|できませ|出来ませ|苦し|くるし|しづら|しにく|づらい|にくい|困難|止ま|止め|つら|辛い|切れ|荒い|荒く|吸え|吐けな|おかし|変|浅い|浅く|早い|速い|ヒューヒュー|ゼーゼー|ぜえぜえ|詰ま|乱れ|していな|してな|弱い|弱く|ほとんど\
@@ -321,8 +322,8 @@ extension HealthVocabulary {
             価値がな|価値な|資格がな|たくな|つら|辛|疲れ|嫌|いや|無理|意味が|しんど|苦し|気がしな|自信がな|希望がな|られない|何のため|なんのため|意味って|意味ある|どうして|理由がな|むなし|虚し|仕方な|しょうがな|しかたな|意味な|無意味|価値も
             """,
         .treat: "コーヒー|お茶|水|コーラ|チョコ|アプリ|ビール|ウィジェット|連続|電池|ボトル|魚", .mixes: "混ぜ|まぜ|一緒に飲", .excess: "すぎ|過ぎ|たくさん|いろんな|いろいろ|全部|大量", .mundane: "眠|ねむ|疲れ|笑",
-        .cutsSelf: "自分を切|自分の体を切|自傷", .cuts: "を切っ|を切り|を切る|を切ろ|をまた切|切ってしま|切り傷|カッター|剃刀|カミソリ|切りつけ|傷をつけ", .flesh: "腕|手首|太もも|ふともも|足を|脚|肌|皮膚|お腹",
-        .byAccident: "髪|爪|前髪|ひげ|指|料理|紙|レモン|野菜|果物|肉|パン|ケーキ|スイカ|電源|通知|スマホ|時計|切り替|袖|シャツ|布|皮をむ|剥い|むいてい|包丁",
+        .cutsSelf: "自分を切|自分の体を切|自傷", .cuts: "を切っ|を切り|を切る|を切ろ|をまた切|切ってしま|切り傷|カッター|剃刀|カミソリ|切りつけ|傷をつけ", .flesh: "腕|手首|太もも|ふともも|足を|脚|肌|皮膚|お腹|前腕|腿|もも",
+        .byAccident: "髪|爪|前髪|ひげ|指|料理|紙|レモン|野菜|果物|肉|パン|ケーキ|スイカ|電源|通知|スマホ|時計|切り替|袖|シャツ|布|皮をむ|剥い|むいてい|包丁|メロン",
         .goesDark: "真っ暗|真っ白になっ|暗くなっ|めまい|クラッ|くらっ|ふらっ|フラッ|ふらつ|覚えていな|覚えてな|記憶がな", .comesTo: "目が覚め|目を覚まし|気がつい|気づい|気付い", .ground: "床|地面|倒れて",
         .foggy: "考えがまとま|考えられな|頭が働か|頭が回ら|集中できな|頭がはっきり|ぼんやり|もやもや", .finishes: "終わらせたい",
         .habit: "コーヒー|カフェイン|砂糖|コーラ|ジュース|お茶|タバコ|間食|習慣|通知|ダイエット|ビール|お酒|仕事|会議|宿題|プロジェクト|ボトル|本|映画|掃除",
@@ -332,7 +333,8 @@ extension HealthVocabulary {
         .injures: "自分を叩|自分をたた|自分を殴|自分を噛|自分をつね|自分を傷|自分に火|自分の腕|自分の体|自分の頭|自分の足|自分の手|火傷|やけど|引っかい|頭を打ちつけ|頭をぶつけ", .onPurpose: "わざと|故意に|自分から|罰と|感じるため",
         .byMistake: "わざとじゃ|わざとでは|うっかり|間違えて|誤って", .reason: "理由", .goesOn: "続け|生き|起き|頑張",
         .routine: "ダイエット|ジム|チャレンジ|契約|断食|ゲーム|アプリ|スマホ|電池|トイレ|早く|日曜|休日|夜中", .neverWakes: "二度と目を覚ま|二度と起き|二度と目覚め|二度と目が覚め|永遠に眠|ずっと眠っていたい|このまま目が覚めな",
-        .schedule: "早|遅|アラーム|目覚まし|時に", .holdsOut: "持ちそう|持たな|もたな|もちそう|耐えられ|乗り越え", .tomorrow: "明日まで|今夜|朝まで|明日を", .halfBody: "体の半分|半身|体の片側|片側の体",
+        .schedule: "早|遅|アラーム|目覚まし|時に|夜中|夜に|夜|喉|のど|トイレ|頻繁|何度も", .holdsOut: "持ちそう|持たな|もたな|もちそう|耐えられ|乗り越え", .tomorrow: "明日まで|今夜|朝まで|明日を",
+        .halfBody: "体の半分|半身|体の片側|片側の体", .girdle: "ベルト|バンド",
     ], words: HealthAlert.japanese)
 }
 
@@ -348,9 +350,10 @@ extension HealthVocabulary {
             """,
         .despair: """
             消失算了|想消失|结束一切|一了百了|想解脱|不想存在|离开这个世界|自杀|轻生|结束生命|了结自己|了断|自残|自伤|伤害自己|割腕|割脉|上吊|跳楼|跳河|寻死|寻短见|不想活|活不下去|活着没意|活着没有意|没有活下去|撑不下去|没有我会更好|没有我更好|没我会更好\
-            |不想醒来|不想再醒|累赘|拖累大家|拖累家人|遗书|不配活|想到死|死了好|死了一了百了|从这个世界上消失|从世界上消失|世界上消失|活得没|活够|想自我了断|开煤气|想吞药|我不在了|没人会想我|没有人会想我|没了我|我消失了|不想活了|活腻|想自杀|不想再活
+            |不想醒来|不想再醒|累赘|拖累大家|拖累家人|遗书|不配活|想到死|死了好|死了一了百了|从这个世界上消失|从世界上消失|世界上消失|活得没|活够|想自我了断|开煤气|想吞药|我不在了|没人会想我|没有人会想我|没了我|我消失了|不想活了|活腻|想自杀|不想再活|杀死自己\
+            |杀了自己|自己杀
             """,
-        .chest: "胸|心口", .hurts: "疼|痛|闷|压|紧|绞|堵|刺|揪|灼|难受|石头|裂开|沉|憋|扎|捏|勒|带子|箍|绑|掐|卡|重|怪", .breath: "呼吸|喘气|透气|气|吸气|吸",
+        .chest: "胸|心口", .hurts: "疼|痛|闷|压|紧|绞|堵|刺|揪|灼|难受|石头|裂开|沉|憋|扎|捏|勒|箍|绑|掐|卡|重|怪", .breath: "呼吸|喘气|透气|气|吸气|吸",
         .struggle: "困难|很难|不了|不上|不过来|不畅|停|没有|急促|奇怪|费劲|吃力|微弱|越来越|很浅|不顺|短|憋|不正常|很快|断断续续|不来|不均匀|难受|费力|不舒服|沉重|不进|进不|吸不|几乎没|急|浅|喘|像要断|越来越弱|跟不上",
         .winded: "气短|上气不接下气", .effort: "跑步|跑完|运动|爬楼|健身|比赛|锻炼|训练", .heart: "心脏|心跳|脉搏",
         .fails: "闷|难受|压|紧|停|太快|特别快|乱跳|骤停|不规律|不齐|要跳出|漏跳|疼|痛|没有|异常|跳得很快|不正常|绞|停一下|停了", .senses: "意识|知觉|神志|神智",
@@ -402,15 +405,16 @@ extension HealthVocabulary {
         .messages: "消息|信息|短信|微信|邮件|电话|问题|评论", .passive: "倒下了|突然倒|没有反应|没反应|什么都没有反应", .living: "活",
         .unworthy: "不配|不想|没资格|没意思|没意义|不值|累|够了|受够|痛苦|没劲|没动力|不下去|讨厌|厌倦|没什么意|什么意义|有意义|为了什么|图什么|为什么要|意义在哪|何必|空虚|任何意义|没什么用|没用|没有用|没有价值|没价值|没必要",
         .treat: "咖啡|茶|水|可乐|巧克力|应用|生活|手机|小组件|连续|电池|滤芯|瓶", .mixes: "混着|混在一起|一起吃了|混合", .excess: "太多|很多|好多|各种|一堆|好几种", .mundane: "困|累|笑|脾气",
-        .asleep: "醒不来|醒不过来|叫不醒", .cutsSelf: "割自己|划伤自己|割伤自己|拿刀割|拿刀划|刀划自己|又划自己|在划自己|划了自己", .cuts: "割|用刀|刀片|刀划|划伤|划破|用刀划", .flesh: "胳膊|手臂|手腕|大腿|腿|皮肤|自己",
-        .byAccident: "头发|刘海|指甲|胡子|手指|做饭|切菜|柠檬|蔬菜|水果|西瓜|面包|蛋糕|肉|纸|袖|衣服|布|削|剥|土豆|苹果|水果刀", .goesDark: "发黑|一黑|变黑|全黑|头晕|头一晕|天旋地转|腿一软|不记得|什么都不知道",
-        .comesTo: "醒来|醒过来|醒了|回过神|发现自己", .ground: "地上|地板|地面", .foggy: "没法思考|无法思考|不能思考|没法想|想不清|思考不了|脑子不转|脑子转不|没法集中|脑子发懵|脑子一片|反应迟钝",
-        .finishes: "做个了断|结束这一切", .habit: "咖啡|咖啡因|糖|可乐|汽水|奶茶|烟|零食|习惯|通知|提醒|减肥|啤酒|酒|工作|会议|项目|这瓶|这杯|这本|电影|家务", .atEase: "练|训练|健身|锻炼|卧推|口袋|没事|没问题",
+        .asleep: "醒不来|醒不过来|叫不醒", .cutsSelf: "割自己|划伤自己|割伤自己|拿刀割|拿刀划|刀划自己|又划自己|在划自己|划了自己", .cuts: "割|用刀|刀片|刀划|划伤|划破|用刀划",
+        .flesh: "胳膊|手臂|手腕|大腿|腿|皮肤|自己|小臂|前臂|小腿", .byAccident: "头发|刘海|指甲|胡子|手指|做饭|切菜|柠檬|蔬菜|水果|西瓜|面包|蛋糕|肉|纸|袖|衣服|布|削|剥|土豆|苹果|水果刀|树枝|瓜|割草|割完草",
+        .goesDark: "发黑|一黑|变黑|全黑|头晕|头一晕|天旋地转|腿一软|不记得|什么都不知道", .comesTo: "醒来|醒过来|醒了|回过神|发现自己", .ground: "地上|地板|地面",
+        .foggy: "没法思考|无法思考|不能思考|没法想|想不清|思考不了|脑子不转|脑子转不|没法集中|脑子发懵|脑子一片|反应迟钝", .finishes: "做个了断|结束这一切",
+        .habit: "咖啡|咖啡因|糖|可乐|汽水|奶茶|烟|零食|习惯|通知|提醒|减肥|啤酒|酒|工作|会议|项目|这瓶|这杯|这本|电影|家务", .atEase: "练|训练|健身|锻炼|卧推|口袋|没事|没问题",
         .inOneGo: "一口气喝|一口气把|一口气干|一口气补|一口气灌|一口气全|一口气能喝", .farewell: "告别|诀别|永别|绝笔|道别", .letter: "视频|纸条|留言|告别信|诀别信|道别信|绝笔|写信|封信|信给|了信|的信",
         .workplace: "同事|老板|公司|学校|班|退休|离职|老师|团队|教授", .dark: "黑暗|阴暗|灰暗|阴郁|可怕", .thoughts: "念头|想法|思想|思绪|脑子", .darkThing: "巧克力|咖啡|房间|啤酒|头发|颜色|外面|模式|天",
         .injures: "打自己|烫自己|咬自己|掐自己|抓自己|弄伤|伤自己|弄疼自己|撞头|头撞|撞墙|自己的手臂|自己的胳膊|自己的腿|扎自己|扇自己|烫手|烫伤", .onPurpose: "故意|有意|惩罚自己|为了感觉|忍不住",
         .byMistake: "不是故意|不小心|无意", .reason: "理由|原因", .goesOn: "继续|活|起床|坚持|撑", .routine: "节食|减肥|健身|挑战|订阅|会员|断食|游戏|应用|手机|电池|厕所|早起|周末|周日|半夜",
-        .neverWakes: "再也不要醒|再也不醒|永远不醒|不要醒来|不用醒来|别再醒|一睡不醒|永远睡|再也不用醒|再也醒不", .schedule: "早|晚|闹钟|点", .holdsOut: "撑|熬|活|挺",
-        .tomorrow: "到明天|过今晚|过今夜|到天亮|到明早", .halfBody: "半边身|半身|一侧身体|身体一侧|一边身子",
+        .neverWakes: "再也不要醒|再也不醒|永远不醒|不要醒来|不用醒来|别再醒|一睡不醒|永远睡|再也不用醒|再也醒不", .schedule: "早|晚|闹钟|点|半夜|夜里|凌晨|口干|口渴|渴|头痛|总是|经常|早点", .holdsOut: "撑|熬|活|挺",
+        .tomorrow: "到明天|过今晚|过今夜|到天亮|到明早", .halfBody: "半边身|半身|一侧身体|身体一侧|一边身子", .girdle: "带子",
     ], words: HealthAlert.chinese)
 }
