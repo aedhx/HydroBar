@@ -39,15 +39,20 @@ private struct DarkUnderGlass: ViewModifier {
 /// - à `nil`, iOS choisit la barre d'état d'après le fond et la met en blanc sur
 ///   le ciel orange (2,2:1) ; dite claire, l'heure passe en noir ;
 /// - une feuille déjà ouverte en Verre garde son sombre quand on lui rend `nil`.
+///
+/// Le Centre de contrôle et les réglages du système font passer la scène par
+/// `.inactive` : on relit au retour. Reste le passage automatique au coucher du
+/// soleil, app ouverte : une lecture toutes les 30 s suffit.
 private struct ThemedColorScheme: ViewModifier {
     @Environment(\.isFelt) private var isFelt
     @Environment(\.scenePhase) private var scenePhase
-    @StateObject private var system = SystemScheme()
+    /// Partagé : l'écran et ses feuilles changent ensemble.
+    @ObservedObject private var system = SystemScheme.shared
 
     func body(content: Content) -> some View {
         content
             .preferredColorScheme(isFelt ? system.scheme : .dark)
-            .background { if isFelt { SystemStyleObserver { system.refresh() } } }
+            .background { if isFelt { SystemStyleObserver(interval: 30) { system.refresh() } } }
             .onChange(of: isFelt, initial: true) { system.refresh() }
             .onChange(of: scenePhase) { system.refresh() }
     }
@@ -59,6 +64,7 @@ private struct ThemedColorScheme: ViewModifier {
 /// on lit son style, et la feuille le réapplique explicitement.
 @MainActor
 final class SystemScheme: ObservableObject {
+    static let shared = SystemScheme()
     @Published private(set) var scheme: ColorScheme = SystemScheme.current()
 
     private static func current() -> ColorScheme {
@@ -77,13 +83,14 @@ final class SystemScheme: ObservableObject {
 /// La vue hérite du forçage sombre de la racine et la scène ne notifie pas
 /// toujours (vérifié au simulateur : aucun rappel de `registerForTraitChanges`
 /// quand le réglage change feuille ouverte). On garde l'observateur de trait
-/// de la scène, et un sondage de 0,5 s de l'écran, seul à refléter le système,
-/// couvre le reste. Le sondage vit et meurt avec la feuille.
+/// de la scène, et un sondage de l'écran, seul à refléter le système, couvre
+/// le reste : 0,5 s dans les Réglages. Le sondage vit et meurt avec la vue.
 struct SystemStyleObserver: UIViewRepresentable {
+    var interval: TimeInterval = 0.5
     let onChange: @MainActor () -> Void
 
     func makeUIView(context: Context) -> ObserverView {
-        let view = ObserverView()
+        let view = ObserverView(interval: interval)
         view.isHidden = true
         view.isUserInteractionEnabled = false
         view.onChange = onChange
@@ -94,10 +101,19 @@ struct SystemStyleObserver: UIViewRepresentable {
 
     final class ObserverView: UIView {
         var onChange: @MainActor () -> Void = {}
+        private let interval: TimeInterval
         private var registration: (any UITraitChangeRegistration)?
         private var timer: Timer?
 
         private weak var registeredScene: UIWindowScene?
+
+        init(interval: TimeInterval) {
+            self.interval = interval
+            super.init(frame: .zero)
+        }
+
+        @available(*, unavailable)
+        required init?(coder: NSCoder) { fatalError("init(coder:) n'est pas utilisé") }
 
         override func willMove(toWindow newWindow: UIWindow?) {
             super.willMove(toWindow: newWindow)
@@ -114,10 +130,10 @@ struct SystemStyleObserver: UIViewRepresentable {
                 self?.onChange()
             }
             // Mode `.common` : le sondage continue pendant le défilement du Form.
-            let poll = Timer(timeInterval: 0.5, repeats: true) { [weak self] _ in
+            let poll = Timer(timeInterval: interval, repeats: true) { [weak self] _ in
                 MainActor.assumeIsolated { self?.onChange() }
             }
-            poll.tolerance = 0.1
+            poll.tolerance = interval / 5
             RunLoop.main.add(poll, forMode: .common)
             timer = poll
         }
