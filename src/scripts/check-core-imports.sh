@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # HydroBarCore est partagé entre l'app Mac et l'app iPhone : il ne doit
 # dépendre d'aucun framework d'interface. Cette liste est la seule autorisée.
+# Sans argument, vérifie aussi que les paysages embarqués sont à jour (node).
 # Usage : check-core-imports.sh [dossier]   (défaut : src/HydroBar/HydroBarCore)
 set -euo pipefail
 
@@ -50,6 +51,15 @@ if [[ $# -eq 0 ]]; then
     echo "${match%%:*}: HealthKit, WeatherKit et CoreLocation sont réservés à HydroBariOS/" >&2
     status=1
   done <<<"$ios_imports"
+
+  # Les paysages embarqués viennent de leurs SVG, et d'eux seuls.
+  scenes="src/marketing/scenes"
+  if command -v node >/dev/null; then
+    node --test "$scenes/convert.test.cjs" >/dev/null || { echo "Paysages : échec des tests, voir node --test $scenes/convert.test.cjs" >&2; status=1; }
+    node "$scenes/convert.cjs" --check || status=1
+  else
+    echo "Paysages NON VÉRIFIÉS : node est absent, ni convert.test.cjs ni convert.cjs --check n'ont tourné."
+  fi
 fi
 
 exit $status
