@@ -73,6 +73,8 @@ struct FeltPiece: View {
     let color: Color
     var shadowRadius: CGFloat = 12
     var shadowOffset: CGFloat = -5
+    /// L'échelle de la trame : plus fine pour les petites pièces d'un paysage.
+    var weave: CGFloat = 1
 
     /// Débord de la matière autour du cadre : une vague qui sort de la carte
     /// garde son ombre jusqu'au bord.
@@ -81,7 +83,7 @@ struct FeltPiece: View {
     var body: some View {
         ZStack {
             color
-            Rectangle().fill(ImagePaint(image: Image("FeltTile"))).blendMode(.multiply)
+            Rectangle().fill(ImagePaint(image: Image("FeltTile"), scale: weave)).blendMode(.multiply)
         }
         .compositingGroup()
         .clipShape(path.offsetBy(dx: Self.bleed, dy: Self.bleed))
