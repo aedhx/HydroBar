@@ -82,11 +82,13 @@ import Testing
     /// rien n'y défile et que ses textes sont sur une carte ou une `FeltSeaNote`, puis l'ajouter.
     @Test(.enabled(if: SourceCatalog.isReadable))
     func theSeaIsOnlyWhereNothingScrolls() throws {
-        let expected = ["HydroBariOS/HydroBariOSApp.swift: page == .today", "HydroBariOS/DrinkingGlassView.swift: true", "HydroBarUI/OnboardingView+iOS.swift: true"]
+        let expected = ["HydroBariOS/HydroBariOSApp.swift: page == .today", "HydroBariOS/DrinkingGlassView.swift: true",
+                        "HydroBarUI/OnboardingView+iOS.swift: true"]
         var found: [String] = []
         for folder in ["HydroBariOS", "HydroBarUI", "HydroBar"] {
             let root = SourceCatalog.root.appendingPathComponent(folder)
-            for case let file as URL in FileManager.default.enumerator(at: root, includingPropertiesForKeys: nil) ?? .init() where file.pathExtension == "swift" {
+            let files = FileManager.default.enumerator(at: root, includingPropertiesForKeys: nil) ?? .init()
+            for case let file as URL in files where file.pathExtension == "swift" {
                 for match in try String(contentsOf: file, encoding: .utf8).matches(of: /Wallpaper(?:View)?\([^\n]*hasSea: ([^,)]+)/) where match.1 != "hasSea" {
                     found.append("\(folder)/\(file.lastPathComponent): \(match.1)")
                 }

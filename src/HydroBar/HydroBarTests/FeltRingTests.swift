@@ -67,31 +67,28 @@ import Testing
 
     // MARK: - Le pourcentage
 
-    /// Chaque point du chiffre est écrit une fois, d'une couleur qui se lit sur ce qu'il a
+    /// De jour, chaque point du chiffre est écrit une fois, d'une couleur qui se lit sur ce qu'il a
     /// dessous : 3 au moins, le seuil des gros chiffres, pour les cinq anneaux.
     @Test(arguments: RingTheme.allCases)
     func everyPointOfThePercentReads(theme: RingTheme) {
-        for palette in [FeltPalette.day, .night] {
-            let ring = palette.ringFelt(for: theme), ink = FeltPalette.day.ink, cream = palette.onWater
-            for progress in Self.states {
-                let tones = progress >= 1 ? ring.goal : ring.water
-                for tilt in Self.tilts {
-                    for (phase, energy) in [(0.0, 1.0), (2.3, 1), (4.1, 2.5), (7.7, 2.5)] {
-                        let waves = RingWaves(state: Self.state(progress, tilt: tilt, phase: phase, energy: energy), size: Self.size)
-                        let rect = CGRect(x: 0, y: 0, width: 312, height: 312)
-                        let dark = RingPercentZone(waves: waves, isInk: true, isNight: palette.isNight).path(in: rect)
-                        let light = RingPercentZone(waves: waves, isInk: false, isNight: palette.isNight).path(in: rect)
-                        for x in stride(from: -72.0, through: 72, by: 6) {
-                            for y in stride(from: -23.5, through: 23.5, by: 4) {
-                                let point = CGPoint(x: 156 + x, y: 156 + y), isInk = dark.contains(point)
-                                // À la crête même, l'arrondi du tracé peut hésiter : on regarde à un point près.
-                                let grounds = [-1.0, 1].map { waves.ground(x: x, y: y + $0) }
-                                guard grounds[0] == grounds[1] else { continue }
-                                #expect(isInk != light.contains(point), "\(progress) \(tilt) \(x) \(y)")
-                                let ground: FeltTone = if case .wave(let index) = grounds[0] { tones.waves[index] } else { palette.hole }
-                                let contrast = (isInk ? ink : cream).contrast(with: ground)
-                                #expect(contrast >= 3, "\(theme), \(palette.isNight ? "nuit" : "jour"), \(progress), \(tilt) : \(contrast)")
-                            }
+        let palette = FeltPalette.day, ring = palette.ringFelt(for: theme), rect = CGRect(x: 0, y: 0, width: 312, height: 312)
+        for progress in Self.states {
+            let tones = progress >= 1 ? ring.goal : ring.water, isInkOnWater = tones.number == palette.ink
+            for tilt in Self.tilts {
+                for (phase, energy) in [(0.0, 1.0), (2.3, 1), (4.1, 2.5), (7.7, 2.5)] {
+                    let waves = RingWaves(state: Self.state(progress, tilt: tilt, phase: phase, energy: energy), size: Self.size)
+                    let dark = RingPercentZone(waves: waves, isInk: true, isInkOnWater: isInkOnWater).path(in: rect)
+                    let light = RingPercentZone(waves: waves, isInk: false, isInkOnWater: isInkOnWater).path(in: rect)
+                    for x in stride(from: -72.0, through: 72, by: 6) {
+                        for y in stride(from: -23.5, through: 23.5, by: 4) {
+                            let point = CGPoint(x: 156 + x, y: 156 + y), isInk = dark.contains(point)
+                            // À la crête même, l'arrondi du tracé peut hésiter : on regarde à un point près.
+                            let grounds = [-1.0, 1].map { waves.ground(x: x, y: y + $0) }
+                            guard grounds[0] == grounds[1] else { continue }
+                            #expect(isInk != light.contains(point), "\(progress) \(tilt) \(x) \(y)")
+                            let ground: FeltTone = if case .wave(let index) = grounds[0] { tones.waves[index] } else { palette.hole }
+                            let contrast = (isInk ? palette.ink : palette.onWater).contrast(with: ground)
+                            #expect(contrast >= 3, "\(theme), \(progress), \(tilt) : \(contrast)")
                         }
                     }
                 }
@@ -112,56 +109,169 @@ import Testing
         view.frame(width: side, height: side).padding(24).background(Color(FeltPalette.of(night ? .dark : .light).card))
     }
 
-    /// La même chose, relue à l'image : le chiffre comparé à l'anneau sans chiffre, trame,
-    /// ombres, couture et brins compris. On garde les pixels pleins du chiffre, par carrés de 3 points.
-    @Test(arguments: [false, true], RingTheme.allCases)
-    func thePercentReadsOnThePixels(night: Bool, theme: RingTheme) throws {
-        let inks = [FeltPalette.day.ink, FeltPalette.day.onWater]
-        func tone(_ pixels: [SIMD4<Int>]) -> FeltTone {
-            let sum = pixels.reduce(.zero, &+), count = Double(pixels.count)
-            return FeltTone([sum.x, sum.y, sum.z].reduce(UInt32(0)) { $0 << 8 | UInt32((Double($1) / count).rounded()) })
-        }
-        var measures: [String] = []
-        for progress in theme == .ocean ? Self.states : [0.45, 0.55, 0.6, 1] {
-            for tilt in [0, -SloshPhysics.maxAngle, SloshPhysics.maxAngle] {
-                let text = try ScreenPixels(Self.onCard(Self.ring(progress, theme: theme, tilt: tilt), night: night), dark: night)
-                // Des espaces à la place du chiffre : la couture lui laisse sa place.
-                let blank = String(repeating: "\u{2007}", count: Self.state(progress).percentText(within: nil).count)
-                let bare = try ScreenPixels(Self.onCard(Self.ring(progress, theme: theme, tilt: tilt, text: blank), night: night), dark: night)
-                var worst = 21.0, count = 0
-                for x in stride(from: 90.0, to: 270, by: 3) {
-                    for y in stride(from: 140.0, to: 220, by: 3) {
-                        let spots = [0, 0.5, 1, 1.5, 2, 2.5].flatMap { dx in [0, 0.5, 1, 1.5, 2, 2.5].map { (x + dx, y + $0) } }
-                        let glyph = spots.map { text.color($0.0, $0.1) }
-                        let full = inks.contains { ink in
-                            let flat = SIMD4(Int(ink.hex >> 16 & 255), Int(ink.hex >> 8 & 255), Int(ink.hex & 255), 255)
-                            return glyph.allSatisfy { ScreenPixels.gap($0, flat) <= 2 }
-                        }
-                        guard full else { continue }
-                        count += 1
-                        worst = min(worst, tone(glyph).contrast(with: tone(spots.map { bare.color($0.0, $0.1) })))
-                    }
-                }
-                #expect(count > 100, "\(theme) \(progress) \(tilt) : chiffre introuvable")
-                #expect(worst >= 3, "\(theme), \(night ? "nuit" : "jour"), \(progress), penché \(tilt) : \(worst)")
-                measures.append("\(Int(progress * 100)) % \(tilt) \((worst * 100).rounded() / 100)")
-            }
-        }
-        if let folder = ProcessInfo.processInfo.environment["HB_CARDS_DIR"] {
-            try measures.joined(separator: "\n").write(toFile: "\(folder)/contraste-\(theme)-\(night ? "nuit" : "jour").txt", atomically: true, encoding: .utf8)
+    /// Une eau : son niveau, son inclinaison, et le moment de ses vagues ; à 2,5, une forte secousse.
+    private struct Water { let progress, tilt, phase, energy: Double }
+
+    private static func waters(_ theme: RingTheme) -> [Water] {
+        (theme == .ocean ? states : [0.45, 0.55, 0.6, 1]).flatMap { progress in
+            [0, -SloshPhysics.maxAngle, SloshPhysics.maxAngle].map { Water(progress: progress, tilt: $0, phase: 0, energy: 1) }
+                + (progress < 0.4 ? [] : [Water(progress: progress, tilt: 0.12, phase: 2.3, energy: 1),
+                                          Water(progress: progress, tilt: -0.3, phase: 4.1, energy: 2.5),
+                                          Water(progress: progress, tilt: 0, phase: 7.7, energy: 2.5)])
         }
     }
 
-    /// Le boudin couvre le rail jusqu'à la progression, bout rond compris, et rien au-delà.
-    @Test(arguments: [0.05, 0.3, 0.5, 0.75])
-    func theTubeStopsAtTheProgress(progress: Double) throws {
-        let image = try ScreenPixels(Self.onCard(Self.ring(progress), night: false), dark: false)
-        func isTube(_ degrees: Double) -> Bool {
-            let angle = degrees * .pi / 180, pixel = image.color(180 + sin(angle) * 143, 180 - cos(angle) * 143)
-            return pixel.z - pixel.x > 105
+    private static func tone(_ pixels: [SIMD4<Int>]) -> FeltTone {
+        let sum = pixels.reduce(.zero, &+), count = Double(pixels.count)
+        return FeltTone([sum.x, sum.y, sum.z].reduce(UInt32(0)) { $0 << 8 | UInt32((Double($1) / count).rounded()) })
+    }
+
+    private static func isFull(_ pixel: SIMD4<Int>, _ tone: FeltTone) -> Bool {
+        ScreenPixels.gap(pixel, SIMD4(Int(tone.hex >> 16 & 255), Int(tone.hex >> 8 & 255), Int(tone.hex & 255), 255)) <= 2
+    }
+
+    private static func write(_ measures: [String], _ name: String) throws {
+        guard let folder = ProcessInfo.processInfo.environment["HB_CARDS_DIR"] else { return }
+        try measures.joined(separator: "\n").write(toFile: "\(folder)/\(name).txt", atomically: true, encoding: .utf8)
+    }
+
+    /// De jour, relu à l'image : le chiffre comparé à l'anneau sans chiffre, trame, ombres,
+    /// couture et brins compris. On garde les pixels pleins du chiffre, par carrés de 3 points.
+    @Test(arguments: RingTheme.allCases)
+    func thePercentReadsOnThePixels(theme: RingTheme) throws {
+        var measures: [String] = []
+        for water in Self.waters(theme) {
+            func shot(_ text: String?) throws -> ScreenPixels {
+                try ScreenPixels(Self.onCard(Self.ring(water.progress, theme: theme, tilt: water.tilt, phase: water.phase, energy: water.energy, text: text),
+                                             night: false), dark: false)
+            }
+            // Des espaces à la place du chiffre : la couture lui laisse sa place.
+            let text = try shot(nil), bare = try shot(String(repeating: "\u{2007}", count: Self.state(water.progress).percentText(within: nil).count))
+            var worst = 21.0, count = 0
+            for x in stride(from: 90.0, to: 270, by: 3) {
+                for y in stride(from: 140.0, to: 220, by: 3) {
+                    let spots = [0, 0.5, 1, 1.5, 2, 2.5].flatMap { dx in [0, 0.5, 1, 1.5, 2, 2.5].map { (x + dx, y + $0) } }
+                    let glyph = spots.map { text.color($0.0, $0.1) }
+                    guard [FeltPalette.day.ink, FeltPalette.day.onWater].contains(where: { ink in glyph.allSatisfy { Self.isFull($0, ink) } }) else { continue }
+                    count += 1
+                    worst = min(worst, Self.tone(glyph).contrast(with: Self.tone(spots.map { bare.color($0.0, $0.1) })))
+                }
+            }
+            #expect(count > 100, "\(theme) \(water) : chiffre introuvable")
+            #expect(worst >= 3, "\(theme), \(water) : \(worst)")
+            measures.append("\(water) \((worst * 100).rounded() / 100)")
         }
-        for degrees in stride(from: 0, through: progress * 360, by: 2) { #expect(isTube(degrees), "\(degrees)") }
-        for degrees in stride(from: progress * 360 + 7, through: 353, by: 2) { #expect(!isTube(degrees), "\(degrees)") }
+        try Self.write(measures, "contraste-\(theme)-jour")
+    }
+
+    /// La nuit, un seul crème, et tout autour de lui un liseré sombre : 3 au moins, sur le trou
+    /// comme sur la vague la plus claire. On suit chaque bord du chiffre, dans quatre directions.
+    @Test(arguments: RingTheme.allCases)
+    func atNightThePercentIsOutlined(theme: RingTheme) throws {
+        let cream = FeltPalette.night.onWater
+        var measures: [String] = []
+        for water in Self.waters(theme) {
+            let ring = Self.ring(water.progress, theme: theme, tilt: water.tilt, phase: water.phase, energy: water.energy)
+            let image = try ScreenPixels(Self.onCard(ring, night: true), dark: true)
+            var worst = 21.0, edges = 0
+            for x in stride(from: 90.0, to: 270, by: 1) {
+                for y in stride(from: 140.0, to: 220, by: 1) where Self.isFull(image.color(x, y), cream) {
+                    #expect(!Self.isFull(image.color(x, y), FeltPalette.day.ink))
+                    for (dx, dy) in [(1.0, 0.0), (-1, 0), (0, 1), (0, -1)] {
+                        // Un bord : à un point de là, plus du tout crème. Le liseré est dans les deux points qui suivent.
+                        let beyond = stride(from: 0.5, through: 2.5, by: 0.5).map { image.color(x + dx * $0, y + dy * $0) }
+                        // Un creux où le crème reprend aussitôt (la barre du %) n'est pas un bord.
+                        guard ScreenPixels.gap(beyond[1], image.color(x, y)) > 60, !beyond.contains(where: { Self.isFull($0, cream) }) else { continue }
+                        edges += 1
+                        worst = min(worst, beyond.map { Self.tone([$0]).contrast(with: cream) }.max() ?? 0)
+                    }
+                }
+            }
+            #expect(edges > 200, "\(theme) \(water) : chiffre introuvable")
+            #expect(worst >= 4.5, "\(theme), \(water) : \(worst)")
+            measures.append("\(water) \((worst * 100).rounded() / 100)")
+        }
+        try Self.write(measures, "lisere-\(theme)-nuit")
+    }
+
+    /// Le boudin couvre le rail jusqu'à la progression, bout rond compris, et rien au-delà ; au-dessus
+    /// de 100 %, le second tour, plus foncé, le recouvre à son tour. À 100 % pile, rien de foncé à midi.
+    @Test(arguments: [0, 0.05, 0.3, 0.5, 0.75, 0.97, 0.999, 1, 1.0005, 1.3, 2], [RingTheme.ocean, .coral])
+    func theTubeStopsAtTheProgress(progress: Double, theme: RingTheme) throws {
+        let image = try ScreenPixels(Self.onCard(Self.ring(progress, theme: theme), night: false), dark: false)
+        // En travers du trait, sans ses bords assombris : la couture du rail est au milieu.
+        func color(_ image: ScreenPixels, _ degrees: Double) -> SIMD4<Int> {
+            let angle = degrees * .pi / 180, spots = stride(from: 137.0, through: 149, by: 0.5).filter { abs($0 - 143) > 2.5 }
+                .map { image.color(180 + sin(angle) * $0, 180 - cos(angle) * $0) }
+            return spots.reduce(.zero, &+) / spots.count
+        }
+        /// Un tour entier de cette couleur, seul sur la carte : ce à quoi on compare.
+        func whole(_ tone: FeltTone, _ tones: RingFelt.Tones) throws -> SIMD4<Int> {
+            let single = RingFelt.Tones(tube: tone, secondLap: tone, waves: tones.waves, number: tones.number, edge: tones.edge)
+            return color(try ScreenPixels(Self.onCard(FeltTube(progress: 1, tones: single, size: Self.size), night: false), dark: false), 180)
+        }
+        enum Seen: CaseIterable { case rail, tube, secondLap }
+        let tones = FeltPalette.day.ringTones(for: theme, isGoalReached: progress >= 1)
+        let models = [Seen.rail: color(try ScreenPixels(Self.onCard(FeltRail(size: Self.size), night: false), dark: false), 180),
+                      .tube: try whole(tones.tube, tones), .secondLap: try whole(tones.secondLap, tones)]
+        func seen(_ degrees: Double) -> Seen? {
+            let here = color(image, degrees)
+            return Seen.allCases.min { a, b in ScreenPixels.gap(here, models[a] ?? .zero) < ScreenPixels.gap(here, models[b] ?? .zero) }
+        }
+        let end = min(progress, 1) * 360, second = (progress - 1) * 360
+        for degrees in stride(from: 0.0, to: 360, by: 2) {
+            // Le bout rond dépasse de six degrés, son ombre d'un de plus.
+            if progress > 1.001, degrees <= second {
+                #expect(seen(degrees) == .secondLap, "\(degrees)")
+            } else if progress > 1.001 {
+                if degrees > second + 9, degrees < 351 { #expect(seen(degrees) == .tube, "\(degrees)") }
+            } else if progress > 0, degrees <= end {
+                // Le tour se referme : l'ombre du bout tombe sur le départ (vérifié à part, plus bas).
+                if progress < 0.9 || degrees > 7 { #expect(seen(degrees) == .tube, "\(degrees)") }
+            } else if degrees > end + 7, degrees < 353 || progress == 0 {
+                #expect(seen(degrees) == .rail, "\(degrees)")
+            }
+        }
+    }
+
+    /// Le ressort dépasse 100 % d'un rien : pas de point foncé à midi, comme à 100 % pile.
+    @Test func justPastTheGoalNoonStaysClear() throws {
+        let (at, past) = try (ScreenPixels(Self.onCard(Self.ring(1, text: ""), night: false), dark: false),
+                              ScreenPixels(Self.onCard(Self.ring(1.0009, text: ""), night: false), dark: false))
+        for degrees in stride(from: -8.0, through: 8, by: 0.5) {
+            let angle = degrees * .pi / 180, (x, y) = (180 + sin(angle) * 143, 180 - cos(angle) * 143)
+            #expect(ScreenPixels.gap(at.color(x, y), past.color(x, y)) < 40, "\(degrees)")
+        }
+    }
+
+    /// À 0, le boudin ne laisse rien, pas même un point à midi.
+    @Test func withoutProgressThereIsNoTube() throws {
+        let tones = FeltPalette.day.ringTones(for: .ocean, isGoalReached: false)
+        #expect(try ScreenPixels(FeltTube(progress: 0, tones: tones, size: Self.size)).lastInkedColumn == nil)
+        #expect(try ScreenPixels(FeltTube(progress: 0.01, tones: tones, size: Self.size)).lastInkedColumn != nil)
+    }
+
+    /// Préparé d'avance, l'objectif passé en un verre montre sa matière dès la première image, second
+    /// tour et eau compris : jamais d'aplat.
+    @Test(arguments: [RingTheme.lagoon, .coral])
+    func thePreparedGoalHasNoFlat(theme: RingTheme) async throws {
+        // Une taille que rien d'autre ne dessine.
+        let side = theme == .coral ? 271.0 : 273, size = FeltRingSize(diameter: side), tones = FeltPalette.day.ringTones(for: theme, isGoalReached: true)
+        let ready = Self.onCard(Self.ring(1.4, theme: theme, text: ""), night: false, side: side)
+        // Les autres tests, entre deux attentes, remplissent la même réserve : on redemande jusqu'à tout avoir.
+        for _ in 0..<400 {
+            FeltRingMaterial.prepare(tones, size, isPlain: false, scale: 2)
+            guard FeltReserve.shared.isDrawing else { break }
+            try await Task.sleep(for: .milliseconds(10))
+        }
+        // Ce qui est à l'écran avant le passage : le rail, le trou et l'ombre.
+        _ = try ScreenPixels(Self.onCard(Self.ring(0.9, theme: theme, text: ""), night: false, side: side), dark: false)
+        let first = try ScreenPixels(ready, dark: false, felt: false, png: "pret-\(theme)"), felt = try ScreenPixels(ready, dark: false)
+        var gap = 0
+        for x in stride(from: 24.0, to: side + 24, by: 3) {
+            for y in stride(from: 24.0, to: side + 24, by: 3) { gap = max(gap, ScreenPixels.gap(first.color(x, y), felt.color(x, y))) }
+        }
+        #expect(gap <= 1, "\(gap)")
     }
 
     /// Avant la matière, l'anneau montre déjà le bon niveau : un aplat aux mêmes couleurs, boudin, eau et chiffre.
@@ -194,9 +304,11 @@ import Testing
         #expect(gap(middle, middle - size.holeRadius * 0.85) < 40)
     }
 
-    /// Rien au centre du rail à 0, et une image par taille et par couleur, pas une par appel.
+    /// Une image par taille et par couleur, pas une par appel.
     @Test func theImagesAreDrawnOnce() {
-        func roll(_ tone: FeltTone, _ size: FeltRingSize = FeltRingTests.size) -> CGImage? { FeltRingMaterial.roll(size, tone: tone, scale: 2, atOnce: true)?.ring }
+        func roll(_ tone: FeltTone, _ size: FeltRingSize = FeltRingTests.size) -> CGImage? {
+            FeltRingMaterial.roll(size, tone: tone, edge: nil, scale: 2, atOnce: true)?.ring
+        }
         #expect(roll(0x2982DC) != nil)
         let kept = roll(0x2982DC)
         #expect(kept === roll(0x2982DC))
@@ -231,10 +343,11 @@ import Testing
         }
         _ = try ScreenPixels(tilted, dark: night, png: "penche-\(night ? "nuit" : "jour")")
         // Le premier rendu des images de l'iPhone, une taille jamais vue.
-        let phone = FeltRingSize(diameter: 303), palette = FeltPalette.of(night ? .dark : .light), felt = palette.ringTones(for: .ocean, isGoalReached: false)
+        let phone = FeltRingSize(diameter: 303), palette = FeltPalette.of(night ? .dark : .light)
+        let felt = palette.ringTones(for: .ocean, isGoalReached: false)
         let time = ContinuousClock().measure {
             _ = FeltRingMaterial.rail(phone, tone: palette.rail, thread: palette.railStitch, scale: 3, atOnce: true)
-            _ = FeltRingMaterial.roll(phone, tone: felt.tube, scale: 3, atOnce: true)
+            _ = FeltRingMaterial.roll(phone, tone: felt.tube, edge: nil, scale: 3, atOnce: true)
             _ = FeltRingMaterial.shadow(phone, atOnce: true)
             _ = FeltRingMaterial.hole(phone, tone: palette.hole, isPlain: false, scale: 3, atOnce: true)
             _ = FeltRingMaterial.button(phone, palette: palette, scale: 3, atOnce: true)
@@ -243,8 +356,12 @@ import Testing
             try "\(time)".write(toFile: "\(folder)/premier-rendu-\(night ? "nuit" : "jour").txt", atomically: true, encoding: .utf8)
         }
         // Le trait du popover du Mac (tâche 6), sans eau.
-        let mac = FeltRingSize(diameter: 192, thickness: 12), tones = FeltPalette.of(night ? .dark : .light).ringTones(for: .ocean, isGoalReached: false)
-        _ = try ScreenPixels(Self.onCard(ZStack { FeltRail(size: mac); FeltTube(progress: 0.62, tones: tones, size: mac); FeltPaceButton(fraction: 0.5, size: mac) },
-                                         night: night, side: 192), dark: night, png: "mac-\(night ? "nuit" : "jour")")
+        let mac = FeltRingSize(diameter: 192, thickness: 12)
+        let ring = ZStack {
+            FeltRail(size: mac)
+            FeltTube(progress: 0.62, tones: felt, size: mac)
+            FeltPaceButton(fraction: 0.5, size: mac)
+        }
+        _ = try ScreenPixels(Self.onCard(ring, night: night, side: 192), dark: night, png: "mac-\(night ? "nuit" : "jour")")
     }
 }

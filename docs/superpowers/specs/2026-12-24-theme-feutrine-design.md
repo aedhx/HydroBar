@@ -40,13 +40,23 @@ Maquette validée : `build/maquette/{jour,nuit}-{essentiel,complet}.png` (hors g
 | bouton principal | 1C67D0, texte blanc | 1F6BD6, texte blanc |
 | rail / couture du rail | D5E6EA / 7FB4CF | 2C3674 / 6F7FCF |
 | trou de l'anneau | C3E2EE | 10163B |
-| boudin (Océan) | 2B87E3 | 3F9FEE |
-| vagues (Océan), du fond vers l'avant | 74C6EE, 2B87E3, 1C67D0 | 5FB6EC, 2F86E0, 1C67D0 |
+| boudin (Océan) | 2982DC | 3F9FEE |
+| vagues (Océan), du fond vers l'avant | 74C6EE, 2982DC, 1C67D0 | 5FB6EC, 2B80D8, 1C67D0 |
+| pourcentage au-dessus de l'eau et sur la vague du fond | 14255C | FBF3E1, liseré 10163B |
+| pourcentage sur les deux vagues de devant | FBF3E1, ou 14255C sur le miel et l'or | FBF3E1, liseré 10163B |
+| miel (Ambre) : boudin, second tour | F5A623, C9760F | mêmes |
+| miel : vagues, du fond vers l'avant | FFD98A, F9B53C, F2A221 | mêmes |
+| or (Corail, objectif atteint) : boudin, second tour | F9C11B, CB8A0E | mêmes |
+| or : vagues, du fond vers l'avant | FFE899, FFD044, F9C11B | mêmes |
+| bord du boudin et couture de l'eau, miel et or | 8A4B08 | 8A4B08 |
 | couture de la carte | F2A077 | 4C5AA8 |
 | mer | 4AA9EA, 2B87E3, 1C67D0 | 2B57A8, 1F438C, 163370 |
 | repère d'allure | FFCF5C | FFCF5C |
 
-Objectif atteint : le boudin et l'eau passent au vert (feutrine verte dérivée de `goal`), la carte garde sa couleur. Accents aujourd'hui en `waterLight` : 1C67D0 le jour, 8FD0F7 la nuit.
+Objectif atteint : le boudin et l'eau passent au vert (feutrine verte dérivée de `goal`), la carte garde sa couleur. Boudin et eau changent dans la même image.
+**Pourcentage.** De jour, l'eau le coupe en deux couleurs : marine au-dessus, puis marine ou crème sur l'eau, la couleur qui s'y lit le mieux. La nuit, un seul crème partout, cerné d'un fin liseré marine, comme un chiffre de feutre cousu.
+**Miel et or** restent francs : assombris pour porter du crème, ils tournaient au brun et à l'olive. Le boudin est bordé de brun ; c'est ce bord qui tient les 3:1 sur la carte et le rail de jour.
+Accents aujourd'hui en `waterLight` : 1C67D0 le jour, 8FD0F7 la nuit.
 **Contraste vérifié par des tests** : ≥ 4,5 pour tout texte, ≥ 3 pour icônes, gros chiffres et repères, dans les deux apparences et pour les cinq couleurs d'anneau.
 
 ## 5. Règles

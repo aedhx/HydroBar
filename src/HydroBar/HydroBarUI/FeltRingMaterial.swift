@@ -21,7 +21,7 @@ enum FeltRingMaterial {
     /// Le bout du boudin recouvre ses derniers points : le volume s'arrondit avant la fin.
     static func capTail(_ size: FeltRingSize) -> CGFloat { 10 * size.unit }
 
-    enum Part: Hashable { case rail(thread: UInt32), roll, shadow, hole(isPlain: Bool), button(holes: UInt32) }
+    enum Part: Hashable { case rail(thread: UInt32), roll(edge: UInt32?), shadow, hole(isPlain: Bool), button(holes: UInt32) }
 
     // Chaque image ou nil : pas encore dessinée, l'anneau montre son aplat au même niveau.
 
@@ -31,15 +31,24 @@ enum FeltRingMaterial {
         }?.first
     }
 
-    @MainActor static func roll(_ size: FeltRingSize, tone: FeltTone, scale: CGFloat, atOnce: Bool) -> Roll? {
-        FeltReserve.shared.awaited(.ring(.roll, size, tone: tone.hex, scale: scale), atOnce: atOnce) { try drawRoll(size, tone: tone, scale: scale) }
-            .map(Roll.init)
+    @MainActor static func roll(_ size: FeltRingSize, tone: FeltTone, edge: FeltTone?, scale: CGFloat, atOnce: Bool) -> Roll? {
+        FeltReserve.shared.awaited(.ring(.roll(edge: edge?.hex), size, tone: tone.hex, scale: scale), atOnce: atOnce) {
+            try drawRoll(size, tone: tone, edge: edge, scale: scale)
+        }.map(Roll.init)
     }
 
-    /// Le boudin d'après (second tour, objectif), dessiné d'avance.
-    @MainActor static func prepareRoll(_ size: FeltRingSize, tone: FeltTone, scale: CGFloat) {
-        FeltReserve.shared.prepare(.ring(.roll, size, tone: tone.hex, scale: scale)) { try drawRoll(size, tone: tone, scale: scale) }
+    /// Le boudin, son second tour et l'eau d'une couleur, dessinés à côté avant de servir :
+    /// l'objectif passé en un verre, son vert est déjà là.
+    @MainActor static func prepare(_ tones: RingFelt.Tones, _ size: FeltRingSize, isPlain: Bool, scale: CGFloat) {
+        let reserve = FeltReserve.shared, edge = tones.edge
+        for tone in [tones.tube, tones.secondLap] {
+            reserve.prepare(.ring(.roll(edge: edge?.hex), size, tone: tone.hex, scale: scale)) { try drawRoll(size, tone: tone, edge: edge, scale: scale) }
+        }
+        for tone in tones.waves { FeltMaterial.prepareCloth(tone, grain: waterGrain(isPlain: isPlain), scale: scale) }
     }
+
+    /// La trame de l'eau, retirée sous le pourcentage en contraste élevé.
+    static func waterGrain(isPlain: Bool) -> Double { isPlain ? 0 : 0.6 }
 
     /// L'ombre du boudin, sans sa descente : l'écran la pose un peu plus bas, bouts tournés compris.
     @MainActor static func shadow(_ size: FeltRingSize, atOnce: Bool) -> Roll? {
@@ -76,20 +85,31 @@ enum FeltRingMaterial {
         return [try rail.image()]
     }
 
-    /// Le boudin : la trame, les brins, le creux des bords et la lumière du dessus.
-    static func drawRoll(_ size: FeltRingSize, tone: FeltTone, scale: CGFloat) throws -> [CGImage] {
+    /// Le boudin : la trame, les brins, le creux des bords et la lumière du dessus. `edge` : une
+    /// pièce de cette couleur dessous, qui dépasse d'un filet.
+    static func drawRoll(_ size: FeltRingSize, tone: FeltTone, edge: FeltTone?, scale: CGFloat) throws -> [CGImage] {
         let whole = try sheet(size, scale), end = try capSheet(size, scale)
-        whole.felt(ring(size), edges: edges(size), tone: tone, grain: 1, hair: 0.36 * size.hair, seed: 31, at: origin(size, scale))
-        whole.round(ring(size), light: circle(size.radius + 3 * size.unit), unit: size.unit, at: origin(size, scale))
-        let half = size.thickness / 2, far = -60 * size.unit
-        let outline = capOutline(half: half, from: far)
+        let half = size.thickness / 2, far = -60 * size.unit, hem = edge == nil ? 0 : hem(size)
+        let top = FeltRingSize(diameter: size.diameter - 2 * hem, thickness: size.thickness - 2 * hem)
+        if let edge {
+            let outline = capOutline(half: half, from: far)
+            whole.felt(ring(size), edges: edges(size), tone: edge, grain: 1, hair: 0.3 * size.hair, seed: 33, at: origin(size, scale))
+            end.felt(closed(outline), edges: [outline], tone: edge, grain: 1, hair: 0.3 * size.hair, seed: 34, at: capOrigin(size, scale))
+        }
+        let hair = (edge == nil ? 0.36 : 0.16) * size.hair, rim = edge ?? 0x08185A
+        whole.felt(ring(top), edges: edges(top), tone: tone, grain: 1, hair: hair, seed: 31, at: origin(size, scale))
+        whole.round(ring(top), rim: rim, light: circle(size.radius + 3 * size.unit), unit: size.unit, at: origin(size, scale))
+        let outline = capOutline(half: half - hem, from: far)
         let light = CGMutablePath()
         light.move(to: CGPoint(x: far, y: -3 * size.unit))
         light.addLine(to: CGPoint(x: 0, y: -3 * size.unit))
-        end.felt(closed(outline), edges: [outline], tone: tone, grain: 1, hair: 0.36 * size.hair, seed: 32, at: capOrigin(size, scale))
-        end.round(closed(outline), light: light, unit: size.unit, at: capOrigin(size, scale))
+        end.felt(closed(outline), edges: [outline], tone: tone, grain: 1, hair: hair, seed: 32, at: capOrigin(size, scale))
+        end.round(closed(outline), rim: rim, light: light, unit: size.unit, at: capOrigin(size, scale))
         return [try whole.image(), try end.image()]
     }
+
+    /// La largeur du bord d'un boudin clair : un filet, un point au moins.
+    static func hem(_ size: FeltRingSize) -> CGFloat { max(1.7 * size.unit, min(1, size.thickness * 0.12)) }
 
     static func drawShadow(_ size: FeltRingSize) throws -> [CGImage] {
         let whole = try sheet(size, 1), end = try capSheet(size, 1)
@@ -257,11 +277,11 @@ extension FeltBitmap {
     }
 
     /// Le volume d'un boudin : les bords s'assombrissent, le dessus prend la lumière.
-    func round(_ shape: CGPath, light: CGPath, unit: CGFloat, at place: Place) {
+    func round(_ shape: CGPath, rim: FeltTone, light: CGPath, unit: CGFloat, at place: Place) {
         at(place) {
             context.addPath(shape)
             context.clip(using: .evenOdd)
-            glow(shape, width: 9 * unit, blur: 3.5 * unit * place.scale, tone: 0x08185A, opacity: 0.42)
+            glow(shape, width: 9 * unit, blur: 3.5 * unit * place.scale, tone: rim, opacity: 0.42)
             glow(light, width: 7 * unit, blur: 4 * unit * place.scale, tone: 0xFFFFFF, opacity: 0.34)
         }
     }

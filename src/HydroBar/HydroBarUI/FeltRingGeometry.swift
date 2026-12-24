@@ -124,19 +124,11 @@ struct RingWaves: Equatable {
         abscissas.map { x in CGPoint(x: x, y: waves[rank...].map { $0.crest(at: x) }.min() ?? 0) }
     }
 
-    /// La part du trou au-dessus des vagues de ce rang et de devant ; tout le trou sans eau.
+    /// La part du trou au-dessus des vagues de ce rang et de devant.
     func above(_ rank: Int) -> Path { side(rank, y: -radius * 3) }
 
     /// La part du trou que ces vagues couvrent.
     func below(_ rank: Int) -> Path { side(rank, y: radius * 3) }
-
-    /// Entre la surface de l'eau et les vagues de ce rang.
-    func between(surfaceAnd rank: Int) -> Path {
-        Path { path in
-            path.addLines(edge(from: 0) + edge(from: rank).reversed())
-            path.closeSubpath()
-        }
-    }
 
     private func side(_ rank: Int, y: CGFloat) -> Path {
         let edge = edge(from: rank)
@@ -148,25 +140,17 @@ struct RingWaves: Equatable {
     }
 }
 
-/// Où le pourcentage est écrit à l'encre, et où il est crème : l'eau le coupe.
+/// De jour, où le pourcentage est écrit à l'encre, et où il prend la couleur `number` de l'eau : elle le coupe.
 struct RingPercentZone: Shape {
     let waves: RingWaves
     let isInk: Bool
-    /// La nuit, le trou est sombre : on y écrit en crème.
-    let isNight: Bool
+    /// L'eau miel et l'eau or portent de l'encre elles aussi : rien à couper.
+    let isInkOnWater: Bool
 
     func path(in rect: CGRect) -> Path {
-        let turn = CGAffineTransform(translationX: rect.midX, y: rect.midY).rotated(by: waves.tilt)
-        guard waves.waves.count > 1 else { return isInk == isNight ? Path() : Path(rect) }
-        // La vague du fond, claire, veut toujours de l'encre ; celles de devant, du crème.
-        switch (isInk, isNight) {
-        case (true, false): return waves.above(1).applying(turn)
-        case (true, true): return waves.between(surfaceAnd: 1).applying(turn)
-        case (false, false): return waves.below(1).applying(turn)
-        case (false, true):
-            var path = waves.above(0)
-            path.addPath(waves.below(1))
-            return path.applying(turn)
-        }
+        guard waves.waves.count > 1, !isInkOnWater else { return isInk ? Path(rect) : Path() }
+        // La vague du fond, claire, veut de l'encre ; celles de devant, du crème.
+        return (isInk ? waves.above(1) : waves.below(1))
+            .applying(CGAffineTransform(translationX: rect.midX, y: rect.midY).rotated(by: waves.tilt))
     }
 }

@@ -52,7 +52,8 @@ import Testing
         return [{ try card.draw(palette.card, FeltFill.cardGrain) }, { try key.draw(palette.key, FeltFill.grain) },
                 { try FeltRingMaterial.drawHole(size, tone: palette.hole, isPlain: false, scale: 2) },
                 { try FeltRingMaterial.drawRail(size, tone: palette.rail, thread: palette.railStitch, scale: 2) },
-                { try FeltRingMaterial.drawRoll(size, tone: 0x2982DC, scale: 2) }, { try FeltRingMaterial.drawRoll(size, tone: 0x1C5D25, scale: 2) },
+                { try FeltRingMaterial.drawRoll(size, tone: 0x2982DC, edge: nil, scale: 2) },
+                { try FeltRingMaterial.drawRoll(size, tone: 0xF5A623, edge: 0x8A4B08, scale: 2) },
                 { try FeltRingMaterial.drawShadow(size) }, { try FeltRingMaterial.drawButton(size, palette: palette, scale: 2) },
                 FeltSea.drawing(palette, 440, false, 2), { try FeltMaterial.weave(palette.sky, 1, 2) }]
     }()

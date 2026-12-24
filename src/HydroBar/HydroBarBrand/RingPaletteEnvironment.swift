@@ -14,6 +14,8 @@ struct RingColors: Equatable {
     let theme: RingTheme
     let water: Color, waterLight: Color, goal: Color, goalLight: Color
     let waterLap2: Color, goalLap2: Color
+    /// Le bord brun d'un arc miel ou or sous la Feutrine ; transparent partout ailleurs.
+    let waterEdge: Color, goalEdge: Color
     var waterGradient: LinearGradient { LinearGradient(colors: [water, waterLight], startPoint: .topLeading, endPoint: .bottomTrailing) }
     var goalGradient: LinearGradient { LinearGradient(colors: [goal, goalLight], startPoint: .topLeading, endPoint: .bottomTrailing) }
 
@@ -37,6 +39,9 @@ struct RingColors: Equatable {
         goalLight = Color(ringHex: p.goalLight).felt(day: day.goal.tube, night: night.goal.tube)
         waterLap2 = laps.water.felt(day: day.water.secondLap, night: night.water.secondLap)
         goalLap2 = laps.goal.felt(day: day.goal.secondLap, night: night.goal.secondLap)
+        let none = FeltTone(0, alpha: 0)
+        waterEdge = Color.clear.felt(day: day.water.edge ?? none, night: night.water.edge ?? none)
+        goalEdge = Color.clear.felt(day: day.goal.edge ?? none, night: night.goal.edge ?? none)
     }
 }
 

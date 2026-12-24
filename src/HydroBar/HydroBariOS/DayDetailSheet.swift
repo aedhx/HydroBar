@@ -169,6 +169,10 @@ private struct DayRing: View {
                 .stroke(Brand.track, lineWidth: 5)
             Circle()
                 .trim(from: 0, to: min(progress, 1))
+                .stroke(reachedGoal ? ring.goalEdge : ring.waterEdge, style: StrokeStyle(lineWidth: 7, lineCap: .round))
+                .rotationEffect(.degrees(-90))
+            Circle()
+                .trim(from: 0, to: min(progress, 1))
                 .stroke(reachedGoal ? ring.goalGradient : ring.waterGradient,
                         style: StrokeStyle(lineWidth: 5, lineCap: .round))
                 .rotationEffect(.degrees(-90))

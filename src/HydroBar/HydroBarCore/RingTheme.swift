@@ -166,6 +166,11 @@ struct RingFelt: Equatable {
         let tube, secondLap: FeltTone
         /// Les trois vagues, du fond vers l'avant.
         let waves: [FeltTone]
+        /// Le pourcentage sur l'eau : marine ou crème, ce qui s'y lit le mieux. La nuit, le chiffre
+        /// passe du trou à l'eau d'un seul crème, cerné de marine : cette encre ne sert que le jour.
+        let number: FeltTone
+        /// Le bord cousu d'un boudin trop clair pour se détacher seul de la carte.
+        var edge: FeltTone?
     }
 
     let water, goal: Tones
@@ -176,21 +181,40 @@ extension FeltPalette {
     /// par endroits, et le pourcentage crème doit y tenir 3. Les autres couleurs d'anneau, et le vert de
     /// l'objectif, sont tirés vers le sombre (ou vers le clair, la nuit) juste
     /// assez pour que le boudin se lise sur le rail et le pourcentage sur l'eau.
+    /// Le miel (ambre) et l'or (corail, à l'objectif) restent francs, de jour comme de nuit :
+    /// assombris, ils tournaient au brun et à l'olive. Le chiffre y est marine, le boudin bordé de brun.
     func ringFelt(for theme: RingTheme) -> RingFelt {
         let palette = theme.palette
-        let goal = tones(from: FeltTone(palette.goal))
-        guard theme == .ocean else { return RingFelt(water: tones(from: FeltTone(palette.water)), goal: goal) }
-        let tube: FeltTone = isNight ? 0x3F9FEE : 0x2982DC
-        return RingFelt(water: .init(tube: tube, secondLap: tube.mixed(with: 0x000000, by: 0.38),
-                                     waves: isNight ? [0x5FB6EC, 0x2B80D8, 0x1C67D0] : [0x74C6EE, 0x2982DC, 0x1C67D0]),
-                        goal: goal)
+        switch theme {
+        case .ocean:
+            let tube: FeltTone = isNight ? 0x3F9FEE : 0x2982DC
+            return RingFelt(water: tones(tube: tube, waves: isNight ? [0x5FB6EC, 0x2B80D8, 0x1C67D0] : [0x74C6EE, 0x2982DC, 0x1C67D0]),
+                            goal: tones(from: FeltTone(palette.goal)))
+        case .amber:
+            return RingFelt(water: tones(tube: 0xF5A623, secondLap: 0xC9760F, waves: [0xFFD98A, 0xF9B53C, 0xF2A221], edge: Self.brown),
+                            goal: tones(from: FeltTone(palette.goal)))
+        case .coral:
+            return RingFelt(water: tones(from: FeltTone(palette.water)),
+                            goal: tones(tube: 0xF9C11B, secondLap: 0xCB8A0E, waves: [0xFFE899, 0xFFD044, 0xF9C11B], edge: Self.brown))
+        case .lagoon, .violet:
+            return RingFelt(water: tones(from: FeltTone(palette.water)), goal: tones(from: FeltTone(palette.goal)))
+        }
     }
+
+    private static let brown: FeltTone = 0x8A4B08
 
     private func tones(from base: FeltTone) -> RingFelt.Tones {
         let tube = base.pulled(toward: isNight ? 0xFFFFFF : 0x000000, until: 3, on: rail)
         let front = base.pulled(toward: 0x000000, until: 4.5, on: onWater)
         let middle = base.pulled(toward: 0x000000, until: 3.5, on: onWater)
-        return .init(tube: tube, secondLap: tube.mixed(with: 0x000000, by: 0.38),
-                     waves: [middle.mixed(with: 0xFFFFFF, by: 0.42), middle, front])
+        return tones(tube: tube, waves: [middle.mixed(with: 0xFFFFFF, by: 0.42), middle, front])
+    }
+
+    private func tones(tube: FeltTone, secondLap: FeltTone? = nil, waves: [FeltTone], edge: FeltTone? = nil) -> RingFelt.Tones {
+        // La vague du fond ne porte jamais que de l'encre : on juge sur les deux de devant.
+        func worst(_ number: FeltTone) -> Double { waves.dropFirst().map { number.contrast(with: $0) }.min() ?? 0 }
+        let ink = Self.day.ink
+        return .init(tube: tube, secondLap: secondLap ?? tube.mixed(with: 0x000000, by: 0.38), waves: waves,
+                     number: worst(ink) > worst(onWater) ? ink : onWater, edge: edge)
     }
 }

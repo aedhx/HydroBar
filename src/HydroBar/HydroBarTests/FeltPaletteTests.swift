@@ -65,7 +65,7 @@ import Testing
         }
     }
 
-    /// Le boudin sur son rail et sur la carte, le pourcentage sur l'eau et
+    /// Le boudin (ou son bord brun) sur son rail et sur la carte, le pourcentage sur l'eau et
     /// au-dessus d'elle, le bouton d'allure sur le boudin et sur le rail.
     @Test(arguments: RingTheme.allCases)
     func theRingReads(theme: RingTheme) {
@@ -74,11 +74,21 @@ import Testing
             for (state, set) in ["eau": ring.water, "objectif": ring.goal] {
                 let place = "\(state), \(theme), \(name(palette))"
                 #expect(set.waves.count == 3)
-                expect(set.tube, on: palette.rail, atLeast: Self.mark, "boudin sur le rail, \(place)")
-                expect(set.tube, on: palette.card, atLeast: Self.mark, "boudin sur la carte, \(place)")
+                for (ground, color) in ["rail": palette.rail, "carte": palette.card] {
+                    let seen = max(set.tube.contrast(with: color), set.edge?.contrast(with: color) ?? 0)
+                    #expect(seen >= Self.mark, "boudin sur : \(ground), \(place) : \(seen)")
+                }
+                if let edge = set.edge { expect(edge, on: set.tube, atLeast: Self.mark, "bord du boudin, \(place)") }
                 expect(set.tube, on: set.secondLap, atLeast: 1.5, "second tour, \(place)")
-                expect(palette.onWater, on: set.waves[2], atLeast: Self.text, "pourcentage, vague de devant, \(place)")
-                expect(palette.onWater, on: set.waves[1], atLeast: 3.4, "pourcentage, vague du milieu, \(place)")
+                if palette.isNight {
+                    // Un seul crème, cerné du marine du trou.
+                    expect(palette.onWater, on: palette.hole, atLeast: Self.text, "pourcentage sur son liseré, \(place)")
+                    expect(palette.hole, on: set.waves[0], atLeast: Self.mark, "liseré, vague claire, \(place)")
+                } else {
+                    expect(set.number, on: set.waves[2], atLeast: Self.text, "pourcentage, vague de devant, \(place)")
+                    expect(set.number, on: set.waves[1], atLeast: 3.4, "pourcentage, vague du milieu, \(place)")
+                    expect(palette.ink, on: set.waves[0], atLeast: Self.text, "pourcentage, vague du fond, \(place)")
+                }
                 for color in [set.tube, set.secondLap, palette.rail] {
                     let seen = max(palette.pace.contrast(with: color), palette.paceHoles.contrast(with: color))
                     #expect(seen >= Self.mark, "allure, \(place) : \(seen)")
@@ -88,6 +98,20 @@ import Testing
             expect(palette.ink, on: palette.hole, atLeast: Self.text, "pourcentage au-dessus de l'eau, \(name(palette))")
         }
         #expect(FeltPalette.day.pace.contrast(with: FeltPalette.day.paceHoles) >= Self.mark)
+    }
+
+    /// L'ambre et le corail à l'objectif restent francs, le chiffre marine dessus ; les autres eaux le gardent crème.
+    @Test func honeyAndGoldCarryInk() {
+        for palette in Self.palettes {
+            for theme in RingTheme.allCases {
+                let ring = palette.ringFelt(for: theme)
+                #expect(ring.water.number == (theme == .amber ? FeltPalette.day.ink : palette.onWater), "\(theme)")
+                #expect(ring.goal.number == (theme == .coral ? FeltPalette.day.ink : palette.onWater), "\(theme)")
+                #expect((ring.water.edge != nil) == (theme == .amber) && (ring.goal.edge != nil) == (theme == .coral))
+            }
+            #expect(palette.ringFelt(for: .amber).water.waves == [0xFFD98A, 0xF9B53C, 0xF2A221])
+            #expect(palette.ringFelt(for: .coral).goal.waves == [0xFFE899, 0xFFD044, 0xF9C11B])
+        }
     }
 
     /// Les icônes des boissons, dans leur teinte, sur la carte.

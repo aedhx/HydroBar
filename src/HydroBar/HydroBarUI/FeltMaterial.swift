@@ -55,13 +55,15 @@ enum FeltMaterial {
         FeltReserve.shared.awaited(.cloth(tone: tone.hex, grain: grain, scale: scale), atOnce: atOnce) { try weave(tone, grain, scale) }?.first
     }
 
+    @MainActor
+    static func prepareCloth(_ tone: FeltTone, grain: Double, scale: CGFloat) {
+        FeltReserve.shared.prepare(.cloth(tone: tone.hex, grain: grain, scale: scale)) { try weave(tone, grain, scale) }
+    }
+
     /// Le ciel et la mer, dessinés à côté avant qu'une vue ne les demande.
     @MainActor
     static func prepareWallpaper(_ palette: FeltPalette, width: CGFloat, isPlain: Bool, scale: CGFloat) {
-        let reserve = FeltReserve.shared
-        for grain in isPlain ? [0] : [1, FeltFill.grain] {
-            reserve.prepare(.cloth(tone: palette.sky.hex, grain: grain, scale: scale)) { try weave(palette.sky, grain, scale) }
-        }
+        for grain in isPlain ? [0] : [1, FeltFill.grain] { prepareCloth(palette.sky, grain: grain, scale: scale) }
         FeltSea.prepare(palette, width: width, isPlain: isPlain, scale: scale)
     }
 

@@ -73,8 +73,8 @@ struct FeltTube: View, Animatable {
         let laps = RingFill.arcFractions(progress: progress)
         ZStack {
             // À 0, les deux bouts feraient un point : rien.
-            if laps.first > 0.001 { FeltLap(fraction: laps.first, tone: tones.tube, size: size) }
-            if laps.second > 0 { FeltLap(fraction: laps.second, tone: tones.secondLap, size: size) }
+            if laps.first > 0.001 { FeltLap(fraction: laps.first, tone: tones.tube, edge: tones.edge, size: size) }
+            if laps.second > 0.001 { FeltLap(fraction: laps.second, tone: tones.secondLap, edge: tones.edge, size: size) }
         }
         .frame(width: size.diameter, height: size.diameter)
         .allowsHitTesting(false)
@@ -85,12 +85,14 @@ struct FeltTube: View, Animatable {
 private struct FeltLap: View {
     let fraction: Double
     let tone: FeltTone
+    let edge: FeltTone?
     let size: FeltRingSize
     @Environment(\.displayScale) private var scale
     @Environment(\.drawsFeltAtOnce) private var atOnce
 
     var body: some View {
-        let roll = FeltRingMaterial.roll(size, tone: tone, scale: scale, atOnce: atOnce), shadow = FeltRingMaterial.shadow(size, atOnce: atOnce)
+        let roll = FeltRingMaterial.roll(size, tone: tone, edge: edge, scale: scale, atOnce: atOnce)
+        let shadow = FeltRingMaterial.shadow(size, atOnce: atOnce)
         FeltArrival(isReady: roll != nil && shadow != nil) {
             if let roll, let shadow {
                 Canvas { context, canvas in
@@ -100,13 +102,20 @@ private struct FeltLap: View {
                 .frame(width: size.diameter + 2 * size.bleed, height: size.diameter + 2 * size.bleed)
             }
         } flat: {
-            Circle()
-                .trim(from: 0, to: fraction)
-                .stroke(Color(tone), style: StrokeStyle(lineWidth: size.thickness, lineCap: .round))
-                .rotationEffect(.degrees(-90))
-                .frame(width: 2 * size.radius, height: 2 * size.radius)
+            ZStack {
+                if let edge { arc(edge, width: size.thickness) }
+                arc(tone, width: size.thickness - (edge == nil ? 0 : 2 * FeltRingMaterial.hem(size)))
+            }
         }
         .frame(width: size.diameter, height: size.diameter)
+    }
+
+    private func arc(_ tone: FeltTone, width: CGFloat) -> some View {
+        Circle()
+            .trim(from: 0, to: fraction)
+            .stroke(Color(tone), style: StrokeStyle(lineWidth: width, lineCap: .round))
+            .rotationEffect(.degrees(-90))
+            .frame(width: 2 * size.radius, height: 2 * size.radius)
     }
 
     /// L'anneau entier découpé en part de tarte, et un bout rond à chaque extrémité.
@@ -239,16 +248,18 @@ private struct FeltRingWater: View {
 
     private var surface: some View {
         let cloths = waves.waves.isEmpty ? [] : tones.waves.map {
-            FeltMaterial.cloth($0, grain: contrast == .increased ? 0 : 0.6, scale: scale, atOnce: atOnce)
+            FeltMaterial.cloth($0, grain: FeltRingMaterial.waterGrain(isPlain: contrast == .increased), scale: scale, atOnce: atOnce)
         }
-        let thread = Color(FeltPalette.of(scheme).actionStitch)
+        let thread = Color(tones.edge ?? FeltPalette.of(scheme).actionStitch)
         return Canvas { context, canvas in
             context.translateBy(x: canvas.width / 2, y: canvas.height / 2)
             context.rotate(by: .radians(waves.tilt))
             for (rank, wave) in waves.waves.enumerated() where wave.top < waves.radius + 12 {
                 let crest = Path { $0.addLines(waves.crest(wave)) }
                 shade(crest, in: context)
-                let cloth = cloths[rank].map { GraphicsContext.Shading.tiledImage(Image(decorative: $0, scale: scale), origin: CGPoint(x: -wave.travel, y: 0)) }
+                let cloth = cloths[rank].map {
+                    GraphicsContext.Shading.tiledImage(Image(decorative: $0, scale: scale), origin: CGPoint(x: -wave.travel, y: 0))
+                }
                 context.fill(waves.under(wave), with: cloth ?? .color(Color(tones.waves[rank])))
                 if size.isSewn { fray(wave, tone: tones.waves[rank], in: context) }
                 if rank == 1, size.isSewn {
@@ -263,7 +274,8 @@ private struct FeltRingWater: View {
 
     /// Le pourcentage reste droit quand l'eau penche.
     private var outsideTheNumber: Path {
-        let turn = CGAffineTransform(rotationAngle: -waves.tilt), whole = CGRect(origin: .zero, size: number).offsetBy(dx: -number.width / 2, dy: -number.height / 2)
+        let turn = CGAffineTransform(rotationAngle: -waves.tilt)
+        let whole = CGRect(x: -number.width / 2, y: -number.height / 2, width: number.width, height: number.height)
         return Path { path in
             path.addRect(CGRect(x: -size.diameter, y: -size.diameter, width: 2 * size.diameter, height: 2 * size.diameter))
             if !whole.isEmpty { path.addPath(Path(roundedRect: whole, cornerRadius: min(whole.width, whole.height) * 0.3), transform: turn) }
@@ -273,8 +285,10 @@ private struct FeltRingWater: View {
     /// L'ombre d'une vague sur celle de derrière : quelques traits transparents plutôt qu'un flou par image.
     private func shade(_ crest: Path, in context: GraphicsContext) {
         let unit = size.diameter / 312
+        // Sur le miel et l'or, une ombre bleue tournerait à l'olive : elle est brune.
+        let tone = tones.edge?.hex ?? 0x050D29
         for (width, opacity) in [(21.0, 0.02), (17, 0.03), (13, 0.045), (9, 0.065), (5.5, 0.08), (2.5, 0.09)] {
-            context.stroke(crest, with: .color(Color(FeltTone(0x050D29, alpha: opacity))), lineWidth: width * unit)
+            context.stroke(crest, with: .color(Color(FeltTone(tone, alpha: opacity))), lineWidth: width * unit)
         }
     }
 
@@ -341,6 +355,50 @@ private struct HoleShade: View {
     }
 }
 
+/// Épaissit un chiffre de `width` tout autour : quatre copies de lui-même, dans quatre
+/// directions, le grossissent en octogone, recentré ensuite. SwiftUI n'a pas de contour de texte.
+private struct Dilated: ViewModifier {
+    let width: CGFloat
+    let tone: FeltTone
+
+    func body(content: Content) -> some View {
+        // Les côtés de l'octogone : à `width` du centre.
+        let step = width * 2 / (1 + 2.squareRoot()), slant = step / 2.squareRoot()
+        content
+            .shadow(color: Color(tone), radius: 0, x: step)
+            .shadow(color: Color(tone), radius: 0, x: slant, y: slant)
+            .shadow(color: Color(tone), radius: 0, y: step)
+            .shadow(color: Color(tone), radius: 0, x: -slant, y: slant)
+            .offset(x: -step / 2, y: -(step + 2 * slant) / 2)
+    }
+}
+
+/// L'objectif se prépare au repos, dès le premier affichage : passé en un verre, sa matière est
+/// déjà là. Après la première image, pour laisser passer ce qui est à l'écran.
+private struct FeltGoalPreparation: ViewModifier {
+    let size: FeltRingSize
+    let theme: RingTheme
+    @Environment(\.colorScheme) private var scheme
+    @Environment(\.colorSchemeContrast) private var contrast
+    @Environment(\.displayScale) private var scale
+    @Environment(\.drawsFeltAtOnce) private var atOnce
+
+    private struct Need: Equatable {
+        let size: FeltRingSize, theme: RingTheme, isNight, isPlain: Bool, scale: CGFloat
+        /// La réserve vidée (alerte mémoire), tout est à refaire.
+        let emptied: Int
+    }
+
+    func body(content: Content) -> some View {
+        let need = Need(size: size, theme: theme, isNight: scheme == .dark, isPlain: contrast == .increased, scale: scale,
+                        emptied: FeltReserve.shared.emptied)
+        content.task(id: need) {
+            guard !atOnce, (try? await Task.sleep(for: .seconds(1))) != nil else { return }
+            FeltRingMaterial.prepare(FeltPalette.of(scheme).ringTones(for: theme, isGoalReached: true), size, isPlain: need.isPlain, scale: scale)
+        }
+    }
+}
+
 // MARK: - L'anneau entier
 
 struct FeltWaterRing: View, Animatable {
@@ -384,22 +442,16 @@ struct FeltWaterRing: View, Animatable {
         let palette = FeltPalette.of(scheme), tones = palette.ringTones(for: theme, isGoalReached: state.isGoalReached)
         let waves = RingWaves(state: state, size: size)
         let text = fixedPercentText ?? state.percentText(within: percentBounds)
-        if state.progress > 0.75, !atOnce {
-            // L'objectif approche : son vert et le second tour seront prêts.
-            FeltRingMaterial.prepareRoll(size, tone: palette.ringTones(for: theme, isGoalReached: true).tube, scale: scale)
-            if state.isGoalReached { FeltRingMaterial.prepareRoll(size, tone: tones.secondLap, scale: scale) }
-        }
         return ZStack {
             FeltRail(size: size)
             FeltRingWater(state: state, waves: waves, tones: tones, size: size, number: room(for: text, size: size))
+            // À l'objectif, il change de feutrine avec l'eau, dans la même image : un fondu montrait le rail nu.
             FeltTube(progress: state.progress, tones: tones, size: size)
-                // À l'objectif, le vert fond sur le bleu.
-                .id(state.isGoalReached)
-                .transition(.opacity)
             if let pace = state.paceFraction { FeltPaceButton(fraction: pace, size: size) }
-            percent(text, palette, waves: waves, size: size)
+            percent(text, palette, tones, waves: waves, size: size)
         }
         .frame(width: size.diameter, height: size.diameter)
+        .modifier(FeltGoalPreparation(size: size, theme: theme))
     }
 
     /// La place d'un chiffre de ce corps, un filet compris : un estimé large, sans mesurer à chaque image.
@@ -410,16 +462,24 @@ struct FeltWaterRing: View, Animatable {
         return CGSize(width: wide * em * fit, height: em * 0.92 * fit)
     }
 
-    /// Deux fois le même chiffre, à l'encre et en crème, chacun découpé là où il se lit.
-    @ViewBuilder private func percent(_ text: String, _ palette: FeltPalette, waves: RingWaves, size: FeltRingSize) -> some View {
-        if !text.isEmpty {
-            let shadow = FeltTone(0x050D29), unit = size.diameter / 312
-            number(text, FeltPalette.day.ink, size: size)
-                .clipShape(RingPercentZone(waves: waves, isInk: true, isNight: palette.isNight))
+    /// De jour, deux fois le même chiffre, à l'encre et en crème, chacun découpé là où il se lit.
+    /// La nuit, un seul crème, du trou à l'eau, cerné de marine : un chiffre découpé et cousu.
+    @ViewBuilder private func percent(_ text: String, _ palette: FeltPalette, _ tones: RingFelt.Tones, waves: RingWaves, size: FeltRingSize) -> some View {
+        let unit = size.diameter / 312, isInkOnWater = tones.number == FeltPalette.day.ink
+        if text.isEmpty {
+            EmptyView()
+        } else if palette.isNight {
+            number(text, palette.hole, size: size)
+                .modifier(Dilated(width: 2.4 * unit, tone: palette.hole))
+                .shadow(color: Color(FeltTone(0x050D29, alpha: 0.4)), radius: 4 * unit, y: 3 * unit)
+            number(text, palette.onWater, size: size)
+        } else {
+            number(text, palette.ink, size: size)
+                .clipShape(RingPercentZone(waves: waves, isInk: true, isInkOnWater: isInkOnWater))
             number(text, palette.onWater, size: size)
                 .shadow(color: Color(FeltTone(0x08185A, alpha: 0.35)), radius: 0, y: 2 * unit)
-                .shadow(color: Color(shadow).opacity(0.4), radius: 5 * unit, y: 4 * unit)
-                .clipShape(RingPercentZone(waves: waves, isInk: false, isNight: palette.isNight))
+                .shadow(color: Color(FeltTone(0x050D29, alpha: 0.4)), radius: 5 * unit, y: 4 * unit)
+                .clipShape(RingPercentZone(waves: waves, isInk: false, isInkOnWater: isInkOnWater))
         }
     }
 

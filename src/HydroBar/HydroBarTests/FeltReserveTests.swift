@@ -37,6 +37,16 @@ import Testing
         #expect(drawn == [1, 3, 4], "la 2 est partie, les autres sont restées")
     }
 
+    /// Ce qu'on prépare va servir : déjà là, il ne part pas avec les plus anciens.
+    @Test func whatIsPreparedAgainStays() throws {
+        let reserve = FeltReserve(budget: 2 * (try unit()))
+        for tone in UInt32(1)...2 { _ = autoreleasepool { reserve.images(Self.key(tone), draw: Self.image) } }
+        reserve.prepare(Self.key(1), draw: Self.image)
+        _ = autoreleasepool { reserve.images(Self.key(3), draw: Self.image) }
+        #expect(reserve.images(Self.key(1)) { throw FeltDrawingError() } != nil)
+        #expect(reserve.images(Self.key(2)) { throw FeltDrawingError() } == nil)
+    }
+
     /// Quarante et une pièces de l'écran le plus chargé (journal et formulaire), et bien plus, tiennent.
     @Test func manySmallPiecesFit() throws {
         let reserve = FeltReserve()

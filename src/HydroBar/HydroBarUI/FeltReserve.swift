@@ -48,6 +48,8 @@ final class FeltReserve {
 
     /// Change à chaque dessin arrivé : une vue qui attend se relit.
     private var arrivals = 0
+    /// Combien de fois la réserve a été vidée : ce qu'on avait préparé est à refaire.
+    private(set) var emptied = 0
     @ObservationIgnored private var slots: [FeltKey: Slot] = [:]
     @ObservationIgnored private var inProgress: Set<FeltKey> = []
     /// Les dessins impossibles : on ne les retente pas à chaque image.
@@ -61,6 +63,9 @@ final class FeltReserve {
 
     /// Ce que la réserve garde, en octets.
     var weight: Int { slots.values.reduce(0) { $0 + ($1.held == nil ? 0 : $1.weight) } }
+
+    /// Des dessins sont en cours, à côté.
+    var isDrawing: Bool { !inProgress.isEmpty }
 
     /// L'image, dessinée sur-le-champ s'il le faut : pour une petite pièce. Nil : impossible.
     func images(_ key: FeltKey, draw: Drawing) -> [CGImage]? {
@@ -79,9 +84,9 @@ final class FeltReserve {
         return nil
     }
 
-    /// Lance le dessin hors du fil principal, une seule fois.
+    /// Lance le dessin hors du fil principal, une seule fois. Déjà là, l'image redevient récente : elle va servir.
     func prepare(_ key: FeltKey, draw: @escaping Drawing) {
-        guard slots[key]?.images == nil, !refused.contains(key), inProgress.insert(key).inserted else { return }
+        guard known(key) == nil, !refused.contains(key), inProgress.insert(key).inserted else { return }
         let era = era
         Self.easel.async {
             let made = autoreleasepool { try? draw() }
@@ -92,6 +97,7 @@ final class FeltReserve {
     /// Alerte mémoire, ou thème quitté : tout ce qui n'est plus à l'écran s'en va.
     func release() {
         era += 1
+        emptied += 1
         inProgress = []
         refused = []
         for key in slots.keys { slots[key]?.held = nil }
