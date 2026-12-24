@@ -16,6 +16,8 @@
 		<string>fetch</string>
 		<string>remote-notification</string>
 	</array>
+	<key>CKSharingSupported</key>
+	<true/>
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
 	<key>HBCloudKitEnabled</key>

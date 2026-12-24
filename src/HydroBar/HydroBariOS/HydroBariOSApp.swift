@@ -47,11 +47,19 @@ struct HydroBariOSApp: App {
         #endif
     }
 
+    private var root: some View {
+        RootView(manager: .shared)
+            // Créé et démarré par l'AppDelegate, à chaque lancement.
+            .environmentObject(appDelegate.support)
+    }
+
     var body: some Scene {
         WindowGroup {
-            RootView(manager: .shared)
-                // Créé et démarré par l'AppDelegate, à chaque lancement.
-                .environmentObject(appDelegate.support)
+            #if DEBUG
+            if DuoBench.isOpen { DuoBenchView(bench: .shared) } else { root }
+            #else
+            root
+            #endif
         }
         .backgroundTask(.appRefresh(BackgroundRefresh.identifier)) {
             // D'abord : interrompue par le système, la tâche ne se

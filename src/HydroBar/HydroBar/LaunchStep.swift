@@ -34,6 +34,9 @@ extension AppDelegate {
         switch step {
         case .statusBar:
             setupStatusBar()
+            #if DEBUG
+            showDuoBenchIfAsked()
+            #endif
         case .sync:
             startSync()
         case .queuedDeepLinks:
