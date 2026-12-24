@@ -191,8 +191,8 @@ private struct LongestRecap {
     }
 
     func recap(average: String, month: MonthlyRecap) -> MonthlyRecap {
-        // 1er décembre 2026, minuit UTC.
-        let december = MonthlyRecap.monthName(Date(timeIntervalSince1970: 1_796_083_200), locale: locale, timeZone: .gmt)
+        // 1er décembre 2026, midi UTC.
+        let december = MonthlyRecap.monthName(Date(timeIntervalSince1970: 1_796_126_400), locale: locale)
         return MonthlyRecap(monthName: december, drops: month.drops, average: average, averageCaption: caption, goalLine: goalLine,
                             drinksLines: [drinksLine], streakLine: streakLine)
     }

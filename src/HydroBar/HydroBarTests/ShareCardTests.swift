@@ -75,10 +75,27 @@ enum CardPNG {
 
     @Test func theMonthNameTakesACapitalAndNoYear() {
         let december = Self.utc.date(from: DateComponents(year: 2026, month: 12, day: 1))!
-        let utc = Self.utc.timeZone
-        #expect(MonthlyRecap.monthName(december, locale: Locale(identifier: "fr_FR"), timeZone: utc) == "Décembre")
-        #expect(MonthlyRecap.monthName(december, locale: Locale(identifier: "de_DE"), timeZone: utc) == "Dezember")
-        #expect(MonthlyRecap.monthName(december, locale: Locale(identifier: "ja_JP"), timeZone: utc) == "12月")
+        #expect(MonthlyRecap.monthName(december, locale: Locale(identifier: "fr_FR"), calendar: Self.utc) == "Décembre")
+        #expect(MonthlyRecap.monthName(december, locale: Locale(identifier: "de_DE"), calendar: Self.utc) == "Dezember")
+        #expect(MonthlyRecap.monthName(december, locale: Locale(identifier: "ja_JP"), calendar: Self.utc) == "12月")
+    }
+
+    /// Le bilan est borné par le calendrier de l'appareil : sur un iPhone en
+    /// calendrier hébraïque, du 1er au 30 kislev. Le nom suit les mêmes bornes ;
+    /// « Novembre » serait faux pour des gouttes qui vont du 11 novembre au 10 décembre.
+    @Test(arguments: [(Calendar.Identifier.gregorian, "December"), (.hebrew, "Kislev"), (.persian, "Azar")])
+    func theMonthNameFollowsTheCalendarOfTheRecap(identifier: Calendar.Identifier, name: String) throws {
+        var calendar = Calendar(identifier: identifier)
+        calendar.timeZone = Self.utc.timeZone
+        // 1er décembre 2026, midi UTC.
+        let today = HydrationStats.Today(date: Date(timeIntervalSince1970: 1_796_126_400), amountMl: 500, targetMl: 2000)
+        let summary = try #require(HydrationStats.monthlySummaries(history: [], today: today, months: 1, calendar: calendar).first)
+        let drops = MonthDrops.make(month: summary.month, history: [], today: today, calendar: calendar)
+        let lastDrop = try #require(DayMath.day(drops.drops.count - 1, after: summary.month, calendar: calendar))
+        #expect(calendar.isDate(lastDrop, inSameDayAs: today.date))
+        for day in [summary.month, lastDrop] {
+            #expect(MonthlyRecap.monthName(day, locale: Locale(identifier: "en_US"), calendar: calendar) == name)
+        }
     }
 
     @Test func theRecapIsReadInOneGo() {

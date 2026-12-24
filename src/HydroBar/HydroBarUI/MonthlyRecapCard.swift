@@ -36,9 +36,12 @@ struct MonthlyRecap: Equatable {
     }
 
     /// « Décembre » : le nom seul du mois, avec sa majuscule de titre.
-    static func monthName(_ month: Date, locale: Locale = .current, timeZone: TimeZone = .current) -> String {
+    /// - Parameter calendar: celui qui borne le bilan, pas forcément le
+    ///   grégorien : le nom et les gouttes parlent du même mois.
+    static func monthName(_ month: Date, locale: Locale = .current, calendar: Calendar = .current) -> String {
         var style = Date.FormatStyle.dateTime.month(.wide).locale(locale)
-        style.timeZone = timeZone
+        style.calendar = calendar
+        style.timeZone = calendar.timeZone
         let name = month.formatted(style)
         return name.prefix(1).uppercased(with: locale) + name.dropFirst()
     }
