@@ -39,15 +39,16 @@ struct AlsoCard<Footer: View>: View {
     let title: String
     let message: String
     @ViewBuilder var footer: () -> Footer
+    @Environment(\.isFelt) private var isFelt
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack(alignment: .top, spacing: 12) {
                 Image(systemName: symbol)
                     .font(.system(size: 17, weight: .semibold))
-                    .foregroundStyle(Brand.waterLight)
+                    .foregroundStyle(isFelt ? Brand.labelOnBadge : Brand.waterLight)
                     .frame(width: 34, height: 34)
-                    .background(Circle().fill(Brand.pillFill))
+                    .background { PieceFill(Circle(), Brand.pillFill, felt: FeltFill(.capsule, \.badge, lift: .badge)) }
                     .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 4) {
                     Text(verbatim: title)
@@ -63,7 +64,7 @@ struct AlsoCard<Footer: View>: View {
         }
         .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(Brand.inset))
+        .panelPiece()
     }
 }
 
@@ -78,8 +79,7 @@ struct AlsoCardButtonLabel: View {
             .font(BrandFonts.text(16, weight: .semibold, relativeTo: .callout))
             .foregroundStyle(Brand.labelOnDark)
             .frame(maxWidth: .infinity, minHeight: 48)
-            .background(shape.fill(Brand.glassControl))
-            .overlay(shape.strokeBorder(Brand.glassControlRim, lineWidth: 1))
+            .secondaryPiece(shape, felt: .key)
             .contentShape(shape)
     }
 }

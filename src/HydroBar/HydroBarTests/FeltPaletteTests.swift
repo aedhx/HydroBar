@@ -38,6 +38,7 @@ import Testing
                 }
                 expect(palette.goal, on: color, atLeast: Self.text, "vert, \(piece), \(name(palette))")
                 expect(palette.warning, on: color, atLeast: Self.text, "avertissement, \(piece), \(name(palette))")
+                expect(palette.danger, on: color, atLeast: Self.text, "retrait, \(piece), \(name(palette))")
             }
         }
     }
@@ -48,10 +49,11 @@ import Testing
                 let background = veil.over(palette.sky)
                 expect(palette.ink, on: background, atLeast: Self.text, "texte, ciel, \(name(palette))")
                 expect(palette.skyInk2, on: background, atLeast: Self.text, "secondaire, ciel, \(name(palette))")
+                expect(palette.skyAccent, on: background, atLeast: Self.text, "lien, ciel, \(name(palette))")
             }
-            expect(palette.accent, on: palette.sky, atLeast: Self.mark, "accent, ciel, \(name(palette))")
             expect(palette.ink, on: palette.skyControl, atLeast: Self.text, "bouton rond, \(name(palette))")
-            expect(palette.glassWall.over(palette.sky), on: palette.sky, atLeast: Self.mark, "verre, \(name(palette))")
+            // Le verre de « Cul sec » se détache du ciel, quelle que soit la couleur de l'eau.
+            expect(palette.glass, on: palette.sky, atLeast: 1.8, "verre, \(name(palette))")
         }
     }
 
@@ -128,10 +130,19 @@ import Testing
         for palette in Self.palettes {
             let empty = palette.emptyCell.over(palette.card)
             #expect((1.1...1.6).contains(empty.contrast(with: palette.card)), "\(name(palette))")
-            expect(palette.accent, on: empty, atLeast: Self.mark, "case pleine, \(name(palette))")
-            expect(palette.goal, on: empty, atLeast: Self.mark, "case objectif, \(name(palette))")
-            expect(palette.goalLight, on: palette.card, atLeast: Self.mark, "case au-delà, \(name(palette))")
-            expect(palette.goalLight, on: palette.goal, atLeast: 1.4, "au-delà et objectif, \(name(palette))")
+            expect(palette.barWater, on: empty, atLeast: Self.mark, "case pleine, \(name(palette))")
+            expect(palette.barGoal, on: empty, atLeast: Self.mark, "case objectif, \(name(palette))")
+            expect(palette.barBeyond, on: empty, atLeast: Self.mark, "case au-delà, \(name(palette))")
+            expect(palette.barBeyond, on: palette.barGoal, atLeast: 1.4, "au-delà et objectif, \(name(palette))")
+        }
+    }
+
+    /// L'icône d'une boisson et sa part dans la barre, sur la carte.
+    @Test func everyDrinkReadsOnTheCard() {
+        for palette in Self.palettes {
+            for index in DrinkPalette.tints.indices {
+                expect(DrinkPalette.felt(at: index, in: palette), on: palette.card, atLeast: Self.mark, "boisson \(index), \(name(palette))")
+            }
         }
     }
 

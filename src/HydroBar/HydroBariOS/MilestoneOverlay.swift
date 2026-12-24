@@ -35,6 +35,7 @@ struct MilestoneOverlay: View {
     /// Où la carte a été lâchée pour se fermer : elle s'efface sur place.
     @State private var releasedOffset: CGFloat?
     @AccessibilityFocusState private var isCardFocused: Bool
+    @Environment(\.isFelt) private var isFelt
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
@@ -131,7 +132,7 @@ struct MilestoneOverlay: View {
             }
             .buttonStyle(PressableStyle())
             .padding(.horizontal, 20).padding(.vertical, 12)
-            .background(Capsule().fill(Brand.action))
+            .background { buttonPiece(Brand.action, \.action) }
             .foregroundStyle(.white)
         }
         Button(action: close) {
@@ -139,8 +140,14 @@ struct MilestoneOverlay: View {
         }
         .buttonStyle(PressableStyle())
         .padding(.horizontal, 20).padding(.vertical, 12)
-        .background(Capsule().fill(Brand.glassControl))
+        .background { buttonPiece(Brand.glassControl, \.key) }
         .foregroundStyle(Brand.labelOnDark)
+    }
+
+    /// La carte est toujours sur fond sombre, sans thème : le choix se fait ici, hors d'elle.
+    @ViewBuilder
+    private func buttonPiece(_ color: Color, _ role: KeyPath<FeltPalette, FeltTone>) -> some View {
+        if isFelt { FeltFill(.capsule, role, lift: .badge) } else { Capsule().fill(color) }
     }
 
     /// Le même effet que « Fermer ». VoiceOver a le geste d'échappement.

@@ -30,7 +30,7 @@ extension PhoneOnboardingView {
                 }
             }
             .padding(14)
-            .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(Brand.inset))
+            .panelPiece()
 
             presetPreview
 

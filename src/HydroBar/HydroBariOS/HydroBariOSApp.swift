@@ -113,7 +113,6 @@ struct RootView: View {
             .padding(.bottom, PageDots.height)
             .tag(Page.today)
             DashboardPage(manager: manager)
-                .padding(.bottom, PageDots.height)
                 .tag(Page.dashboard)
         }
             .tabViewStyle(.page(indexDisplayMode: .never))
@@ -277,7 +276,7 @@ struct RootView: View {
         withAnimation(Brand.uiCurve(0.4)) { showsLaunchVeil = false }
     }
 
-    /// Debug : l'argument de lancement `-HBScreen today|log|stats|settings|streak|appearance|support|onboarding`
+    /// Debug : l'argument de lancement `-HBScreen today|log|stats|settings|streak|pause|appearance|support|onboarding`
     /// (domaine des arguments de UserDefaults) ouvre directement un écran (stats : la page du tableau de bord),
     /// pour les captures au simulateur. Toujours nil en Release.
     private static var debugScreen: String? {
@@ -300,7 +299,7 @@ struct RootView: View {
         switch debugScreen {
         case "log": .log
         case "settings", "appearance", "support": .settings
-        case "streak": .streak
+        case "streak", "pause": .streak
         default: .none
         }
     }

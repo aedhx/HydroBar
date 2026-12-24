@@ -91,6 +91,15 @@ enum DrinkPalette {
     static func tint(at index: Int) -> DrinkTint {
         tints.indices.contains(index) ? tints[index] : tints[water]
     }
+
+    /// La même teinte sur une carte de feutrine : l'eau prend le bleu du feutre, et le jour,
+    /// une teinte pâle s'assombrit jusqu'à se lire, et toutes prennent un peu de l'encre.
+    static func felt(at index: Int, in palette: FeltPalette) -> FeltTone {
+        let tint = tint(at: index)
+        if tint == tints[water] { return palette.barWater }
+        if palette.isNight { return FeltTone(tint.hex) }
+        return FeltTone(tint.legible(on: DrinkTint(hex: palette.card.hex)).hex).mixed(with: palette.ink, by: 0.12)
+    }
 }
 
 /// Une boisson. Les 8 boissons intégrées ont un identifiant stable et jamais

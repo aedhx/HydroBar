@@ -14,7 +14,7 @@ Maquette validée : `build/maquette/{jour,nuit}-{essentiel,complet}.png` (hors g
 
 ## 2. Où elle s'applique
 
-- iPhone : Aujourd'hui, tableau de bord, journal, série, défis, « Demander », verre « Cul sec », détail d'un jour, éditeur du déclic, accueil.
+- iPhone : Aujourd'hui, tableau de bord, journal, série, défis, recherche de « Comprendre » (Réglages) et phrase du formulaire, verre « Cul sec », détail d'un jour, éditeur du déclic, accueil.
 - Mac : le popover entier (en-tête, Aujourd'hui, statistiques, « Demander »).
 - Restent comme aujourd'hui : les Réglages (formulaires du système, iPhone et Mac), les widgets, la montre, les notifications, les cartes à partager (déjà en feutrine, couleurs fixes), l'icône de la barre des menus.
 

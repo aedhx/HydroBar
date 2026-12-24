@@ -71,6 +71,7 @@ struct TodayLogSheet: View {
             // Le champ de quantité du formulaire ouvre le pavé décimal, sans
             // touche Entrée : OK au-dessus du clavier pour le refermer.
             .modifier(KeyboardDoneToolbar())
+            .modifier(FeltEdgeFade())
             .cardSurface(.card, tint: .deep)
         }
         .padding(.horizontal, LogFormFit.sheetMargin)

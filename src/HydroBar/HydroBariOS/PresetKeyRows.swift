@@ -118,18 +118,23 @@ private struct KeyReordering: ViewModifier {
 }
 
 /// La touche visée par la suggestion : fond d'eau clair et contour en pointillés.
+/// Sous la Feutrine, un trait plein et sans voile : des pointillés se liraient comme une couture.
 private struct TargetedKeyMark: View {
+    @Environment(\.isFelt) private var isFelt
+
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: 14, style: .continuous)
-        shape.fill(Brand.waterLight.opacity(0.16))
-            .overlay(shape.strokeBorder(Brand.waterLight, style: StrokeStyle(lineWidth: 1.5, dash: [5, 4])))
+        shape.fill(Brand.waterLight.opacity(isFelt ? 0 : 0.16))
+            .overlay(shape.strokeBorder(Brand.waterLight,
+                                        style: StrokeStyle(lineWidth: isFelt ? 2.5 : 1.5, dash: isFelt ? [] : [5, 4])))
             .allowsHitTesting(false)
     }
 }
 
-/// La touche « + » du mode Modifier : contour en pointillés, sans fond.
+/// La touche « + » du mode Modifier : contour en pointillés, sans fond ; une pièce pâle sous la Feutrine.
 private struct AddKeyButton: View {
     let action: () -> Void
+    @Environment(\.isFelt) private var isFelt
 
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: 14, style: .continuous)
@@ -138,7 +143,13 @@ private struct AddKeyButton: View {
                 .font(.system(size: 18, weight: .bold))
                 .foregroundStyle(Brand.labelOnDark)
                 .frame(maxWidth: .infinity, minHeight: 52, maxHeight: .infinity)
-                .overlay(shape.strokeBorder(Brand.keyRim, style: StrokeStyle(lineWidth: 1.5, dash: [5, 4])))
+                .background {
+                    if isFelt {
+                        FeltFill(.key, \.rail)
+                    } else {
+                        shape.strokeBorder(Brand.keyRim, style: StrokeStyle(lineWidth: 1.5, dash: [5, 4]))
+                    }
+                }
                 .contentShape(shape)
         }
         .buttonStyle(PressableStyle())

@@ -87,8 +87,7 @@ extension TodayView {
             BottleView(manager: manager)
                 .padding(14)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .background(RoundedRectangle(cornerRadius: 18, style: .continuous)
-                    .fill(Brand.inset))
+                .panelPiece()
         }
     }
 
@@ -216,4 +215,25 @@ struct PaneGeometry: Equatable {
     var offset: Double
     var viewport: Double
     var content: Double
+}
+
+/// Ce qui sort par le bas s'efface sur 14 pt au lieu d'être tranché net au ras
+/// de la plaque ou des touches. Les 28 pt de marge basse gardent la fin du
+/// contenu hors du fondu. Sous la Feutrine, le haut s'efface aussi : rien ne
+/// passe sur la couture de la carte.
+struct PaneFade: ViewModifier {
+    @Environment(\.isFelt) private var isFelt
+
+    func body(content: Content) -> some View {
+        content.mask {
+            VStack(spacing: 0) {
+                if isFelt {
+                    Color.clear.frame(height: 8)
+                    LinearGradient(colors: [.clear, .black], startPoint: .top, endPoint: .bottom).frame(height: 14)
+                }
+                Color.black
+                LinearGradient(colors: [.black, .clear], startPoint: .top, endPoint: .bottom).frame(height: 14)
+            }
+        }
+    }
 }

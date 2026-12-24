@@ -122,16 +122,37 @@ struct HoldToAddButton: View {
         .onChange(of: scenePhase) { _, phase in
             if phase != .active { stop() }
         }
+        #if DEBUG
+        .task { await debugHold() }
+        #endif
     }
 
+    #if DEBUG
+    /// Debug `-HBHold <ml>` : l'appui part seul et s'arrête à cette quantité, sans se terminer (captures).
+    private func debugHold() async {
+        let target = UserDefaults.standard.double(forKey: "HBHold")
+        guard target > 0 else { return }
+        try? await Task.sleep(for: .seconds(1))
+        start()
+        while isHolding, manager.holdTotalMl < target { try? await Task.sleep(for: .milliseconds(10)) }
+        timer?.invalidate()
+    }
+    #endif
+
     /// L'eau qui monte pendant l'appui : un voile, pas un liseré, d'où la valeur
-    /// écrite en clair.
+    /// écrite en clair. Le bouton est bleu et son texte blanc dans les deux thèmes.
     private func water(_ fill: Double) -> some View {
         GeometryReader { proxy in
             Rectangle()
-                .fill(Color.white.opacity(0.14))
+                .fill(Color.white.opacity(isFelt ? 0.2 : 0.14))
                 .overlay(alignment: .top) {
-                    Rectangle().fill(Brand.waterLine.opacity(0.9)).frame(height: 2)
+                    // Sous la Feutrine, une pièce posée sur l'autre : son ombre suffit, sans trait dans la valeur.
+                    if isFelt {
+                        LinearGradient(colors: [.clear, Color.black.opacity(0.3)], startPoint: .top, endPoint: .bottom)
+                            .frame(height: 4).offset(y: -4)
+                    } else {
+                        Rectangle().fill(Brand.waterLine.opacity(0.9)).frame(height: 2)
+                    }
                 }
                 .frame(height: isHolding ? proxy.size.height * fill : 0)
                 .frame(maxHeight: .infinity, alignment: .bottom)
@@ -154,7 +175,7 @@ struct HoldToAddButton: View {
             .overlay {
                 if isHolding { fittedLabel(holdLabel, short: holdShortLabel, allowsTwoLines: false) }
             }
-            .foregroundStyle(.white)
+            .foregroundStyle(Brand.labelOnAction)
             .monospacedDigit()
             .multilineTextAlignment(.center)
             .padding(.vertical, 14)
@@ -238,7 +259,7 @@ struct HoldToAddButton: View {
                 badge
                 Image(systemName: "chevron.down")
                     .font(.system(size: 11, weight: .bold))
-                    .foregroundStyle(Color.white.opacity(0.85))
+                    .foregroundStyle(Brand.labelOnAction.opacity(0.85))
             }
             // Aux tailles d'accessibilité, la place va au libellé.
             .frame(width: dynamicTypeSize.isAccessibilitySize ? min(segmentWidth, HoldLabelFit.maximumSegmentWidth) : segmentWidth)

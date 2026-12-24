@@ -22,5 +22,6 @@ struct ChallengeChooserSheet: View {
                     }
                 }
         }
+        .feltSheet()
     }
 }

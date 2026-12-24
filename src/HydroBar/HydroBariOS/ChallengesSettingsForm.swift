@@ -21,30 +21,36 @@ struct ChallengesSettingsForm: View {
         let running = manager.isChallengeRunning()
         let current = manager.activeChallenge?.id
         Form {
-            Section {
-                ForEach(ChallengeID.rhythm) { id in
-                    row(id, running: running, isCurrent: running && current == id)
+            Group {
+                Section {
+                    ForEach(ChallengeID.rhythm) { id in
+                        row(id, running: running, isCurrent: running && current == id)
+                    }
+                } header: {
+                    Text(verbatim: ChallengeText.rhythmGroup).feltText(\.skyInk2)
                 }
-            } header: {
-                Text(verbatim: ChallengeText.rhythmGroup)
-            }
-            Section {
-                ForEach(ChallengeID.drinks) { id in
-                    row(id, running: running, isCurrent: running && current == id)
+                Section {
+                    ForEach(ChallengeID.drinks) { id in
+                        row(id, running: running, isCurrent: running && current == id)
+                    }
+                } header: {
+                    Text(verbatim: ChallengeText.drinksGroup).feltText(\.skyInk2)
+                } footer: {
+                    Text("One challenge at a time, for a week: 5 days out of 7 and it's done.",
+                         comment: "Challenges footer")
+                        .feltText(\.skyInk2)
                 }
-            } header: {
-                Text(verbatim: ChallengeText.drinksGroup)
-            } footer: {
-                Text("One challenge at a time, for a week: 5 days out of 7 and it's done.",
-                     comment: "Challenges footer")
-            }
-            Section {
-                Toggle(isOn: Binding(get: { manager.showsChallengeSuggestion },
-                                     set: { manager.showsChallengeSuggestion = $0 })) {
-                    Text("Show a Challenge Suggestion on Today", comment: "Toggle: show a challenge suggestion card")
+                Section {
+                    Toggle(isOn: Binding(get: { manager.showsChallengeSuggestion },
+                                         set: { manager.showsChallengeSuggestion = $0 })) {
+                        Text("Show a Challenge Suggestion on Today", comment: "Toggle: show a challenge suggestion card")
+                            .feltText(\.ink)
+                    }
                 }
             }
+            .feltRows()
         }
+        .feltForm()
         .navigationTitle(Text("Challenges", comment: "Settings section: calm challenges"))
         // Des alertes, comme le détail du défi : les deux boutons toujours visibles.
         .alert(Text("Give up this challenge?", comment: "Confirmation title before giving up a challenge"),
@@ -77,19 +83,20 @@ struct ChallengesSettingsForm: View {
         HStack(alignment: .center, spacing: 12) {
             VStack(alignment: .leading, spacing: 3) {
                 Text(verbatim: ChallengeText.name(id))
+                    .feltText(\.ink)
                     .layoutPriority(1)
                 Text(verbatim: ChallengeText.rule(id))
                     .font(.footnote)
-                    .foregroundStyle(.secondary)
+                    .feltSecondary()
                 if Challenge.needsDrinkTagHint(id, customDrinks: manager.customDrinks) {
                     Text(verbatim: ChallengeText.alcoholTagHint)
                         .font(.footnote)
-                        .foregroundStyle(.secondary)
+                        .feltSecondary()
                 }
                 if let count = ChallengeText.successCount(manager.challengeSuccessCount(id)) {
                     Text(verbatim: count)
                         .font(.footnote)
-                        .foregroundStyle(.secondary)
+                        .feltSecondary()
                 }
             }
             Spacer(minLength: 8)
@@ -103,16 +110,15 @@ struct ChallengesSettingsForm: View {
                         }
                     }
                     .font(.footnote)
+                    .feltText(\.ink2)
                     .foregroundStyle(.secondary)
                     Button(role: .destructive) { confirmsGiveUp = true } label: {
                         Text("Give Up", comment: "Button: give up the current challenge")
                             .font(.subheadline)
                     }
-                    .buttonStyle(.bordered)
+                    .rowButton(\.danger)
                     // Rouge comme toute action destructive : la ligne prend sinon la teinte de l'app.
                     .tint(.red)
-                    .buttonBorderShape(.capsule)
-                    .controlSize(.small)
                     .fixedSize()
                 }
             } else {
@@ -122,9 +128,7 @@ struct ChallengesSettingsForm: View {
                     Text("Start", comment: "Button: start a challenge today")
                         .font(.subheadline)
                 }
-                .buttonStyle(.bordered)
-                .buttonBorderShape(.capsule)
-                .controlSize(.small)
+                .rowButton()
                 .fixedSize()
             }
         }

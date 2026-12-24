@@ -58,6 +58,7 @@ struct DayDetailSheet: View {
             .scrollContentBackground(.hidden)
             // Le pavé décimal du formulaire n'a pas de touche Entrée.
             .modifier(KeyboardDoneToolbar())
+            .modifier(FeltEdgeFade())
             .cardSurface(.card, tint: .deep)
         }
         .padding(.horizontal, LogFormFit.sheetMargin)
@@ -162,8 +163,24 @@ private struct DayRing: View {
     let reachedGoal: Bool
     /// Couleurs de l'anneau (pack Soutien), comme l'anneau d'Aujourd'hui.
     @Environment(\.ringColors) private var ring
+    @Environment(\.isFelt) private var isFelt
+    @Environment(\.colorScheme) private var scheme
 
     var body: some View {
+        if isFelt {
+            // Un trait plus large que 44 / 12 : sans couture ni eau, le boudin seul se lit.
+            let size = FeltRingSize(diameter: 44, thickness: 7)
+            ZStack {
+                FeltRail(size: size)
+                FeltTube(progress: min(progress, 1), tones: FeltPalette.of(scheme).ringTones(for: ring.theme, isGoalReached: reachedGoal), size: size)
+            }
+            .accessibilityHidden(true)
+        } else {
+            glass
+        }
+    }
+
+    private var glass: some View {
         ZStack {
             Circle()
                 .stroke(Brand.track, lineWidth: 5)

@@ -16,6 +16,8 @@ struct DrinkingGlassView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.isFelt) private var isFelt
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @StateObject private var motion = MotionTilt()
     @State private var glass = DrinkingGlass()
     @State private var slosh = SloshState.rest
@@ -37,11 +39,7 @@ struct DrinkingGlassView: View {
         VStack(spacing: 24) {
             header
             TimelineView(.animation(paused: scenePhase != .active)) { context in
-                GlassCanvas(level: glass.level,
-                            tilt: reduceMotion ? 0 : slosh.angle,
-                            phase: phase,
-                            amplitudeScale: reduceMotion ? 1 : energy.amplitudeScale,
-                            bubbles: !reduceMotion && !glass.isEmpty)
+                drawnGlass
                     .onChange(of: context.date) { _, date in advance(to: date) }
             }
             .aspectRatio(0.62, contentMode: .fit)
@@ -75,6 +73,17 @@ struct DrinkingGlassView: View {
         .themedColorScheme()
     }
 
+    /// Le verre et son eau, selon le thème.
+    @ViewBuilder private var drawnGlass: some View {
+        let tilt = reduceMotion ? 0 : slosh.angle, swell = reduceMotion ? 1 : energy.amplitudeScale
+        let bubbles = !reduceMotion && !glass.isEmpty
+        if isFelt {
+            FeltGlass(level: glass.level, tilt: tilt, phase: phase, amplitudeScale: swell, bubbles: bubbles)
+        } else {
+            GlassCanvas(level: glass.level, tilt: tilt, phase: phase, amplitudeScale: swell, bubbles: bubbles)
+        }
+    }
+
     // MARK: - Haut et bas
 
     private var header: some View {
@@ -101,7 +110,7 @@ struct DrinkingGlassView: View {
                 Button(action: refill) {
                     Text("Refill", comment: "Bottoms Up glass: button that fills the glass again")
                         .font(BrandFonts.text(17, weight: .bold, relativeTo: .headline))
-                        .foregroundStyle(.white)
+                        .foregroundStyle(Brand.labelOnAction)
                         .frame(maxWidth: .infinity, minHeight: 52)
                         .background {
                             PieceFill(RoundedRectangle(cornerRadius: 14, style: .continuous), Brand.action,
@@ -140,23 +149,48 @@ struct DrinkingGlassView: View {
         }
     }
 
-    /// La capsule de verre d'`AddUndoPlate` : un texte, un bouton.
+    /// Aux plus grandes tailles, la phrase entière sur une plaque, son bouton dessous. Le Verre garde sa capsule.
+    @ViewBuilder
     private func capsule(text: String, button: String, action: @escaping () -> Void) -> some View {
+        if isFelt, dynamicTypeSize.isAccessibilitySize {
+            VStack(spacing: 4) {
+                Text(verbatim: text)
+                    .font(BrandFonts.text(15, weight: .semibold, relativeTo: .subheadline))
+                    .foregroundStyle(Brand.labelOnDark)
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+                plateButton(button, action: action)
+            }
+            .padding(.horizontal, 16)
+            .padding(.top, 12)
+            .frame(maxWidth: .infinity)
+            .cardSurface(.plate)
+        } else {
+            pill(text: text, button: button, action: action)
+        }
+    }
+
+    private func plateButton(_ title: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Text(verbatim: title)
+                .font(BrandFonts.text(15, weight: .semibold, relativeTo: .subheadline))
+                .foregroundStyle(Brand.waterLight)
+                .padding(.horizontal, 12)
+                .frame(minHeight: 44)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(PressableStyle())
+    }
+
+    /// La capsule de verre d'`AddUndoPlate` : un texte, un bouton.
+    private func pill(text: String, button: String, action: @escaping () -> Void) -> some View {
         HStack(spacing: 6) {
             Text(verbatim: text)
                 .font(BrandFonts.text(15, weight: .semibold, relativeTo: .subheadline))
                 .foregroundStyle(Brand.labelOnDark)
                 .lineLimit(2)
                 .minimumScaleFactor(0.8)
-            Button(action: action) {
-                Text(verbatim: button)
-                    .font(BrandFonts.text(15, weight: .semibold, relativeTo: .subheadline))
-                    .foregroundStyle(Brand.waterLight)
-                    .padding(.horizontal, 12)
-                    .frame(minHeight: 44)
-                    .contentShape(Rectangle())
-            }
-            .buttonStyle(PressableStyle())
+            plateButton(button, action: action)
         }
         .padding(.leading, 16)
         .padding(.trailing, 4)

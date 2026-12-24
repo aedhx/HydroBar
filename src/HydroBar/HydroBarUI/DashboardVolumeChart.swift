@@ -224,7 +224,7 @@ struct DashboardVolumeChart: View, Equatable {
     private func barColor(_ bucket: DashboardBucket) -> Color {
         let reached = snapshot.goalMetricsAvailable && GoalReach.isReached(amountMl: bucket.averageMl, goalMl: bucket.goalMl)
         #if os(iOS)
-        return reached ? Brand.goal : Brand.waterLight
+        return reached ? Brand.barGoal : Brand.barWater
         #else
         return reached ? Theme.goal : Theme.water
         #endif

@@ -55,7 +55,7 @@ private struct LayoutChooser: View {
                 }
             }
             .padding(.horizontal, 14)
-            .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(Brand.inset))
+            .panelPiece()
         }
         .gatedSensoryFeedback(.selection, trigger: choiceCount)
         .animation(reduceMotion ? nil : Brand.uiCurve(0.35), value: layout)
@@ -89,9 +89,7 @@ private struct LayoutChooser: View {
                             .lineLimit(1)
                             .minimumScaleFactor(0.7)
                         Spacer(minLength: 0)
-                        Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
-                            .font(.system(size: 18, weight: .semibold))
-                            .foregroundStyle(isSelected ? Brand.waterLight : Brand.labelOnDark2.opacity(0.6))
+                        ChoiceMark(isChosen: isSelected, size: 18)
                     }
                     Text(verbatim: TodayLayoutText.summary(preset, showsStreak: showsStreak))
                         .font(BrandFonts.text(14, relativeTo: .footnote))
@@ -103,10 +101,7 @@ private struct LayoutChooser: View {
             }
             .padding(10)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-            .background(shape.fill(isSelected ? Brand.waterTint : Brand.inset))
-            .overlay {
-                shape.strokeBorder(isSelected ? Brand.waterLight.opacity(0.85) : Brand.keyRim, lineWidth: isSelected ? 2 : 1)
-            }
+            .choicePiece(radius: 18, isChosen: isSelected)
             .contentShape(shape)
         }
         .buttonStyle(PressableStyle())

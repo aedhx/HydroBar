@@ -154,6 +154,61 @@ struct TodayTipSlot: View {
             ChallengesTip().invalidate(reason: .actionPerformed)
             onShowChallenges()
         }
-        .tipBackground(Brand.inset)
+        .modifier(TipLook())
+    }
+}
+
+/// Sous le Verre, le style du système ; sous la Feutrine, une plaque découpée.
+private struct TipLook: ViewModifier {
+    @Environment(\.isFelt) private var isFelt
+
+    func body(content: Content) -> some View {
+        if isFelt {
+            // La plaque est derrière `TipView`, qui couperait ses brins et son ombre.
+            content.tipViewStyle(FeltTipStyle()).tipBackground(Color.clear).background { FeltFill(.plate, \.plate) }
+        } else {
+            content.tipBackground(Brand.inset)
+        }
+    }
+}
+
+private struct FeltTipStyle: TipViewStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        HStack(alignment: .top, spacing: 12) {
+            configuration.image?
+                .font(.system(size: 26, weight: .medium))
+                .foregroundStyle(Brand.waterLight)
+                .frame(width: 34)
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 4) {
+                configuration.title?
+                    .font(BrandFonts.text(16, weight: .semibold, relativeTo: .headline))
+                    .foregroundStyle(Brand.labelOnDark)
+                configuration.message?
+                    .font(BrandFonts.text(15, relativeTo: .subheadline))
+                    .foregroundStyle(Brand.labelOnDark2)
+                ForEach(configuration.actions) { action in
+                    Button(action: action.handler) { action.label() }
+                        .font(BrandFonts.text(16, weight: .semibold, relativeTo: .subheadline))
+                        .foregroundStyle(Brand.waterLight)
+                        .frame(minHeight: 44)
+                }
+            }
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            Button { configuration.tip.invalidate(reason: .tipClosed) } label: {
+                Image(systemName: "xmark")
+                    .font(.system(size: 14, weight: .semibold))
+                    .foregroundStyle(Brand.labelOnDark2)
+                    .frame(width: 44, height: 44)
+                    .contentShape(Rectangle())
+            }
+            .padding(.top, -12)
+            .padding(.trailing, -12)
+            .accessibilityLabel(Text("Close", comment: "Close button for a celebration or a note"))
+        }
+        .buttonStyle(PressableStyle())
+        .multilineTextAlignment(.leading)
+        .padding(14)
     }
 }

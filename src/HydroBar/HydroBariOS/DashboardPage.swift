@@ -33,6 +33,7 @@ struct DashboardPage: View {
                 .padding(.top, 8)
                 .padding(.bottom, 24)
             }
+            .modifier(DashboardFoot())
             #if DEBUG
             .task { await applyDebugArguments(reader) }
             #endif
@@ -61,6 +62,41 @@ struct DashboardPage: View {
         }
     }
     #endif
+}
+
+/// Le bas de la page, au-dessus des points. Verre : la page s'arrête à eux.
+/// Feutrine : une carte coupée net s'y verrait ; elle passe dessous et se fond dans le ciel.
+private struct DashboardFoot: ViewModifier {
+    @Environment(\.isFelt) private var isFelt
+    /// Le fondu, au-dessus de la place des points.
+    private static let fade: CGFloat = 26
+
+    func body(content: Content) -> some View {
+        if isFelt {
+            content
+                .contentMargins(.bottom, PageDots.height, for: .scrollContent)
+                .overlay(alignment: .bottom) {
+                    Color.clear
+                        .frame(height: PageDots.height + Self.fade)
+                        // Jusqu'au bord de l'écran : la page défile aussi sous la barre d'accueil.
+                        .background {
+                            FeltCloth(\.sky)
+                                .mask {
+                                    VStack(spacing: 0) {
+                                        LinearGradient(colors: [.clear, .black], startPoint: .top, endPoint: .bottom)
+                                            .frame(height: Self.fade)
+                                        Color.black
+                                    }
+                                }
+                                .ignoresSafeArea(edges: .bottom)
+                        }
+                        .allowsHitTesting(false)
+                        .accessibilityHidden(true)
+                }
+        } else {
+            content.padding(.bottom, PageDots.height)
+        }
+    }
 }
 
 /// Indicateur de page discret, en bas, au-dessus du bord de la vitre.

@@ -296,16 +296,7 @@ struct TodayView: View {
                 } action: { old, new in
                     keepBottomVisible(old: old, new: new)
                 }
-                // Ce qui sort par le bas s'efface sur 14 pt au lieu d'être
-                // tranché net au ras de la plaque ou des touches. Les 28 pt de
-                // marge basse gardent la fin du contenu hors du fondu.
-                .mask {
-                    VStack(spacing: 0) {
-                        Color.black
-                        LinearGradient(colors: [.black, .clear], startPoint: .top, endPoint: .bottom)
-                            .frame(height: 14)
-                    }
-                }
+                .modifier(PaneFade())
                 #if DEBUG
                 .task { await debugScroll(reader) }
                 #endif
@@ -383,8 +374,7 @@ struct TodayView: View {
                 .font(BrandFonts.text(16, weight: .semibold, relativeTo: .subheadline))
                 .foregroundStyle(Brand.labelOnDark)
                 .frame(maxWidth: .infinity, minHeight: 44)
-                .background(Capsule().fill(Brand.glassControl))
-                .overlay(Capsule().strokeBorder(Brand.glassControlRim, lineWidth: 1))
+                .secondaryPiece(Capsule(), felt: .capsule)
                 .contentShape(Capsule())
         }
         .buttonStyle(PressableStyle())

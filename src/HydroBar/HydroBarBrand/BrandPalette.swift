@@ -14,6 +14,10 @@ enum Brand {
     static let waterLight = Color(red: 100 / 255, green: 210 / 255, blue: 1).felt(\.accent)  // #64d2ff
     static let goal = Color(red: 48 / 255, green: 209 / 255, blue: 88 / 255).felt(\.goal)  // #30d158
     static let goalLight = Color(red: 102 / 255, green: 212 / 255, blue: 207 / 255).felt(\.goalLight)  // #66d4cf
+    /// Les barres et les cases du tableau de bord : les teintes du Verre, plus vives que les textes sous la Feutrine.
+    static let barWater = Color(red: 100 / 255, green: 210 / 255, blue: 1).felt(\.barWater)
+    static let barGoal = Color(red: 48 / 255, green: 209 / 255, blue: 88 / 255).felt(\.barGoal)
+    static let barBeyond = Color(red: 102 / 255, green: 212 / 255, blue: 207 / 255).felt(\.barBeyond)
     static let action = Color(red: 0, green: 104 / 255, blue: 214 / 255).felt(\.action)  // #0068d6
     static let actionPressed = Color(red: 0, green: 94 / 255, blue: 194 / 255).felt(\.actionPressed)  // #005ec2
     static let waterTint = Color(red: 10 / 255, green: 132 / 255, blue: 1).opacity(0.25).felt(\.key)
@@ -40,6 +44,8 @@ enum Brand {
     static let labelOnBadge = Color.white.felt(\.onBadge)
     /// Texte secondaire posé à même le fond de l'écran, hors de toute carte.
     static let labelOnSky2 = Color(red: 201 / 255, green: 214 / 255, blue: 238 / 255).felt(\.skyInk2)
+    /// Lien posé à même le fond de l'écran.
+    static let linkOnSky = Color(red: 100 / 255, green: 210 / 255, blue: 1).felt(\.skyAccent)
     /// Bouton rond posé à même le fond de l'écran : une vitre, ou une pièce de feutrine.
     static let skyControl = Color.white.opacity(0.14).felt(\.skyControl)
     /// Le trou de l'anneau du Verre, au-dessus de l'eau.
@@ -50,8 +56,8 @@ enum Brand {
     static let paceTick = Color.white.opacity(0.85)
     /// Le trait d'eau qui monte dans le bouton « Maintenir pour ajouter ».
     static let waterLine = Color(red: 100 / 255, green: 210 / 255, blue: 1).felt(day: 0x8FD0F7, night: 0x8FD0F7)
-    /// La paroi du verre « Cul sec ».
-    static let glassWall = Color.white.opacity(0.55).felt(\.glassWall)
+    /// La paroi du verre « Cul sec » du Verre.
+    static let glassWall = Color.white.opacity(0.55)
     static let warning = Color.orange.felt(\.warning)
 
     // Voiles blancs posés sur la vitre sombre. Sous la Feutrine : un voile

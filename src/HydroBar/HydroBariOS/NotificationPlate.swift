@@ -79,7 +79,7 @@ struct NotificationPlate: View {
     /// carré arrondi `action` en tient lieu.
     @ViewBuilder
     private var icon: some View {
-        let glyph = Image(systemName: "drop.fill").foregroundStyle(.white)
+        let glyph = Image(systemName: "drop.fill").foregroundStyle(Brand.labelOnAction)
         switch size {
         case .banner:
             glyph
@@ -131,8 +131,9 @@ struct NotificationPlate: View {
                 .foregroundStyle(Brand.labelOnDark)
                 .padding(.horizontal, 14)
                 .frame(minHeight: 44)
-                .background(RoundedRectangle(cornerRadius: 8, style: .continuous)
-                    .fill(Brand.pillFill))
+                .background {
+                    PieceFill(RoundedRectangle(cornerRadius: 8, style: .continuous), Brand.pillFill, felt: FeltFill(.capsule, \.key))
+                }
                 .contentShape(Rectangle())
         }
         .buttonStyle(PressableStyle())

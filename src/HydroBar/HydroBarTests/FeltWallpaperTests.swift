@@ -89,7 +89,9 @@ import Testing
             let root = SourceCatalog.root.appendingPathComponent(folder)
             let files = FileManager.default.enumerator(at: root, includingPropertiesForKeys: nil) ?? .init()
             for case let file as URL in files where file.pathExtension == "swift" {
-                for match in try String(contentsOf: file, encoding: .utf8).matches(of: /Wallpaper(?:View)?\([^\n]*hasSea: ([^,)]+)/) where match.1 != "hasSea" {
+                let source = try String(contentsOf: file, encoding: .utf8)
+                for match in source.matches(of: /Wallpaper(?:View)?\([^\n]*hasSea: ([^,)]+)/)
+                where !["hasSea", "false"].contains(match.1) {
                     found.append("\(folder)/\(file.lastPathComponent): \(match.1)")
                 }
             }

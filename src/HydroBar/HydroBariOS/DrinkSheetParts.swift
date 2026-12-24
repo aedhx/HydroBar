@@ -178,7 +178,7 @@ struct PastDrinkSection: View {
                 // (spec Correctifs perso § 1) : le puits plat du panneau du
                 // mode Modifier, la même marge de 14 pt sur les quatre côtés.
                 .padding(LogFormFit.panelPadding)
-                .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(Brand.inset))
+                .panelPiece()
         } else {
             Button { isAdding = true } label: {
                 Label(String(localized: "Add an Earlier Drink…",
@@ -187,8 +187,7 @@ struct PastDrinkSection: View {
                     .font(BrandFonts.text(16, weight: .semibold, relativeTo: .subheadline))
                     .foregroundStyle(Brand.labelOnDark)
                     .frame(maxWidth: .infinity, minHeight: 44)
-                    .background(Capsule().fill(Brand.glassControl))
-                    .overlay(Capsule().strokeBorder(Brand.glassControlRim, lineWidth: 1))
+                    .secondaryPiece(Capsule(), felt: .capsule)
                     .contentShape(Capsule())
             }
             .buttonStyle(PressableStyle())

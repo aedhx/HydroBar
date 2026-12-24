@@ -19,19 +19,21 @@ struct DrinkIcon: View {
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.isFelt) private var isFelt
 
-    /// Le fond clair : le blanc du système, ou la carte de feutrine.
-    private var background: DrinkTint { DrinkTint(hex: isFelt ? FeltPalette.day.card.hex : 0xffffff) }
-
     var body: some View {
-        let tint = DrinkPalette.tint(at: drink.tint)
         let image = Image(systemName: drink.symbol)
             .font(.system(textStyle, weight: .semibold))
-            .foregroundStyle(Color(drinkTint: colorScheme == .light ? tint.legible(on: background) : tint))
+            .foregroundStyle(color)
         if let label {
             image.accessibilityLabel(Text(verbatim: label))
         } else {
             image.accessibilityHidden(true)
         }
+    }
+
+    private var color: Color {
+        if isFelt { return Color(DrinkPalette.felt(at: drink.tint, in: .of(colorScheme))) }
+        let tint = DrinkPalette.tint(at: drink.tint)
+        return Color(drinkTint: colorScheme == .light ? tint.legible(on: DrinkTint(hex: 0xffffff)) : tint)
     }
 }
 
@@ -97,6 +99,7 @@ struct DrinkChipRow: View {
     var firstID: String?
     #if os(iOS)
     @ScaledMetric(relativeTo: .subheadline) private var badgeSize: CGFloat = 22
+    @Environment(\.isFelt) private var isFelt
     #endif
 
     private var chips: [DrinkKind] {
@@ -143,9 +146,13 @@ struct DrinkChipRow: View {
         // La rangée défile : un fondu au bord droit le dit, plutôt qu'une
         // pastille coupée net. La marge laisse « Toutes… » sortir du fondu.
         .contentMargins(.trailing, 28, for: .scrollContent)
+        // Sous la Feutrine, les brins et l'ombre des pastilles dépassent de la rangée.
+        .scrollClipDisabled(isFelt)
         .mask {
             LinearGradient(stops: [.init(color: .black, location: 0.86), .init(color: .clear, location: 1)],
                            startPoint: .leading, endPoint: .trailing)
+                .padding(.vertical, isFelt ? -8 : 0)
+                .padding(.leading, isFelt ? -4 : 0)
         }
         #endif
     }
@@ -170,7 +177,7 @@ struct DrinkChipRow: View {
                 if isSelected {
                     PieceFill(Capsule(), Brand.action, felt: FeltFill(.capsule, \.action, lift: .badge))
                 } else {
-                    Capsule().fill(Brand.pillFill)
+                    PieceFill(Capsule(), Brand.pillFill, felt: FeltFill(.capsule, \.key, lift: .badge))
                 }
             }
             .contentShape(Capsule())

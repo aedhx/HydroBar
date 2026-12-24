@@ -34,6 +34,7 @@ struct ChallengeDetailSheet: View {
             }
             .navigationDestination(isPresented: $showsChooser) { ChallengesSettingsForm(manager: manager) }
         }
+        .feltSheet()
         .presentationDetents([.medium, .large], selection: $detent)
         .onChange(of: hasNothingToShow, initial: true) { if hasNothingToShow { dismiss() } }
     }
@@ -55,47 +56,51 @@ struct ChallengeDetailSheet: View {
 
     private func form(_ progress: ChallengeProgress) -> some View {
         Form {
-            Section {
-                Text(verbatim: ChallengeText.rule(progress.id))
-                ChallengeDots(days: progress.days, size: 16)
-                    .padding(.vertical, 4)
-                Text(verbatim: ChallengeText.status(progress))
-                    .foregroundStyle(.secondary)
-                if let margin = ChallengeText.margin(progress) {
-                    Text(verbatim: margin)
-                        .foregroundStyle(.secondary)
-                }
-            }
-            Section {
-                ForEach(Array(progress.days.enumerated()), id: \.offset) { index, state in
-                    LabeledContent {
-                        Text(verbatim: ChallengeText.dayState(state))
-                    } label: {
-                        Text(dayDate(index, from: progress.start), format: .dateTime.weekday(.wide).day().month())
+            Group {
+                Section {
+                    Text(verbatim: ChallengeText.rule(progress.id)).feltText(\.ink)
+                    ChallengeDots(days: progress.days, size: 16)
+                        .padding(.vertical, 4)
+                    Text(verbatim: ChallengeText.status(progress))
+                        .feltSecondary()
+                    if let margin = ChallengeText.margin(progress) {
+                        Text(verbatim: margin)
+                            .feltSecondary()
                     }
                 }
-            }
-            Section {
-                if progress.phase == .summary {
-                    Button { manager.startChallenge(progress.id) } label: {
-                        Text("Do It Again", comment: "Button: restart the same challenge")
+                Section {
+                    ForEach(Array(progress.days.enumerated()), id: \.offset) { index, state in
+                        LabeledContent {
+                            Text(verbatim: ChallengeText.dayState(state)).feltText(\.ink2)
+                        } label: {
+                            Text(dayDate(index, from: progress.start), format: .dateTime.weekday(.wide).day().month()).feltText(\.ink)
+                        }
                     }
-                    Button { showsChooser = true } label: {
-                        Text("Choose Another", comment: "Button: pick another challenge")
-                    }
-                    Button {
-                        manager.closeChallengeSummary()
-                        dismiss()
-                    } label: {
-                        Text("Close", comment: "Button: close the challenge summary")
-                    }
-                } else {
-                    Button(role: .destructive) { confirmsGiveUp = true } label: {
-                        Text("Give Up", comment: "Button: give up the current challenge")
+                }
+                Section {
+                    if progress.phase == .summary {
+                        Button { manager.startChallenge(progress.id) } label: {
+                            Text("Do It Again", comment: "Button: restart the same challenge")
+                        }
+                        Button { showsChooser = true } label: {
+                            Text("Choose Another", comment: "Button: pick another challenge")
+                        }
+                        Button {
+                            manager.closeChallengeSummary()
+                            dismiss()
+                        } label: {
+                            Text("Close", comment: "Button: close the challenge summary")
+                        }
+                    } else {
+                        Button(role: .destructive) { confirmsGiveUp = true } label: {
+                            Text("Give Up", comment: "Button: give up the current challenge").feltText(\.danger)
+                        }
                     }
                 }
             }
+            .feltRows()
         }
+        .feltForm()
         .navigationTitle(Text(verbatim: ChallengeText.name(progress.id)))
         // Une alerte et non une feuille d'actions : rattachée au bouton, la
         // feuille d'actions d'iOS masque son bouton Annuler (recette : seul

@@ -61,7 +61,7 @@ struct TodayEditPanel: View {
             presetButtons(layout)
         }
         .padding(16)
-        .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(Brand.inset))
+        .panelPiece()
         .gatedSensoryFeedback(.selection, trigger: changeCount)
     }
 
@@ -107,8 +107,8 @@ struct TodayEditPanel: View {
             .foregroundStyle(Brand.labelOnDark)
             .padding(.horizontal, 14)
             .frame(maxWidth: .infinity, minHeight: 44)
-            .background(Capsule().fill(isCurrent ? Brand.waterTint : Brand.glassControl))
-            .overlay(Capsule().strokeBorder(isCurrent ? Brand.waterLight.opacity(0.85) : Brand.glassControlRim, lineWidth: 1))
+            .background { PieceFill(Capsule(), isCurrent ? Brand.waterTint : Brand.glassControl, felt: FeltFill(.capsule, isCurrent ? \.keyStrong : \.key)) }
+            .overlay { GlassRim(Capsule(), isCurrent ? Brand.waterLight.opacity(0.85) : Brand.glassControlRim) }
             .contentShape(Capsule())
         }
         .buttonStyle(PressableStyle())
@@ -284,8 +284,8 @@ struct EditDoneButton: View {
                 .minimumScaleFactor(0.7)
                 .padding(.horizontal, 18)
                 .frame(minHeight: 44)
-                .background(Capsule().fill(Brand.skyControl))
-                .overlay(Capsule().strokeBorder(Brand.glassControlRim, lineWidth: 1))
+                .background { PieceFill(Capsule(), Brand.skyControl, felt: FeltFill(.capsule, \.skyControl)) }
+                .overlay { GlassRim(Capsule(), Brand.glassControlRim) }
                 .contentShape(Capsule())
         }
         .buttonStyle(PressableStyle())

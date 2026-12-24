@@ -19,25 +19,30 @@ struct PauseForm: View {
     var body: some View {
         NavigationStack {
             Form {
-                Section {
-                    Picker(selection: $start) {
-                        Text("Today", comment: "Streak pause starts today").tag(StreakPauses.Start.today)
-                        Text("Yesterday", comment: "Streak pause starts yesterday").tag(StreakPauses.Start.yesterday)
-                    } label: {
-                        Text("Starting", comment: "Streak pause form: start day")
+                Group {
+                    Section {
+                        Picker(selection: $start) {
+                            Text("Today", comment: "Streak pause starts today").tag(StreakPauses.Start.today)
+                            Text("Yesterday", comment: "Streak pause starts yesterday").tag(StreakPauses.Start.yesterday)
+                        } label: {
+                            Text("Starting", comment: "Streak pause form: start day").feltText(\.ink)
+                        }
+                        Stepper(value: $days, in: 1...StreakPauses.maxDays) {
+                            Text("\(days) days", comment: "Streak pause length").feltText(\.ink)
+                        }
+                    } footer: {
+                        Text("Your streak waits for you. A regular day during the pause still counts.",
+                             comment: "Streak pause form explanation")
+                            .feltText(\.skyInk2)
                     }
-                    Stepper(value: $days, in: 1...StreakPauses.maxDays) {
-                        Text("\(days) days", comment: "Streak pause length")
+                    if failed {
+                        Text("A pause already covers these days.", comment: "Streak pause overlap error")
+                            .feltSecondary()
                     }
-                } footer: {
-                    Text("Your streak waits for you. A regular day during the pause still counts.",
-                         comment: "Streak pause form explanation")
                 }
-                if failed {
-                    Text("A pause already covers these days.", comment: "Streak pause overlap error")
-                        .foregroundStyle(.secondary)
-                }
+                .feltRows()
             }
+            .feltForm()
             .navigationTitle(Text("Pause streak", comment: "Streak pause form title"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -55,5 +60,6 @@ struct PauseForm: View {
                 }
             }
         }
+        .feltSheet()
     }
 }

@@ -60,6 +60,8 @@ struct RingWaves: Equatable {
     /// Vide sans eau.
     let waves: [Wave]
     let radius: CGFloat
+    /// Jusqu'où la feutrine d'une vague descend, et déborde de sa crête à gauche et à droite.
+    private let depth, reach: CGFloat
     let tilt: Double
 
     /// Une vague de la maquette : son écart au niveau de l'eau, sa hauteur, sa longueur, sa phase
@@ -75,7 +77,7 @@ struct RingWaves: Equatable {
 
     init(state: WaterRingState, size: FeltRingSize) {
         let radius = size.holeRadius, scale = size.diameter / 312
-        (self.radius, self.tilt) = (radius, state.tiltRadians)
+        (self.radius, self.depth, self.reach, self.tilt) = (radius, radius * 2, 0, state.tiltRadians)
         let level = CGFloat(RingFill.waterLevel(progress: state.progress))
         guard level > 0 else {
             waves = []
@@ -90,6 +92,19 @@ struct RingWaves: Equatable {
         waves = Self.cuts.map { cut in
             Wave(base: surface + cut.offset * scale, swell: cut.swell * swell, length: cut.length * scale,
                  phase: cut.phase + CGFloat(state.wavePhase * cut.pace), skew: cut.skew)
+        }
+    }
+
+    /// Les mêmes vagues dans un verre droit : leur niveau est à 0, au milieu de la largeur.
+    init(glassWidth width: CGFloat, height: CGFloat, tilt: Double, phase: Double, swell: Double) {
+        let scale = width / 238
+        // Ce que la surface traverse d'un bord à l'autre, verre penché compris.
+        radius = min(width / 2 / max(CGFloat(cos(tilt)), 0.01) + 8, hypot(width / 2, height))
+        // Un verre est plus haut que large : penché, son fond sort de l'aplomb de la crête.
+        (depth, reach, self.tilt) = (hypot(width, height) + 8, height, tilt)
+        waves = Self.cuts.map { cut in
+            Wave(base: cut.offset * scale, swell: cut.swell * scale * CGFloat(max(swell, 1)), length: cut.length * scale,
+                 phase: cut.phase + CGFloat(phase * cut.pace), skew: cut.skew)
         }
     }
 
@@ -113,8 +128,11 @@ struct RingWaves: Equatable {
     /// La feutrine d'une vague, de sa crête au fond.
     func under(_ wave: Wave) -> Path {
         let edge = crest(wave)
+        guard let first = edge.first, let last = edge.last else { return Path() }
+        let left = first.x - reach, right = last.x + reach
+        let shoulders = reach > 0 ? [CGPoint(x: left, y: first.y)] : [], far = reach > 0 ? [CGPoint(x: right, y: last.y)] : []
         return Path { path in
-            path.addLines(edge + [CGPoint(x: edge.last?.x ?? 0, y: radius * 2), CGPoint(x: edge.first?.x ?? 0, y: radius * 2)])
+            path.addLines(shoulders + edge + far + [CGPoint(x: right, y: depth), CGPoint(x: left, y: depth)])
             path.closeSubpath()
         }
     }

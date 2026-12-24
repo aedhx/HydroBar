@@ -232,6 +232,14 @@ struct StatisticsView: View {
 
     /// Période sans prise, ou filtre qui ne retient rien (spec § 4).
     private var emptyState: some View {
+        #if os(iOS)
+        emptyMessage.modifier(FeltEmptyCard())
+        #else
+        emptyMessage
+        #endif
+    }
+
+    private var emptyMessage: some View {
         VStack(spacing: Theme.Spacing.title) {
             StatsEmptyState(systemImage: "calendar",
                             message: Text("Nothing logged for this period", comment: "Dashboard empty state"))

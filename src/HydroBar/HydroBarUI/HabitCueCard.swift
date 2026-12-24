@@ -77,8 +77,7 @@ struct HabitCueCard: View {
                 .foregroundStyle(Brand.labelOnDark)
                 .padding(.vertical, 8)
                 .frame(maxWidth: .infinity, minHeight: 44)
-                .background(Capsule().fill(Brand.glassControl))
-                .overlay(Capsule().strokeBorder(Brand.glassControlRim, lineWidth: 1))
+                .secondaryPiece(Capsule(), felt: .capsule)
                 .contentShape(Capsule())
                 #endif
         }

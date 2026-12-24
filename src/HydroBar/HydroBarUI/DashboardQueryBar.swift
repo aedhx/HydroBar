@@ -143,7 +143,7 @@ struct DashboardQueryBar: View {
                     #if os(iOS)
                     .font(StatsFont.footnoteEmphasis)
                     .foregroundStyle(Brand.labelOnDark)
-                    .background(Capsule().fill(Brand.pillFill))
+                    .background { PieceFill(Capsule(), Brand.pillFill, felt: FeltFill(.capsule, \.skyControl, lift: .badge)) }
                     #else
                     .font(Theme.Font.footnoteEmphasis)
                     .background(Capsule().fill(Color.primary.opacity(0.08)))
@@ -155,7 +155,7 @@ struct DashboardQueryBar: View {
             .buttonStyle(.borderless)
             #if os(iOS)
             .font(StatsFont.footnoteEmphasis)
-            .tint(Brand.waterLight)
+            .tint(Brand.linkOnSky)
             .frame(minHeight: 44)
             #else
             .font(Theme.Font.footnoteEmphasis)

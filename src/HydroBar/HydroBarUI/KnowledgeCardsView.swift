@@ -125,6 +125,10 @@ struct KnowledgeCardButton<Label: View>: View {
     private let card: KnowledgeCard?
     private let label: Label
     @State private var isShown: Bool
+    #if os(iOS)
+    /// Le thème de l'écran d'où l'on vient : la feuille, elle, relit celui de la scène.
+    @Environment(\.isFelt) private var isFelt
+    #endif
 
     init(card: KnowledgeCard.ID, opensAtLaunch: Bool = false, @ViewBuilder label: () -> Label) {
         self.card = KnowledgeCard.card(card)
@@ -142,7 +146,7 @@ struct KnowledgeCardButton<Label: View>: View {
                         .frame(width: 320)
                 }
                 #else
-                .sheet(isPresented: $isShown) { KnowledgeCardSheet(card: card) }
+                .sheet(isPresented: $isShown) { KnowledgeCardSheet(card: card).sheetTheme(isFelt: isFelt) }
                 #endif
         }
     }
@@ -161,13 +165,13 @@ private struct KnowledgeCardPage: View {
             KnowledgeCardAnswer(card: card)
             Text(verbatim: KnowledgeCardText.disclaimer)
                 .font(.footnote)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Theme.label2)
                 .fixedSize(horizontal: false, vertical: true)
         }
         // La feuille et la bulle héritent du style donné au bouton : on repart
         // du texte ordinaire.
         .font(.body)
-        .foregroundStyle(Color.primary)
+        .foregroundStyle(Theme.label)
         .multilineTextAlignment(.leading)
         .frame(maxWidth: .infinity, alignment: .leading)
     }
@@ -177,17 +181,29 @@ private struct KnowledgeCardPage: View {
 private struct KnowledgeCardSheet: View {
     let card: KnowledgeCard
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.isFelt) private var isFelt
 
     var body: some View {
         NavigationStack {
             ScrollView {
-                KnowledgeCardPage(card: card)
-                    .padding(.horizontal, 20)
-                    .padding(.bottom, 20)
+                if isFelt {
+                    // Rien ne s'écrit à même le ciel, trop vif pour de petits textes.
+                    KnowledgeCardPage(card: card)
+                        .tint(Brand.waterLight)
+                        .padding(18)
+                        .cardSurface(.card)
+                        .padding(.horizontal, 16)
+                        .padding(.bottom, 20)
+                } else {
+                    KnowledgeCardPage(card: card)
+                        .padding(.horizontal, 20)
+                        .padding(.bottom, 20)
+                }
             }
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
                     Button(String(localized: "Done", comment: "Onboarding navigation")) { dismiss() }
+                        .feltText(\.ink)
                 }
             }
         }

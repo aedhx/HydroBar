@@ -257,7 +257,7 @@ struct PastDrinkForm: View {
                 if isMain {
                     PieceFill(Capsule(), Brand.action, felt: FeltFill(.capsule, \.action))
                 } else {
-                    Capsule().fill(Brand.pillFill)
+                    PieceFill(Capsule(), Brand.pillFill, felt: FeltFill(.capsule, \.key, lift: .badge))
                 }
             }
             .contentShape(Capsule())

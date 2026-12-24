@@ -32,4 +32,14 @@ extension View {
         cardSurface(level)
     }
 }
+
+/// Une période sans prise : sous la Feutrine, le message et son bouton se posent
+/// sur une carte ; à même le ciel, ils seraient trop pâles.
+struct FeltEmptyCard: ViewModifier {
+    @Environment(\.isFelt) private var isFelt
+
+    func body(content: Content) -> some View {
+        if isFelt { content.padding(.vertical, 6).frame(maxWidth: .infinity).statCardBackground() } else { content }
+    }
+}
 #endif

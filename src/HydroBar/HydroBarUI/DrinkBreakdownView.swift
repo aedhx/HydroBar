@@ -20,6 +20,9 @@ struct DrinkBreakdownView: View, Equatable {
     /// Colonne des icônes, de largeur fixe : les noms s'alignent.
     @ScaledMetric(relativeTo: .callout) private var iconWidth: CGFloat = 22
 
+    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.isFelt) private var isFelt
+
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             GeometryReader { proxy in
@@ -84,6 +87,7 @@ struct DrinkBreakdownView: View, Equatable {
     }
 
     private func color(of slice: DrinkBreakdown.Slice) -> Color {
-        Color(drinkTint: DrinkPalette.tint(at: drink(of: slice).tint))
+        let tint = drink(of: slice).tint
+        return isFelt ? Color(DrinkPalette.felt(at: tint, in: .of(colorScheme))) : Color(drinkTint: DrinkPalette.tint(at: tint))
     }
 }

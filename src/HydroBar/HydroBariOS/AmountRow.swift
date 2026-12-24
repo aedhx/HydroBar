@@ -17,6 +17,8 @@ struct AmountRow: View {
     var onClear: (() -> Void)?
     let onCommit: (Double) -> Void
 
+    @Environment(\.isFelt) private var isFelt
+
     var body: some View {
         let unit = manager.selectedUnit
         LabeledContent {
@@ -28,12 +30,13 @@ struct AmountRow: View {
                 fieldWidth: 90,
                 suffix: unit.symbol,
                 unit: unit,
+                isBordered: !isFelt,
                 placeholder: placeholderMl.map { NumberInput.fieldText(unit.fromMl($0), fractionDigits: unit.inputFractionDigits) },
                 onClear: onClear,
                 onCommit: { onCommit(manager.mlValue(from: $0)) }
             )
         } label: {
-            title
+            title.feltText(\.ink)
         }
     }
 }

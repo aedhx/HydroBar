@@ -38,6 +38,7 @@ struct HabitCueEditor: View {
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button(String(localized: "Cancel", comment: "Cancel button")) { dismiss() }
+                        .feltText(\.ink)
                 }
                 ToolbarItem(placement: .principal) {
                     Text(verbatim: HabitCueEditorText.title)
@@ -53,6 +54,7 @@ struct HabitCueEditor: View {
                         dismiss()
                     }
                     .disabled(cue == nil)
+                    .feltText(cue == nil ? \.skyInk2 : \.ink)
                 }
             }
         }
@@ -106,15 +108,17 @@ struct HabitCueEditor: View {
                 if isChosen {
                     PieceFill(shape, Brand.action, felt: FeltFill(.rounded(22), \.action, lift: .badge))
                 } else {
-                    shape.fill(Brand.inset)
+                    PieceFill(shape, Brand.inset, felt: FeltFill(.rounded(22), \.key, lift: .badge))
                 }
             }
-            .overlay(shape.strokeBorder(isChosen ? Color.clear : Brand.keyRim, lineWidth: 1))
+            .overlay { GlassRim(shape, isChosen ? Color.clear : Brand.keyRim) }
             .contentShape(shape)
         }
         .buttonStyle(PressableStyle())
         .accessibilityAddTraits(isChosen ? .isSelected : [])
     }
+
+    private var field: RoundedRectangle { RoundedRectangle(cornerRadius: 12, style: .continuous) }
 
     /// Le texte libre d'« Autre », à la suite de « Quand… ».
     private var words: some View {
@@ -132,8 +136,8 @@ struct HabitCueEditor: View {
             .focused($isWriting)
             .padding(.horizontal, 12)
             .frame(minHeight: 44)
-            .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Brand.inset))
-            .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(Brand.keyRim, lineWidth: 1))
+            .background { PieceFill(field, Brand.inset, felt: FeltFill(.rounded(12), \.rail, lift: .badge)) }
+            .overlay { GlassRim(field, Brand.keyRim) }
             .accessibilityLabel(Text(verbatim: HabitCueEditorText.when))
             .onChange(of: draft.text) { draft.limitText() }
             footnote(HabitCueEditorText.wordsNote(draft))

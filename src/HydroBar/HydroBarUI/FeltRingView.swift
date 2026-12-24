@@ -247,27 +247,15 @@ private struct FeltRingWater: View {
     }
 
     private var surface: some View {
-        let cloths = waves.waves.isEmpty ? [] : tones.waves.map {
-            FeltMaterial.cloth($0, grain: FeltRingMaterial.waterGrain(isPlain: contrast == .increased), scale: scale, atOnce: atOnce)
-        }
-        let thread = Color(tones.edge ?? FeltPalette.of(scheme).actionStitch)
+        let isPlain = contrast == .increased
+        let brush = FeltWaveBrush(waves: waves, tones: tones,
+                                  cloths: waves.waves.isEmpty ? [] : FeltWaveBrush.cloths(tones, isPlain: isPlain, scale: scale, atOnce: atOnce),
+                                  thread: Color(tones.edge ?? FeltPalette.of(scheme).actionStitch),
+                                  unit: size.diameter / 312, scale: scale, isSewn: size.isSewn)
         return Canvas { context, canvas in
             context.translateBy(x: canvas.width / 2, y: canvas.height / 2)
             context.rotate(by: .radians(waves.tilt))
-            for (rank, wave) in waves.waves.enumerated() where wave.top < waves.radius + 12 {
-                let crest = Path { $0.addLines(waves.crest(wave)) }
-                shade(crest, in: context)
-                let cloth = cloths[rank].map {
-                    GraphicsContext.Shading.tiledImage(Image(decorative: $0, scale: scale), origin: CGPoint(x: -wave.travel, y: 0))
-                }
-                context.fill(waves.under(wave), with: cloth ?? .color(Color(tones.waves[rank])))
-                if size.isSewn { fray(wave, tone: tones.waves[rank], in: context) }
-                if rank == 1, size.isSewn {
-                    var seam = context
-                    seam.clip(to: outsideTheNumber, style: FillStyle(eoFill: true))
-                    sew(wave, thread: thread, in: seam)
-                }
-            }
+            brush.draw(in: context, seamPlace: outsideTheNumber)
             if state.bubbles, let water = waves.waves.first { bubbles(above: water, in: context) }
         }
     }
@@ -280,50 +268,6 @@ private struct FeltRingWater: View {
             path.addRect(CGRect(x: -size.diameter, y: -size.diameter, width: 2 * size.diameter, height: 2 * size.diameter))
             if !whole.isEmpty { path.addPath(Path(roundedRect: whole, cornerRadius: min(whole.width, whole.height) * 0.3), transform: turn) }
         }
-    }
-
-    /// L'ombre d'une vague sur celle de derrière : quelques traits transparents plutôt qu'un flou par image.
-    private func shade(_ crest: Path, in context: GraphicsContext) {
-        let unit = size.diameter / 312
-        // Sur le miel et l'or, une ombre bleue tournerait à l'olive : elle est brune.
-        let tone = tones.edge?.hex ?? 0x050D29
-        for (width, opacity) in [(21.0, 0.02), (17, 0.03), (13, 0.045), (9, 0.065), (5.5, 0.08), (2.5, 0.09)] {
-            context.stroke(crest, with: .color(Color(FeltTone(tone, alpha: opacity))), lineWidth: width * unit)
-        }
-    }
-
-    /// Les brins de la crête : ils glissent avec la vague, en deux tracés.
-    private func fray(_ wave: RingWaves.Wave, tone: FeltTone, in context: GraphicsContext) {
-        let step: CGFloat = 0.55, shift = wave.travel, radius = waves.radius
-        var tufts = [Path(), Path()]
-        for index in Int(((shift - radius) / step).rounded(.up))...Int((shift + radius) / step) {
-            let strand = Strand.all[index & (Strand.all.count - 1)]
-            let x = CGFloat(index) * step - shift, y = wave.crest(at: x) + strand.depth
-            tufts[index & 1].move(to: CGPoint(x: x, y: y))
-            tufts[index & 1].addLine(to: CGPoint(x: x + strand.dx, y: y + strand.dy))
-        }
-        let style = StrokeStyle(lineWidth: 0.8, lineCap: .round)
-        context.stroke(tufts[0], with: .color(Color(tone.mixed(with: 0xFFFFFF, by: 0.07)).opacity(0.65)), style: style)
-        context.stroke(tufts[1], with: .color(Color(tone.mixed(with: 0x050D29, by: 0.05)).opacity(0.65)), style: style)
-    }
-
-    private struct Strand {
-        let depth, dx, dy: CGFloat
-
-        /// Une réserve de 256 brins, tirés une fois.
-        static let all: [Strand] = (0..<256).map { index in
-            func random(_ rank: UInt32) -> CGFloat { FeltBitmap.chance(UInt32(index) * 8 + rank, 21) }
-            let angle = -CGFloat.pi / 2 + (random(0) - 0.5) * 2.7, length = (2.6 + random(1) * random(1) * 5.4) * 0.34
-            return Strand(depth: random(2) * 1.2, dx: cos(angle) * length, dy: sin(angle) * length)
-        }
-    }
-
-    private func sew(_ wave: RingWaves.Wave, thread: Color, in context: GraphicsContext) {
-        let unit = size.diameter / 312, width = max(1.9 * unit, 1.2)
-        let seam = Path { $0.addLines(waves.crest(wave, lowered: 9 * unit)) }
-        let style = { StrokeStyle(lineWidth: $0, lineCap: .round, lineJoin: .round, dash: [7 * unit, 6 * unit], dashPhase: wave.travel) }
-        context.stroke(seam.offsetBy(dx: 0, dy: 1.4 * unit), with: .color(Color(FeltTone(0x050D29, alpha: 0.3))), style: style(width + 1))
-        context.stroke(seam, with: .color(thread), style: style(width))
     }
 
     /// Six bulles qui montent du fond, placées selon la phase, comme sous le Verre.

@@ -1164,8 +1164,8 @@ un appel dès qu'il dure plus de 2 minutes. L'iPhone, lui, continue de sonner : 
 Pour les captures de QA au simulateur, le build Debug (`#if DEBUG`, absent de Release)
 accepte ces arguments de `xcrun simctl launch` :
 
-- `-HBScreen today|log|stats|settings|streak|appearance|support|onboarding` : ouvre
-  directement un écran (`stats` : la page du tableau de bord ; `streak` : la feuille de la série ;
+- `-HBScreen today|log|stats|settings|streak|pause|appearance|support|onboarding` : ouvre
+  directement un écran (`stats` : la page du tableau de bord ; `streak` : la feuille de la série ; `pause` : la même, sur le formulaire de pause ;
   `appearance`, `support` : la page des Réglages) ;
 - `-HBPage dashboard` : ouvre l'app sur la page du tableau de bord ;
 - `-HBDashboard "period=quarter;drinks=coffee,tea;days=weekdays"` : impose la
@@ -1226,7 +1226,8 @@ accepte ces arguments de `xcrun simctl launch` :
   toujours sous la forme `<id>:<jour>` ; les défis « sans X », § 13) : carte Défi au jour 3, les
   jours précédents validés ; jour 0 (`wakeGlass:0`) : défi prévu, « Commence
   demain » ; `-HBChallenge end:<n>` : bilan avec n jours validés ;
-- `-HBChallengeDetail on|large` : ouvre le détail du défi en cours au lancement (avec `-HBChallenge`), à mi-hauteur ou en grand ;
+- `-HBChallengeDetail on|large|chooser` : ouvre le détail du défi en cours au lancement (avec `-HBChallenge`), à mi-hauteur ou en grand, ou le choix d'un défi ;
+- `-HBHold <ml>` : « Maintenir pour ajouter » part seul et s'arrête à cette quantité, bouton enfoncé ;
 - `-HBTodayAnchor log|reason|support|end` : fait défiler Aujourd'hui jusqu'à l'aperçu du journal (`log`), la carte de la raison (`reason`, avec `-HBResetUsageReason YES -hasCompletedOnboarding YES`), la mention Soutien (`support`, avec `-HBSupportNudge YES`) ou jusqu'au bas de la vitre (`end`, environ 28 pt avant le vrai bas : débogage seulement). La carte de la raison et la mention Soutien sont des plaques ponctuelles : une seule à la fois, après une plaque d'objectif adaptatif (§ 12) ;
 - Disposition et touches pour les captures : `-todayLayout '<json>'` et
   `-quickPresets '<json>'` ne s'appliquent **pas** au simulateur. Écrire plutôt les

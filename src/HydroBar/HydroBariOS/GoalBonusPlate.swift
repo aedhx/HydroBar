@@ -15,6 +15,7 @@ struct GoalBonusPlate: View {
     let format: (Double) -> String
     let onAdd: () -> Void
     let onDismiss: () -> Void
+    @Environment(\.isFelt) private var isFelt
 
     private var isHeat: Bool {
         if case .heat = item.source { return true }
@@ -29,7 +30,9 @@ struct GoalBonusPlate: View {
                   actionTitle: GoalBonus.actionTitle(for: item, format: format),
                   onAction: onAdd, onDismiss: onDismiss) {
             // La marque Météo d'Apple accompagne toujours la chaleur.
-            if isHeat { WeatherAttributionView() }
+            if isHeat {
+                if isFelt { WeatherAttributionView().tint(Brand.waterLight) } else { WeatherAttributionView() }
+            }
         }
     }
 }

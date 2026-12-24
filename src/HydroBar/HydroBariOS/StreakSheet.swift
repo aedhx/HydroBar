@@ -13,7 +13,7 @@ struct StreakSheet: View {
     @ObservedObject var manager: HydrationManager
     @ObservedObject private var milestones: MilestoneTracker
     @Environment(\.dismiss) private var dismiss
-    @State private var showsPauseForm = false
+    @State private var showsPauseForm = StreakSheet.opensPauseForm
     /// Le jalon dont la carte est rouverte.
     @State private var reopened: Milestone?
     /// Le médaillon où VoiceOver revient, la carte fermée.
@@ -25,6 +25,15 @@ struct StreakSheet: View {
     }
 
     private var status: StreakStatus { manager.streakStatus }
+
+    /// Debug `-HBScreen pause` : la feuille s'ouvre sur la pause (captures).
+    private static var opensPauseForm: Bool {
+        #if DEBUG
+        UserDefaults.standard.string(forKey: "HBScreen") == "pause"
+        #else
+        false
+        #endif
+    }
 
     // Le conteneur reprend celui de StatisticsSheet (NavigationStack, titre
     // central en Bricolage, Terminé, fond et apparence du thème).
@@ -42,6 +51,7 @@ struct StreakSheet: View {
                     }
                     ToolbarItem(placement: .confirmationAction) {
                         Button(String(localized: "Done", comment: "Onboarding navigation")) { dismiss() }
+                            .feltText(\.ink)
                     }
                 }
         }
@@ -230,6 +240,7 @@ struct StreakSheet: View {
 /// jamais rouge.
 struct StreakDayDot: View {
     let mark: DayMark
+    @Environment(\.isFelt) private var isFelt
 
     var body: some View {
         ZStack {
@@ -241,7 +252,7 @@ struct StreakDayDot: View {
             case .paused:
                 Capsule().fill(Brand.labelOnDark2.opacity(0.6)).frame(width: 12, height: 3)
             case .missed:
-                Circle().strokeBorder(Brand.labelOnDark.opacity(0.25), lineWidth: 1.5).frame(width: 14, height: 14)
+                Circle().strokeBorder(Brand.labelOnDark.opacity(isFelt ? 0.55 : 0.25), lineWidth: 1.5).frame(width: 14, height: 14)
             case .inProgress:
                 Image(systemName: "drop").foregroundStyle(Brand.waterLight)
             case .beforeStart:

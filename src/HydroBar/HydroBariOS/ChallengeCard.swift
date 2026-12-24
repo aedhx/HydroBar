@@ -26,11 +26,15 @@ enum ChallengeSheet: String, Identifiable {
 
     var id: String { rawValue }
 
-    /// Debug : `-HBChallengeDetail on` ouvre le détail du défi au lancement
-    /// (captures). Toujours `nil` en Release.
+    /// Debug : `-HBChallengeDetail on` ouvre le détail du défi au lancement,
+    /// `chooser` le choix d'un défi (captures). Toujours `nil` en Release.
     static var atLaunch: ChallengeSheet? {
         #if DEBUG
-        ["on", "large"].contains(UserDefaults.standard.string(forKey: "HBChallengeDetail")) ? .detail : nil
+        switch UserDefaults.standard.string(forKey: "HBChallengeDetail") {
+        case "on", "large": .detail
+        case "chooser": .chooser
+        default: nil
+        }
         #else
         nil
         #endif

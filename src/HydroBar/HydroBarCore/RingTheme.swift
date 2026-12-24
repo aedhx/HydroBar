@@ -111,9 +111,15 @@ struct FeltPalette {
     let ink, ink2: FeltTone
     /// Le texte secondaire posé à même le ciel.
     let skyInk2: FeltTone
+    /// Un lien posé à même le ciel : `accent` y serait trop pâle de jour.
+    let skyAccent: FeltTone
     /// Liens, icônes et choix en cours ; `water` pour les aplats d'eau.
     let accent, water: FeltTone
     let goal, goalLight, warning: FeltTone
+    /// Les barres et les cases du tableau de bord : de grands aplats, plus vifs que les textes.
+    let barWater, barGoal, barBeyond: FeltTone
+    /// Un geste qui retire quelque chose.
+    let danger: FeltTone
     /// Sur le vert de l'objectif (la pastille ✓).
     let onGoal: FeltTone
     /// Le bouton d'allure et ses trous.
@@ -125,7 +131,9 @@ struct FeltPalette {
     let control, controlRim, keyRim, rim, hairline: FeltTone
     /// Le bouton rond posé sur le ciel : une pièce, pas un voile.
     let skyControl: FeltTone
-    let inset, pill, emptyCell, well, glassWall: FeltTone
+    let inset, pill, emptyCell, well: FeltTone
+    /// La paroi du verre de « Cul sec ».
+    let glass: FeltTone
 
     static let day = FeltPalette(
         isNight: false,
@@ -134,12 +142,13 @@ struct FeltPalette {
         rail: 0xD5E6EA, railStitch: 0x7FB4CF, hole: 0xC3E2EE, cardStitch: 0xF2A077,
         sea: [0x4AA9EA, 0x2B87E3, 0x1C67D0],
         actionStitch: 0xBFE2FF, seaStitch: [0xD3F0FF, 0xBFE2FF, 0xA9D6FF], star: 0xFFE9A8, badge: 0xDF5F2F, onBadge: 0xFFFFFF,
-        ink: 0x14255C, ink2: 0x475385, skyInk2: 0x3A2A5E,
+        ink: 0x14255C, ink2: 0x475385, skyInk2: 0x3A2A5E, skyAccent: 0x12357A,
         accent: 0x1756AE, water: 0x2B87E3,
-        goal: 0x17693A, goalLight: 0x3E9B66, warning: 0x9A4008, onGoal: 0xFFFFFF,
+        goal: 0x17693A, goalLight: 0x3E9B66, warning: 0x9A4008,
+        barWater: 0x2478D2, barGoal: 0x2F8A57, barBeyond: 0x17693A, danger: 0xAE1C28, onGoal: 0xFFFFFF,
         pace: 0xFFCF5C, paceHoles: 0x3A2404, onWater: 0xFBF3E1,
         control: ink(0.07), controlRim: ink(0.14), keyRim: ink(0.12), rim: ink(0.10), hairline: ink(0.16), skyControl: 0xFBF3E1,
-        inset: ink(0.05), pill: ink(0.07), emptyCell: ink(0.10), well: ink(0.07), glassWall: ink(0.65))
+        inset: ink(0.05), pill: ink(0.07), emptyCell: ink(0.10), well: ink(0.07), glass: 0xE3F1F5)
 
     static let night = FeltPalette(
         isNight: true,
@@ -148,12 +157,13 @@ struct FeltPalette {
         rail: 0x2C3674, railStitch: 0x6F7FCF, hole: 0x10163B, cardStitch: 0x4C5AA8,
         sea: [0x2B57A8, 0x1F438C, 0x163370],
         actionStitch: 0xA9D6FF, seaStitch: [0x8FB6EE, 0x7FA6E2, 0x6C92D2], star: 0xFFE9A8, badge: 0x5FB6EC, onBadge: 0x14255C,
-        ink: 0xFBF3E1, ink2: 0xC3CDF0, skyInk2: 0xC3CDF0,
+        ink: 0xFBF3E1, ink2: 0xC3CDF0, skyInk2: 0xC3CDF0, skyAccent: 0x8FD0F7,
         accent: 0x8FD0F7, water: 0x3F9FEE,
-        goal: 0x63D391, goalLight: 0xB9F0D0, warning: 0xFFB25C, onGoal: 0x10163B,
+        goal: 0x63D391, goalLight: 0xB9F0D0, warning: 0xFFB25C,
+        barWater: 0x3F9FEE, barGoal: 0x63D391, barBeyond: 0xB9F0D0, danger: 0xFF9C94, onGoal: 0x10163B,
         pace: 0xFFCF5C, paceHoles: 0x3A2404, onWater: 0xFBF3E1,
         control: cream(0.12), controlRim: cream(0.16), keyRim: cream(0.12), rim: cream(0.10), hairline: cream(0.16), skyControl: 0x323C80,
-        inset: cream(0.06), pill: cream(0.12), emptyCell: cream(0.12), well: cream(0.12), glassWall: cream(0.60))
+        inset: cream(0.06), pill: cream(0.12), emptyCell: cream(0.12), well: cream(0.12), glass: 0x5A6BC0)
 
     private static func ink(_ alpha: Double) -> FeltTone { FeltTone(0x14255C, alpha: alpha) }
     private static func cream(_ alpha: Double) -> FeltTone { FeltTone(0xFBF3E1, alpha: alpha) }

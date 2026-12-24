@@ -45,6 +45,7 @@ struct PhoneOnboardingView: View {
     @State var rejectedPresets: Set<Int> = []
     @Namespace private var unitSelection
     @Environment(\.accessibilityReduceMotion) var reduceMotion
+    @Environment(\.isFelt) private var isFelt
     @ScaledMetric(relativeTo: .body) private var weightFieldWidth: CGFloat = 96
     /// Hauteur visible du défilement : chaque étape la remplit au moins, pour
     /// poser son bloc au milieu de la vitre.
@@ -119,6 +120,7 @@ struct PhoneOnboardingView: View {
             }
             .scrollIndicators(.hidden)
             .scrollBounceBehavior(.basedOnSize)
+            .modifier(FeltEdgeFade())
             .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { stepViewportHeight = $0 }
             // Sur le défilement et non sur tout l'écran : posée plus haut,
             // la barre du clavier décalait la vitre d'une trentaine de points.
@@ -215,22 +217,13 @@ extension PhoneOnboardingView {
                     .multilineTextAlignment(.leading)
                     .fixedSize(horizontal: false, vertical: true)
                 Spacer(minLength: 0)
-                Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
-                    .font(.system(size: 20, weight: .semibold))
-                    .foregroundStyle(isSelected ? Brand.waterLight : Brand.labelOnDark2.opacity(0.6))
+                ChoiceMark(isChosen: isSelected, size: 20)
                     .accessibilityHidden(true)
             }
             .padding(.horizontal, 16)
             .padding(.vertical, 12)
             .frame(maxWidth: .infinity, minHeight: 56, alignment: .leading)
-            .background(shape.fill(isSelected ? Brand.waterTint : Brand.inset))
-            .overlay {
-                if isSelected {
-                    shape.strokeBorder(Brand.waterLight.opacity(0.85), lineWidth: 2)
-                } else {
-                    shape.strokeBorder(Brand.keyRim, lineWidth: 1)
-                }
-            }
+            .choicePiece(radius: 14, isChosen: isSelected)
             .contentShape(shape)
         }
         .buttonStyle(PressableStyle())
@@ -265,7 +258,7 @@ extension PhoneOnboardingView {
         }
         .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(Brand.inset))
+        .panelPiece()
     }
 
     /// Le contrôle segmenté du site : un puits `fill`, le segment choisi en
@@ -301,16 +294,16 @@ extension PhoneOnboardingView {
         } label: {
             Text(verbatim: unit.pickerLabel)
                 .font(BrandFonts.text(16, weight: .bold, relativeTo: .callout))
-                .foregroundStyle(isSelected ? Color.white : Brand.labelOnDark2)
+                .foregroundStyle(isSelected ? Brand.labelOnAction : Brand.labelOnDark2)
                 .lineLimit(1)
                 .fixedSize()
                 .padding(.horizontal, 10)
                 .frame(maxWidth: .infinity, minHeight: 44)
                 .background {
                     if isSelected {
-                        RoundedRectangle(cornerRadius: 10, style: .continuous)
-                            .fill(Brand.action)
-                            .shadow(color: .black.opacity(0.14), radius: 3, y: 2)
+                        PieceFill(RoundedRectangle(cornerRadius: 10, style: .continuous), Brand.action,
+                                  felt: FeltFill(.rounded(10), \.action, lift: .badge))
+                            .shadow(color: .black.opacity(isFelt ? 0 : 0.14), radius: 3, y: 2)
                             .matchedGeometryEffect(id: "selectedUnit", in: unitSelection)
                     }
                 }
@@ -350,7 +343,7 @@ extension PhoneOnboardingView {
             HStack(spacing: 10) {
                 TextField("", text: $weightText,
                           prompt: Text(verbatim: GoalSuggestion.prefersPounds() ? "154" : "70")
-                              .foregroundStyle(Brand.labelOnDark2.opacity(0.75)))
+                              .foregroundStyle(Brand.labelOnDark2.opacity(isFelt ? 1 : 0.75)))
                     .keyboardType(.decimalPad)
                     .font(BrandFonts.text(17, weight: .semibold, relativeTo: .body))
                     .monospacedDigit()
@@ -387,7 +380,7 @@ extension PhoneOnboardingView {
         }
         .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(Brand.inset))
+        .panelPiece()
     }
 
     private func useSuggestionKey(_ suggestion: Double) -> some View {
@@ -438,7 +431,7 @@ extension PhoneOnboardingView {
             .tint(Brand.action)
             .padding(.horizontal, 16)
             .padding(.vertical, 12)
-            .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(Brand.inset))
+            .panelPiece()
 
             if remindersDenied {
                 Button(remindersDeniedLabel) {
@@ -497,8 +490,7 @@ extension PhoneOnboardingView {
                         .padding(.horizontal, 22)
                         .padding(.vertical, 12)
                         .frame(minHeight: 56)
-                        .background(shape.fill(Brand.glassControl))
-                        .overlay(shape.strokeBorder(Brand.glassControlRim, lineWidth: 1))
+                        .secondaryPiece(shape, felt: .key)
                         .contentShape(shape)
                 }
                 .buttonStyle(PressableStyle())
@@ -508,13 +500,13 @@ extension PhoneOnboardingView {
                 Text(isLast ? String(localized: "Done", comment: "Onboarding navigation")
                             : OnboardingView.nextTitle(step: step, reason: reason))
                     .font(BrandFonts.text(18, weight: .bold, relativeTo: .headline))
-                    .foregroundStyle(.white)
+                    .foregroundStyle(Brand.labelOnAction)
                     .lineLimit(1)
                     .minimumScaleFactor(0.8)
                     .padding(.horizontal, 12)
                     .padding(.vertical, 12)
                     .frame(maxWidth: .infinity, minHeight: 56)
-                    .background { PieceFill(shape, Brand.action, felt: FeltFill(.key, \.action, lift: .button)) }
+                    .background { PieceFill(shape, Brand.action, felt: FeltFill(.key, \.action, lift: .button, stitch: \.actionStitch)) }
                     .overlay { GlassRim(shape, Brand.keyRim) }
                     .contentShape(shape)
             }
@@ -525,7 +517,11 @@ extension PhoneOnboardingView {
         .padding(.top, 14)
         .padding(.bottom, 16)
         .overlay(alignment: .top) {
-            Rectangle().fill(Brand.hairline).frame(height: 1)
+            if isFelt {
+                FeltSeam(style: .hairline, \.cardStitch).frame(height: 2).padding(.horizontal, 16)
+            } else {
+                Rectangle().fill(Brand.hairline).frame(height: 1)
+            }
         }
     }
 

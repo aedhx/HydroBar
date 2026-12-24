@@ -26,7 +26,7 @@ struct BottleView: View {
             VStack(alignment: .leading, spacing: 8) {
                 Text(statusText)
                     .font(Theme.Font.calloutMedium)
-                    .foregroundColor(.secondary)
+                    .foregroundStyle(Theme.label2)
                     .contentTransition(.numericText(value: drunk))
 
                 if isFinished {
@@ -73,10 +73,11 @@ struct BottleView: View {
                 .frame(minWidth: 28)
                 .padding(.vertical, 4)
                 .padding(.horizontal, 6)
-                .background(
-                    RoundedRectangle(cornerRadius: Theme.Radius.row)
-                        .fill(reached ? Theme.water.opacity(0.25) : Color.primary.opacity(0.06))
-                )
+                .background {
+                    PieceFill(RoundedRectangle(cornerRadius: Theme.Radius.row),
+                              reached ? Theme.water.opacity(0.25) : Color.primary.opacity(0.06),
+                              felt: FeltFill(.rounded(Theme.Radius.row), reached ? \.keyStrong : \.key, lift: .badge))
+                }
         }
         .buttonStyle(.plain)
         .disabled(reached)

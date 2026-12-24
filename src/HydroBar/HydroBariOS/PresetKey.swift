@@ -143,7 +143,7 @@ struct PresetKey: View {
                     Image(systemName: "pencil.circle.fill")
                         .font(.system(size: 18, weight: .semibold))
                         .symbolRenderingMode(.palette)
-                        .foregroundStyle(.white, Brand.action)
+                        .foregroundStyle(Brand.labelOnAction, Brand.action)
                         .offset(x: 6, y: -6)
                         .accessibilityHidden(true)
                 }

@@ -95,7 +95,7 @@ struct TodayDrinksRow: View, Equatable {
                 .font(.system(size: badgeSize * 0.52, weight: .bold))
                 .foregroundStyle(Brand.labelOnDark)
                 .frame(width: badgeSize, height: badgeSize)
-                .background(Circle().fill(Brand.pillFill))
+                .background { PieceFill(Circle(), Brand.pillFill, felt: FeltFill(.capsule, \.key, lift: .badge)) }
                 .accessibilityHidden(true)
         }
     }

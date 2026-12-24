@@ -22,6 +22,7 @@ struct DashboardCalendarView: View, Equatable {
     /// Largeur mesurée de la carte : 280 pt dans le popover Mac.
     @State private var width: CGFloat = 0
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.isFelt) private var isFelt
 
     private let calendar = Calendar.current
 
@@ -133,7 +134,7 @@ struct DashboardCalendarView: View, Equatable {
                 .aspectRatio(1, contentMode: .fit)
                 .frame(width: side, height: side)
                 .frame(maxWidth: side == nil ? .infinity : nil)
-                .shadow(color: fill == .beyond ? goalGlow : .clear, radius: 2)
+                .shadow(color: fill == .beyond && !isFelt ? goalGlow : .clear, radius: 2)
                 .overlay {
                     if day.date == snapshot.today {
                         RoundedRectangle(cornerRadius: radius)
@@ -166,10 +167,11 @@ struct DashboardCalendarView: View, Equatable {
         lhs.snapshot == rhs.snapshot && lhs.unit == rhs.unit
     }
 
-    /// Case hors période (grille de 30 jours) : contour en pointillés.
+    /// Case hors période (grille de 30 jours) : contour en pointillés, plein sous
+    /// la Feutrine, où des pointillés se liraient comme une couture.
     private var placeholderCell: some View {
         RoundedRectangle(cornerRadius: Theme.Radius.row)
-            .strokeBorder(Theme.label2.opacity(0.3), style: StrokeStyle(lineWidth: 1, dash: [3, 3]))
+            .strokeBorder(Theme.label2.opacity(0.3), style: StrokeStyle(lineWidth: 1, dash: isFelt ? [] : [3, 3]))
             .aspectRatio(1, contentMode: .fit)
             .frame(maxWidth: .infinity)
             .accessibilityHidden(true)
@@ -227,9 +229,9 @@ struct DashboardCalendarView: View, Equatable {
         switch fill {
         case .excluded: return Brand.emptyCell.opacity(0.35)
         case .empty: return Brand.emptyCell
-        case .partial(let share): return Brand.waterLight.opacity(0.25 + 0.6 * share)
-        case .goal: return Brand.goal
-        case .beyond: return Brand.goalLight
+        case .partial(let share): return Brand.barWater.opacity(0.25 + 0.6 * share)
+        case .goal: return Brand.barGoal
+        case .beyond: return Brand.barBeyond
         }
         #else
         switch fill {

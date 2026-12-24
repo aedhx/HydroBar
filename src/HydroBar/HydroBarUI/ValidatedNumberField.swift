@@ -82,14 +82,14 @@ struct ValidatedNumberField: View {
 
                 if let suffix {
                     Text(verbatim: suffix)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Theme.label2)
                 }
             }
 
             if rejected, rejection == nil {
                 Text(Self.boundsHint(range: range, format: format))
                     .font(Theme.Font.footnote)
-                    .foregroundColor(.orange)
+                    .foregroundStyle(Theme.warning)
                     .fixedSize(horizontal: fieldWidth != nil, vertical: true)
             }
         }

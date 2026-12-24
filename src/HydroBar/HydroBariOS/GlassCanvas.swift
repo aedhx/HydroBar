@@ -80,15 +80,17 @@ struct GlassCanvas: View, Animatable {
 
     /// Verre droit légèrement évasé : le haut 12 % plus large que le fond,
     /// fond arrondi ; centré, proportions 0,62.
-    static func glassPath(in size: CGSize, inset: CGFloat) -> Path {
+    /// `isOpen` : `inset` ne porte pas sur le haut, resté ouvert.
+    static func glassPath(in size: CGSize, inset: CGFloat, isOpen: Bool = false) -> Path {
         let height = min(size.height, size.width / 0.62)
         let top = height * 0.62
         let bottom = top * 0.88
         let originX = (size.width - top) / 2
         let originY = (size.height - height) / 2
         let radius: CGFloat = 22
-        let left = CGPoint(x: originX + inset, y: originY + inset)
-        let right = CGPoint(x: originX + top - inset, y: originY + inset)
+        let rim = originY + (isOpen ? 0 : inset)
+        let left = CGPoint(x: originX + inset, y: rim)
+        let right = CGPoint(x: originX + top - inset, y: rim)
         let bottomLeft = CGPoint(x: originX + (top - bottom) / 2 + inset, y: originY + height - inset)
         let bottomRight = CGPoint(x: originX + (top + bottom) / 2 - inset, y: originY + height - inset)
         var path = Path()

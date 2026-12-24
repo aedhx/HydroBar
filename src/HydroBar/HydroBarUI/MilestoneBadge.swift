@@ -25,7 +25,33 @@ struct MilestoneBadge: View {
     private static let unearned = Color.white
     #endif
 
+    @Environment(\.isFelt) private var isFelt
+    @Environment(\.colorScheme) private var scheme
+
     var body: some View {
+        face
+            .frame(width: size, height: size)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(Text(verbatim: milestone.title))
+            .accessibilityValue(earned
+                                ? Text("Earned", comment: "VoiceOver value of an earned milestone")
+                                : Text("Not yet", comment: "VoiceOver value of a milestone not reached yet"))
+    }
+
+    @ViewBuilder private var face: some View {
+        if isFelt { felt } else { glass }
+    }
+
+    /// Obtenu : un rond de feutrine miel, posé, chiffre marine. À venir : la même découpe,
+    /// pâle et à plat ; le chiffre reste lisible.
+    private var felt: some View {
+        let palette = FeltPalette.of(scheme)
+        return numeral(Color(earned ? FeltPalette.day.ink : palette.ink2))
+            .frame(width: size, height: size)
+            .background { FeltFill(.capsule, earned ? \.pace : \.rail, lift: earned ? .piece : .badge) }
+    }
+
+    private var glass: some View {
         ZStack {
             Circle()
                 .fill(earned
@@ -36,17 +62,15 @@ struct MilestoneBadge: View {
             Circle()
                 .inset(by: size * 0.12)
                 .strokeBorder((earned ? Self.ink : Self.unearned).opacity(earned ? 0.14 : 0.06), lineWidth: 1)
-            Text(verbatim: milestone.badgeText)
-                .font(numeralFont)
-                .monospacedDigit()
-                .foregroundStyle(earned ? Self.ink : Self.unearned.opacity(0.4))
+            numeral(earned ? Self.ink : Self.unearned.opacity(0.4))
         }
-        .frame(width: size, height: size)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(Text(verbatim: milestone.title))
-        .accessibilityValue(earned
-                            ? Text("Earned", comment: "VoiceOver value of an earned milestone")
-                            : Text("Not yet", comment: "VoiceOver value of a milestone not reached yet"))
+    }
+
+    private func numeral(_ color: Color) -> some View {
+        Text(verbatim: milestone.badgeText)
+            .font(numeralFont)
+            .monospacedDigit()
+            .foregroundStyle(color)
     }
 
     private var numeralFont: Font {

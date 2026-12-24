@@ -67,12 +67,13 @@ struct StatsSection<Content: View>: View {
 struct StatsEmptyState: View {
     let systemImage: String
     let message: Text
+    @Environment(\.isFelt) private var isFelt
 
     var body: some View {
         VStack(spacing: Theme.Spacing.title) {
             Image(systemName: systemImage)
                 .font(.system(size: 20, weight: .light))
-                .foregroundStyle(.tertiary)
+                .foregroundStyle(isFelt ? AnyShapeStyle(Theme.label2) : AnyShapeStyle(.tertiary))
                 .accessibilityHidden(true)
 
             message
@@ -88,17 +89,17 @@ struct StatsEmptyState: View {
         .frame(maxWidth: .infinity)
         .padding(.horizontal, Theme.Spacing.tile)
         .padding(.vertical, 16)
-        .background(
-            RoundedRectangle(cornerRadius: Theme.Radius.card)
-                .fill(Theme.label.opacity(0.03))
-        )
-        .overlay(
+        .background {
+            if !isFelt { RoundedRectangle(cornerRadius: Theme.Radius.card).fill(Theme.label.opacity(0.03)) }
+        }
+        .overlay {
             // Pointillés, comme les cases hors période de la heatmap : « rien
-            // ici pour l'instant ».
-            RoundedRectangle(cornerRadius: Theme.Radius.card)
-                .strokeBorder(Theme.label2.opacity(0.3),
-                              style: StrokeStyle(lineWidth: 1, dash: [4, 3]))
-        )
+            // ici pour l'instant ». La feutrine réserve les siens aux coutures.
+            if !isFelt {
+                RoundedRectangle(cornerRadius: Theme.Radius.card)
+                    .strokeBorder(Theme.label2.opacity(0.3), style: StrokeStyle(lineWidth: 1, dash: [4, 3]))
+            }
+        }
     }
 }
 
@@ -106,8 +107,17 @@ struct StatsEmptyState: View {
 
 extension View {
     /// Bulle affichée sur un graphique pour le jour ou l'heure pointés.
-    func statsTooltip() -> some View {
-        padding(6)
-            .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: Theme.Radius.row))
+    func statsTooltip() -> some View { modifier(StatsTooltip()) }
+}
+
+private struct StatsTooltip: ViewModifier {
+    @Environment(\.isFelt) private var isFelt
+
+    @ViewBuilder func body(content: Content) -> some View {
+        if isFelt {
+            content.padding(.horizontal, 10).padding(.vertical, 6).background { FeltFill(.rounded(10), \.plate, lift: .badge) }
+        } else {
+            content.padding(6).background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: Theme.Radius.row))
+        }
     }
 }

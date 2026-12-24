@@ -44,8 +44,8 @@ struct UsageReasonPrompt: View {
             .padding(.horizontal, 12)
             .padding(.vertical, 10)
             .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
-            .background(shape.fill(Brand.inset))
-            .overlay(shape.strokeBorder(Brand.keyRim, lineWidth: 1))
+            .background { PieceFill(shape, Brand.inset, felt: FeltFill(.rounded(12), \.key)) }
+            .overlay { GlassRim(shape, Brand.keyRim) }
             .contentShape(shape)
     }
 }

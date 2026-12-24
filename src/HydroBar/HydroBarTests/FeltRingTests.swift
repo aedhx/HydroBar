@@ -65,6 +65,15 @@ import Testing
         #expect(zip(levels, levels.dropFirst()).allSatisfy { $0 > $1 })
     }
 
+    /// Dans le verre de « Cul sec », bien plus haut que large, l'eau descend jusqu'au fond, penchée ou non.
+    @Test func theWaterReachesTheBottomOfTheGlass() throws {
+        for tilt in Self.tilts {
+            let waves = RingWaves(glassWidth: 240, height: 430, tilt: tilt, phase: 0, swell: 1)
+            let front = waves.under(try #require(waves.waves.last)).applying(CGAffineTransform(rotationAngle: tilt))
+            for x in [-110.0, 0, 110] { #expect(front.contains(CGPoint(x: x, y: 425)), "\(x), penché de \(tilt)") }
+        }
+    }
+
     // MARK: - Le pourcentage
 
     /// De jour, chaque point du chiffre est écrit une fois, d'une couleur qui se lit sur ce qu'il a
