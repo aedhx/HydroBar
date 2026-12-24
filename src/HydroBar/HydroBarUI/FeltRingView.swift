@@ -23,15 +23,20 @@ extension FeltPalette {
     }
 }
 
-/// Une image de l'anneau, débord compris, posée sur son cadre.
-private struct RingImage: View {
-    let image: CGImage
+/// Une image de l'anneau, débord compris, posée sur son cadre ; en attendant, l'aplat.
+private struct RingImage<Flat: View>: View {
+    let image: CGImage?
     let size: FeltRingSize
+    @ViewBuilder let flat: Flat
 
     var body: some View {
-        Image(decorative: image, scale: 1)
-            .resizable()
-            .frame(width: size.diameter + 2 * size.bleed, height: size.diameter + 2 * size.bleed)
+        FeltArrival(isReady: image != nil) {
+            if let image {
+                Image(decorative: image, scale: 1)
+                    .resizable()
+                    .frame(width: size.diameter + 2 * size.bleed, height: size.diameter + 2 * size.bleed)
+            }
+        } flat: { flat }
             .frame(width: size.diameter, height: size.diameter)
     }
 }
@@ -41,10 +46,13 @@ struct FeltRail: View {
     let size: FeltRingSize
     @Environment(\.colorScheme) private var scheme
     @Environment(\.displayScale) private var scale
+    @Environment(\.drawsFeltAtOnce) private var atOnce
 
     var body: some View {
         let palette = FeltPalette.of(scheme)
-        RingImage(image: FeltRingMaterial.rail(size, tone: palette.rail, thread: palette.railStitch, scale: scale), size: size)
+        RingImage(image: FeltRingMaterial.rail(size, tone: palette.rail, thread: palette.railStitch, scale: scale, atOnce: atOnce), size: size) {
+            Circle().strokeBorder(Color(palette.rail), lineWidth: size.thickness)
+        }
     }
 }
 
@@ -55,7 +63,6 @@ struct FeltTube: View, Animatable {
     var progress: Double
     let tones: RingFelt.Tones
     let size: FeltRingSize
-    @Environment(\.displayScale) private var scale
 
     var animatableData: Double {
         get { progress }
@@ -64,21 +71,45 @@ struct FeltTube: View, Animatable {
 
     var body: some View {
         let laps = RingFill.arcFractions(progress: progress)
-        let shadow = FeltRingMaterial.shadow(size)
-        let first = FeltRingMaterial.roll(size, tone: tones.tube, scale: scale)
-        let second = laps.second > 0 ? FeltRingMaterial.roll(size, tone: tones.secondLap, scale: scale) : nil
-        Canvas { context, canvas in
-            context.translateBy(x: canvas.width / 2, y: canvas.height / 2)
+        ZStack {
             // À 0, les deux bouts feraient un point : rien.
-            if laps.first > 0.001 { Lap(roll: first, shadow: shadow, size: size, fraction: laps.first).draw(in: context) }
-            if let second { Lap(roll: second, shadow: shadow, size: size, fraction: laps.second).draw(in: context) }
+            if laps.first > 0.001 { FeltLap(fraction: laps.first, tone: tones.tube, size: size) }
+            if laps.second > 0 { FeltLap(fraction: laps.second, tone: tones.secondLap, size: size) }
         }
-        .frame(width: size.diameter + 2 * size.bleed, height: size.diameter + 2 * size.bleed)
         .frame(width: size.diameter, height: size.diameter)
         .allowsHitTesting(false)
     }
+}
 
-    /// Un tour : l'anneau entier découpé en part de tarte, et un bout rond à chaque extrémité.
+/// Un tour : un arc en aplat, au bon niveau dès la première image, puis le boudin.
+private struct FeltLap: View {
+    let fraction: Double
+    let tone: FeltTone
+    let size: FeltRingSize
+    @Environment(\.displayScale) private var scale
+    @Environment(\.drawsFeltAtOnce) private var atOnce
+
+    var body: some View {
+        let roll = FeltRingMaterial.roll(size, tone: tone, scale: scale, atOnce: atOnce), shadow = FeltRingMaterial.shadow(size, atOnce: atOnce)
+        FeltArrival(isReady: roll != nil && shadow != nil) {
+            if let roll, let shadow {
+                Canvas { context, canvas in
+                    context.translateBy(x: canvas.width / 2, y: canvas.height / 2)
+                    Lap(roll: roll, shadow: shadow, size: size, fraction: fraction).draw(in: context)
+                }
+                .frame(width: size.diameter + 2 * size.bleed, height: size.diameter + 2 * size.bleed)
+            }
+        } flat: {
+            Circle()
+                .trim(from: 0, to: fraction)
+                .stroke(Color(tone), style: StrokeStyle(lineWidth: size.thickness, lineCap: .round))
+                .rotationEffect(.degrees(-90))
+                .frame(width: 2 * size.radius, height: 2 * size.radius)
+        }
+        .frame(width: size.diameter, height: size.diameter)
+    }
+
+    /// L'anneau entier découpé en part de tarte, et un bout rond à chaque extrémité.
     @MainActor private struct Lap {
         let roll, shadow: FeltRingMaterial.Roll
         let size: FeltRingSize
@@ -156,6 +187,7 @@ struct FeltPaceButton: View, Animatable {
     let size: FeltRingSize
     @Environment(\.colorScheme) private var scheme
     @Environment(\.displayScale) private var scale
+    @Environment(\.drawsFeltAtOnce) private var atOnce
 
     var animatableData: Double {
         get { fraction }
@@ -164,8 +196,14 @@ struct FeltPaceButton: View, Animatable {
 
     var body: some View {
         let side = FeltRingMaterial.buttonSide(size), angle = min(max(fraction, 0), 1) * 2 * .pi
-        Image(decorative: FeltRingMaterial.button(size, palette: .of(scheme), scale: scale), scale: 1)
-            .resizable()
+        let palette = FeltPalette.of(scheme), image = FeltRingMaterial.button(size, palette: palette, scale: scale, atOnce: atOnce)
+        FeltArrival(isReady: image != nil) {
+            if let image { Image(decorative: image, scale: 1).resizable() }
+        } flat: {
+            Circle().fill(Color(palette.pace))
+                .overlay { Circle().strokeBorder(Color(palette.paceHoles), lineWidth: 0.8 * size.unit) }
+                .frame(width: 18 * size.unit, height: 18 * size.unit)
+        }
             .frame(width: side, height: side)
             .offset(x: sin(angle) * size.radius, y: -cos(angle) * size.radius)
     }
@@ -184,11 +222,14 @@ private struct FeltRingWater: View {
     @Environment(\.colorScheme) private var scheme
     @Environment(\.colorSchemeContrast) private var contrast
     @Environment(\.displayScale) private var scale
+    @Environment(\.drawsFeltAtOnce) private var atOnce
 
     var body: some View {
-        let radius = size.holeRadius
+        let radius = size.holeRadius, tone = FeltPalette.of(scheme).hole
         ZStack {
-            RingImage(image: FeltRingMaterial.hole(size, tone: FeltPalette.of(scheme).hole, isPlain: contrast == .increased, scale: scale), size: size)
+            RingImage(image: FeltRingMaterial.hole(size, tone: tone, isPlain: contrast == .increased, scale: scale, atOnce: atOnce), size: size) {
+                Circle().fill(Color(tone)).frame(width: 2 * radius, height: 2 * radius)
+            }
             surface
                 .frame(width: 2 * radius - 2, height: 2 * radius - 2)
                 .clipShape(Circle())
@@ -198,7 +239,7 @@ private struct FeltRingWater: View {
 
     private var surface: some View {
         let cloths = waves.waves.isEmpty ? [] : tones.waves.map {
-            Image(decorative: FeltRingMaterial.cloth($0, isPlain: contrast == .increased, scale: scale), scale: scale)
+            FeltMaterial.cloth($0, grain: contrast == .increased ? 0 : 0.6, scale: scale, atOnce: atOnce)
         }
         let thread = Color(FeltPalette.of(scheme).actionStitch)
         return Canvas { context, canvas in
@@ -207,7 +248,8 @@ private struct FeltRingWater: View {
             for (rank, wave) in waves.waves.enumerated() where wave.top < waves.radius + 12 {
                 let crest = Path { $0.addLines(waves.crest(wave)) }
                 shade(crest, in: context)
-                context.fill(waves.under(wave), with: .tiledImage(cloths[rank], origin: CGPoint(x: -wave.travel, y: 0)))
+                let cloth = cloths[rank].map { GraphicsContext.Shading.tiledImage(Image(decorative: $0, scale: scale), origin: CGPoint(x: -wave.travel, y: 0)) }
+                context.fill(waves.under(wave), with: cloth ?? .color(Color(tones.waves[rank])))
                 if size.isSewn { fray(wave, tone: tones.waves[rank], in: context) }
                 if rank == 1, size.isSewn {
                     var seam = context
@@ -312,6 +354,7 @@ struct FeltWaterRing: View, Animatable {
     let font: (CGFloat) -> Font
     @Environment(\.colorScheme) private var scheme
     @Environment(\.displayScale) private var scale
+    @Environment(\.drawsFeltAtOnce) private var atOnce
     @ScaledMetric(relativeTo: .largeTitle) private var typeScale: CGFloat = 1
 
     /// Comme l'anneau du Verre : l'arc, l'eau et le repère bougent ensemble.
@@ -341,6 +384,11 @@ struct FeltWaterRing: View, Animatable {
         let palette = FeltPalette.of(scheme), tones = palette.ringTones(for: theme, isGoalReached: state.isGoalReached)
         let waves = RingWaves(state: state, size: size)
         let text = fixedPercentText ?? state.percentText(within: percentBounds)
+        if state.progress > 0.75, !atOnce {
+            // L'objectif approche : son vert et le second tour seront prêts.
+            FeltRingMaterial.prepareRoll(size, tone: palette.ringTones(for: theme, isGoalReached: true).tube, scale: scale)
+            if state.isGoalReached { FeltRingMaterial.prepareRoll(size, tone: tones.secondLap, scale: scale) }
+        }
         return ZStack {
             FeltRail(size: size)
             FeltRingWater(state: state, waves: waves, tones: tones, size: size, number: room(for: text, size: size))

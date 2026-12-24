@@ -18,8 +18,9 @@ struct ScreenPixels {
     private let bytes: [UInt8]
 
     /// `png` : nom du fichier écrit si `HB_CARDS_DIR` est défini.
-    @MainActor init(_ view: some View, dark: Bool = true, scale: CGFloat = 2, png: String? = nil) throws {
-        let renderer = ImageRenderer(content: view.environment(\.colorScheme, dark ? .dark : .light))
+    /// `felt` : faux pour voir l'aplat que la Feutrine montre avant sa matière.
+    @MainActor init(_ view: some View, dark: Bool = true, scale: CGFloat = 2, felt: Bool = true, png: String? = nil) throws {
+        let renderer = ImageRenderer(content: view.environment(\.colorScheme, dark ? .dark : .light).environment(\.drawsFeltAtOnce, felt))
         renderer.scale = scale
         // Les couleurs système suivent l'apparence du dessin, pas `colorScheme`.
         var rendered: CGImage?

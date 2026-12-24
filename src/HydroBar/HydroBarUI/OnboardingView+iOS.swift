@@ -132,7 +132,8 @@ struct PhoneOnboardingView: View {
         .background { Color.clear.cardSurface(.card) }
         .padding(12)
         .frame(maxWidth: .infinity)
-        .background { ThemedWallpaper(style: manager.effectiveWallpaper).ignoresSafeArea() }
+        // Les étapes défilent dans la carte, qui ne bouge pas : la mer reste seule.
+        .background { ThemedWallpaper(style: manager.effectiveWallpaper, hasSea: true).ignoresSafeArea() }
         .foregroundStyle(Brand.labelOnDark)
         .tint(Brand.action)
         .darkUnderGlass()

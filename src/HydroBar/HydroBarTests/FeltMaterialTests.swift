@@ -97,39 +97,26 @@ import Testing
 
     // MARK: - Rien n'est redessiné
 
-    @Test func aPieceIsDrawnOnce() {
-        func piece(_ tone: FeltTone, grain: Double = 0.3) -> CGImage {
-            FeltMaterial.piece(radius: 18, tone: tone, grain: grain, lift: .piece, scale: 2).image
+    @Test func aPieceIsDrawnOnce() throws {
+        func piece(_ tone: FeltTone, grain: Double = 0.3) -> CGImage? {
+            FeltMaterial.piece(radius: 18, tone: tone, grain: grain, lift: .piece, scale: 2)?.image
         }
-        #expect(piece(0xFBF3E1) === piece(0xFBF3E1))
-        #expect(piece(0xFBF3E1) !== piece(0xFFE3A1))
-        #expect(piece(0xFBF3E1) !== piece(0xFBF3E1, grain: 0))
-        // Une pièce affichée reste, même quand d'autres couleurs passent.
-        let kept = piece(0xFBF3E1)
-        for other in 1..<FeltMaterial.capacity {
-            _ = FeltMaterial.piece(radius: 9, tone: FeltTone(UInt32(other)), grain: 0, lift: .badge, scale: 1)
-        }
-        #expect(piece(0xFBF3E1) === kept)
+        let kept = try #require(piece(0xFBF3E1))
+        #expect(kept === piece(0xFBF3E1))
+        #expect(kept !== piece(0xFFE3A1))
+        #expect(kept !== piece(0xFBF3E1, grain: 0))
     }
 
-    /// Une feuille qu'on tire change de taille à chaque image, et une transition demande
-    /// un instant un tout petit fond : le grand, déjà rendu, sert à toutes.
-    @Test func theWallpaperIsDrawnOncePerLook() {
-        func wallpaper(_ width: CGFloat, _ height: CGFloat, night: Bool = false) -> CGImage {
-            FeltMaterial.wallpaper(size: CGSize(width: width, height: height), palette: night ? .night : .day, isPlain: false, scale: 1)
-        }
-        let full = wallpaper(700, 1200)
-        #expect(full.width == 700 && full.height == 1200)
-        for height in stride(from: 1199.0, to: 100, by: -73.5) { #expect(wallpaper(700, height) === full) }
-        #expect(wallpaper(156, 90) === full)
-        #expect(wallpaper(700, 1200) === full)
-        // L'autre apparence est rendue tout de suite à la taille connue.
-        let night = wallpaper(700, 800, night: true)
-        #expect(night !== full && night.height == 1200)
-        #expect(wallpaper(700, 1200, night: true) === night)
-        // Plus grand : un nouveau fond, qui couvre aussi l'ancien.
-        let wider = wallpaper(900, 600, night: true)
-        #expect(wider.width == 900 && wider.height == 1200)
+    /// Une couleur transparente donne une pièce transparente, pas une pièce pleine.
+    @Test func theOpacityOfAColorIsKept() throws {
+        let image = try ScreenPixels(FeltFill(.key, tone: FeltTone(0x1C67D0, alpha: 0.5)).frame(width: 100, height: 60).padding(20), dark: false)
+        #expect((120...136).contains(image.color(70, 50).w))
+    }
+
+    /// Une image impossible : la pièce reste, en aplat.
+    @Test func anImpossibleImageLeavesTheFlatColor() throws {
+        #expect(throws: FeltDrawingError.self) { try FeltBitmap(width: 1 << 24, height: 1 << 24) }
+        #expect(FeltMaterial.piece(radius: 14, tone: 0xFBF3E1, grain: 0, lift: .piece, scale: 1e6) == nil)
     }
 
     // MARK: - Les coutures
@@ -151,21 +138,5 @@ import Testing
             #expect(palette.actionStitch.contrast(with: palette.action) >= 3)
             #expect(palette.sea.count == 3 && palette.seaStitch.count == 3)
         }
-    }
-
-    /// Sur la Série et le Verre, la mer est à découvert : les brins d'une vague
-    /// (10 points au plus) ne doivent pas ronger la couture de celle de derrière.
-    @Test func noWaveCoversTheSeamBehindIt() {
-        for (back, front) in zip(FeltSea.waves, FeltSea.waves.dropFirst()) {
-            for x in stride(from: CGFloat(0), through: 440, by: 2) {
-                #expect(back.crest(at: x) - FeltSea.seam - front.crest(at: x) >= 10, "à \(x)")
-            }
-        }
-    }
-
-    /// Les points de page, à 44 points du bas, tombent dans le creux de la dernière vague.
-    @Test(arguments: [375, 402, 440]) func thePageDotsClearTheSeam(width: CGFloat) throws {
-        let wave = try #require(FeltSea.waves.last)
-        for x in stride(from: width / 2 - 15, through: width / 2 + 15, by: 1) { #expect(wave.crest(at: x) - FeltSea.seam < 34) }
     }
 }

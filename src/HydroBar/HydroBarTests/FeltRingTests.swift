@@ -164,9 +164,40 @@ import Testing
         for degrees in stride(from: progress * 360 + 7, through: 353, by: 2) { #expect(!isTube(degrees), "\(degrees)") }
     }
 
+    /// Avant la matière, l'anneau montre déjà le bon niveau : un aplat aux mêmes couleurs, boudin, eau et chiffre.
+    @Test(arguments: [0.05, 0.3, 0.75, 1.4], [false, true])
+    func theFlatRingShowsTheLevel(progress: Double, night: Bool) throws {
+        // Une taille que rien d'autre ne dessine : la matière n'est pas prête au premier rendu.
+        let side = 290.0 + progress * 10 + (night ? 1 : 0), middle = side / 2 + 24
+        let ring = Self.onCard(Self.ring(progress, text: ""), night: night, side: side)
+        let name = "plat-\(Int(progress * 100))-\(night ? "nuit" : "jour")"
+        let flat = try ScreenPixels(ring, dark: night, felt: false, png: name), felt = try ScreenPixels(ring, dark: night, png: name + "-matiere")
+        // Des moyennes sur 4 points : un brin seul n'est pas un écart.
+        func mean(_ image: ScreenPixels, _ x: CGFloat, _ y: CGFloat) -> SIMD4<Int> {
+            let spots = [-2, -1, 0, 1, 2].flatMap { dx in [-2, -1, 0, 1, 2].map { image.color(x + dx, y + $0) } }
+            return spots.reduce(.zero, &+) / 25
+        }
+        func gap(_ x: CGFloat, _ y: CGFloat) -> Int { ScreenPixels.gap(mean(flat, x, y), mean(felt, x, y)) }
+        let size = FeltRingSize(diameter: side)
+        // Le premier rendu est bien l'aplat : une seule couleur le long du rail ou du boudin.
+        let line = Set(stride(from: 2.0, to: 14, by: 0.5).map { degrees in
+            flat.color(middle + sin(degrees * .pi / 180) * size.radius, middle - cos(degrees * .pi / 180) * size.radius)
+        })
+        #expect(line.count == 1, "\(line)")
+        for degrees in stride(from: 1.0, to: 360, by: 7) {
+            // Le bout rond, à un degré près, n'a pas à tomber juste.
+            guard abs(degrees - (progress - (progress > 1 ? 1 : 0)) * 360) > 8 else { continue }
+            let angle = degrees * .pi / 180, reach = size.radius + size.thickness * 0.2
+            #expect(gap(middle + sin(angle) * reach, middle - cos(angle) * reach) < 60, "\(degrees)°")
+        }
+        #expect(gap(middle, middle + size.holeRadius * 0.85) < 40)
+        #expect(gap(middle, middle - size.holeRadius * 0.85) < 40)
+    }
+
     /// Rien au centre du rail à 0, et une image par taille et par couleur, pas une par appel.
     @Test func theImagesAreDrawnOnce() {
-        func roll(_ tone: FeltTone, _ size: FeltRingSize = FeltRingTests.size) -> CGImage { FeltRingMaterial.roll(size, tone: tone, scale: 2).ring }
+        func roll(_ tone: FeltTone, _ size: FeltRingSize = FeltRingTests.size) -> CGImage? { FeltRingMaterial.roll(size, tone: tone, scale: 2, atOnce: true)?.ring }
+        #expect(roll(0x2982DC) != nil)
         let kept = roll(0x2982DC)
         #expect(kept === roll(0x2982DC))
         #expect(kept !== roll(0x1C67D0))
@@ -202,11 +233,11 @@ import Testing
         // Le premier rendu des images de l'iPhone, une taille jamais vue.
         let phone = FeltRingSize(diameter: 303), palette = FeltPalette.of(night ? .dark : .light), felt = palette.ringTones(for: .ocean, isGoalReached: false)
         let time = ContinuousClock().measure {
-            _ = FeltRingMaterial.rail(phone, tone: palette.rail, thread: palette.railStitch, scale: 3)
-            _ = FeltRingMaterial.roll(phone, tone: felt.tube, scale: 3)
-            _ = FeltRingMaterial.shadow(phone)
-            _ = FeltRingMaterial.hole(phone, tone: palette.hole, isPlain: false, scale: 3)
-            _ = FeltRingMaterial.button(phone, palette: palette, scale: 3)
+            _ = FeltRingMaterial.rail(phone, tone: palette.rail, thread: palette.railStitch, scale: 3, atOnce: true)
+            _ = FeltRingMaterial.roll(phone, tone: felt.tube, scale: 3, atOnce: true)
+            _ = FeltRingMaterial.shadow(phone, atOnce: true)
+            _ = FeltRingMaterial.hole(phone, tone: palette.hole, isPlain: false, scale: 3, atOnce: true)
+            _ = FeltRingMaterial.button(phone, palette: palette, scale: 3, atOnce: true)
         }
         if let folder = ProcessInfo.processInfo.environment["HB_CARDS_DIR"] {
             try "\(time)".write(toFile: "\(folder)/premier-rendu-\(night ? "nuit" : "jour").txt", atomically: true, encoding: .utf8)

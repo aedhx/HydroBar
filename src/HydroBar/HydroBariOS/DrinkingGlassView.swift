@@ -64,7 +64,7 @@ struct DrinkingGlassView: View {
         .padding(.horizontal, 20)
         .padding(.vertical, 12)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background { ThemedWallpaper(style: manager.effectiveWallpaper).ignoresSafeArea() }
+        .background { ThemedWallpaper(style: manager.effectiveWallpaper, hasSea: true).ignoresSafeArea() }
         .contentShape(Rectangle())
         .gesture(DragGesture(minimumDistance: 30).onEnded { value in
             if value.translation.height > 120 { dismiss() }
@@ -117,6 +117,8 @@ struct DrinkingGlassView: View {
                 .font(BrandFonts.text(16, weight: .medium, relativeTo: .subheadline))
                 .foregroundStyle(Brand.labelOnSky2)
                 .multilineTextAlignment(.center)
+                // Sur un petit iPhone, la consigne descend jusqu'à la mer.
+                .modifier(FeltSeaNote())
         }
     }
 

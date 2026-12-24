@@ -125,9 +125,10 @@ struct RootView: View {
             .overlay(alignment: .bottom) {
                 PageDots(count: Page.allCases.count,
                          selection: Binding(get: { page.rawValue },
-                                            set: { page = Page(rawValue: $0) ?? .today }))
+                                            set: { page = Page(rawValue: $0) ?? .today }),
+                         isOnSea: page == .today)
             }
-            .background { ThemedWallpaper(style: manager.effectiveWallpaper, isMainScreen: true, hasStars: page == .today).ignoresSafeArea() }
+            .background { ThemedWallpaper(style: manager.effectiveWallpaper, hasSea: page == .today, hasStars: page == .today).ignoresSafeArea() }
             // Sous la carte, rien n'est lu : ni les pages, ni les points du pager.
             .accessibilityHidden(shownMilestone != nil)
             .overlay { milestoneCard }
@@ -135,6 +136,7 @@ struct RootView: View {
             // système. Feutrine : l'apparence du système.
             .themedColorScheme()
             .background { FeltSceneTrait() }
+            .modifier(FeltReserveKeeper())
             // Le thème et le style de carte effectif, hérité par les feuilles ; l'accueil,
             // plein écran hors de cette vue, le reçoit de son propre modificateur.
             .modifier(CardStyleRoot())

@@ -3,8 +3,8 @@
 //  HydroBarUI
 //
 //  Les vues de la Feutrine, communes à l'iPhone et au popover du Mac : une
-//  pièce (`FeltFill`), une couture (`FeltSeam`), le fond (`FeltWallpaperView`).
-//  Leur dessin est dans FeltMaterial.swift.
+//  pièce (`FeltFill`), une couture (`FeltSeam`), un aplat de feutrine (`FeltCloth`).
+//  Leur dessin est dans FeltMaterial.swift ; le fond de l'écran, dans FeltWallpaper.swift.
 //
 
 import SwiftUI
@@ -65,33 +65,64 @@ struct FeltFill: View {
             .accessibilityHidden(true)
     }
 
-    @ViewBuilder private var cloth: some View {
+    private var tone: FeltTone { scheme == .dark ? night : day }
+
+    /// La matière est toujours pleine : l'opacité d'une couleur porte sur la pièce entière.
+    private var cloth: some View { cut.opacity(tone.alpha) }
+
+    @ViewBuilder private var cut: some View {
         switch shape {
         case .rounded(let radius):
-            image(piece(radius: radius))
+            image(piece(radius: radius), radius: radius)
         case .capsule:
             GeometryReader { proxy in
                 // Au pixel : une hauteur qui varie d'un millième ne redessine rien.
                 let height = (proxy.size.height * scale).rounded() / scale
                 if height > 0 {
-                    let piece = piece(radius: height / 2, height: height)
-                    image(piece).frame(width: max(proxy.size.width, height), height: height)
+                    image(piece(radius: height / 2, height: height), radius: height / 2)
+                        .frame(width: max(proxy.size.width, height), height: height)
                         .position(x: proxy.size.width / 2, y: proxy.size.height / 2)
                 }
             }
         }
     }
 
-    private func piece(radius: CGFloat, height: CGFloat? = nil) -> FeltMaterial.Piece {
-        FeltMaterial.piece(radius: radius, height: height, tone: scheme == .dark ? night : day,
-                           grain: contrast == .increased ? 0 : grain, lift: lift, scale: scale)
+    private func piece(radius: CGFloat, height: CGFloat? = nil) -> FeltMaterial.Piece? {
+        FeltMaterial.piece(radius: radius, height: height, tone: tone, grain: contrast == .increased ? 0 : grain, lift: lift, scale: scale)
     }
 
-    private func image(_ piece: FeltMaterial.Piece) -> some View {
-        let corner = piece.corner
-        return Image(decorative: piece.image, scale: scale)
-            .resizable(capInsets: EdgeInsets(top: corner, leading: corner, bottom: corner, trailing: corner), resizingMode: .tile)
-            .padding(-piece.bleed)
+    /// Sans image (plus de mémoire), l'aplat de la même couleur.
+    @ViewBuilder private func image(_ piece: FeltMaterial.Piece?, radius: CGFloat) -> some View {
+        if let piece {
+            let corner = piece.corner
+            Image(decorative: piece.image, scale: scale)
+                .resizable(capInsets: EdgeInsets(top: corner, leading: corner, bottom: corner, trailing: corner), resizingMode: .tile)
+                .padding(-piece.bleed)
+        } else {
+            RoundedRectangle(cornerRadius: radius).fill(Color(FeltTone(tone.hex)))
+        }
+    }
+}
+
+/// Un aplat de feutrine sans bord, qui remplit son cadre : le feutre uni d'un fond.
+struct FeltCloth: View {
+    private let role: KeyPath<FeltPalette, FeltTone>
+    private let grain: Double
+    @Environment(\.colorScheme) private var scheme
+    @Environment(\.colorSchemeContrast) private var contrast
+    @Environment(\.displayScale) private var scale
+    @Environment(\.drawsFeltAtOnce) private var atOnce
+
+    init(_ role: KeyPath<FeltPalette, FeltTone>, grain: Double = FeltFill.grain) { (self.role, self.grain) = (role, grain) }
+
+    var body: some View {
+        let tone = FeltPalette.of(scheme)[keyPath: role]
+        ZStack {
+            Color(tone)
+            if let tile = FeltMaterial.cloth(tone, grain: contrast == .increased ? 0 : grain, scale: scale, atOnce: atOnce) {
+                Image(decorative: tile, scale: scale).resizable(resizingMode: .tile).transition(.opacity)
+            }
+        }
     }
 }
 
@@ -155,71 +186,6 @@ struct FeltSeam: View {
         guard length > step else { return dash }
         let factor = length / (length / step).rounded() / step
         return dash.map { $0 * factor }
-    }
-}
-
-/// Le fond de l'écran : ciel abricot ou bleu nuit, et la mer cousue en bas. La
-/// nuit, trois petites étoiles en haut si l'écran leur laisse la place.
-struct FeltWallpaperView: View {
-    var hasStars = false
-    /// Un ciel à peine tramé : de petits textes s'écrivent dessus, dans les feuilles.
-    var isQuiet = false
-    @Environment(\.colorScheme) private var scheme
-    @Environment(\.colorSchemeContrast) private var contrast
-    @Environment(\.displayScale) private var scale
-    @Environment(\.dynamicTypeSize) private var typeSize
-
-    /// Sur les 440 points de la maquette : à côté du titre et de la date, jamais dessous.
-    private static let stars: [(x: CGFloat, y: CGFloat, radius: CGFloat)] = [(-124, 78, 5), (126, 108, 4), (96, 62, 3.5)]
-
-    var body: some View {
-        let palette = FeltPalette.of(scheme)
-        GeometryReader { proxy in
-            if proxy.size.width > 0, proxy.size.height > 0 {
-                Image(decorative: FeltMaterial.wallpaper(size: proxy.size, palette: palette, isPlain: contrast == .increased, scale: scale),
-                      scale: scale)
-                    .frame(width: proxy.size.width, height: proxy.size.height, alignment: .bottom)
-                    .clipped()
-                if isQuiet {
-                    // Un voile de la couleur du ciel, qui s'arrête au-dessus de la mer :
-                    // le même fond sert à l'écran et à ses feuilles.
-                    LinearGradient(colors: [Color(palette.sky), Color(palette.sky).opacity(0)],
-                                   startPoint: UnitPoint(x: 0.5, y: 0.9), endPoint: .bottom)
-                        .opacity(0.6)
-                        .padding(.bottom, FeltSea.top)
-                }
-                if hasStars, palette.isNight, typeSize <= .xLarge {
-                    ForEach(Self.stars, id: \.x) { star in
-                        FeltStar()
-                            .fill(Color(palette.star))
-                            .frame(width: star.radius * 2, height: star.radius * 2)
-                            .shadow(color: Color(FeltTone(0x050D29)).opacity(0.55), radius: 3, y: 2)
-                            .position(x: proxy.size.width / 2 + star.x, y: star.y)
-                    }
-                }
-            }
-        }
-        .animation(.easeOut(duration: 0.25), value: hasStars)
-        .allowsHitTesting(false)
-        .accessibilityHidden(true)
-    }
-}
-
-/// Une étoile à quatre branches, creux nets et pointes à peine arrondies.
-struct FeltStar: Shape {
-    func path(in rect: CGRect) -> Path {
-        let radius = min(rect.width, rect.height) / 2
-        func point(_ angle: Double, _ reach: Double) -> CGPoint {
-            CGPoint(x: rect.midX + cos(angle) * reach * radius, y: rect.midY + sin(angle) * reach * radius)
-        }
-        return Path { path in
-            let points = (0..<4).flatMap { branch -> [CGPoint] in
-                let angle = Double(branch) * .pi / 2
-                return [point(angle - 0.12, 0.96), point(angle, 1), point(angle + 0.12, 0.96), point(angle + .pi / 4, 0.42)]
-            }
-            path.addLines(points)
-            path.closeSubpath()
-        }
     }
 }
 

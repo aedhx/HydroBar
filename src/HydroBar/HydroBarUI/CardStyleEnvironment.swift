@@ -65,12 +65,14 @@ struct CardStyleRoot: ViewModifier {
             .environment(\.isFelt, theme == .felt)
     }
 
-    private var theme: AppTheme {
-        if let forced { return forced }
+    private var theme: AppTheme { forced ?? Self.theme(stored: storedTheme) }
+
+    /// Le thème du réglage, ou celui de l'argument de débogage.
+    static func theme(stored: String?) -> AppTheme {
         #if DEBUG
         if let override = UserDefaults.standard.string(forKey: AppTheme.debugKey) { return .effective(stored: override) }
         #endif
-        return .effective(stored: storedTheme)
+        return .effective(stored: stored)
     }
 
     private var storedValue: String {

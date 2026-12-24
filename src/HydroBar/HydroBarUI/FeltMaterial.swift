@@ -7,7 +7,8 @@
 //  effiloché et ombre compris, puis gardée : à l'écran, il ne reste qu'une image
 //  dont les bords et le cœur se répètent. Ni filtre, ni fondu, ni masque pendant
 //  un défilement ou un geste. Les images viennent de
-//  src/marketing/render-theme-felt.cjs, qui connaît les mêmes cotes.
+//  src/marketing/render-theme-felt.cjs, qui connaît les mêmes cotes. Ce qui est
+//  dessiné vit dans FeltReserve.swift ; la mer est dans FeltWallpaper.swift.
 //
 
 import SwiftUI
@@ -25,145 +26,110 @@ struct FeltLift: Hashable {
     var bleed: CGFloat { max(blur + drop, FeltMaterial.room) }
 }
 
-@MainActor
 enum FeltMaterial {
     /// La trame et les bords se répètent tous les 144 points.
     static let tile: CGFloat = 144
     /// La place des brins autour d'une pièce, dans les images des bords.
-    nonisolated static let room: CGFloat = 4
+    static let room: CGFloat = 4
+
+    // MARK: - Une pièce
 
     /// Une pièce en neuf morceaux : l'image, ses coins et son débord, en points.
-    final class Piece {
+    struct Piece {
         let image: CGImage
         let corner, bleed: CGFloat
-
-        init(image: CGImage, corner: CGFloat, bleed: CGFloat) {
-            (self.image, self.corner, self.bleed) = (image, corner, bleed)
-        }
     }
 
-    private struct Key: Equatable {
-        let radius: CGFloat, height: CGFloat?, tone: UInt32, grain: Double, lift: FeltLift, scale: CGFloat
-    }
-
-    /// Les pièces déjà dessinées, de la plus ancienne à la plus récente. Pas de NSCache : quand
-    /// la mémoire manque, il jette une pièce entre deux images, et on la redessinerait sans fin.
-    private static var pieces: [(key: Key, piece: Piece)] = []
-    /// Un écran en montre une douzaine, le jour et la nuit le double ; un verre
-    /// ou une boisson de plus ne chasse que la plus ancienne.
-    static let capacity = 40
-
+    /// Dessinée sur-le-champ (quelques millisecondes) si elle n'est pas prête ; nil si l'image est impossible.
     /// `height` : la hauteur exacte d'une capsule, qui n'a pas de bord vertical à répéter.
-    static func piece(radius: CGFloat, height: CGFloat? = nil, tone: FeltTone, grain: Double, lift: FeltLift, scale: CGFloat) -> Piece {
-        let key = Key(radius: radius, height: height, tone: tone.hex, grain: grain, lift: lift, scale: scale)
-        if let index = pieces.lastIndex(where: { $0.key == key }) {
-            let known = pieces[index]
-            if index < pieces.count - 1 { pieces.append(pieces.remove(at: index)) }
-            return known.piece
+    @MainActor
+    static func piece(radius: CGFloat, height: CGFloat? = nil, tone: FeltTone, grain: Double, lift: FeltLift, scale: CGFloat) -> Piece? {
+        let cut = Cut(radius: radius, height: height, lift: lift, scale: scale)
+        return FeltReserve.shared.images(cut.key(tone, grain), draw: { try cut.draw(tone, grain) })
+            .map { Piece(image: $0[0], corner: cut.corner, bleed: cut.bleed) }
+    }
+
+    /// Un carré de feutrine qui se répète.
+    @MainActor
+    static func cloth(_ tone: FeltTone, grain: Double, scale: CGFloat, atOnce: Bool) -> CGImage? {
+        FeltReserve.shared.awaited(.cloth(tone: tone.hex, grain: grain, scale: scale), atOnce: atOnce) { try weave(tone, grain, scale) }?.first
+    }
+
+    /// Le ciel et la mer, dessinés à côté avant qu'une vue ne les demande.
+    @MainActor
+    static func prepareWallpaper(_ palette: FeltPalette, width: CGFloat, isPlain: Bool, scale: CGFloat) {
+        let reserve = FeltReserve.shared
+        for grain in isPlain ? [0] : [1, FeltFill.grain] {
+            reserve.prepare(.cloth(tone: palette.sky.hex, grain: grain, scale: scale)) { try weave(palette.sky, grain, scale) }
         }
-        let made = draw(key, tone: tone)
-        if pieces.count == capacity { pieces.removeFirst() }
-        pieces.append((key, made))
-        return made
+        FeltSea.prepare(palette, width: width, isPlain: isPlain, scale: scale)
     }
 
-    private static func draw(_ key: Key, tone: FeltTone) -> Piece {
-        // Tout en pixels entiers : un demi-pixel laisserait un trait entre deux morceaux.
-        let edge = Edge.nearest(to: key.radius)
-        let ratio = key.radius / edge.radius
-        let corner = Int(((edge.radius + room) * ratio * key.scale).rounded())
-        let middle = Int(tile * key.scale)
-        let outside = room * ratio
-        let width = middle + 2 * corner
-        let height = key.height.map { Int((($0 + 2 * outside) * key.scale).rounded()) } ?? width
-
-        let shape = FeltBitmap(width: width, height: height)
-        shape.nineSlices(of: asset("FeltEdge\(Int(edge.radius))"), corner: Int((edge.radius + room) * 3), into: corner)
-        let mask = shape.image
-        let cloth = FeltBitmap(width: width, height: height)
-        cloth.weave(tone, grain: key.grain, scale: key.scale)
-        cloth.cut(with: mask)
-
-        let margin = Int(((key.lift.bleed - outside) * key.scale).rounded(.up))
-        let piece = FeltBitmap(width: width + 2 * margin, height: height + 2 * margin)
-        piece.drop(key.lift, scale: key.scale)
-        piece.draw(cloth.image, x: margin, y: margin)
-        return Piece(image: piece.image, corner: CGFloat(corner + margin) / key.scale, bleed: CGFloat(margin) / key.scale + outside)
-    }
-
-    /// Les bords préparés, par rayon ; un autre rayon prend le plus proche, à l'échelle.
-    private struct Edge {
-        let radius: CGFloat
-
-        static func nearest(to radius: CGFloat) -> Edge {
-            Edge(radius: [9, 14, 18, 22, 26].min { abs($0 - radius) < abs($1 - radius) } ?? 18)
+    /// Les pièces qu'Aujourd'hui montre toujours.
+    @MainActor
+    static func preparePieces(_ palette: FeltPalette, isPlain: Bool, scale: CGFloat) {
+        let pieces: [(FeltShape, FeltTone, Double, FeltLift)] = [
+            (.card, palette.card, FeltFill.cardGrain, .card), (.plate, palette.plate, FeltFill.grain, .piece),
+            (.key, palette.key, FeltFill.grain, .piece), (.key, palette.action, FeltFill.grain, .piece),
+            (.key, palette.action, FeltFill.grain, .button), (.key, palette.actionPressed, FeltFill.grain, .badge)
+        ]
+        for case (.rounded(let radius), let tone, let grain, let lift) in pieces {
+            let cut = Cut(radius: radius, height: nil, lift: lift, scale: scale), grain = isPlain ? 0 : grain
+            FeltReserve.shared.prepare(cut.key(tone, grain)) { try cut.draw(tone, grain) }
         }
     }
 
-    // MARK: - Le fond
-
-    private struct Look: Equatable {
-        let isNight, isPlain: Bool
-        let scale: CGFloat
+    static func weave(_ tone: FeltTone, _ grain: Double, _ scale: CGFloat) throws -> [CGImage] {
+        let side = Int(tile * scale), bitmap = try FeltBitmap(width: side, height: side)
+        bitmap.weave(tone, grain: grain, scale: scale)
+        return [try bitmap.image()]
     }
 
-    /// Un seul fond en mémoire : celui de l'apparence en cours, à la plus grande taille vue.
-    private static var wallpaper: (look: Look, size: CGSize, image: CGImage)?
+    /// La découpe d'une pièce, tout en pixels entiers : un demi-pixel laisserait un trait entre deux morceaux.
+    private struct Cut {
+        let radius: CGFloat, height: CGFloat?, lift: FeltLift, scale: CGFloat
 
-    /// Le ciel et la mer, au moins à cette taille. À poser par le bas et par le milieu :
-    /// une feuille plus petite reçoit le même fond, et la tirer ne redessine rien.
-    /// `isPlain` : sans trame sous les textes du ciel.
-    static func wallpaper(size: CGSize, palette: FeltPalette, isPlain: Bool, scale: CGFloat) -> CGImage {
-        let look = Look(isNight: palette.isNight, isPlain: isPlain, scale: scale)
-        var full = size
-        if let known = wallpaper {
-            full = CGSize(width: max(size.width, known.size.width), height: max(size.height, known.size.height))
-            if known.look == look, known.size == full { return known.image }
+        /// Les bords préparés, par rayon ; un autre rayon prend le plus proche, à l'échelle.
+        private var edge: CGFloat { [9, 14, 18, 22, 26].min { abs($0 - radius) < abs($1 - radius) } ?? 18 }
+        private var outside: CGFloat { room * radius / edge }
+        private var corners: Int { Int(((edge + room) * radius / edge * scale).rounded()) }
+        private var margin: Int { Int(((lift.bleed - outside) * scale).rounded(.up)) }
+
+        var corner: CGFloat { CGFloat(corners + margin) / scale }
+        var bleed: CGFloat { CGFloat(margin) / scale + outside }
+
+        func key(_ tone: FeltTone, _ grain: Double) -> FeltKey {
+            .piece(radius: radius, height: height, tone: tone.hex, grain: grain, lift: lift, scale: scale)
         }
-        let sheet = FeltBitmap(width: Int((full.width * scale).rounded()), height: Int((full.height * scale).rounded()))
-        sheet.weave(palette.sky, grain: isPlain ? 0 : 1, scale: scale)
-        for (index, wave) in FeltSea.waves.enumerated() {
-            sheet.wave(wave, tone: palette.sea[index], thread: palette.seaStitch[index], scale: scale)
+
+        func draw(_ tone: FeltTone, _ grain: Double) throws -> [CGImage] {
+            guard let border = assets["FeltEdge\(Int(edge))"] else { throw FeltDrawingError() }
+            let width = Int(tile * scale) + 2 * corners
+            let height = height.map { Int((($0 + 2 * outside) * scale).rounded()) } ?? width
+
+            let shape = try FeltBitmap(width: width, height: height)
+            shape.nineSlices(of: border, corner: Int((edge + room) * 3), into: corners)
+            let cloth = try FeltBitmap(width: width, height: height)
+            cloth.weave(tone, grain: grain, scale: scale)
+            cloth.cut(with: try shape.image())
+
+            let piece = try FeltBitmap(width: width + 2 * margin, height: height + 2 * margin)
+            piece.drop(try cloth.image(), x: margin, y: margin, lift, scale: scale)
+            return [try piece.image()]
         }
-        let image = sheet.image
-        wallpaper = (look, full, image)
-        return image
     }
 
-    // MARK: - Les images
+    // MARK: - Les images du catalogue
 
-    private static var assets: [String: CGImage] = [:]
+    static let assetNames = ["FeltTile", "FeltFibres", "FeltEdge9", "FeltEdge14", "FeltEdge18", "FeltEdge22", "FeltEdge26", "FeltCrest"]
 
-    static func asset(_ name: String) -> CGImage {
-        if let known = assets[name] { return known }
+    /// Lues une fois, par le premier dessin.
+    static let assets: [String: CGImage] = Dictionary(uniqueKeysWithValues: assetNames.compactMap { name in
         #if os(macOS)
         let image = NSImage(named: name)?.cgImage(forProposedRect: nil, context: nil, hints: nil)
         #else
         let image = UIImage(named: name)?.cgImage
         #endif
-        guard let image else { preconditionFailure("\(name) manque dans CardAssets.xcassets") }
-        assets[name] = image
-        return image
-    }
-}
-
-/// Les trois vagues cousues du bas de l'écran, du fond vers l'avant. Hauteurs
-/// depuis le bas, en points : celles de la maquette, à peine retouchées pour que
-/// chaque couture évite les brins de la vague de devant et les points de page.
-enum FeltSea {
-    struct Wave {
-        let height, swell, length, phase: CGFloat
-
-        /// La hauteur de la crête à l'abscisse `x`.
-        func crest(at x: CGFloat) -> CGFloat {
-            height - sin(x / length + phase) * swell - sin(x / (length * 0.47) + phase * 2) * swell * 0.22
-        }
-    }
-
-    static let waves = [Wave(height: 118, swell: 9, length: 58, phase: 0.4), Wave(height: 84, swell: 7, length: 74, phase: 1.6),
-                        Wave(height: 46, swell: 6, length: 52, phase: 4.1)]
-    /// De la crête à sa couture.
-    static let seam: CGFloat = 16
-    /// Au-dessus, brins compris, il n'y a que du ciel.
-    static let top: CGFloat = 145
+        return image.map { (name, $0) }
+    })
 }

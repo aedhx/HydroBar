@@ -1,0 +1,114 @@
+//
+//  FeltReserveTests.swift
+//  HydroBarTests
+//
+//  La réserve d'images de la Feutrine : une limite en octets, rien de perdu à
+//  l'écran, et les grands dessins hors du fil principal.
+//
+
+import SwiftUI
+import Testing
+@testable import HydroBar
+
+@Suite @MainActor struct FeltReserveTests {
+    /// Une petite image d'essai.
+    private nonisolated static func image() throws -> [CGImage] {
+        [try FeltBitmap(width: 10, height: 10).image()]
+    }
+
+    private nonisolated static func key(_ tone: UInt32) -> FeltKey { .cloth(tone: tone, grain: 0, scale: 1) }
+
+    /// Ce que pèse une image d'essai.
+    private func unit() throws -> Int { try Self.image().reduce(0) { $0 + $1.bytesPerRow * $1.height } }
+
+    /// Les plus anciennes partent quand la limite est passée, pas celle qui vient de servir.
+    @Test func theLimitIsInBytes() throws {
+        let unit = try unit(), reserve = FeltReserve(budget: 3 * unit)
+        var drawn: [UInt32] = []
+        func ask(_ tone: UInt32) { _ = autoreleasepool { reserve.images(Self.key(tone)) { try Self.image() } } }
+        for tone in UInt32(1)...3 { ask(tone) }
+        #expect(reserve.weight == 3 * unit)
+        ask(1)
+        ask(4)
+        #expect(reserve.weight == 3 * unit)
+        for tone in [UInt32(1), 3, 4] {
+            _ = reserve.images(Self.key(tone)) { throw FeltDrawingError() }.map { _ in drawn.append(tone) }
+        }
+        #expect(drawn == [1, 3, 4], "la 2 est partie, les autres sont restées")
+    }
+
+    /// Quarante et une pièces de l'écran le plus chargé (journal et formulaire), et bien plus, tiennent.
+    @Test func manySmallPiecesFit() throws {
+        let reserve = FeltReserve()
+        for tone in UInt32(0)..<200 { _ = reserve.images(Self.key(tone), draw: Self.image) }
+        #expect(reserve.weight == 200 * (try unit()))
+    }
+
+    /// Une image encore à l'écran n'est jamais redessinée, même après une alerte mémoire ; les autres sont rendues.
+    @Test func releasingSparesWhatIsShown() throws {
+        let reserve = FeltReserve()
+        let shown = try #require(reserve.images(Self.key(1), draw: Self.image)?.first)
+        autoreleasepool { _ = reserve.images(Self.key(2), draw: Self.image) }
+        reserve.release()
+        #expect(reserve.weight == 0)
+        #expect(reserve.images(Self.key(1)) { throw FeltDrawingError() }?.first === shown)
+        #expect(reserve.weight == (try unit()))
+        #expect(reserve.images(Self.key(2)) { throw FeltDrawingError() } == nil)
+    }
+
+    private func wait(for reserve: FeltReserve, _ tone: UInt32) async -> CGImage? {
+        for _ in 0..<400 {
+            if let image = reserve.awaited(Self.key(tone), atOnce: false, draw: Self.image)?.first { return image }
+            try? await Task.sleep(for: .milliseconds(5))
+        }
+        return nil
+    }
+
+    /// Ce que le dessin a vu, depuis un autre fil.
+    private final class Trace: @unchecked Sendable {
+        private let lock = NSLock()
+        private var mains: [Bool] = []
+        func note() { lock.withLock { mains.append(Thread.isMainThread) } }
+        var seen: [Bool] { lock.withLock { mains } }
+    }
+
+    @Test func theLargeDrawingsLeaveTheMainThread() async throws {
+        let reserve = FeltReserve(), trace = Trace()
+        let draw: FeltReserve.Drawing = { trace.note(); return try Self.image() }
+        #expect(reserve.awaited(Self.key(1), atOnce: false, draw: draw) == nil)
+        #expect(reserve.awaited(Self.key(1), atOnce: false, draw: draw) == nil)
+        let made = try #require(await wait(for: reserve, 1))
+        #expect(trace.seen == [false], "une fois, ailleurs que sur le fil principal")
+        #expect(reserve.awaited(Self.key(1), atOnce: false, draw: draw)?.first === made)
+    }
+
+    /// Une vue qui attend est prévenue de l'arrivée.
+    @Test func theViewIsTold() async throws {
+        let reserve = FeltReserve(), trace = Trace()
+        withObservationTracking { _ = reserve.awaited(Self.key(1), atOnce: false, draw: Self.image) } onChange: { trace.note() }
+        #expect(trace.seen.isEmpty)
+        _ = await wait(for: reserve, 1)
+        #expect(trace.seen.count == 1)
+    }
+
+    /// Le thème quitté pendant un dessin : son image n'est pas gardée.
+    @Test func aDrawingFromBeforeTheReleaseIsNotKept() async throws {
+        let reserve = FeltReserve(), trace = Trace()
+        withObservationTracking { _ = reserve.awaited(Self.key(1), atOnce: false, draw: Self.image) } onChange: { trace.note() }
+        reserve.release()
+        for _ in 0..<400 where trace.seen.isEmpty { try await Task.sleep(for: .milliseconds(5)) }
+        #expect(!trace.seen.isEmpty && reserve.weight == 0)
+        #expect(await wait(for: reserve, 1) != nil)
+    }
+
+    /// Un dessin impossible n'est pas retenté à chaque image ; une alerte mémoire passée, si.
+    @Test func aRefusedDrawingIsNotRetried() {
+        let reserve = FeltReserve(), trace = Trace()
+        let fails: FeltReserve.Drawing = { trace.note(); throw FeltDrawingError() }
+        #expect(reserve.images(Self.key(1), draw: fails) == nil)
+        #expect(reserve.images(Self.key(1), draw: fails) == nil)
+        #expect(trace.seen.count == 1)
+        reserve.release()
+        #expect(reserve.images(Self.key(1), draw: Self.image) != nil)
+    }
+}

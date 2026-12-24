@@ -63,20 +63,23 @@ struct DashboardPage: View {
     #endif
 }
 
-/// Indicateur de page discret, sur la mer sous la Feutrine, en bas, au-dessus du bord de la vitre.
+/// Indicateur de page discret, en bas, au-dessus du bord de la vitre.
 /// VoiceOver : « Page 1 sur 2 », réglable par balayage vertical.
 struct PageDots: View {
     /// La place que chaque page lui laisse en bas.
     static let height: CGFloat = 19
     let count: Int
     @Binding var selection: Int
+    /// Sous la Feutrine : clairs sur la mer d'Aujourd'hui, à l'encre sur le feutre uni.
+    let isOnSea: Bool
 
     var body: some View {
         HStack(spacing: 8) {
             ForEach(0..<count, id: \.self) { index in
                 Circle()
-                    .fill(Brand.labelOnWater.opacity(index == selection ? 0.95 : 0.35))
+                    .fill((isOnSea ? Brand.labelOnWater : Brand.labelOnDark).opacity(index == selection ? 0.95 : 0.35))
                     .frame(width: 7, height: 7)
+                    .animation(.easeOut(duration: 0.25), value: isOnSea)
             }
         }
         .padding(.horizontal, 10)

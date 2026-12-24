@@ -3,132 +3,115 @@
 //  HydroBarUI
 //
 //  Les images de l'anneau en feutrine : le rail cousu, le boudin et son bout rond,
-//  son ombre, le trou, la feutrine des vagues, le bouton d'allure. Dessinées une
-//  fois par taille et par couleur, puis gardées : à l'écran, seule la découpe du
+//  son ombre, le trou, le bouton d'allure. Dessinées une fois par taille et par
+//  couleur, hors du fil principal, puis gardées : à l'écran, seule la découpe du
 //  boudin et les vagues bougent. Cotes en points de la maquette (trait de 26).
 //
 
 import SwiftUI
 
-@MainActor
 enum FeltRingMaterial {
     /// Un boudin entier et son bout rond, de la même matière.
     struct Roll {
         let ring, cap: CGImage
+
+        fileprivate init(_ images: [CGImage]) { (ring, cap) = (images[0], images[1]) }
     }
 
     /// Le bout du boudin recouvre ses derniers points : le volume s'arrondit avant la fin.
     static func capTail(_ size: FeltRingSize) -> CGFloat { 10 * size.unit }
 
-    private enum Piece: Hashable { case rail(thread: UInt32), roll, shadow, hole(isPlain: Bool), cloth(isPlain: Bool), button(holes: UInt32) }
-    private struct Key: Hashable {
-        let piece: Piece, size: FeltRingSize, tone: UInt32, scale: CGFloat
+    enum Part: Hashable { case rail(thread: UInt32), roll, shadow, hole(isPlain: Bool), button(holes: UInt32) }
+
+    // Chaque image ou nil : pas encore dessinée, l'anneau montre son aplat au même niveau.
+
+    @MainActor static func rail(_ size: FeltRingSize, tone: FeltTone, thread: FeltTone, scale: CGFloat, atOnce: Bool) -> CGImage? {
+        FeltReserve.shared.awaited(.ring(.rail(thread: thread.hex), size, tone: tone.hex, scale: scale), atOnce: atOnce) {
+            try drawRail(size, tone: tone, thread: thread, scale: scale)
+        }?.first
     }
 
-    /// Les images déjà dessinées, de la plus ancienne à la plus récente. Un anneau de 300 points
-    /// en demande une vingtaine de Mo, le jour comme la nuit : la réserve garde les deux.
-    private static var known: [(key: Key, images: [CGImage])] = []
-    static let budget = 64_000_000
-
-    private static func images(_ piece: Piece, _ size: FeltRingSize, _ tone: FeltTone, _ scale: CGFloat, draw: () -> [CGImage]) -> [CGImage] {
-        let key = Key(piece: piece, size: size, tone: tone.hex, scale: scale)
-        if let index = known.lastIndex(where: { $0.key == key }) {
-            if index < known.count - 1 { known.append(known.remove(at: index)) }
-            return known[known.count - 1].images
-        }
-        let made = draw()
-        known.append((key, made))
-        var weight = known.reduce(0) { $0 + $1.images.reduce(0) { $0 + $1.bytesPerRow * $1.height } }
-        while weight > budget, known.count > 1 {
-            weight -= known.removeFirst().images.reduce(0) { $0 + $1.bytesPerRow * $1.height }
-        }
-        return made
+    @MainActor static func roll(_ size: FeltRingSize, tone: FeltTone, scale: CGFloat, atOnce: Bool) -> Roll? {
+        FeltReserve.shared.awaited(.ring(.roll, size, tone: tone.hex, scale: scale), atOnce: atOnce) { try drawRoll(size, tone: tone, scale: scale) }
+            .map(Roll.init)
     }
 
-    // MARK: - Les pièces
-
-    /// Le rail et sa couture, tout autour : le boudin la recouvre en avançant.
-    static func rail(_ size: FeltRingSize, tone: FeltTone, thread: FeltTone, scale: CGFloat) -> CGImage {
-        images(.rail(thread: thread.hex), size, tone, scale) {
-            let cloth = sheet(size, scale)
-            cloth.felt(ring(size), edges: edges(size), tone: tone, grain: 0.6, hair: 0.25 * size.hair, seed: 5, at: origin(size, scale))
-            let rail = sheet(size, scale)
-            rail.drop(FeltLift(blur: 6 * size.unit, drop: 2 * size.unit, opacity: 0.3), scale: scale)
-            rail.draw(cloth.image, x: 0, y: 0)
-            rail.drop(FeltLift(blur: 0, drop: 0, opacity: 0), scale: scale)
-            if size.isSewn {
-                let width = max(2.4 * size.unit, 1.4), step = width * 8 / 2.4
-                rail.sew(circle(size.radius), thread: thread, width: width,
-                         dash: FeltSeam.fitted([step, step], to: 2 * .pi * size.radius), at: origin(size, scale))
-            }
-            return [rail.image]
-        }[0]
-    }
-
-    /// Le boudin : la trame, les brins, le creux des bords et la lumière du dessus.
-    static func roll(_ size: FeltRingSize, tone: FeltTone, scale: CGFloat) -> Roll {
-        let images = images(.roll, size, tone, scale) {
-            let whole = sheet(size, scale), end = capSheet(size, scale)
-            whole.felt(ring(size), edges: edges(size), tone: tone, grain: 1, hair: 0.36 * size.hair, seed: 31, at: origin(size, scale))
-            whole.round(ring(size), light: circle(size.radius + 3 * size.unit), unit: size.unit, at: origin(size, scale))
-            let half = size.thickness / 2, far = -60 * size.unit
-            let outline = capOutline(half: half, from: far)
-            let light = CGMutablePath()
-            light.move(to: CGPoint(x: far, y: -3 * size.unit))
-            light.addLine(to: CGPoint(x: 0, y: -3 * size.unit))
-            end.felt(closed(outline), edges: [outline], tone: tone, grain: 1, hair: 0.36 * size.hair, seed: 32, at: capOrigin(size, scale))
-            end.round(closed(outline), light: light, unit: size.unit, at: capOrigin(size, scale))
-            return [whole.image, end.image]
-        }
-        return Roll(ring: images[0], cap: images[1])
+    /// Le boudin d'après (second tour, objectif), dessiné d'avance.
+    @MainActor static func prepareRoll(_ size: FeltRingSize, tone: FeltTone, scale: CGFloat) {
+        FeltReserve.shared.prepare(.ring(.roll, size, tone: tone.hex, scale: scale)) { try drawRoll(size, tone: tone, scale: scale) }
     }
 
     /// L'ombre du boudin, sans sa descente : l'écran la pose un peu plus bas, bouts tournés compris.
-    static func shadow(_ size: FeltRingSize) -> Roll {
+    @MainActor static func shadow(_ size: FeltRingSize, atOnce: Bool) -> Roll? {
         // Floue : un point par pixel suffit.
-        let images = images(.shadow, size, 0x050D29, 1) {
-            let whole = sheet(size, 1), end = capSheet(size, 1)
-            whole.shade(ring(size), blur: 9 * size.unit, opacity: 0.5, at: origin(size, 1))
-            end.shade(closed(capOutline(half: size.thickness / 2, from: -60 * size.unit)), blur: 9 * size.unit, opacity: 0.5, at: capOrigin(size, 1))
-            return [whole.image, end.image]
-        }
-        return Roll(ring: images[0], cap: images[1])
+        FeltReserve.shared.awaited(.ring(.shadow, size, tone: 0x050D29, scale: 1), atOnce: atOnce) { try drawShadow(size) }.map(Roll.init)
     }
 
     /// Le trou : un rond de feutrine que l'eau recouvre. `isPlain` : sans trame sous le pourcentage.
-    static func hole(_ size: FeltRingSize, tone: FeltTone, isPlain: Bool, scale: CGFloat) -> CGImage {
-        images(.hole(isPlain: isPlain), size, tone, scale) {
-            let bitmap = sheet(size, scale), edge = arc(size.holeRadius)
+    @MainActor static func hole(_ size: FeltRingSize, tone: FeltTone, isPlain: Bool, scale: CGFloat, atOnce: Bool) -> CGImage? {
+        FeltReserve.shared.awaited(.ring(.hole(isPlain: isPlain), size, tone: tone.hex, scale: scale), atOnce: atOnce) {
+            let bitmap = try sheet(size, scale), edge = arc(size.holeRadius)
             bitmap.felt(closed(edge), edges: [edge], tone: tone, grain: isPlain ? 0 : 0.6, hair: 0.4 * size.hair, seed: 7, at: origin(size, scale))
-            return [bitmap.image]
-        }[0]
-    }
-
-    /// Un carré de feutrine d'une vague, qui se répète.
-    static func cloth(_ tone: FeltTone, isPlain: Bool, scale: CGFloat) -> CGImage {
-        images(.cloth(isPlain: isPlain), FeltRingSize(diameter: FeltMaterial.tile), tone, scale) {
-            let side = Int(FeltMaterial.tile * scale), bitmap = FeltBitmap(width: side, height: side)
-            bitmap.weave(tone, grain: isPlain ? 0 : 0.6, scale: scale)
-            return [bitmap.image]
-        }[0]
+            return [try bitmap.image()]
+        }?.first
     }
 
     /// Le bouton d'allure : quatre trous, un bord brun qui le détache du boudin clair.
-    static func button(_ size: FeltRingSize, palette: FeltPalette, scale: CGFloat) -> CGImage {
-        images(.button(holes: palette.paceHoles.hex), size, palette.pace, scale) {
-            let side = buttonSide(size), unit = size.unit, radius = 9 * unit
-            let pixels = Int((side * scale).rounded()), at = FeltBitmap.Place(x: side / 2, y: side / 2, scale: scale)
-            let cloth = FeltBitmap(width: pixels, height: pixels), button = FeltBitmap(width: pixels, height: pixels)
-            let edge = arc(radius)
-            cloth.felt(closed(edge), edges: [edge], tone: palette.pace, grain: 0.6, hair: 0.12 * size.hair, seed: 3, at: at)
-            cloth.stroke(circle(radius - 0.4 * unit), tone: palette.paceHoles, width: max(0.8 * unit, 0.7), at: at)
-            for (x, y) in [(-1.0, -1.0), (1, -1), (-1, 1), (1, 1)] {
-                cloth.dot(CGPoint(x: x * 2.7 * unit, y: y * 2.7 * unit), radius: 1.25 * unit, tone: palette.paceHoles, at: at)
-            }
-            button.drop(FeltLift(blur: 5 * unit, drop: 2 * unit, opacity: 0.5), scale: scale)
-            button.draw(cloth.image, x: 0, y: 0)
-            return [button.image]
-        }[0]
+    @MainActor static func button(_ size: FeltRingSize, palette: FeltPalette, scale: CGFloat, atOnce: Bool) -> CGImage? {
+        FeltReserve.shared.awaited(.ring(.button(holes: palette.paceHoles.hex), size, tone: palette.pace.hex, scale: scale), atOnce: atOnce) {
+            try drawButton(size, palette: palette, scale: scale)
+        }?.first
+    }
+
+    // MARK: - Le dessin
+
+    /// Le rail et sa couture, tout autour : le boudin la recouvre en avançant.
+    static func drawRail(_ size: FeltRingSize, tone: FeltTone, thread: FeltTone, scale: CGFloat) throws -> [CGImage] {
+        let cloth = try sheet(size, scale), rail = try sheet(size, scale)
+        cloth.felt(ring(size), edges: edges(size), tone: tone, grain: 0.6, hair: 0.25 * size.hair, seed: 5, at: origin(size, scale))
+        rail.drop(try cloth.image(), x: 0, y: 0, FeltLift(blur: 6 * size.unit, drop: 2 * size.unit, opacity: 0.3), scale: scale)
+        if size.isSewn {
+            let width = max(2.4 * size.unit, 1.4), step = width * 8 / 2.4
+            rail.sew(circle(size.radius), thread: thread, width: width,
+                     dash: FeltSeam.fitted([step, step], to: 2 * .pi * size.radius), at: origin(size, scale))
+        }
+        return [try rail.image()]
+    }
+
+    /// Le boudin : la trame, les brins, le creux des bords et la lumière du dessus.
+    static func drawRoll(_ size: FeltRingSize, tone: FeltTone, scale: CGFloat) throws -> [CGImage] {
+        let whole = try sheet(size, scale), end = try capSheet(size, scale)
+        whole.felt(ring(size), edges: edges(size), tone: tone, grain: 1, hair: 0.36 * size.hair, seed: 31, at: origin(size, scale))
+        whole.round(ring(size), light: circle(size.radius + 3 * size.unit), unit: size.unit, at: origin(size, scale))
+        let half = size.thickness / 2, far = -60 * size.unit
+        let outline = capOutline(half: half, from: far)
+        let light = CGMutablePath()
+        light.move(to: CGPoint(x: far, y: -3 * size.unit))
+        light.addLine(to: CGPoint(x: 0, y: -3 * size.unit))
+        end.felt(closed(outline), edges: [outline], tone: tone, grain: 1, hair: 0.36 * size.hair, seed: 32, at: capOrigin(size, scale))
+        end.round(closed(outline), light: light, unit: size.unit, at: capOrigin(size, scale))
+        return [try whole.image(), try end.image()]
+    }
+
+    static func drawShadow(_ size: FeltRingSize) throws -> [CGImage] {
+        let whole = try sheet(size, 1), end = try capSheet(size, 1)
+        whole.shade(ring(size), blur: 9 * size.unit, opacity: 0.5, at: origin(size, 1))
+        end.shade(closed(capOutline(half: size.thickness / 2, from: -60 * size.unit)), blur: 9 * size.unit, opacity: 0.5, at: capOrigin(size, 1))
+        return [try whole.image(), try end.image()]
+    }
+
+    static func drawButton(_ size: FeltRingSize, palette: FeltPalette, scale: CGFloat) throws -> [CGImage] {
+        let side = buttonSide(size), unit = size.unit, radius = 9 * unit
+        let pixels = Int((side * scale).rounded()), at = FeltBitmap.Place(x: side / 2, y: side / 2, scale: scale)
+        let cloth = try FeltBitmap(width: pixels, height: pixels), button = try FeltBitmap(width: pixels, height: pixels)
+        let edge = arc(radius)
+        cloth.felt(closed(edge), edges: [edge], tone: palette.pace, grain: 0.6, hair: 0.12 * size.hair, seed: 3, at: at)
+        cloth.stroke(circle(radius - 0.4 * unit), tone: palette.paceHoles, width: max(0.8 * unit, 0.7), at: at)
+        for (x, y) in [(-1.0, -1.0), (1, -1), (-1, 1), (1, 1)] {
+            cloth.dot(CGPoint(x: x * 2.7 * unit, y: y * 2.7 * unit), radius: 1.25 * unit, tone: palette.paceHoles, at: at)
+        }
+        button.drop(try cloth.image(), x: 0, y: 0, FeltLift(blur: 5 * unit, drop: 2 * unit, opacity: 0.5), scale: scale)
+        return [try button.image()]
     }
 
     static func buttonSide(_ size: FeltRingSize) -> CGFloat { (32 * size.unit).rounded(.up) }
@@ -136,9 +119,9 @@ enum FeltRingMaterial {
     // MARK: - Les tracés, centrés sur l'anneau ou sur le bout du boudin
 
     /// L'image d'un anneau : son diamètre et le débord, en pixels entiers.
-    private static func sheet(_ size: FeltRingSize, _ scale: CGFloat) -> FeltBitmap {
+    private static func sheet(_ size: FeltRingSize, _ scale: CGFloat) throws -> FeltBitmap {
         let side = Int(((size.diameter + 2 * size.bleed) * scale).rounded())
-        return FeltBitmap(width: side, height: side)
+        return try FeltBitmap(width: side, height: side)
     }
 
     private static func origin(_ size: FeltRingSize, _ scale: CGFloat) -> FeltBitmap.Place {
@@ -152,9 +135,9 @@ enum FeltRingMaterial {
         return CGRect(x: -capTail(size) - 1, y: -reach, width: capTail(size) + 1 + reach, height: 2 * reach)
     }
 
-    private static func capSheet(_ size: FeltRingSize, _ scale: CGFloat) -> FeltBitmap {
+    private static func capSheet(_ size: FeltRingSize, _ scale: CGFloat) throws -> FeltBitmap {
         let frame = capFrame(size)
-        return FeltBitmap(width: Int((frame.width * scale).rounded()), height: Int((frame.height * scale).rounded()))
+        return try FeltBitmap(width: Int((frame.width * scale).rounded()), height: Int((frame.height * scale).rounded()))
     }
 
     private static func capOrigin(_ size: FeltRingSize, _ scale: CGFloat) -> FeltBitmap.Place {
@@ -226,10 +209,12 @@ extension FeltBitmap {
         at(place) { edges.forEach { fray($0, tone: tone, reach: hair, seed: seed) } }
     }
 
-    /// Les brins qui dépassent d'un bord, le dehors à gauche : ceux de felt-store.js.
+    /// Les brins qui dépassent d'un bord, le dehors à gauche : ceux de felt-store.js, rangés par
+    /// épaisseur, une couche chacune (`layer`), et par teinte.
     private func fray(_ edge: [CGPoint], tone: FeltTone, reach: CGFloat, seed: UInt32) {
         guard reach > 0 else { return }
-        context.setLineCap(.round)
+        let tints = 8, weights = 3
+        let strands = (0..<weights * tints).map { _ in CGMutablePath() }
         for (index, (a, b)) in zip(edge, edge.dropFirst()).enumerated() {
             let out = atan2(b.y - a.y, b.x - a.x) - .pi / 2
             let count = Int(hypot(b.x - a.x, b.y - a.y) * 3.4 + Self.chance(UInt32(index), seed))
@@ -239,18 +224,28 @@ extension FeltBitmap {
                 let from = CGPoint(x: a.x + (b.x - a.x) * along - cos(out) * depth, y: a.y + (b.y - a.y) * along - sin(out) * depth)
                 let angle = out + (random(2) - 0.5) * 2.7, length = (2.6 + random(3) * random(3) * 5.4) * reach
                 let to = CGPoint(x: from.x + cos(angle) * length, y: from.y + sin(angle) * length), bend = (random(4) - 0.5) * length
-                let tint = (random(7) - 0.45) * 0.3
-                context.setLineWidth((0.5 + random(5) * 0.6) * min(reach * 3, 1))
-                context.setStrokeColor(color(tone.mixed(with: tint > 0 ? 0xFFFFFF : 0x050D29, by: abs(tint)), 0.4 + random(6) * 0.45))
-                context.move(to: from)
-                context.addQuadCurve(to: to, control: CGPoint(x: (from.x + to.x) / 2 - sin(angle) * bend, y: (from.y + to.y) / 2 + cos(angle) * bend))
-                context.strokePath()
+                let path = strands[min(Int(random(6) * CGFloat(weights)), weights - 1) * tints + min(Int(random(7) * CGFloat(tints)), tints - 1)]
+                path.move(to: from)
+                path.addQuadCurve(to: to, control: CGPoint(x: (from.x + to.x) / 2 - sin(angle) * bend, y: (from.y + to.y) / 2 + cos(angle) * bend))
+            }
+        }
+        context.setLineCap(.round)
+        for rank in 0..<weights {
+            let weight = (CGFloat(rank) + 0.5) / CGFloat(weights)
+            context.setLineWidth((0.5 + weight * 0.6) * min(reach * 3, 1))
+            layer(0.4 + weight * 0.45) {
+                for shade in 0..<tints {
+                    let tint = ((CGFloat(shade) + 0.5) / CGFloat(tints) - 0.45) * 0.3
+                    context.setStrokeColor(color(tone.mixed(with: tint > 0 ? 0xFFFFFF : 0x050D29, by: abs(tint))))
+                    context.addPath(strands[rank * tints + shade])
+                    context.strokePath()
+                }
             }
         }
     }
 
     /// Un hasard qui ne dépend que de ses arguments : le même anneau a toujours les mêmes brins.
-    nonisolated static func chance(_ index: UInt32, _ seed: UInt32) -> CGFloat {
+    static func chance(_ index: UInt32, _ seed: UInt32) -> CGFloat {
         var bits = ((index ^ 0x9E37_79B9) &* 0x85EB_CA6B) ^ ((seed &+ 1) &* 0xC2B2_AE35)
         bits = (bits ^ (bits >> 15)) &* 0x2C1B_3C6D
         bits = (bits ^ (bits >> 12)) &* 0x297A_2D39
@@ -262,34 +257,34 @@ extension FeltBitmap {
         at(place) {
             context.addPath(shape)
             context.clip(using: .evenOdd)
-            glow(shape, width: 9 * unit, blur: 3.5 * unit * place.scale, color: color(0x08185A, 0.42))
-            glow(light, width: 7 * unit, blur: 4 * unit * place.scale, color: color(0xFFFFFF, 0.34))
+            glow(shape, width: 9 * unit, blur: 3.5 * unit * place.scale, tone: 0x08185A, opacity: 0.42)
+            glow(light, width: 7 * unit, blur: 4 * unit * place.scale, tone: 0xFFFFFF, opacity: 0.34)
         }
     }
 
     /// Un trait flou : l'ombre d'un trait dessiné hors de l'image. CoreGraphics n'a pas d'autre flou.
-    private func glow(_ path: CGPath, width line: CGFloat, blur: CGFloat, color: CGColor) {
+    private func glow(_ path: CGPath, width line: CGFloat, blur: CGFloat, tone: FeltTone, opacity: CGFloat) {
         let away = CGFloat(width) * 2
-        context.saveGState()
-        context.setShadow(offset: CGSize(width: away, height: 0), blur: blur, color: color)
-        context.setLineWidth(line)
-        context.setLineCap(.round)
-        context.setStrokeColor(CGColor(gray: 0, alpha: 1))
-        context.translateBy(x: -away / abs(context.ctm.a), y: 0)
-        context.addPath(path)
-        context.strokePath()
-        context.restoreGState()
+        shadow(tone, opacity, blur: blur, away: away) {
+            context.setLineWidth(line)
+            context.setLineCap(.round)
+            context.setStrokeColor(color(0x050D29))
+            context.translateBy(x: -away / abs(context.ctm.a), y: 0)
+            context.addPath(path)
+            context.strokePath()
+        }
     }
 
     /// L'ombre seule d'une forme, sans la forme.
     func shade(_ shape: CGPath, blur: CGFloat, opacity: CGFloat, at place: Place) {
         at(place) {
             let away = CGFloat(width) * 2
-            context.setShadow(offset: CGSize(width: away, height: 0), blur: blur * place.scale, color: color(0x050D29, opacity))
-            context.setFillColor(CGColor(gray: 0, alpha: 1))
-            context.translateBy(x: -away / place.scale, y: 0)
-            context.addPath(shape)
-            context.fillPath(using: .evenOdd)
+            shadow(FeltTone(0x050D29), opacity, blur: blur * place.scale, away: away) {
+                context.setFillColor(color(0x050D29))
+                context.translateBy(x: -away / place.scale, y: 0)
+                context.addPath(shape)
+                context.fillPath(using: .evenOdd)
+            }
         }
     }
 
@@ -299,13 +294,13 @@ extension FeltBitmap {
             context.setLineCap(.round)
             context.setLineDash(phase: 0, lengths: dash)
             for (tone, alpha, line, drop) in [(FeltTone(0x050D29), 0.3, width + 1, 1.4), (thread, 1, width, 0)] {
-                context.saveGState()
-                context.translateBy(x: 0, y: drop)
-                context.setStrokeColor(color(tone, alpha))
-                context.setLineWidth(line)
-                context.addPath(path)
-                context.strokePath()
-                context.restoreGState()
+                layer(alpha) {
+                    context.translateBy(x: 0, y: drop)
+                    context.setStrokeColor(color(tone))
+                    context.setLineWidth(line)
+                    context.addPath(path)
+                    context.strokePath()
+                }
             }
         }
     }

@@ -42,6 +42,13 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
         return true
     }
 
+    /// Un écran va s'afficher : réveillée en arrière-plan, l'app n'arrive pas ici et ne dessine rien.
+    func application(_ application: UIApplication, configurationForConnecting connectingSceneSession: UISceneSession,
+                     options: UIScene.ConnectionOptions) -> UISceneConfiguration {
+        MainActor.assumeIsolated { FeltReserveKeeper.prepareAtLaunch() }
+        return UISceneConfiguration(name: nil, sessionRole: connectingSceneSession.role)
+    }
+
     func userNotificationCenter(_ center: UNUserNotificationCenter,
                                 didReceive response: UNNotificationResponse) async {
         let typedText = (response as? UNTextInputNotificationResponse)?.userText
