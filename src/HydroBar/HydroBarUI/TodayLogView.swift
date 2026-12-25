@@ -8,6 +8,7 @@
 //  de toute la journée.
 //
 
+#if os(macOS)
 import SwiftUI
 
 struct TodayLogView: View {
@@ -41,10 +42,10 @@ struct TodayLogView: View {
                         .font(Theme.Font.calloutMedium)
                     Spacer()
                 }
-                .foregroundColor(.secondary)
+                .foregroundStyle(Theme.label2)
                 .contentShape(Rectangle())
             }
-            .buttonStyle(.plain)
+            .popoverPlainButton()
             .accessibilityHint(Text("Shows or hides the list of today's entries",
                                     comment: "VoiceOver hint for the today's log disclosure"))
 
@@ -52,7 +53,7 @@ struct TodayLogView: View {
                 if events.isEmpty {
                     Text("Nothing logged yet today.", comment: "Empty state of today's log")
                         .font(Theme.Font.callout)
-                        .foregroundColor(.secondary)
+                        .foregroundStyle(Theme.label2)
                         .padding(.vertical, 4)
                 } else {
                     ScrollView {
@@ -84,8 +85,8 @@ struct TodayLogView: View {
                               systemImage: "clock.arrow.circlepath")
                             .font(Theme.Font.caption)
                     }
-                    .buttonStyle(.plain)
-                    .foregroundColor(.secondary)
+                    .popoverPlainButton()
+                    .foregroundStyle(Theme.label2)
                 }
             }
         }
@@ -111,7 +112,7 @@ struct TodayLogView: View {
                 }
             }
             .font(Theme.Font.mono)
-            .foregroundColor(.secondary)
+            .foregroundStyle(Theme.label2)
             .fixedSize()
             .frame(minWidth: Self.timeWidth, alignment: .leading)
 
@@ -132,9 +133,9 @@ struct TodayLogView: View {
             } label: {
                 Image(systemName: "xmark.circle.fill")
                     .font(Theme.Font.body)
-                    .foregroundColor(.secondary)
+                    .foregroundStyle(Theme.label2)
             }
-            .buttonStyle(.plain)
+            .popoverPlainButton()
             .help(String(localized: "Remove this entry (⌘Z to undo)",
                          comment: "Tooltip of the delete button in today's log"))
             .accessibilityLabel(Text("Remove entry", comment: "VoiceOver label of the delete button in today's log"))
@@ -159,14 +160,15 @@ struct CaffeineLine: View {
                     .multilineTextAlignment(.leading)
                     .fixedSize(horizontal: false, vertical: true)
                 Image(systemName: "info.circle")
-                    .foregroundStyle(Theme.water)
+                    .foregroundStyle(Theme.mark)
                     .accessibilityHidden(true)
             }
             .font(Theme.Font.caption)
-            .foregroundStyle(.secondary)
+            .foregroundStyle(Theme.note)
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .popoverPlainButton()
         .accessibilityHint(Text(verbatim: CoachText.caffeineHint))
     }
 }
+#endif

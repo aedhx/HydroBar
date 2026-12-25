@@ -71,6 +71,9 @@ final class FeltReserve {
     /// Ce que la réserve garde, en octets.
     var weight: Int { slots.values.reduce(0) { $0 + ($1.held == nil ? 0 : $1.weight) } }
 
+    /// Ce qui reste en mémoire : gardé par la réserve, ou seulement montré par une vue.
+    var footprint: Int { slots.values.reduce(0) { $0 + ($1.images == nil ? 0 : $1.weight) } }
+
     /// Des dessins sont en cours, à côté.
     var isDrawing: Bool { !inProgress.isEmpty }
 

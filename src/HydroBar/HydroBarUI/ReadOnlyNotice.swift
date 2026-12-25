@@ -33,7 +33,7 @@ struct ReadOnlyNotice: View {
         .cardSurface(.plate, tint: .raised)
         #else
         .font(.callout)
-        .foregroundStyle(.secondary)
+        .foregroundStyle(Theme.note)
         .frame(maxWidth: .infinity, alignment: .leading)
         #endif
         .accessibilityElement(children: .combine)

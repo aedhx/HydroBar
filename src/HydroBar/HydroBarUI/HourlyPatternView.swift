@@ -19,6 +19,12 @@ struct HourlyPatternView: View, Equatable {
     let activeStartHour: Int
     let activeEndHour: Int
     @State private var hoveredHour: Int?
+    #if os(macOS)
+    private let tones = ThemedTones()
+    private var barColor: Color { tones(Theme.water, \.barWater) }
+    #else
+    private var barColor: Color { Theme.water }
+    #endif
 
     /// En dessous, la moyenne ne dit encore rien.
     private static let minimumDays = 3
@@ -70,7 +76,7 @@ struct HourlyPatternView: View, Equatable {
                     x: .value("Hour", hour),
                     y: .value("Average", unit.fromMl(averages[hour]))
                 )
-                .foregroundStyle(Theme.water.opacity(hoveredHour == nil || hoveredHour == hour ? 0.85 : 0.4))
+                .foregroundStyle(barColor.opacity(hoveredHour == nil || hoveredHour == hour ? 0.85 : 0.4))
                 .cornerRadius(2)
             }
         }

@@ -76,7 +76,7 @@ struct MonthlyRecapView: View {
             .foregroundStyle(Brand.labelOnSky2)
             #else
             .font(Theme.Font.callout)
-            .foregroundColor(.secondary)
+            .foregroundStyle(Theme.label2)
             #endif
             .fixedSize(horizontal: false, vertical: true)
     }
@@ -92,6 +92,9 @@ struct MonthlyRecapView: View {
                   systemImage: "square.and.arrow.up")
         }
         #if os(macOS)
+        .popoverButton()
+        #endif
+        #if os(macOS)
         Button {
             // 540 × 675 points à deux pixels par point : l'image garde ses 1 080 × 1 350 pixels.
             let copy = NSImage(cgImage: card, size: NSSize(width: card.width / 2, height: card.height / 2))
@@ -101,6 +104,7 @@ struct MonthlyRecapView: View {
             Label(String(localized: "Copy Image", comment: "Copy the monthly recap image"),
                   systemImage: "doc.on.doc")
         }
+        .popoverButton()
         #endif
     }
 

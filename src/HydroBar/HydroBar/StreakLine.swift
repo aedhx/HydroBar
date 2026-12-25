@@ -18,14 +18,14 @@ struct StreakLine: View {
             Button(action: openStatistics) {
                 HStack(spacing: 5) {
                     Image(systemName: manager.streakStatus.today == .regular ? "drop.fill" : "drop")
-                        .foregroundStyle(Theme.water)
+                        .foregroundStyle(Theme.mark)
                     Text(verbatim: StreakText.summary(manager.streakStatus))
                         .monospacedDigit()
                 }
                 .font(Theme.Font.captionMedium)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Theme.note)
             }
-            .buttonStyle(.plain)
+            .popoverPlainButton()
             .accessibilityLabel(Text(verbatim: StreakText.accessibility(manager.streakStatus)))
         }
     }
@@ -42,18 +42,21 @@ struct MilestoneBanner: View {
                     Text(verbatim: milestone.title).font(Theme.Font.captionMedium)
                     Text(verbatim: milestone.subtitle)
                         .font(Theme.Font.captionMedium)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Theme.note)
                 }
                 Spacer(minLength: 0)
                 Button { milestones.markCelebrated(milestone) } label: {
                     Image(systemName: "xmark")
                 }
-                .buttonStyle(.plain)
-                .foregroundStyle(.secondary)
+                .popoverPlainButton()
+                .foregroundStyle(Theme.note)
                 .accessibilityLabel(Text("Close", comment: "Close button for a celebration or a note"))
             }
             .padding(10)
-            .background(RoundedRectangle(cornerRadius: Theme.Radius.card).fill(Theme.water.opacity(0.08)))
+            .background {
+                PieceFill(RoundedRectangle(cornerRadius: Theme.Radius.card), Theme.water.opacity(0.08),
+                          felt: FeltFill(.rounded(FeltPopover.plate), \.plate))
+            }
         }
     }
 }
@@ -64,16 +67,16 @@ struct SafetyLine: View {
     var body: some View {
         if let note = manager.safetyNote {
             HStack(alignment: .top, spacing: 6) {
-                Image(systemName: "info.circle").foregroundStyle(Theme.water)
+                Image(systemName: "info.circle").foregroundStyle(Theme.mark)
                 Text(verbatim: note.message)
                     .fixedSize(horizontal: false, vertical: true)
                 Spacer(minLength: 0)
                 Button { manager.dismissSafetyNote() } label: { Image(systemName: "xmark") }
-                    .buttonStyle(.plain)
+                    .popoverPlainButton()
                     .accessibilityLabel(Text("Close", comment: "Close button for a celebration or a note"))
             }
             .font(Theme.Font.captionMedium)
-            .foregroundStyle(.secondary)
+            .foregroundStyle(Theme.note)
         }
     }
 }

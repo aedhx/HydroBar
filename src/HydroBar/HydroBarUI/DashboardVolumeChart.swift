@@ -25,6 +25,10 @@ struct DashboardVolumeChart: View, Equatable {
     @State private var selected: DashboardBucket?
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.locale) private var locale
+    #if os(macOS)
+    @Environment(\.isFelt) private var isFelt
+    private let tones = ThemedTones()
+    #endif
 
     private let calendar = Calendar.current
     // Libellés internes des axes : des String, pas des clés à traduire.
@@ -80,7 +84,16 @@ struct DashboardVolumeChart: View, Equatable {
         .chartYAxis {
             AxisMarks(position: .leading, values: .automatic(desiredCount: 3)) { _ in
                 AxisGridLine().foregroundStyle(Theme.label2.opacity(0.2))
+                #if os(macOS)
+                // Le Mac ne résout pas un style à deux thèmes dans une graduation : sous le Verre, il la rendait noire.
+                if isFelt {
+                    AxisValueLabel().font(Self.axisFont).foregroundStyle(tones(.secondary, \.ink2))
+                } else {
+                    AxisValueLabel().font(Self.axisFont)
+                }
+                #else
                 AxisValueLabel().font(Self.axisFont).foregroundStyle(Theme.label2)
+                #endif
             }
         }
         .chartOverlay { proxy in
@@ -226,7 +239,7 @@ struct DashboardVolumeChart: View, Equatable {
         #if os(iOS)
         return reached ? Brand.barGoal : Brand.barWater
         #else
-        return reached ? Theme.goal : Theme.water
+        return reached ? tones(Theme.goal, \.barGoal) : tones(Theme.water, \.barWater)
         #endif
     }
 
@@ -234,7 +247,7 @@ struct DashboardVolumeChart: View, Equatable {
         #if os(iOS)
         Brand.goal
         #else
-        Theme.goal
+        tones(Theme.goal, \.goal)
         #endif
     }
 }

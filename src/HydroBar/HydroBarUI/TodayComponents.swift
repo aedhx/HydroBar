@@ -8,14 +8,28 @@
 
 import SwiftUI
 
+#if os(macOS)
 /// Fond des boutons de preset : Liquid Glass sur macOS 26, teinté d'eau et
 /// réactif au survol ; le fond actuel sur les versions précédentes.
 struct PresetSurface: ViewModifier {
-    func body(content: Content) -> some View {
+    @Environment(\.isFelt) private var isFelt
+    @State private var isHovered = false
+
+    @ViewBuilder func body(content: Content) -> some View {
+        if isFelt {
+            content
+                .background { FeltFill(.rounded(10), isHovered ? \.keyStrong : \.key) }
+                .onHover { isHovered = $0 }
+        } else {
+            glass(content)
+        }
+    }
+
+    @ViewBuilder private func glass(_ content: Content) -> some View {
         // glassEffect n'existe qu'à partir du SDK 26 (Xcode 26, Swift 6.2) : avec
         // un Xcode plus ancien, seul le fond classique est compilé.
         #if compiler(>=6.2)
-        if #available(macOS 26.0, iOS 26.0, *) {
+        if #available(macOS 26.0, *) {
             content.glassEffect(.regular.tint(Theme.water.opacity(0.25)).interactive(),
                                 in: .rect(cornerRadius: Theme.Radius.control))
         } else {
@@ -32,6 +46,7 @@ struct PresetSurface: ViewModifier {
             .cornerRadius(Theme.Radius.control)
     }
 }
+#endif
 
 /// « Jour off · 10:00–22:00 » : le type de la journée et sa plage active, en
 /// un coup d'œil. Un menu permet de changer pour aujourd'hui seulement.
@@ -56,7 +71,11 @@ struct DayKindChip: View {
                 Image(systemName: isOff ? "sun.max" : "briefcase")
             }
             .font(Theme.Font.caption)
+            #if os(macOS)
+            .foregroundStyle(Theme.label2)
+            #else
             .foregroundColor(.secondary)
+            #endif
         }
         #if os(macOS)
         .menuStyle(.borderlessButton)

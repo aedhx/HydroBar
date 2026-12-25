@@ -20,7 +20,6 @@ import SwiftUI
 struct GlassSurface: ViewModifier {
     var cornerRadius: CGFloat = Theme.Radius.card
     @Environment(\.cardStyle) private var style
-    @Environment(\.colorScheme) private var colorScheme
 
     func body(content: Content) -> some View {
         let shape = RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
@@ -45,9 +44,9 @@ struct GlassSurface: ViewModifier {
             content
                 .overlay { shape.strokeBorder(Color.primary.opacity(0.18), lineWidth: 1) }
         case .felt:
-            // Aplat, en attendant la matière.
+            // Une plaque posée sur la grande carte du popover (`PopoverCard`).
             content
-                .background(shape.fill(Color((colorScheme == .dark ? FeltPalette.night : .day).card)))
+                .background { FeltFill(.rounded(cornerRadius), \.plate) }
         }
     }
 

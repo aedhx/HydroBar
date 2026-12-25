@@ -99,8 +99,8 @@ struct DrinkChipRow: View {
     var firstID: String?
     #if os(iOS)
     @ScaledMetric(relativeTo: .subheadline) private var badgeSize: CGFloat = 22
-    @Environment(\.isFelt) private var isFelt
     #endif
+    @Environment(\.isFelt) private var isFelt
 
     private var chips: [DrinkKind] {
         var drinks = manager.visibleDrinks
@@ -118,7 +118,7 @@ struct DrinkChipRow: View {
                     let isSelected = drink.id == selectedID
                     Button { selectedID = drink.id } label: {
                         chip(isSelected: isSelected) {
-                            icon(for: drink)
+                            icon(for: drink, isSelected: isSelected)
                             Text(verbatim: manager.drinkName(drink))
                         }
                     }
@@ -158,7 +158,7 @@ struct DrinkChipRow: View {
     }
 
     #if os(iOS)
-    private func icon(for drink: DrinkKind) -> some View {
+    private func icon(for drink: DrinkKind, isSelected: Bool) -> some View {
         DrinkBadge(drink: drink, diameter: badgeSize)
     }
 
@@ -183,8 +183,13 @@ struct DrinkChipRow: View {
             .contentShape(Capsule())
     }
     #else
-    private func icon(for drink: DrinkKind) -> some View {
-        DrinkIcon(drink: drink, textStyle: .subheadline)
+    /// Sur la pastille bleue de la Feutrine, l'icône est blanche : celle de l'eau s'y perdrait.
+    @ViewBuilder private func icon(for drink: DrinkKind, isSelected: Bool) -> some View {
+        if isFelt, isSelected {
+            Image(systemName: drink.symbol).font(.system(.subheadline, weight: .semibold)).accessibilityHidden(true)
+        } else {
+            DrinkIcon(drink: drink, textStyle: .subheadline)
+        }
     }
 
     /// Mac : pastille native, soulignée de la couleur d'accent une fois choisie.
@@ -195,9 +200,28 @@ struct DrinkChipRow: View {
             .lineLimit(1)
             .padding(.horizontal, 8)
             .padding(.vertical, 4)
-            .background(Capsule().fill(isSelected ? Color.accentColor.opacity(0.18) : Theme.presetFill))
-            .overlay(Capsule().strokeBorder(isSelected ? Color.accentColor : .clear, lineWidth: 1))
+            .modifier(DrinkChipSurface(isSelected: isSelected))
             .contentShape(Capsule())
     }
     #endif
 }
+
+#if os(macOS)
+/// La pastille du Mac : teinte et trait du Verre, ou une pièce de feutrine, bleue une fois choisie.
+private struct DrinkChipSurface: ViewModifier {
+    let isSelected: Bool
+    @Environment(\.isFelt) private var isFelt
+
+    func body(content: Content) -> some View {
+        if isFelt {
+            content
+                .foregroundStyle(isSelected ? AnyShapeStyle(.white) : AnyShapeStyle(Theme.label))
+                .background { FeltFill(.capsule, isSelected ? \.action : \.key, lift: .badge) }
+        } else {
+            content
+                .background(Capsule().fill(isSelected ? Color.accentColor.opacity(0.18) : Theme.presetFill))
+                .overlay(Capsule().strokeBorder(isSelected ? Color.accentColor : .clear, lineWidth: 1))
+        }
+    }
+}
+#endif

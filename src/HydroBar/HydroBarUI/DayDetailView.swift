@@ -31,8 +31,8 @@ struct DayDetailView: View {
                     .font(Theme.Font.calloutMedium)
                     .contentShape(Rectangle())
             }
-            .buttonStyle(.plain)
-            .foregroundColor(.secondary)
+            .popoverPlainButton()
+            .foregroundStyle(Theme.label2)
 
             summary(detail)
 
@@ -43,7 +43,7 @@ struct DayDetailView: View {
             if detail.entries.isEmpty {
                 Text("Nothing logged on this day", comment: "Day detail empty state")
                     .font(Theme.Font.callout)
-                    .foregroundColor(.secondary)
+                    .foregroundStyle(Theme.label2)
             } else {
                 VStack(spacing: 2) {
                     ForEach(detail.entries) { entry in
@@ -67,8 +67,8 @@ struct DayDetailView: View {
                               systemImage: "clock.arrow.circlepath")
                             .font(Theme.Font.caption)
                     }
-                    .buttonStyle(.plain)
-                    .foregroundColor(.secondary)
+                    .popoverPlainButton()
+                    .foregroundStyle(Theme.label2)
                 }
             }
         }
@@ -89,8 +89,7 @@ struct DayDetailView: View {
                 .monospacedDigit()
                 .accessibilityLabel(Text(verbatim: DashboardText.dayValue(hydrated: hydrated, goal: goal)))
             // L'objectif de l'époque, pas celui d'aujourd'hui.
-            ProgressView(value: min(detail.progress, 1))
-                .tint(detail.reachedGoal ? Theme.goal : Theme.water)
+            DayProgressBar(progress: min(detail.progress, 1), isGoalReached: detail.reachedGoal)
                 .accessibilityHidden(true)
         }
     }
@@ -108,7 +107,7 @@ struct DayDetailView: View {
                 }
             }
             .font(Theme.Font.mono)
-            .foregroundColor(.secondary)
+            .foregroundStyle(Theme.label2)
             .frame(width: 64, alignment: .leading)
 
             HStack(spacing: 5) {
@@ -117,17 +116,19 @@ struct DayDetailView: View {
                 Text(verbatim: manager.logAmountText(for: event))
                     .font(Theme.Font.bodyMedium)
                     .lineLimit(1)
+                    // « +25 cl · compte 20 cl » se serre un peu au lieu de se couper.
+                    .minimumScaleFactor(0.8)
             }
 
-            Spacer()
+            Spacer(minLength: 0)
 
             if !manager.isLogReadOnly {
                 Button { manager.removeEvent(id: event.id) } label: {
                     Image(systemName: "xmark.circle.fill")
                         .font(Theme.Font.body)
-                        .foregroundColor(.secondary)
+                        .foregroundStyle(Theme.label2)
                 }
-                .buttonStyle(.plain)
+                .popoverPlainButton()
                 // Au survol de la ligne (spec § 6) ; VoiceOver passe par l'action de la ligne.
                 .opacity(hoveredID == event.id ? 1 : 0)
                 .help(String(localized: "Remove this entry (⌘Z to undo)",
@@ -162,6 +163,32 @@ struct DayDetailView: View {
                     Text("Remove entry", comment: "VoiceOver label of the delete button in today's log")
                 }
             }
+        }
+    }
+}
+
+/// La barre du système, ou une bande d'aplats de la palette, à la même hauteur.
+private struct DayProgressBar: View {
+    let progress: Double
+    let isGoalReached: Bool
+    @Environment(\.isFelt) private var isFelt
+    @Environment(\.colorScheme) private var scheme
+
+    var body: some View {
+        let bar = ProgressView(value: progress).tint(isGoalReached ? Theme.goal : Theme.water)
+        if isFelt {
+            let palette = FeltPalette.of(scheme)
+            bar.hidden().overlay {
+                GeometryReader { proxy in
+                    Capsule().fill(Color(palette.emptyCell))
+                        .overlay(alignment: .leading) {
+                            Capsule().fill(Color(isGoalReached ? palette.barGoal : palette.barWater)).frame(width: proxy.size.width * progress)
+                        }
+                }
+                .frame(height: 6)
+            }
+        } else {
+            bar
         }
     }
 }

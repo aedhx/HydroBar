@@ -9,6 +9,7 @@
 //  ce que `PopoverPlateClock` fait hors du rendu.
 //
 
+#if os(macOS)
 import SwiftUI
 
 struct PresetSuggestionBanner: View {
@@ -26,20 +27,22 @@ struct PresetSuggestionBanner: View {
                     .fixedSize(horizontal: false, vertical: true)
             } icon: {
                 Image(systemName: "sparkles")
-                    .foregroundColor(Theme.water)
+                    .foregroundStyle(Theme.mark)
             }
             .font(Theme.Font.callout)
 
             HStack(spacing: 8) {
                 Button(String(format: String(localized: "Replace %@", comment: "Preset suggestion: replace this preset; %@ is an amount"),
                               replaced), action: onAccept)
+                    .popoverButton()
                 Button(String(localized: "No Thanks", comment: "Preset suggestion: dismiss"), action: onDismiss)
+                    .popoverButton()
             }
             .controlSize(.small)
         }
         .padding(10)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Theme.presetFill)
-        .cornerRadius(Theme.Radius.control)
+        .modifier(PopoverPlate())
     }
 }
+#endif

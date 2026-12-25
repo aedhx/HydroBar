@@ -8,108 +8,6 @@
 import SwiftUI
 import AppKit
 
-// MARK: - HoldButton (NSViewRepresentable)
-// Detects mouseDown/mouseUp directly — reliable in menu bar popovers
-// where SwiftUI gestures can be swallowed by the window event chain.
-struct HoldButton: NSViewRepresentable {
-    var label: String
-    var isHolding: Bool
-    /// Niveau d'eau dans le bouton pendant l'appui, de 0 à 1.
-    var fillFraction: CGFloat = 0
-    var onPress: () -> Void
-    var onRelease: () -> Void
-
-    func makeNSView(context: Context) -> HoldButtonNSView {
-        let view = HoldButtonNSView()
-        view.label = label
-        view.onPress = onPress
-        view.onRelease = onRelease
-        return view
-    }
-
-    func updateNSView(_ nsView: HoldButtonNSView, context: Context) {
-        nsView.label = label
-        nsView.onPress = onPress
-        nsView.onRelease = onRelease
-        nsView.isHolding = isHolding
-        nsView.fillFraction = fillFraction
-        nsView.needsDisplay = true
-    }
-}
-
-class HoldButtonNSView: NSView {
-    var label: String = ""
-    var onPress: (() -> Void)?
-    var onRelease: (() -> Void)?
-    var isHolding: Bool = false
-    var fillFraction: CGFloat = 0
-    /// Numéro de l'appui en cours : l'arrêt différé de VoiceOver ne coupe que
-    /// celui qui l'a lancé.
-    private var session = 0
-
-    override var acceptsFirstResponder: Bool { true }
-    override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
-
-    override func mouseDown(with event: NSEvent) {
-        session += 1
-        onPress?()
-    }
-
-    override func mouseUp(with event: NSEvent) {
-        onRelease?()
-    }
-
-    // MARK: Accessibilité (F7)
-    // Une NSView dessinée à la main est invisible pour VoiceOver. Elle se
-    // présente comme un bouton ; un « appui » VoiceOver équivaut à maintenir
-    // une seconde, un appui long n'ayant pas d'équivalent au clavier.
-
-    override func isAccessibilityElement() -> Bool { true }
-    override func accessibilityRole() -> NSAccessibility.Role? { .button }
-    override func accessibilityLabel() -> String? { label }
-
-    override func accessibilityPerformPress() -> Bool {
-        session += 1
-        let current = session
-        onPress?()
-        DispatchQueue.main.asyncAfter(deadline: .now() + 1) { [weak self] in
-            guard let self, self.session == current else { return }
-            self.onRelease?()
-        }
-        return true
-    }
-
-    override func draw(_ dirtyRect: NSRect) {
-        let path = NSBezierPath(roundedRect: bounds, xRadius: Theme.Radius.control, yRadius: Theme.Radius.control)
-        Theme.NS.water.setFill()
-        path.fill()
-
-        // Pendant l'appui, le bouton se remplit comme un verre (v2) : on voit
-        // combien on a versé, et quand relâcher.
-        if isHolding, fillFraction > 0 {
-            NSGraphicsContext.saveGraphicsState()
-            path.addClip()
-            let level = NSRect(x: 0, y: 0, width: bounds.width, height: bounds.height * min(fillFraction, 1))
-            NSColor.systemCyan.withAlphaComponent(0.85).setFill()
-            NSBezierPath(rect: level).fill()
-            NSGraphicsContext.restoreGraphicsState()
-        }
-
-        let attrs: [NSAttributedString.Key: Any] = [
-            .font: NSFont.systemFont(ofSize: 14, weight: .medium),
-            .foregroundColor: NSColor.white
-        ]
-        let size = (label as NSString).size(withAttributes: attrs)
-        let rect = NSRect(
-            x: (bounds.width - size.width) / 2,
-            y: (bounds.height - size.height) / 2,
-            width: size.width,
-            height: size.height
-        )
-        (label as NSString).draw(in: rect, withAttributes: attrs)
-    }
-}
-
 struct MainView: View {
     @ObservedObject private var manager = HydrationManager.shared
     @ObservedObject private var navigation = AppNavigation.shared
@@ -129,49 +27,9 @@ struct MainView: View {
     
     var body: some View {
         VStack(spacing: 0) {
-            // Header avec fond pour meilleure visibilité
-            HStack {
-                // Bouton Stats (gauche) - Toggle entre stats et main
-                Button(action: {
-                    if currentView == .statistics {
-                        currentView = .main
-                    } else {
-                        currentView = .statistics
-                    }
-                }) {
-                    Image(systemName: "chart.bar.fill")
-                        .font(Theme.Font.control)
-                        .foregroundColor(currentView == .statistics ? Theme.water : .secondary)
-                }
-                .buttonStyle(.plain)
-                .help(String(localized: "Statistics", comment: "Title for statistics view"))
-                .accessibilityLabel(Text("Statistics", comment: "Title for statistics view"))
-                .accessibilityAddTraits(currentView == .statistics ? .isSelected : [])
-                
-                Spacer()
-                
-                // Titre
-                Text(titleForCurrentView)
-                    .font(.system(size: 15, weight: .semibold))
-                    .foregroundColor(.primary)
-                
-                Spacer()
-                
-                // Bouton Réglages (droite) : ouvre la fenêtre de réglages (v2).
-                Button(action: { SettingsWindowController.shared.show() }) {
-                    Image(systemName: "gearshape.fill")
-                        .font(Theme.Font.control)
-                        .foregroundColor(.secondary)
-                }
-                .buttonStyle(.plain)
-                .help(String(localized: "Settings", comment: "Title for settings view"))
-                .accessibilityLabel(Text("Settings", comment: "Title for settings view"))
+            PopoverHeader(title: titleForCurrentView, isStatistics: currentView == .statistics) {
+                currentView = currentView == .statistics ? .main : .statistics
             }
-            .padding(.horizontal, 20)
-            .padding(.vertical, 12)
-            .background(.ultraThinMaterial)
-            
-            Divider()
 
             // Corps - Affichage conditionnel selon la vue
             Group {
@@ -182,6 +40,7 @@ struct MainView: View {
                     if let draft = $cue.draft(in: .today) {
                         HabitCueEditorMac(manager: manager, draft: draft, onClose: finishCue)
                             .padding(Theme.Spacing.inset)
+                            .modifier(PopoverCard())
                     } else {
                         MainContentView(manager: manager, plates: $plates, maxHeight: maxContentHeight,
                                         onEditCue: { cue.open($0, in: .today, fromOffer: true) },
@@ -199,20 +58,19 @@ struct MainView: View {
             .fixedSize(horizontal: false, vertical: true)
         }
         .frame(width: 320)
-        .background(.regularMaterial)
-        .cornerRadius(16)
-        .overlay(
-            RoundedRectangle(cornerRadius: 16)
-                .stroke(Color.white.opacity(0.1), lineWidth: 1)
-        )
+        .modifier(PopoverGround())
         .modifier(CardStyleRoot())
         .onChange(of: navigation.pendingRequest) { _, request in
             // Vue demandée par un deep link `hydrobar://open/...`.
             if let request, request.view != .settings { currentView = request.view }
         }
         .background(PopoverPlateClock(manager: manager, isLogOpen: isLogExpanded && isTodayShown, plates: $plates).equatable())
-        .onDisappear { cue.popoverClosed(at: Date()) }
+        .onDisappear {
+            cue.popoverClosed(at: Date())
+            FeltPopoverKeeper.shared.closed()
+        }
         .onAppear {
+            FeltPopoverKeeper.shared.opened()
             // Une saisie trop ancienne s'efface : le popover s'ouvre sur l'anneau.
             if cue.popoverOpened(at: Date(), isAllowed: manager.showsHabits, calendar: .current) { currentView = .main }
             // Une semaine finie entre dans l'historique à l'ouverture du popover.
@@ -267,6 +125,7 @@ struct MainContentView: View {
         let fits = contentHeight <= maxHeight
         ScrollView {
             content
+                .modifier(PopoverCard())
                 .onGeometryChange(for: CGFloat.self, of: { $0.size.height }) { contentHeight = $0 }
         }
         .scrollDisabled(fits)
@@ -327,7 +186,7 @@ struct MainContentView: View {
             .padding(.horizontal, 20)
             
             // Bouton Hold-to-Add
-            HoldButton(
+            ThemedHoldButton(
                 label: holdButtonLabel,
                 isHolding: isHolding,
                 // Plein à 750 ml : la taille d'une grande bouteille.
@@ -367,15 +226,17 @@ struct MainContentView: View {
             // tronquée en français et en allemand (popover de 320 pt).
             VStack(spacing: 8) {
                 Text("Reset today's intake?", comment: "Deep link confirmation title")
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Theme.note)
                 HStack(spacing: 12) {
                     // Pas de raccourci Échap : rien ne garantit qu'il ne
                     // ferme pas aussi le popover (fermé, il oublie la question).
                     Button(String(localized: "Cancel", comment: "Cancel button")) { isConfirmingReset = false }
+                        .popoverButton()
                     Button(String(localized: "Reset", comment: "Button: confirm removing today's drinks"), role: .destructive) {
                         isConfirmingReset = false
                         manager.resetDay()
                     }
+                    .popoverButton()
                 }
             }
             .font(Theme.Font.caption)
@@ -383,9 +244,9 @@ struct MainContentView: View {
             Button { isConfirmingReset = true } label: {
                 Label(String(localized: "Reset my day", comment: "Button to reset daily progress"), systemImage: "arrow.counterclockwise")
                     .font(Theme.Font.caption)
-                    .foregroundColor(.gray)
+                    .foregroundStyle(ThemedColor(.gray, \.ink2))
             }
-            .buttonStyle(.plain)
+            .popoverPlainButton()
             .disabled(manager.todayEvents.isEmpty)
         }
     }
@@ -402,12 +263,12 @@ struct MainContentView: View {
                 Text(verbatim: manager.displayValue(for: preset.ml))
             }
                 .font(Theme.Font.bodyMedium)
-                .foregroundColor(.primary)
+                .foregroundStyle(Theme.label)
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 10)
                 .modifier(PresetSurface())
         }
-        .buttonStyle(.plain)
+        .popoverPlainButton(radius: FeltPopover.key)
         // « Ajouter 25 cl » plutôt que « 25 cl » seul.
         .accessibilityLabel(String(format: String(localized: "Add %@", comment: "Context menu item; %@ is an amount"),
                                    manager.presetTitle(preset)))

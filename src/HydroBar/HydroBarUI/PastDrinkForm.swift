@@ -272,18 +272,19 @@ struct PastDrinkForm: View {
             DatePicker(String(localized: "When", comment: "Past drink form: date and time"),
                        selection: $date, in: allowedDates, displayedComponents: dateComponents)
                 .datePickerStyle(.compact)
+                .popoverDateField()
                 .font(Theme.Font.callout)
 
             HStack(spacing: 8) {
                 Text("Amount", comment: "Past drink form: amount")
                     .font(Theme.Font.callout)
                 TextField("", text: $amountText)
-                    .textFieldStyle(.roundedBorder)
+                    .popoverField()
                     .frame(width: 70)
                     .onSubmit(add)
                 Text(verbatim: manager.selectedUnit.symbol)
                     .font(Theme.Font.callout)
-                    .foregroundColor(.secondary)
+                    .foregroundStyle(Theme.label2)
                 Spacer()
             }
 
@@ -293,13 +294,15 @@ struct PastDrinkForm: View {
                             manager.displayValue(for: HydrationLimits.single.lowerBound),
                             manager.displayValue(for: HydrationLimits.single.upperBound)))
                     .font(Theme.Font.footnote)
-                    .foregroundColor(.orange)
+                    .foregroundStyle(ThemedColor(.orange, \.warning))
             }
 
             HStack {
                 Spacer()
                 Button(String(localized: "Cancel", comment: "Cancel button")) { onDone() }
+                    .popoverButton()
                 Button(String(localized: "Add", comment: "Past drink form: confirm"), action: add)
+                    .popoverButton(isMain: true)
                     .modifier(AddingState(isAllowed: canAdd))
                     // Dans la phrase, la touche Entrée la lit : elle n'ajoute jamais.
                     .keyboardShortcut(isTypingPhrase ? nil : .defaultAction)
@@ -326,7 +329,7 @@ struct PastDrinkForm: View {
 
     private var phraseField: some View {
         TextField(text: $phrase.text) { Text(verbatim: phraseExample) }
-            .textFieldStyle(.roundedBorder)
+            .popoverField()
             .font(Theme.Font.callout)
             .focused($isTypingPhrase)
             .onSubmit(readPhrase)
@@ -341,7 +344,7 @@ struct PastDrinkForm: View {
         } else if let note = phrase.note {
             Text(verbatim: DrinkPhraseText.note(note, unit: manager.selectedUnit))
                 .font(Theme.Font.caption)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Theme.note)
                 .fixedSize(horizontal: false, vertical: true)
         }
     }

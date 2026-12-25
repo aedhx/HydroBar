@@ -5,16 +5,17 @@
 //  Created by Antoine DX on 13/01/2026.
 //
 
-import SwiftUI
 #if os(macOS)
 import AppKit
-#endif
+import SwiftUI
 
 struct ProgressRingView: View {
     @ObservedObject var manager: HydrationManager
     /// Progression affichée, au-delà de 1 pour le second tour.
     @State private var animatedProgress: Double = 0
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.isFelt) private var isFelt
+    @Environment(\.colorScheme) private var scheme
 
     // Célébration de l'objectif (v2)
     @State private var celebrations = 0
@@ -28,7 +29,7 @@ struct ProgressRingView: View {
     var diameter: CGFloat = 180
     var lineWidth: CGFloat = 12
     var isMiniature = false
-    /// Thème effectif ; l'iPhone garde le défaut et passe par son propre réglage.
+    /// Thème effectif.
     var theme: RingTheme = .ocean
 
     private var colors: (water: Color, waterLight: Color, goal: Color, goalLight: Color) {
@@ -55,11 +56,15 @@ struct ProgressRingView: View {
 
     var body: some View {
         ZStack {
-            RingArcs(progress: animatedProgress, isGoalReached: isGoalReached, lineWidth: lineWidth, theme: theme)
+            if isSewn {
+                feltRing
+            } else {
+                RingArcs(progress: animatedProgress, isGoalReached: isGoalReached, lineWidth: lineWidth, theme: theme)
+            }
 
             // Repère d'allure : « où devrais-je en être à cette heure-ci ? »
             // Sans lui, 15 % à 9 h du matin se lit comme un échec alors que tout va bien.
-            if let expected = manager.expectedProgress {
+            if let expected = manager.expectedProgress, !isSewn {
                 RingPaceMarker(expected: expected, diameter: diameter, lineWidth: lineWidth,
                                pulses: reduceMotion ? nil : behindPulses)
             }
@@ -74,7 +79,7 @@ struct ProgressRingView: View {
                 if isGoalReached {
                     Image(systemName: "checkmark.circle.fill")
                         .font(.system(size: isMiniature ? 11 : 16, weight: .semibold))
-                        .foregroundColor(colors.goal)
+                        .foregroundStyle(ThemedColor(colors.goal, \.goal))
                         .symbolEffect(.bounce, value: celebrations)
                         .transition(.scale.combined(with: .opacity))
                 }
@@ -82,13 +87,13 @@ struct ProgressRingView: View {
                 // Les chiffres roulent au lieu de sauter.
                 Text("\(percentage)%")
                     .font(isMiniature ? .system(size: diameter * 0.22, weight: .bold, design: .rounded) : Theme.Font.ringValue)
-                    .foregroundColor(.primary)
+                    .foregroundStyle(Theme.label)
                     .contentTransition(.numericText(value: Double(percentage)))
 
                 if !isMiniature {
                     Text("\(manager.displayValue(for: manager.currentMl)) / \(manager.displayValue(for: manager.targetMl))")
                         .font(Theme.Font.ringCaption)
-                        .foregroundColor(.secondary)
+                        .foregroundStyle(Theme.label2)
                         .contentTransition(.numericText(value: manager.currentMl))
 
                     if manager.expectedProgress != nil {
@@ -118,15 +123,33 @@ struct ProgressRingView: View {
         }
     }
 
+    // MARK: - La Feutrine
+
+    /// Les petits anneaux des Réglages gardent le trait du Verre.
+    private var isSewn: Bool { isFelt && !isMiniature }
+
+    /// Le rail cousu, le boudin et le bouton d'allure, sur l'emprise exacte du trait du Verre,
+    /// qui déborde de la moitié de son épaisseur.
+    private var feltRing: some View {
+        let size = FeltRingSize(diameter: diameter + lineWidth, thickness: lineWidth), palette = FeltPalette.of(scheme)
+        return ZStack {
+            FeltRail(size: size)
+            // Le ressort dépasse sa cible d'un rien : à 100 %, un second tour ferait un point foncé à midi.
+            FeltTube(progress: min(animatedProgress, max(displayProgress, 1)),
+                     tones: palette.ringTones(for: theme, isGoalReached: isGoalReached), size: size)
+            if let expected = manager.expectedProgress { FeltPaceButton(fraction: expected, size: size) }
+        }
+        .modifier(FeltGoalPreparation(size: size, theme: theme))
+        .frame(width: diameter, height: diameter)
+    }
+
     // MARK: - Objectif atteint
 
     /// Coche qui rebondit, couronne de gouttes, retour haptique du trackpad.
     /// Une seule fois par franchissement.
     private func celebrate() {
         celebrations += 1
-        #if os(macOS)
         NSHapticFeedbackManager.defaultPerformer.perform(.levelChange, performanceTime: .now)
-        #endif
         guard !reduceMotion else { return }
 
         burstExpanded = false
@@ -141,7 +164,7 @@ struct ProgressRingView: View {
                 let angle = Double(index) / 16 * 2 * .pi
                 let radius = (diameter / 2) + (burstExpanded ? 26 : 0)
                 Circle()
-                    .fill(colors.goalLight)
+                    .fill(ThemedColor(colors.goalLight, \.goalLight))
                     .frame(width: index.isMultiple(of: 2) ? 6 : 4, height: index.isMultiple(of: 2) ? 6 : 4)
                     .offset(x: cos(angle) * radius, y: sin(angle) * radius)
                     .opacity(burstExpanded ? 0 : 1)
@@ -159,10 +182,10 @@ struct ProgressRingView: View {
                 Text(String(format: String(localized: "%@ behind",
                                            comment: "Pace caption when the user is behind schedule"),
                             manager.displayValue(for: deficit)))
-                    .foregroundColor(Theme.warning)
+                    .foregroundStyle(ThemedColor(Theme.warning, \.warning))
             } else {
                 Text("On track", comment: "Pace caption when the user is on schedule")
-                    .foregroundColor(.secondary)
+                    .foregroundStyle(Theme.label2)
             }
         }
         .font(Theme.Font.ringFootnote)
@@ -245,3 +268,4 @@ struct RingPaceMarker: View {
     ProgressRingView(manager: HydrationManager.shared)
         .padding()
 }
+#endif

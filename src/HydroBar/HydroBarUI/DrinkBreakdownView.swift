@@ -77,8 +77,8 @@ struct DrinkBreakdownView: View, Equatable {
     private var primaryLabel: Color { Brand.labelOnDark }
     private var secondaryLabel: Color { Brand.labelOnDark2 }
     #else
-    private var primaryLabel: Color { .primary }
-    private var secondaryLabel: Color { .secondary }
+    private var primaryLabel: ThemedLabel { Theme.label }
+    private var secondaryLabel: ThemedLabel { Theme.label2 }
     #endif
 
     /// Historique : un identifiant inconnu n'est pas compté comme de l'eau.

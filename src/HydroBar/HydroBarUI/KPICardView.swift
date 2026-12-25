@@ -79,7 +79,7 @@ struct KPICardView: View {
                     .foregroundStyle(detailIsRise ? Brand.goal : Brand.labelOnDark2)
                     #else
                     .font(Theme.Font.footnoteEmphasis)
-                    .foregroundStyle(detailIsRise ? Theme.goal : Color.secondary)
+                    .foregroundStyle(detailIsRise ? ThemedColor(Theme.goal, \.goal) : ThemedColor(.secondary, \.ink2))
                     #endif
                     .fixedSize(horizontal: false, vertical: true)
             }

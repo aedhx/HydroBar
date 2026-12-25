@@ -12,6 +12,9 @@ import SwiftUI
 struct ChallengeDots: View {
     let days: [ChallengeDayState]
     var size: CGFloat = 12
+    #if os(macOS)
+    private let tones = ThemedTones()
+    #endif
 
     var body: some View {
         HStack(spacing: size * 0.6) {
@@ -37,7 +40,7 @@ struct ChallengeDots: View {
         #if os(iOS)
         Brand.waterLight
         #else
-        Theme.water
+        tones(Theme.water, \.accent)
         #endif
     }
 
@@ -45,7 +48,7 @@ struct ChallengeDots: View {
         #if os(iOS)
         Brand.labelOnDark2
         #else
-        Color.secondary
+        tones(.secondary, \.ink2)
         #endif
     }
 }

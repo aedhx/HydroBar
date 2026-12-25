@@ -319,7 +319,7 @@ private struct Dilated: ViewModifier {
 /// L'objectif se prépare au repos, dès le premier affichage : passé en un verre, sa matière est
 /// déjà là. Après la première image, pour laisser passer ce qui est à l'écran.
 /// L'anneau d'avant (autre taille, apparence ou couleur) est rendu tout de suite.
-private struct FeltGoalPreparation: ViewModifier {
+struct FeltGoalPreparation: ViewModifier {
     let size: FeltRingSize
     let theme: RingTheme
     @Environment(\.colorScheme) private var scheme

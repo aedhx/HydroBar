@@ -71,6 +71,7 @@ struct StatisticsScrollView: View {
                 .padding(.leading, Theme.Spacing.inset)
                 .padding(.trailing, max(Theme.Spacing.inset - scrollerGutter, 0))
                 .padding(.vertical, Theme.Spacing.inset)
+                .modifier(PopoverCard())
                 .onGeometryChange(for: CGFloat.self, of: { $0.size.width }) { contentWidth = $0 }
             }
             // Changer de page repart du haut.
@@ -279,7 +280,7 @@ struct StatisticsView: View {
                 .foregroundStyle(Brand.labelOnSky2)
                 #else
                 .font(Theme.Font.sectionTitle)
-                .foregroundColor(.secondary)
+                .foregroundStyle(Theme.label2)
                 #endif
                 .textCase(.uppercase)
                 .accessibilityAddTraits(.isHeader)

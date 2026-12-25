@@ -29,7 +29,7 @@ struct CoachCardMac: View {
                 // ✕ et l'icône ne partagent que la ligne du titre : la phrase a toute la largeur.
                 HStack(alignment: .firstTextBaseline, spacing: 6) {
                     Image(systemName: symbol)
-                        .foregroundStyle(Theme.water)
+                        .foregroundStyle(Theme.mark)
                         .accessibilityHidden(true)
                     Text(verbatim: title)
                 }
@@ -37,19 +37,23 @@ struct CoachCardMac: View {
                 .padding(.trailing, Self.closeSize)
                 Text(verbatim: message)
                     .font(Theme.Font.callout)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Theme.note)
             }
             .fixedSize(horizontal: false, vertical: true)
             .accessibilityElement(children: .combine)
             .accessibilityAddTraits(.isHeader)
             Button(action: onAction) { Text(verbatim: action) }
+                .popoverButton()
                 .controlSize(.small)
                 .onKeyPress(.return) { onAction(); return .handled }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .overlay(alignment: .topTrailing) { closeButton }
         .padding(10)
-        .background(Theme.presetFill, in: RoundedRectangle(cornerRadius: Theme.Radius.control))
+        .background {
+            PieceFill(RoundedRectangle(cornerRadius: Theme.Radius.control), Theme.presetFill,
+                      felt: FeltFill(.rounded(FeltPopover.plate), \.plate))
+        }
     }
 
     private static let closeSize: CGFloat = 20
@@ -58,11 +62,11 @@ struct CoachCardMac: View {
         Button(action: onDismiss) {
             Image(systemName: "xmark")
                 .font(Theme.Font.footnoteEmphasis)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Theme.note)
                 .frame(width: Self.closeSize, height: Self.closeSize)
                 .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .popoverPlainButton()
         .onKeyPress(.return) { onDismiss(); return .handled }
         .help(dismissTitle)
         .accessibilityLabel(Text(verbatim: dismissTitle))

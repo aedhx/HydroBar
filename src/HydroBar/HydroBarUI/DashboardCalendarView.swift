@@ -25,6 +25,9 @@ struct DashboardCalendarView: View, Equatable {
     @Environment(\.isFelt) private var isFelt
 
     private let calendar = Calendar.current
+    #if os(macOS)
+    private let tones = ThemedTones()
+    #endif
 
     var body: some View {
         let maxMl = snapshot.allDays.map(\.hydratedMl).max() ?? 0
@@ -138,7 +141,7 @@ struct DashboardCalendarView: View, Equatable {
                 .overlay {
                     if day.date == snapshot.today {
                         RoundedRectangle(cornerRadius: radius)
-                            .strokeBorder(Theme.label.opacity(0.7), lineWidth: side.map { $0 < 8 ? 0.75 : 1.5 } ?? 1.5)
+                            .strokeBorder(todayRing, lineWidth: side.map { $0 < 8 ? 0.75 : 1.5 } ?? 1.5)
                     }
                 }
                 .contentShape(Rectangle())
@@ -167,11 +170,19 @@ struct DashboardCalendarView: View, Equatable {
         lhs.snapshot == rhs.snapshot && lhs.unit == rhs.unit
     }
 
+    #if os(macOS)
+    private var todayRing: Color { tones(.primary, \.ink).opacity(0.7) }
+    private var placeholderRing: Color { tones(.secondary, \.ink2).opacity(0.3) }
+    #else
+    private var todayRing: some ShapeStyle { Theme.label.opacity(0.7) }
+    private var placeholderRing: some ShapeStyle { Theme.label2.opacity(0.3) }
+    #endif
+
     /// Case hors période (grille de 30 jours) : contour en pointillés, plein sous
     /// la Feutrine, où des pointillés se liraient comme une couture.
     private var placeholderCell: some View {
         RoundedRectangle(cornerRadius: Theme.Radius.row)
-            .strokeBorder(Theme.label2.opacity(0.3), style: StrokeStyle(lineWidth: 1, dash: isFelt ? [] : [3, 3]))
+            .strokeBorder(placeholderRing, style: StrokeStyle(lineWidth: 1, dash: isFelt ? [] : [3, 3]))
             .aspectRatio(1, contentMode: .fit)
             .frame(maxWidth: .infinity)
             .accessibilityHidden(true)
@@ -236,9 +247,10 @@ struct DashboardCalendarView: View, Equatable {
         #else
         switch fill {
         case .excluded: return Color.primary.opacity(0.03)
-        case .empty: return Theme.emptyDay
-        case .partial(let share): return Theme.water.opacity(0.25 + 0.6 * share)
-        case .goal, .beyond: return Theme.goal
+        case .empty: return tones(Theme.emptyDay, \.emptyCell)
+        case .partial(let share): return tones(Theme.water, \.barWater).opacity(0.25 + 0.6 * share)
+        case .goal: return tones(Theme.goal, \.barGoal)
+        case .beyond: return tones(Theme.goal, \.barBeyond)
         }
         #endif
     }

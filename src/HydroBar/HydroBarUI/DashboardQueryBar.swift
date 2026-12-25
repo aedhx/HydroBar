@@ -103,7 +103,7 @@ struct DashboardQueryBar: View {
                 .contentShape(Circle())
                 #else
                 .font(Theme.Font.control)
-                .foregroundStyle(query.isFiltered ? Theme.water : Color.secondary)
+                .foregroundStyle(query.isFiltered ? ThemedColor(Theme.water, \.accent) : ThemedColor(.secondary, \.ink2))
                 #endif
         }
         #if os(iOS)

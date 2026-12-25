@@ -17,6 +17,7 @@ struct HabitCueEditorMac: View {
     /// Annulé, enregistré ou retiré.
     let onClose: () -> Void
     @FocusState private var isWriting: Bool
+    @Environment(\.isFelt) private var isFelt
 
     private var cue: HabitCue? { draft.cue(now: manager.displayedNow, calendar: .current) }
 
@@ -25,7 +26,7 @@ struct HabitCueEditorMac: View {
             VStack(alignment: .leading, spacing: 6) {
                 Text(verbatim: HabitCueEditorText.title)
                     .font(Theme.Font.calloutMedium)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Theme.note)
                     .accessibilityAddTraits(.isHeader)
                 Text(verbatim: HabitCueEditorText.sentence(draft))
                     .font(.system(size: 17, weight: .semibold))
@@ -42,7 +43,30 @@ struct HabitCueEditorMac: View {
         .onExitCommand(perform: onClose)
     }
 
-    private var momentMenu: some View {
+    /// Le menu du système ; sous la Feutrine, le même choix derrière une pièce.
+    @ViewBuilder private var momentMenu: some View {
+        if isFelt {
+            Menu {
+                momentPicker.pickerStyle(.inline)
+            } label: {
+                // Un seul texte : le menu fait un bouton de chacune des vues de son étiquette.
+                Text(Image(systemName: HabitCueEditorText.symbol(draft.moment)))
+                    + Text(verbatim: "  \(CoachText.momentName(draft.moment))  ")
+                    + Text(Image(systemName: "chevron.up.chevron.down"))
+            }
+            .menuStyle(.button)
+            .menuIndicator(.hidden)
+            .fixedSize()
+            // Celle du menu du système, quelle que soit l'icône.
+            .frame(height: 24)
+            .accessibilityLabel(Text(verbatim: CoachText.chooseMoment))
+            .accessibilityValue(Text(verbatim: CoachText.momentName(draft.moment)))
+        } else {
+            momentPicker.pickerStyle(.menu)
+        }
+    }
+
+    private var momentPicker: some View {
         Picker(selection: Binding { draft.moment } set: { moment in
             draft.choose(moment)
             isWriting = moment == .custom
@@ -53,7 +77,6 @@ struct HabitCueEditorMac: View {
         } label: {
             Text(verbatim: CoachText.chooseMoment)
         }
-        .pickerStyle(.menu)
         .labelsHidden()
     }
 
@@ -67,7 +90,7 @@ struct HabitCueEditorMac: View {
                 Text(verbatim: HabitCueEditorText.when)
             }
             .labelsHidden()
-            .textFieldStyle(.roundedBorder)
+            .popoverField()
             .focused($isWriting)
             .onSubmit(save)
             .onChange(of: draft.text) { draft.limitText() }
@@ -88,6 +111,7 @@ struct HabitCueEditorMac: View {
                     Text(verbatim: HabitCueEditorText.timeLabel)
                 }
                 .datePickerStyle(.stepperField)
+                .popoverDateField()
                 .labelsHidden()
                 .fixedSize()
                 // Le bouton + / − dépasse de son cadre : il reste dans la marge.
@@ -100,7 +124,7 @@ struct HabitCueEditorMac: View {
     private func note(_ text: String) -> some View {
         Text(verbatim: text)
             .font(Theme.Font.caption)
-            .foregroundStyle(.secondary)
+            .foregroundStyle(Theme.note)
             .fixedSize(horizontal: false, vertical: true)
     }
 
@@ -112,18 +136,20 @@ struct HabitCueEditorMac: View {
         } label: {
             Text(verbatim: HabitCueEditorText.remove)
                 .font(Theme.Font.callout)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Theme.note)
                 .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .popoverPlainButton()
     }
 
     private var buttons: some View {
         HStack(spacing: 8) {
             Spacer(minLength: 0)
             Button(String(localized: "Cancel", comment: "Cancel button"), action: onClose)
+                .popoverButton()
                 .keyboardShortcut(.cancelAction)
             Button(String(localized: "Save", comment: "Save the leave period"), action: save)
+                .popoverButton(isMain: true)
                 .keyboardShortcut(.defaultAction)
                 .disabled(cue == nil)
         }

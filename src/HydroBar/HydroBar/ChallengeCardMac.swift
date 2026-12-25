@@ -47,7 +47,7 @@ struct ChallengeCardMac: View, Equatable {
         if let progress {
             VStack(alignment: .leading, spacing: 10) {
                 Button { isExpanded.toggle() } label: { header(progress) }
-                    .buttonStyle(.plain)
+                    .popoverPlainButton()
                     .accessibilityElement(children: .ignore)
                     .accessibilityLabel(Text(verbatim: ChallengeText.accessibility(progress)))
                     .accessibilityAddTraits(.isButton)
@@ -85,11 +85,11 @@ struct ChallengeCardMac: View, Equatable {
             Spacer(minLength: 6)
             Text(verbatim: ChallengeText.status(progress))
                 .font(Theme.Font.caption)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Theme.note)
                 .multilineTextAlignment(.trailing)
             Image(systemName: isExpanded ? "chevron.up" : "chevron.down")
                 .font(Theme.Font.caption)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Theme.note)
         }
         .contentShape(Rectangle())
     }
@@ -98,12 +98,12 @@ struct ChallengeCardMac: View, Equatable {
         VStack(alignment: .leading, spacing: 8) {
             Text(verbatim: ChallengeText.rule(progress.id))
                 .font(Theme.Font.caption)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Theme.note)
                 .fixedSize(horizontal: false, vertical: true)
             if let margin = ChallengeText.margin(progress) {
                 Text(verbatim: margin)
                     .font(Theme.Font.caption)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Theme.note)
                     .fixedSize(horizontal: false, vertical: true)
             }
             HStack(spacing: 8) {
@@ -111,15 +111,18 @@ struct ChallengeCardMac: View, Equatable {
                     Button { manager.startChallenge(progress.id) } label: {
                         Text("Do It Again", comment: "Button: restart the same challenge")
                     }
+                    .popoverButton()
                     chooser { Text("Choose Another", comment: "Button: pick another challenge") }
                         .fixedSize()
                     Button { manager.closeChallengeSummary() } label: {
                         Text("Close", comment: "Button: close the challenge summary")
                     }
+                    .popoverButton()
                 } else {
                     Button { confirmsGiveUp = true } label: {
                         Text("Give Up", comment: "Button: give up the current challenge")
                     }
+                    .popoverButton()
                 }
             }
             .controlSize(.small)

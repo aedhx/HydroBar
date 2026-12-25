@@ -83,6 +83,8 @@ struct HabitCueCard: View {
         }
         #if os(iOS)
         .buttonStyle(PressableStyle())
+        #else
+        .popoverButton()
         #endif
     }
 
@@ -94,21 +96,13 @@ struct HabitCueCard: View {
         #endif
     }
 
-    private var primaryColor: Color {
-        #if os(iOS)
-        Brand.labelOnDark
-        #else
-        .primary
-        #endif
-    }
-
-    private var secondaryColor: Color {
-        #if os(iOS)
-        Brand.labelOnDark2
-        #else
-        .secondary
-        #endif
-    }
+    #if os(iOS)
+    private var primaryColor: Color { Brand.labelOnDark }
+    private var secondaryColor: Color { Brand.labelOnDark2 }
+    #else
+    private var primaryColor: ThemedLabel { Theme.label }
+    private var secondaryColor: ThemedLabel { Theme.label2 }
+    #endif
 
     private var secondaryFont: Font {
         #if os(iOS)

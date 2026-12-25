@@ -141,9 +141,7 @@ struct KnowledgeCardButton<Label: View>: View {
             Button { isShown = true } label: { label }
                 #if os(macOS)
                 .popover(isPresented: $isShown, arrowEdge: .bottom) {
-                    KnowledgeCardPage(card: card)
-                        .padding(16)
-                        .frame(width: 320)
+                    KnowledgeBubble(card: card)
                 }
                 #else
                 .sheet(isPresented: $isShown) { KnowledgeCardSheet(card: card).sheetTheme(isFelt: isFelt) }
@@ -151,6 +149,21 @@ struct KnowledgeCardButton<Label: View>: View {
         }
     }
 }
+
+#if os(macOS)
+/// La bulle d'une fiche ouverte depuis le popover : un carré de la feutrine des cartes, flèche comprise.
+struct KnowledgeBubble: View {
+    let card: KnowledgeCard
+    @Environment(\.isFelt) private var isFelt
+
+    var body: some View {
+        KnowledgeCardPage(card: card)
+            .padding(16)
+            .frame(width: 320)
+            .background { if isFelt { FeltCloth(\.card, grain: FeltFill.cardGrain).padding(-24) } }
+    }
+}
+#endif
 
 /// Une fiche seule : question, réponse, mention.
 private struct KnowledgeCardPage: View {

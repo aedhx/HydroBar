@@ -146,6 +146,8 @@ struct FeltSeam: View {
     struct Style: Hashable {
         let gap, width: CGFloat
         let dash: [CGFloat]
+        /// De combien l'ombre du fil descend.
+        var drop: CGFloat = 1.4
 
         static let card = Style(gap: 8, width: 2, dash: [9, 8])
         static let button = Style(gap: 6, width: 1.9, dash: [7, 6])
@@ -166,7 +168,7 @@ struct FeltSeam: View {
         GeometryReader { proxy in
             let (path, length) = trace(proxy.size)
             let dash = Self.fitted(style.dash, to: length)
-            path.stroke(Color(FeltTone(0x050D29)).opacity(0.3), style: stroke(style.width + 1, dash)).offset(y: 1.4)
+            path.stroke(Color(FeltTone(0x050D29)).opacity(0.3), style: stroke(style.width + 1, dash)).offset(y: style.drop)
             path.stroke(Color(FeltPalette.of(scheme)[keyPath: role]), style: stroke(style.width, dash))
         }
         .allowsHitTesting(false)

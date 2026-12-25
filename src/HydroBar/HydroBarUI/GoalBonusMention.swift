@@ -40,7 +40,7 @@ private struct GoalBonusMentionStyle: ViewModifier {
         #else
         content
             .font(Theme.Font.caption)
-            .foregroundStyle(.secondary)
+            .foregroundStyle(Theme.note)
         #endif
     }
 }

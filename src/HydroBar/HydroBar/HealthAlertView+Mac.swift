@@ -53,7 +53,14 @@ struct HealthAlertView: View {
             .foregroundStyle(Color.white)
             .padding(12)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(alert == .emergency ? Self.red : Self.blue, in: RoundedRectangle(cornerRadius: Theme.Radius.card))
+            .background {
+                let shape = RoundedRectangle(cornerRadius: Theme.Radius.card)
+                if alert == .emergency {
+                    PieceFill(shape, Self.red, felt: FeltFill(.rounded(FeltPopover.plate), tone: 0xBF1724))
+                } else {
+                    PieceFill(shape, Self.blue, felt: FeltFill(.rounded(FeltPopover.plate), \.action))
+                }
+            }
         } else {
             Text(verbatim: HealthAlertText.call(number: nil))
                 .font(.system(size: 16, weight: .bold))

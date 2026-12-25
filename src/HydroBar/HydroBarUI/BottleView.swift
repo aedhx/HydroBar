@@ -11,6 +11,9 @@ import SwiftUI
 struct BottleView: View {
     @ObservedObject var manager: HydrationManager
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    #if os(macOS)
+    private let tones = ThemedTones()
+    #endif
 
     private var drunk: Double { manager.bottleDrunkMl }
     private var capacity: Double { max(manager.bottleCapacityMl, 1) }
@@ -36,6 +39,9 @@ struct BottleView: View {
                         Label(String(localized: "New Bottle", comment: "Bottle mode: start a new bottle"),
                               systemImage: "arrow.clockwise")
                     }
+                    #if os(macOS)
+                    .popoverButton()
+                    #endif
                     .controlSize(.small)
                 } else {
                     HStack(spacing: 6) {
@@ -48,8 +54,12 @@ struct BottleView: View {
             Spacer(minLength: 0)
         }
         .padding(10)
+        #if os(macOS)
+        .modifier(PopoverPlate())
+        #else
         .background(Theme.presetFill)
         .cornerRadius(Theme.Radius.control)
+        #endif
         .animation(Theme.motion(Theme.Motion.ring, reduceMotion: reduceMotion), value: fraction)
     }
 
@@ -79,7 +89,11 @@ struct BottleView: View {
                               felt: FeltFill(.rounded(Theme.Radius.row), reached ? \.keyStrong : \.key, lift: .badge))
                 }
         }
+        #if os(macOS)
+        .popoverPlainButton(radius: Theme.Radius.row)
+        #else
         .buttonStyle(.plain)
+        #endif
         .disabled(reached)
         .accessibilityLabel(accessibilityLabel(for: mark))
     }
@@ -102,13 +116,20 @@ struct BottleView: View {
 
     // MARK: Dessin
 
+    #if os(macOS)
+    /// Sous la Feutrine, un aplat : l'eau y est découpée, pas dégradée.
+    private var water: [Color] { [tones(Theme.waterLight, \.barWater), tones(Theme.water, \.barWater)] }
+    #else
+    private var water: [Color] { [Theme.waterLight, Theme.water] }
+    #endif
+
     /// L'eau restante descend à mesure qu'on boit : la gourde se vide.
     private var bottle: some View {
         ZStack(alignment: .bottom) {
             BottleShape()
                 .fill(Color.primary.opacity(0.06))
             Rectangle()
-                .fill(LinearGradient(colors: [Theme.waterLight, Theme.water], startPoint: .top, endPoint: .bottom))
+                .fill(LinearGradient(colors: water, startPoint: .top, endPoint: .bottom))
                 .frame(height: 64 * 0.82 * (1 - fraction))
                 .mask(alignment: .bottom) { BottleShape().frame(height: 64) }
             BottleShape()
