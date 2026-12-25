@@ -12,10 +12,19 @@
 //  liée à un trait : elle relit les traits de la scène. `FeltSceneTrait` pose
 //  donc le trait sur la scène aussi.
 //
+//  La montre compile aussi ce dossier. Elle n'a ni traits ni Feutrine : `felt`
+//  y rend la couleur telle quelle.
+//
 
 import SwiftUI
 import UIKit
 
+#if os(watchOS)
+extension EnvironmentValues {
+    /// Toujours faux : la montre reste en Verre.
+    @Entry var isFelt = false
+}
+#else
 struct FeltTrait: UITraitDefinition {
     static let defaultValue = false
     static let affectsColorAppearance = true
@@ -36,6 +45,7 @@ extension EnvironmentValues {
         set { self[IsFeltKey.self] = newValue }
     }
 }
+#endif
 
 extension Color {
     init(_ tone: FeltTone) {
@@ -48,13 +58,19 @@ extension Color {
     }
 
     func felt(day: FeltTone, night: FeltTone) -> Color {
+        #if os(watchOS)
+        return self
+        #else
         let (glass, day, night) = (UIColor(self), UIColor(Color(day)), UIColor(Color(night)))
         return Color(uiColor: UIColor { traits in
             guard traits[FeltTrait.self] else { return glass.resolvedColor(with: traits) }
             return traits.userInterfaceStyle == .dark ? night : day
         })
+        #endif
     }
 }
+
+#if !os(watchOS)
 
 /// Pose le trait sur la scène de la fenêtre, pour les feuilles, les plein écran
 /// et les alertes. À mettre une fois, à la racine, sous `CardStyleRoot`.
@@ -128,3 +144,4 @@ struct GlassSheetTrait: UIViewRepresentable {
         }
     }
 }
+#endif

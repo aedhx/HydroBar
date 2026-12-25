@@ -49,11 +49,8 @@ struct DrinkTint: Hashable {
     /// assombrie, contraste d'au moins 4 avec le blanc pour toute la palette.
     var badgeDisc: DrinkTint { scaled(by: 0.55) }
 
-    /// L'icône teintée sur un fond clair (thème clair) : assombrie par pas de
-    /// 5 % jusqu'à un contraste de 3 avec le blanc (objet graphique, WCAG).
-    var legibleOnLight: DrinkTint { legible(on: DrinkTint(hex: 0xffffff)) }
-
-    /// La même règle sur un autre fond clair (la feutrine crème).
+    /// L'icône teintée sur un fond clair (la feutrine crème) : assombrie par pas
+    /// de 5 % jusqu'à un contraste de 3 (objet graphique, WCAG).
     func legible(on background: DrinkTint) -> DrinkTint {
         var factor = 1.0
         var tint = self

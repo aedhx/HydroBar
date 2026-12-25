@@ -28,11 +28,11 @@ private let white = DrinkTint(hex: 0xffffff)
 
 @Test func lightTintsAreDarkenedOnLightBackgroundsOnly() {
     for tint in DrinkPalette.tints {
-        #expect(tint.legibleOnLight.contrastRatio(with: white) >= 3, "\(String(tint.hex, radix: 16))")
+        #expect(tint.legible(on: white).contrastRatio(with: white) >= 3, "\(String(tint.hex, radix: 16))")
     }
     // Une teinte déjà lisible sur blanc reste telle quelle.
     let brown = DrinkPalette.tints[DrinkPalette.brown]
-    #expect(brown.legibleOnLight == brown)
+    #expect(brown.legible(on: white) == brown)
     let cream = DrinkPalette.tints[DrinkPalette.cream]
-    #expect(cream.legibleOnLight != cream)
+    #expect(cream.legible(on: white) != cream)
 }
