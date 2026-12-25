@@ -187,7 +187,8 @@ final class SettingsPageController: NSViewController {
             tab.page(manager: manager)
                 .environment(\.settingsPageMetrics, metrics)
                 .environmentObject(support)
-                .modifier(CardStyleRoot())
+                // La Feutrine n'habille que le popover : ici, toujours le Verre et son style de cartes.
+                .modifier(CardStyleRoot(forced: .glass))
         ))
         // Aucune contrainte de taille : c'est la fenêtre qui prend la hauteur
         // de la page, et une page plus haute qu'elle doit pouvoir défiler.
