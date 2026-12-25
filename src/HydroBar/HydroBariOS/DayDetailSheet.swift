@@ -132,9 +132,7 @@ private struct DayEntryRow: View {
         .foregroundStyle(Brand.labelOnDark2)
         let badge = DrinkBadge(drink: entry.drink, diameter: badgeSize)
             .accessibilityLabel(Text(verbatim: manager.drinkName(entry.drink)))
-        let amount = Text(verbatim: manager.logAmountText(for: entry.event))
-            .font(BrandFonts.text(16, weight: .semibold, relativeTo: .subheadline))
-            .foregroundStyle(Brand.labelOnDark)
+        let amount = LogAmount(text: manager.logAmountText(for: entry.event))
         return Group {
             if dynamicTypeSize.isAccessibilitySize {
                 VStack(alignment: .leading, spacing: 6) {

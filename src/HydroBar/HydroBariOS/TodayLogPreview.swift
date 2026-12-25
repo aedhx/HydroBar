@@ -15,27 +15,71 @@ import SwiftUI
 struct LogEventRow: View {
     @ObservedObject var manager: HydrationManager
     let event: IntakeEvent
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
-        let drink = manager.drink(withID: event.drinkID)
-        HStack {
-            Group {
-                if event.isAggregate {
-                    Text("Earlier", comment: "Time label for a total imported from the previous version")
-                } else {
-                    Text(event.date, style: .time)
+        Group {
+            if dynamicTypeSize.isAccessibilitySize {
+                // La quantité sous l'heure : à côté, « compte » se coupait en deux.
+                VStack(alignment: .leading, spacing: 4) {
+                    time
+                    HStack(alignment: .firstTextBaseline) { amount }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            } else {
+                HStack {
+                    time
+                    Spacer()
+                    amount
                 }
             }
-            .foregroundStyle(Brand.labelOnDark2)
-            Spacer()
-            // Icône de la boisson, puis « +25 cl · compte 20 cl » hors eau.
-            DrinkIcon(drink: drink, textStyle: .subheadline, label: manager.drinkName(drink))
-            Text(verbatim: manager.logAmountText(for: event))
-                .font(BrandFonts.text(16, weight: .semibold, relativeTo: .subheadline))
-                .foregroundStyle(Brand.labelOnDark)
         }
         .font(BrandFonts.text(16, weight: .medium, relativeTo: .subheadline))
         .monospacedDigit()
+    }
+
+    private var time: some View {
+        Group {
+            if event.isAggregate {
+                Text("Earlier", comment: "Time label for a total imported from the previous version")
+            } else {
+                Text(event.date, style: .time)
+            }
+        }
+        .foregroundStyle(Brand.labelOnDark2)
+    }
+
+    /// Icône de la boisson, puis « +25 cl · compte 20 cl » hors eau.
+    @ViewBuilder private var amount: some View {
+        let drink = manager.drink(withID: event.drinkID)
+        DrinkIcon(drink: drink, textStyle: .subheadline, label: manager.drinkName(drink))
+        LogAmount(text: manager.logAmountText(for: event))
+    }
+}
+
+/// « +25 cl · compte 20 cl ». Trop large aux plus grandes tailles, « compte 20 cl » passe entier à la ligne.
+struct LogAmount: View {
+    let text: String
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    var body: some View {
+        Group {
+            if dynamicTypeSize.isAccessibilitySize, let dot = text.range(of: " · ") {
+                ViewThatFits(in: .horizontal) {
+                    Text(verbatim: text).lineLimit(1)
+                    VStack(alignment: .leading, spacing: 0) {
+                        Text(verbatim: String(text[..<dot.lowerBound]))
+                        Text(verbatim: String(text[dot.upperBound...]))
+                    }
+                }
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(Text(verbatim: text))
+            } else {
+                Text(verbatim: text)
+            }
+        }
+        .font(BrandFonts.text(16, weight: .semibold, relativeTo: .subheadline))
+        .foregroundStyle(Brand.labelOnDark)
     }
 }
 
