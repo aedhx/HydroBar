@@ -122,7 +122,11 @@ struct DrinkChipRow: View {
                             Text(verbatim: manager.drinkName(drink))
                         }
                     }
+                    #if os(macOS)
+                    .popoverPlainButton(radius: 12)
+                    #else
                     .buttonStyle(.plain)
+                    #endif
                     .accessibilityAddTraits(isSelected ? .isSelected : [])
                 }
                 Menu {
@@ -140,8 +144,18 @@ struct DrinkChipRow: View {
                 .buttonStyle(.plain)
                 .menuIndicator(.hidden)
                 .fixedSize()
+                #if os(macOS)
+                .popoverFocusRing(radius: 12)
+                #endif
             }
+            #if os(macOS)
+            .padding(isFelt ? 4 : 0)
+            #endif
         }
+        #if os(macOS)
+        // La rangée défile et se découpe : la place de l'anneau du clavier, reprise à la marge.
+        .padding(isFelt ? -4 : 0)
+        #endif
         #if os(iOS)
         // La rangée défile : un fondu au bord droit le dit, plutôt qu'une
         // pastille coupée net. La marge laisse « Toutes… » sortir du fondu.

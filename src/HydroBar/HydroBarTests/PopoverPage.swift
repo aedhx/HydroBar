@@ -22,9 +22,9 @@ struct PopoverPage<Content: View>: View {
 @MainActor func focusPage() -> AnyView? {
     AnyView(PopoverPage(VStack(spacing: 20) {
         Text(verbatim: "Sur la carte").overlay { FeltFocusOutline(radius: 5) }
-        Button("Annuler") {}.overlay { FeltFocusOutline(radius: 7) }
+        Button("Annuler") {}.popoverButton().overlay { FeltFocusOutline(radius: 7) }
         Button("Ajouter") {}.popoverButton(isMain: true).overlay { FeltFocusOutline(radius: 7) }
-        Button("Boire 30 cl") {}.controlSize(.small).overlay { FeltFocusOutline(radius: 7) }
+        Button("Boire 30 cl") {}.popoverButton().controlSize(.small).overlay { FeltFocusOutline(radius: 7) }
             .padding(14).frame(maxWidth: .infinity).modifier(PopoverPlate())
         Text(verbatim: "Sur le ciel").foregroundStyle(ThemedColor(.primary, \.ink)).overlay { FeltFocusOutline(radius: 5) }
             .padding(14).frame(maxWidth: .infinity).background { FeltCloth(\.sky) }

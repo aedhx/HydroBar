@@ -68,19 +68,21 @@ enum FeltPopover {
 
 // MARK: - Les pièces
 
-/// La grande carte cousue, sous Aujourd'hui, les statistiques et l'éditeur du déclic.
+/// La grande carte cousue, sous Aujourd'hui, les statistiques et l'éditeur du déclic. La condition est
+/// dans le fond, jamais autour du contenu : changer de thème ne perd rien de ce qu'il tient.
 struct PopoverCard: ViewModifier {
+    /// Ce qu'une barre de défilement toujours visible prend à droite du contenu : la carte passe dessous.
+    var gutter: CGFloat = 0
     @Environment(\.isFelt) private var isFelt
 
     func body(content: Content) -> some View {
-        if isFelt {
-            content.background {
+        content.background {
+            if isFelt {
                 FeltFill(.rounded(FeltPopover.card), \.card, grain: FeltFill.cardGrain)
                     .overlay { FeltSeam(radius: FeltPopover.card, style: .popoverCard, \.cardStitch) }
                     .padding(FeltPopover.margin)
+                    .padding(.trailing, -gutter)
             }
-        } else {
-            content
         }
     }
 }
@@ -90,11 +92,10 @@ struct PopoverPlate: ViewModifier {
     @Environment(\.isFelt) private var isFelt
 
     func body(content: Content) -> some View {
-        if isFelt {
-            content.background { FeltFill(.rounded(FeltPopover.plate), \.plate) }
-        } else {
-            content.background(Theme.presetFill).cornerRadius(Theme.Radius.control)
-        }
+        content
+            .background(isFelt ? AnyShapeStyle(.clear) : AnyShapeStyle(Theme.presetFill))
+            .cornerRadius(isFelt ? 0 : Theme.Radius.control)
+            .background { if isFelt { FeltFill(.rounded(FeltPopover.plate), \.plate) } }
     }
 }
 
@@ -104,7 +105,11 @@ struct PopoverPlate: ViewModifier {
 /// plein, à 3:1 partout. À poser autour du bouton : son style ne sait pas, sur Mac, s'il a le clavier.
 private struct FeltFocusRing: ViewModifier {
     let radius: CGFloat
+    var gap: CGFloat = 3
+    /// Nil : la couleur de la palette.
+    var tone: FeltTone?
     @FocusState private var isFocused: Bool
+    @Environment(\.showsEveryFocusRing) private var showsEvery
 
     func body(content: Content) -> some View {
         content
@@ -112,20 +117,35 @@ private struct FeltFocusRing: ViewModifier {
             .focused($isFocused)
             // Le nôtre remplace celui du système, jamais aucun des deux.
             .focusEffectDisabled(isFocused)
-            .overlay { if isFocused { FeltFocusOutline(radius: radius) } }
+            .overlay { if isFocused || showsEvery { FeltFocusOutline(radius: radius, gap: gap, tone: tone) } }
+            .zIndex(isFocused ? 1 : 0)
     }
 }
 
 struct FeltFocusOutline: View {
     let radius: CGFloat
+    var gap: CGFloat = 3
+    var tone: FeltTone?
     @Environment(\.colorScheme) private var scheme
 
     var body: some View {
-        RoundedRectangle(cornerRadius: radius + 3)
-            .strokeBorder(Color(FeltPalette.of(scheme).skyAccent), lineWidth: 2)
-            .padding(-3)
+        RoundedRectangle(cornerRadius: radius + gap)
+            .strokeBorder(Color(tone ?? FeltPalette.of(scheme).skyAccent), lineWidth: 2)
+            .padding(-gap)
             .allowsHitTesting(false)
+            .preference(key: FeltFocusCount.self, value: 1)
     }
+}
+
+/// Combien d'anneaux sont dessinés : les tests les comparent aux boutons.
+struct FeltFocusCount: PreferenceKey {
+    static let defaultValue = 0
+    static func reduce(value: inout Int, nextValue: () -> Int) { value += nextValue() }
+}
+
+extension EnvironmentValues {
+    /// Hors écran, aucun bouton ne prend le clavier : les tests demandent tous les anneaux à la fois.
+    @Entry var showsEveryFocusRing = false
 }
 
 /// Un bouton du système (« Annuler », « Boire 30 cl ») taillé dans la feutrine, à la même hauteur.
@@ -144,14 +164,16 @@ struct FeltPopoverButtonStyle: ButtonStyle {
 
         var body: some View {
             let isSmall = controlSize == .small || controlSize == .mini, palette = FeltPalette.of(scheme)
-            configuration.label
-                .font(.system(size: isSmall ? 11 : 13, weight: isMain ? .semibold : .medium))
+            let points: CGFloat = isSmall ? 11 : 13
+            ZStack {
+                // La hauteur du système, qui n'est pas plus gras : une icône y mesure parfois un point de moins ou de plus.
+                configuration.label.font(.system(size: points)).fixedSize().frame(width: 0).hidden()
+                configuration.label.font(.system(size: points, weight: isMain ? .semibold : .medium)).frame(height: 0)
+            }
                 .foregroundStyle(isMain ? Color.white : Color(palette.ink))
                 .lineLimit(1)
                 .padding(.horizontal, isSmall ? 10 : 12)
-                // Comme le système : une icône plus haute que le texte agrandit un peu le bouton.
-                .padding(.vertical, isSmall ? 2.5 : 4)
-                .frame(minHeight: isSmall ? 20 : 24)
+                .padding(.vertical, isSmall ? 3 : 4)
                 .background { FeltFill(.rounded(7), fill, lift: .badge) }
                 .opacity(isEnabled ? 1 : 0.5)
                 .contentShape(Rectangle())
@@ -171,16 +193,35 @@ private struct FeltPlainButtonStyle: ButtonStyle {
     }
 }
 
+private struct PopoverFocusRing: ViewModifier {
+    let radius, gap: CGFloat
+    let tone: FeltTone?
+    @Environment(\.isFelt) private var isFelt
+
+    func body(content: Content) -> some View {
+        if isFelt { content.modifier(FeltFocusRing(radius: radius, gap: gap, tone: tone)) } else { content }
+    }
+}
+
 private struct PopoverPlainButton: ViewModifier {
-    let radius: CGFloat
+    let radius, gap: CGFloat
     @Environment(\.isFelt) private var isFelt
 
     func body(content: Content) -> some View {
         if isFelt {
-            content.buttonStyle(FeltPlainButtonStyle()).modifier(FeltFocusRing(radius: radius))
+            content.buttonStyle(FeltPlainButtonStyle()).modifier(FeltFocusRing(radius: radius, gap: gap))
         } else {
             content.buttonStyle(.plain)
         }
+    }
+}
+
+/// Un menu qui se présente comme un bouton du popover ; sous le Verre, celui du système.
+private struct PopoverMenuButton: ViewModifier {
+    @Environment(\.isFelt) private var isFelt
+
+    func body(content: Content) -> some View {
+        if isFelt { content.menuStyle(.button).menuIndicator(.hidden).popoverButton() } else { content }
     }
 }
 
@@ -199,10 +240,18 @@ private struct PopoverButton: ViewModifier {
 
 extension View {
     /// `.buttonStyle(.plain)`, avec un anneau de clavier qui se voit sur la feutrine.
-    func popoverPlainButton(radius: CGFloat = 5) -> some View { modifier(PopoverPlainButton(radius: radius)) }
+    func popoverPlainButton(radius: CGFloat = 5, gap: CGFloat = 3) -> some View { modifier(PopoverPlainButton(radius: radius, gap: gap)) }
+
+    /// L'anneau de clavier seul, pour un menu ou un bouton qui garde son style. `gap` : ce dont il déborde.
+    func popoverFocusRing(radius: CGFloat = 5, gap: CGFloat = 3, tone: FeltTone? = nil) -> some View {
+        modifier(PopoverFocusRing(radius: radius, gap: gap, tone: tone))
+    }
 
     /// Un bouton du système dans le popover, avec le même anneau de clavier. `isMain` : celui qui conclut un formulaire.
     func popoverButton(isMain: Bool = false) -> some View { modifier(PopoverButton(isMain: isMain)) }
+
+    /// Le même, pour un menu. Un seul texte pour étiquette, chevron compris : le menu fait un bouton de chacune de ses vues.
+    func popoverMenuButton() -> some View { modifier(PopoverMenuButton()) }
 
     /// Le champ à bordure du système, ou un creux dans la feutrine, à la même hauteur.
     func popoverField() -> some View { modifier(PopoverField()) }

@@ -336,14 +336,13 @@ struct FeltGoalPreparation: ViewModifier {
     private struct Need: Equatable {
         let size: FeltRingSize, theme: RingTheme, isNight, isPlain: Bool, scale: CGFloat
         /// L'app partie, rien ne se prépare : la réserve vient d'être rendue.
+        /// Rendue sur alerte mémoire, l'app à l'écran, rien ne se prépare non plus avant le prochain retour.
         let isInBackground: Bool
-        /// La réserve vidée (alerte mémoire), tout est à refaire.
-        let emptied: Int
     }
 
     func body(content: Content) -> some View {
         let need = Need(size: size, theme: theme, isNight: scheme == .dark, isPlain: isPlain, scale: scale,
-                        isInBackground: isInBackground, emptied: FeltReserve.shared.emptied)
+                        isInBackground: isInBackground)
         content.task(id: need) {
             guard !atOnce, !isInBackground else { return }
             let palette = FeltPalette.of(scheme)

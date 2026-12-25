@@ -82,6 +82,9 @@ struct DayKindChip: View {
         #endif
         .menuIndicator(.hidden)
         .fixedSize()
+        #if os(macOS)
+        .popoverFocusRing()
+        #endif
         .accessibilityLabel(Text(verbatim: summary(rules)))
     }
 

@@ -72,6 +72,7 @@ struct ChallengeCardMac: View, Equatable {
             chooser { Label { Text("Choose a Challenge", comment: "Button: pick a calm challenge") } icon: { Image(systemName: "flag") } }
                 .menuStyle(.borderlessButton)
                 .fixedSize()
+                .popoverFocusRing()
         }
     }
 
@@ -106,18 +107,15 @@ struct ChallengeCardMac: View, Equatable {
                     .foregroundStyle(Theme.note)
                     .fixedSize(horizontal: false, vertical: true)
             }
-            HStack(spacing: 8) {
+            Group {
                 if progress.phase == .summary {
-                    Button { manager.startChallenge(progress.id) } label: {
-                        Text("Do It Again", comment: "Button: restart the same challenge")
+                    ChallengeSummaryButtons {
+                        manager.startChallenge(progress.id)
+                    } onClose: {
+                        manager.closeChallengeSummary()
+                    } chooser: { label in
+                        chooser { label }
                     }
-                    .popoverButton()
-                    chooser { Text("Choose Another", comment: "Button: pick another challenge") }
-                        .fixedSize()
-                    Button { manager.closeChallengeSummary() } label: {
-                        Text("Close", comment: "Button: close the challenge summary")
-                    }
-                    .popoverButton()
                 } else {
                     Button { confirmsGiveUp = true } label: {
                         Text("Give Up", comment: "Button: give up the current challenge")
@@ -150,5 +148,39 @@ struct ChallengeCardMac: View, Equatable {
         } label: {
             label()
         }
+    }
+}
+
+/// Les trois gestes d'un défi fini. Sur une seule ligne quand ils tiennent ; sinon le dernier passe
+/// dessous, entier, dans toutes les langues.
+struct ChallengeSummaryButtons<Chooser: View>: View {
+    let onRestart: () -> Void
+    let onClose: () -> Void
+    /// Le menu des défis, autour de ce libellé.
+    @ViewBuilder let chooser: (Text) -> Chooser
+    @Environment(\.isFelt) private var isFelt
+
+    var body: some View {
+        ChipFlowLayout(spacing: 8) {
+            Button(action: onRestart) {
+                Text("Do It Again", comment: "Button: restart the same challenge")
+            }
+            .popoverButton()
+            .fixedSize()
+            chooser(another)
+                .popoverMenuButton()
+                .fixedSize()
+            Button(action: onClose) {
+                Text("Close", comment: "Button: close the challenge summary")
+            }
+            .popoverButton()
+            .fixedSize()
+        }
+    }
+
+    /// Sous le Verre, le système ajoute son chevron ; sous la Feutrine, il est dans le libellé.
+    private var another: Text {
+        let title = Text("Choose Another", comment: "Button: pick another challenge")
+        return isFelt ? title + Text(verbatim: "  ") + Text(Image(systemName: "chevron.down")) : title
     }
 }

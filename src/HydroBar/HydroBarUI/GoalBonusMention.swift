@@ -23,6 +23,9 @@ struct GoalBonusMention: View {
                     manager.removeTodayGoalBonus()
                 }
                 .buttonStyle(.borderless)
+                #if os(macOS)
+                .popoverFocusRing()
+                #endif
                 .disabled(manager.isLogReadOnly)
             }
             .modifier(GoalBonusMentionStyle())

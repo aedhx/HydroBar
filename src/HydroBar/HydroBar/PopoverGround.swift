@@ -18,9 +18,13 @@ struct PopoverHeader: View {
 
     var body: some View {
         if isFelt {
-            // À même le ciel : la grande carte commence dessous.
-            bar
-            Rectangle().fill(.clear).frame(height: 1)
+            // À même le ciel, le même carreau au même endroit : ce qui défile passe dessous.
+            VStack(spacing: 0) {
+                bar
+                Color.clear.frame(height: 1)
+            }
+            .background { FeltCloth(\.sky).padding(-PopoverSky.bleed).padding(.bottom, PopoverSky.bleed) }
+            .zIndex(1)
         } else {
             // Un fond, pour une meilleure visibilité.
             bar.background(.ultraThinMaterial)
@@ -68,25 +72,37 @@ struct PopoverGround: ViewModifier {
     @Environment(\.isFelt) private var isFelt
     @Environment(\.colorScheme) private var scheme
 
+    /// Un seul chemin pour les deux thèmes : passer de l'un à l'autre garde la saisie en cours et le jour ouvert.
     func body(content: Content) -> some View {
-        if isFelt {
-            let palette = FeltPalette.of(scheme)
-            content
-                // Un seul niveau : les menus du système prennent le deuxième et le troisième pour leur fond.
-                .foregroundStyle(Color(palette.ink))
-                .tint(Color(palette.accent))
-                .buttonStyle(FeltPopoverButtonStyle())
-                // Le ciel est un carreau qui se répète : la hauteur animée du popover ne redessine rien.
-                // Il déborde jusque dans la flèche, que le système découpe.
-                .background { FeltCloth(\.sky).padding(-24) }
-        } else {
-            content
-                .background(.regularMaterial)
-                .cornerRadius(16)
-                .overlay(
-                    RoundedRectangle(cornerRadius: 16)
-                        .stroke(Color.white.opacity(0.1), lineWidth: 1)
-                )
+        let palette = FeltPalette.of(scheme)
+        content
+            // Pas `foregroundStyle` : sous le Verre, même `.primary` changerait les champs et les liens du
+            // système. Et un seul niveau : ses menus prennent le deuxième et le troisième pour leur fond.
+            .foregroundColor(isFelt ? Color(palette.ink) : nil)
+            .tint(isFelt ? Color(palette.accent) : nil)
+            .background(isFelt ? AnyShapeStyle(.clear) : AnyShapeStyle(.regularMaterial))
+            .cornerRadius(isFelt ? 0 : 16)
+            .overlay(
+                RoundedRectangle(cornerRadius: 16)
+                    .stroke(Color.white.opacity(isFelt ? 0 : 0.1), lineWidth: 1)
+            )
+            .background { if isFelt { PopoverSky() } }
+    }
+}
+
+/// Le ciel derrière tout. Le carreau de feutrine se répète et déborde dans la flèche, que le système
+/// découpe. Plus loin, un simple aplat, qui ne pèse rien : pendant qu'une hauteur s'anime, la
+/// fenêtre peut dépasser le contenu de plusieurs centaines de points.
+struct PopoverSky: View {
+    static let bleed: CGFloat = 24, reach: CGFloat = 900
+    @Environment(\.colorScheme) private var scheme
+
+    var body: some View {
+        ZStack {
+            Color(FeltPalette.of(scheme).sky).padding(.horizontal, -Self.bleed).padding(.vertical, -Self.reach)
+            FeltCloth(\.sky).padding(-Self.bleed)
         }
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
     }
 }

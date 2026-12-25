@@ -49,6 +49,8 @@ struct HealthAlertView: View {
                     .padding(.horizontal, 10)
                     .padding(.vertical, 5)
                     .background(Color.white.opacity(0.18), in: Capsule())
+                    // Le bleu de la palette se perdrait sur le rouge et sur le bleu.
+                    .popoverFocusRing(radius: 13, tone: 0xFFFFFF)
             }
             .foregroundStyle(Color.white)
             .padding(12)

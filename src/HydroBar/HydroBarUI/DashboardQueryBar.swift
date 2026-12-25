@@ -116,6 +116,7 @@ struct DashboardQueryBar: View {
         .buttonStyle(.plain)
         .menuIndicator(.hidden)
         .fixedSize()
+        .popoverFocusRing()
         #endif
         .accessibilityValue(Text(verbatim: chips.joined(separator: ", ")))
     }
@@ -159,6 +160,7 @@ struct DashboardQueryBar: View {
             .frame(minHeight: 44)
             #else
             .font(Theme.Font.footnoteEmphasis)
+            .popoverFocusRing()
             #endif
         }
     }

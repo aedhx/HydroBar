@@ -56,8 +56,6 @@ final class FeltReserve {
 
     /// Change à chaque dessin arrivé : une vue qui attend se relit.
     private var arrivals = 0
-    /// Combien de fois la réserve a été vidée : ce qu'on avait préparé est à refaire.
-    private(set) var emptied = 0
     @ObservationIgnored private var slots: [FeltKey: Slot] = [:]
     @ObservationIgnored private var inProgress: [FeltKey: Order] = [:]
     /// Les dessins impossibles : on ne les retente pas à chaque image.
@@ -73,6 +71,9 @@ final class FeltReserve {
 
     /// Ce qui reste en mémoire : gardé par la réserve, ou seulement montré par une vue.
     var footprint: Int { slots.values.reduce(0) { $0 + ($1.images == nil ? 0 : $1.weight) } }
+
+    /// Cette image est là, sans la demander ni la rajeunir.
+    func holds(_ key: FeltKey) -> Bool { slots[key]?.images != nil }
 
     /// Des dessins sont en cours, à côté.
     var isDrawing: Bool { !inProgress.isEmpty }
@@ -107,7 +108,6 @@ final class FeltReserve {
 
     /// Alerte mémoire, ou thème quitté : tout ce qui n'est plus à l'écran s'en va.
     func release() {
-        emptied += 1
         refused = []
         forget { _ in true }
     }

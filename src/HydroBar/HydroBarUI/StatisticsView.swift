@@ -39,6 +39,7 @@ struct StatisticsScrollView: View {
 
     @State private var openedDay: Date?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.isFelt) private var isFelt
 
     /// Largeur de la zone défilante, et largeur qu'elle laisse à son contenu.
     @State private var viewportWidth: CGFloat = 0
@@ -71,11 +72,13 @@ struct StatisticsScrollView: View {
                 .padding(.leading, Theme.Spacing.inset)
                 .padding(.trailing, max(Theme.Spacing.inset - scrollerGutter, 0))
                 .padding(.vertical, Theme.Spacing.inset)
-                .modifier(PopoverCard())
+                .modifier(PopoverCard(gutter: scrollerGutter))
                 .onGeometryChange(for: CGFloat.self, of: { $0.size.width }) { contentWidth = $0 }
             }
             // Changer de page repart du haut.
             .id(cue.isOpen(in: .statistics) ? AnyHashable(cue.draft?.id) : AnyHashable(openedDay))
+            // La carte de feutrine passe sous la barre ; l'en-tête et le bord du popover cachent ce qui défile.
+            .scrollClipDisabled(isFelt)
             .onGeometryChange(for: CGFloat.self, of: { $0.size.width }) { viewportWidth = $0 }
         }
     }
@@ -255,6 +258,7 @@ struct StatisticsView: View {
                 .frame(minHeight: 44)
                 #else
                 .font(Theme.Font.calloutEmphasis)
+                .popoverFocusRing()
                 #endif
             }
         }

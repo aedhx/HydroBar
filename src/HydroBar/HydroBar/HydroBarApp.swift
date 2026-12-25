@@ -161,6 +161,7 @@ struct MenuBarIconView: View {
 class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCenterDelegate, DeepLinkPresenting {
     var statusItem: NSStatusItem?
     var popover: NSPopover?
+    private var popoverAppearance: PopoverAppearance?
     var hostingController: NSHostingController<MenuBarIconView>?
 
     /// L'icône se met à jour quand l'état change, et seulement alors. Remplace un
@@ -310,6 +311,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCenterDele
         // source de sauts quand on dépliait le journal du jour.
         mainViewController.sizingOptions = .preferredContentSize
         popover?.contentViewController = mainViewController
+        popoverAppearance = popover.map { popover in MainActor.assumeIsolated { PopoverAppearance(popover) } }
         
         // Configurer le responder pour Cmd+Z
         setupUndoSupport()

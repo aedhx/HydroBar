@@ -91,6 +91,7 @@ struct KnowledgeCardAnswer: View {
                 .buttonStyle(.borderless)
                 #else
                 .buttonStyle(.link)
+                .popoverFocusRing()
                 #endif
             }
         }

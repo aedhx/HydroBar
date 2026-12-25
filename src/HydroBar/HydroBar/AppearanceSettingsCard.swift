@@ -26,6 +26,12 @@ struct AppearanceSettingsCard: View {
             if !isFelt { cardStylePicker }
         }
         .onChange(of: isFelt) { if !isFelt { FeltPopoverKeeper.shared.release() } }
+        // Une autre page, ou la fenêtre fermée : elle garde sa page, qui ne disparaît alors pas d'elle-même.
+        .onDisappear { FeltPopoverKeeper.shared.previewClosed(isFelt: isFelt) }
+        .onReceive(NotificationCenter.default.publisher(for: NSWindow.willCloseNotification)) { note in
+            guard (note.object as? NSWindow)?.contentViewController is SettingsTabViewController else { return }
+            FeltPopoverKeeper.shared.previewClosed(isFelt: isFelt)
+        }
     }
 
     private var footer: String {

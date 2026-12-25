@@ -23,6 +23,7 @@ struct DashboardCalendarView: View, Equatable {
     @State private var width: CGFloat = 0
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.isFelt) private var isFelt
+    @Environment(\.colorScheme) private var scheme
 
     private let calendar = Calendar.current
     #if os(macOS)
@@ -32,14 +33,19 @@ struct DashboardCalendarView: View, Equatable {
     var body: some View {
         let maxMl = snapshot.allDays.map(\.hydratedMl).max() ?? 0
         VStack(alignment: .leading, spacing: Theme.Spacing.title) {
-            switch snapshot.query.period {
-            case .week:
-                weekRow(maxMl: maxMl)
-            case .month:
-                monthGrid(maxMl: maxMl)
-            case .quarter, .half, .year:
-                compactGrid(maxMl: maxMl)
+            Group {
+                switch snapshot.query.period {
+                case .week:
+                    weekRow(maxMl: maxMl)
+                case .month:
+                    monthGrid(maxMl: maxMl)
+                case .quarter, .half, .year:
+                    compactGrid(maxMl: maxMl)
+                }
             }
+            // Des cases aux mêmes données ne se redessinent pas : sans cela, un thème choisi ou une nuit qui
+            // tombe pendant que le tableau est ouvert leur laisserait les couleurs d'avant.
+            .id(isFelt ? scheme : nil)
             legend
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -146,7 +152,12 @@ struct DashboardCalendarView: View, Equatable {
                 }
                 .contentShape(Rectangle())
         }
+        #if os(macOS)
+        // Dans l'espace entre deux cases : 2 points sur un an.
+        .popoverPlainButton(radius: radius, gap: 2)
+        #else
         .buttonStyle(.plain)
+        #endif
         .help(Text(day.date, format: .dateTime.day().month(.abbreviated).year()) + Text(verbatim: " · ")
               + Text(verbatim: value(of: day)))
         .accessibilityLabel(Text(day.date, format: .dateTime.weekday(.wide).day().month(.wide)))

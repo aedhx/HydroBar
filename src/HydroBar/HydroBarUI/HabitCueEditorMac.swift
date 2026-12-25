@@ -54,8 +54,7 @@ struct HabitCueEditorMac: View {
                     + Text(verbatim: "  \(CoachText.momentName(draft.moment))  ")
                     + Text(Image(systemName: "chevron.up.chevron.down"))
             }
-            .menuStyle(.button)
-            .menuIndicator(.hidden)
+            .popoverMenuButton()
             .fixedSize()
             // Celle du menu du système, quelle que soit l'icône.
             .frame(height: 24)

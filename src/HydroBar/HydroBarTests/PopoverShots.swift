@@ -86,6 +86,24 @@ import Testing
         self.held = nil
     }
 
+    /// Les barres de défilement du réglage « Toujours ».
+    func keepScrollers() {
+        for scroll in scrolls { scroll.scrollerStyle = .legacy }
+        host.layoutSubtreeIfNeeded()
+    }
+
+    private var scrolls: [NSScrollView] {
+        func all(_ view: NSView) -> [NSScrollView] { ((view as? NSScrollView).map { [$0] } ?? []) + view.subviews.flatMap(all) }
+        return all(host)
+    }
+
+    /// La page défilée de `distance` points.
+    func scroll(by distance: CGFloat) {
+        guard let scroll = scrolls.max(by: { $0.frame.height < $1.frame.height }) else { return }
+        scroll.contentView.scroll(to: NSPoint(x: 0, y: distance))
+        scroll.reflectScrolledClipView(scroll.contentView)
+    }
+
     var fields: [NSTextField] {
         func all(_ view: NSView) -> [NSTextField] { ((view as? NSTextField).map { [$0] } ?? []) + view.subviews.flatMap(all) }
         return all(host).filter(\.isEditable)
@@ -248,6 +266,14 @@ import Testing
         defaults.set(true, forKey: "todayLogExpanded")
         try await shoot("15-contraste", popover, moreContrast: true)
         if let page = focusPage() { try await shoot("17-clavier", page) }
+        try await shoot("17-anneaux", popover.environment(\.showsEveryFocusRing, true)) { screen in
+            try await screen.click(100, 790)
+            try await screen.wait(.milliseconds(600))
+        }
+        try await shoot("17-anneaux-stats", popover.environment(\.showsEveryFocusRing, true)) { screen in
+            AppNavigation.shared.requestView(.statistics)
+            try await screen.wait(.milliseconds(1500))
+        }
         manager.startChallenge(.noSoda, now: Date().addingTimeInterval(-7 * 86_400))
         try await shoot("18-bilan-defi", popover) { screen in
             try await screen.click(100, 310)
@@ -260,6 +286,32 @@ import Testing
         }))
     }
 
+    /// Le thème ou l'heure change pendant que le popover est ouvert : `50-x` doit être l'image de `51-x`, ouverte après.
+    @Test func changes() async throws {
+        guard isWanted("50-") else { return }
+        AppNavigation.shared.popoverScreenHeight = 1600
+        let theme = ProcessInfo.processInfo.environment["HB_THEME"] ?? "glass", other = theme == "felt" ? "glass" : "felt"
+        for page in ["jour", "stats", "un-an"] {
+            for (number, changesTheme, changesLook) in [("50-theme", true, false), ("50-apparence", false, true), ("51", false, false)] {
+                seed()
+                defaults.set(true, forKey: "todayLogExpanded")
+                DashboardQuery(period: page == "un-an" ? .year : .month).save(to: defaults)
+                try await shoot("\(number)-\(page)", popover) { screen in
+                    let look = screen.window.appearance
+                    if changesTheme { defaults.set(other, forKey: AppTheme.storageKey) }
+                    if changesLook { screen.window.appearance = NSAppearance(named: look?.name == .darkAqua ? .aqua : .darkAqua) }
+                    if page != "jour" { AppNavigation.shared.requestView(.statistics) }
+                    try await screen.wait(.milliseconds(1200))
+                    defaults.set(theme, forKey: AppTheme.storageKey)
+                    screen.window.appearance = look
+                    try await screen.wait(.milliseconds(800))
+                    screen.scroll(by: page == "jour" ? 0 : 230)
+                    try await screen.wait(.milliseconds(500))
+                }
+            }
+        }
+    }
+
     @Test func statistics() async throws {
         AppNavigation.shared.popoverScreenHeight = 1600
         seed()
@@ -268,6 +320,17 @@ import Testing
             try await screen.wait(.milliseconds(1500))
         }
         try await shoot("20-statistiques", popover, act: act)
+        // Une souris branchée : la barre de défilement toujours là, à côté du contenu.
+        for (name, distance) in [("19-barre-fixe", CGFloat(0)), ("19-barre-fixe-bas", 230)] {
+            try await shoot(name, popover) { screen in
+                AppNavigation.shared.requestView(.statistics)
+                try await screen.wait(.milliseconds(600))
+                screen.keepScrollers()
+                try await screen.wait(.milliseconds(1200))
+                screen.scroll(by: distance)
+                try await screen.wait(.milliseconds(300))
+            }
+        }
         for period in [DashboardPeriod.week, .month, .year] {
             seed()
             DashboardQuery(period: period).save(to: defaults)

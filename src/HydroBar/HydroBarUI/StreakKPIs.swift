@@ -48,6 +48,9 @@ struct StreakKPIs: View {
                         manager.resumeStreak()
                     }
                     .font(captionFont)
+                    #if os(macOS)
+                    .popoverButton()
+                    #endif
                 }
             }
         }
