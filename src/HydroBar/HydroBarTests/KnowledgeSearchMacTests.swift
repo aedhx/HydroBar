@@ -100,6 +100,8 @@ import Testing
 
     private static let isFrench = HydrationManager.textLanguage == "fr"
     private let phrase = isFrench ? "un café de 25 cl ce matin" : "a 25 cl coffee this morning"
+    /// 15 h aujourd'hui, quelle que soit l'heure : « ce matin » est passé.
+    private let afternoon = Calendar.current.date(bySettingHour: 15, minute: 0, second: 0, of: Date()) ?? Date()
     private let chestPain = isFrench ? "j'ai mal à la poitrine" : "I have chest pain"
 
     // MARK: La recherche
@@ -139,7 +141,7 @@ import Testing
         let manager = HydrationManager.shared, count = manager.log.events.count
         for dark in [false, true] {
             // Le popover, moins ses marges.
-            let screen = Screen(PastDrinkForm(manager: manager, onDone: {}), width: 280, dark: dark)
+            let screen = Screen(PastDrinkForm(manager: manager, now: { afternoon }, onDone: {}), width: 280, dark: dark)
             try await screen.wait()
             let suffix = dark ? "-sombre" : ""
             try screen.write("formulaire-vide\(suffix)")
@@ -169,7 +171,7 @@ import Testing
 
     /// Le popover fermé oublie tout le formulaire, pas seulement la phrase.
     @Test func aClosedFormStartsAfresh() async throws {
-        let screen = Screen(PastDrinkForm(manager: .shared, onDone: {}), width: 280)
+        let screen = Screen(PastDrinkForm(manager: .shared, now: { afternoon }, onDone: {}), width: 280)
         try await screen.wait()
         let amount = screen.fields[1].stringValue, height = screen.host.fittingSize.height
         for text in [phrase, "blabla"] {
@@ -187,7 +189,7 @@ import Testing
 
     /// Sans phrase, une saisie à la main survit comme avant la phrase : la date reste, la quantité revient.
     @Test func aClosedFormKeepsWhatWasSetByHand() async throws {
-        let screen = Screen(PastDrinkForm(manager: .shared, onDone: {}), width: 280)
+        let screen = Screen(PastDrinkForm(manager: .shared, now: { afternoon }, onDone: {}), width: 280)
         try await screen.wait()
         let amount = screen.fields[1].stringValue, opened = try #require(screen.datePicker).dateValue
         let chosen = Calendar.current.date(byAdding: .day, value: -3, to: opened) ?? opened
@@ -216,7 +218,7 @@ import Testing
 
     /// La quantité changée pendant que la phrase attend d'être lue reste.
     @Test func whatIsTypedWhileThePhraseWaitsStays() async throws {
-        let screen = Screen(PastDrinkForm(manager: .shared, onDone: {}), width: 280)
+        let screen = Screen(PastDrinkForm(manager: .shared, now: { afternoon }, onDone: {}), width: 280)
         try await screen.wait()
         let opened = try #require(screen.datePicker).dateValue
         try screen.type(phrase, in: screen.fields[0])
@@ -236,7 +238,7 @@ import Testing
         precondition(TestIsolation.home != nil, "Écrirait dans le vrai journal")
         let manager = HydrationManager.shared
         var added: [Double] = [], ended = 0
-        let screen = Screen(PastDrinkForm(manager: manager, onAdded: { added.append($0) }, onDone: { ended += 1 }), width: 280)
+        let screen = Screen(PastDrinkForm(manager: manager, onAdded: { added.append($0) }, now: { afternoon }, onDone: { ended += 1 }), width: 280)
         try await screen.wait()
         let before = manager.log
         for _ in 0..<3 { try screen.pressReturn(isRepeat: true) }
@@ -264,7 +266,7 @@ import Testing
     /// Lue par « Ajouter » lui-même, la phrase remplit d'abord ; la touche suivante, trop tôt, ne note pas.
     @Test func addingNeverSkipsTheRereading() async throws {
         var added: [Double] = []
-        let screen = Screen(PastDrinkForm(manager: .shared, onAdded: { added.append($0) }, onDone: {}), width: 280)
+        let screen = Screen(PastDrinkForm(manager: .shared, onAdded: { added.append($0) }, now: { afternoon }, onDone: {}), width: 280)
         try await screen.wait()
         try screen.type("99", in: screen.fields[1])
         try await screen.wait(.milliseconds(50))

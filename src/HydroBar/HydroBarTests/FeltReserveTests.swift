@@ -66,12 +66,31 @@ import Testing
         #expect(reserve.images(Self.key(2)) { throw FeltDrawingError() } == nil)
     }
 
-    private func wait(for reserve: FeltReserve, _ tone: UInt32) async -> CGImage? {
-        for _ in 0..<400 {
-            if let image = reserve.awaited(Self.key(tone), atOnce: false, draw: Self.image)?.first { return image }
-            try? await Task.sleep(for: .milliseconds(5))
+    /// Demande l'image, puis attend que la réserve prévienne d'une arrivée. La file est partagée avec
+    /// les autres tests : la limite, large, ne sert qu'à ne pas attendre pour toujours.
+    private func asked(_ reserve: FeltReserve, _ tone: UInt32) -> (image: CGImage?, arrival: Task<Bool, Never>) {
+        let (stream, signal) = AsyncStream.makeStream(of: Bool.self)
+        let image = withObservationTracking { reserve.awaited(Self.key(tone), atOnce: false, draw: Self.image)?.first } onChange: { signal.yield(true) }
+        let limit = Task {
+            try? await Task.sleep(for: .seconds(60))
+            signal.yield(false)
         }
-        return nil
+        return (image, Task {
+            defer { limit.cancel() }
+            for await isArrived in stream { return isArrived }
+            return false
+        })
+    }
+
+    private func wait(for reserve: FeltReserve, _ tone: UInt32) async -> CGImage? {
+        while true {
+            let (image, arrival) = asked(reserve, tone)
+            if let image {
+                arrival.cancel()
+                return image
+            }
+            guard await arrival.value else { return nil }
+        }
     }
 
     /// Ce que le dessin a vu, depuis un autre fil.
@@ -103,11 +122,9 @@ import Testing
 
     /// Le thème quitté pendant un dessin : son image n'est pas gardée.
     @Test func aDrawingFromBeforeTheReleaseIsNotKept() async throws {
-        let reserve = FeltReserve(), trace = Trace()
-        withObservationTracking { _ = reserve.awaited(Self.key(1), atOnce: false, draw: Self.image) } onChange: { trace.note() }
+        let reserve = FeltReserve(), arrival = asked(reserve, 1).arrival
         reserve.release()
-        for _ in 0..<400 where trace.seen.isEmpty { try await Task.sleep(for: .milliseconds(5)) }
-        #expect(!trace.seen.isEmpty && reserve.weight == 0)
+        #expect(await arrival.value && reserve.weight == 0)
         #expect(await wait(for: reserve, 1) != nil)
     }
 

@@ -18,6 +18,8 @@ struct PastDrinkForm: View {
     /// La quantité ajoutée (ml), avant `onDone` : l'iPhone joue le versement.
     let onAdded: (Double) -> Void
     let onDone: () -> Void
+    /// Maintenant : l'heure réelle, sauf l'heure figée des captures en Debug (`displayedNow`), ou celle d'un test.
+    private let clock: () -> Date
 
     @State private var date: Date
     /// Lu au moment d'ajouter, pas à la validation du champ : sur macOS, un
@@ -41,15 +43,16 @@ struct PastDrinkForm: View {
     #endif
 
     init(manager: HydrationManager, day: Date? = nil, onAdded: @escaping (Double) -> Void = { _ in },
-         onDone: @escaping () -> Void) {
+         now: (() -> Date)? = nil, onDone: @escaping () -> Void) {
+        let clock = now ?? { manager.displayedNow }
+        self.clock = clock
         self.manager = manager
         self.day = day
         self.onAdded = onAdded
         self.onDone = onDone
         // Maintenant par défaut (sur l'iPhone, c'est aussi le chemin d'une
         // boisson typée bue à l'instant) ; midi pour un jour passé.
-        // (`displayedNow` : l'heure réelle, sauf l'heure figée des captures en Debug.)
-        _date = State(initialValue: Self.defaultDate(day: day, now: manager.displayedNow))
+        _date = State(initialValue: Self.defaultDate(day: day, now: clock()))
     }
 
     private static func defaultDate(day: Date?, now: Date) -> Date {
@@ -61,7 +64,7 @@ struct PastDrinkForm: View {
     /// Un an en arrière suffit : au-delà, c'est une restauration (F4). Pour
     /// un jour donné : ce jour, sans dépasser maintenant.
     private var allowedDates: ClosedRange<Date> {
-        let now = manager.displayedNow
+        let now = clock()
         if let day, let range = DayDetail.allowedDates(for: day, now: now, calendar: .current) {
             return range
         }
@@ -324,7 +327,7 @@ struct PastDrinkForm: View {
 
     private func startAfresh() {
         (phrase, saidMl, isInvalid, isSettling) = (DrinkPhraseEntry(), nil, false, false)
-        (drinkID, amountText, date) = (DrinkCatalog.waterID, defaultAmount, Self.defaultDate(day: day, now: manager.displayedNow))
+        (drinkID, amountText, date) = (DrinkCatalog.waterID, defaultAmount, Self.defaultDate(day: day, now: clock()))
     }
 
     private var phraseField: some View {
@@ -372,7 +375,7 @@ struct PastDrinkForm: View {
 
     private func readPhrase() {
         guard phrase.isUnread else { return }
-        let parser = manager.drinkPhraseParser(now: manager.displayedNow, day: day)
+        let parser = manager.drinkPhraseParser(now: clock(), day: day)
         var fields = fields, said: Double?, isFirst = true
         let isFilled = phrase.read(into: &fields, language: HydrationManager.textLanguage, amountText: fieldText) {
             let filling = parser.filling(from: $0, allowedDates: allowedDates)
