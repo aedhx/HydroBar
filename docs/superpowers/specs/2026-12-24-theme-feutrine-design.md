@@ -19,18 +19,21 @@ Maquette validée : `build/maquette/{jour,nuit}-{essentiel,complet}.png` (hors g
 - Mac : le popover entier (en-tête, Aujourd'hui, journal, formulaire et sa phrase, statistiques, un jour, éditeur du déclic), et lui seul. Il suit l'apparence du Mac.
 - Restent comme aujourd'hui : la fenêtre des Réglages du Mac (toujours en Verre), les widgets, la montre, les notifications, les cartes à partager (déjà en feutrine, couleurs fixes), l'icône de la barre des menus.
 - **Réglages de l'iPhone** : le formulaire du système, sans matière ni couture. Sous la Feutrine il prend seulement ses couleurs : fond sable et lignes papier le jour, deux bleus la nuit (§ 4). Pas d'orange : les textes du système s'y liraient mal. Sous le Verre, rien ne change.
-- **Seuls écarts admis sous le Verre** : le titre « Pause » du formulaire de pause (« Mettre la série en pause » était tronqué) ; la ligne « Urgence médicale ? », montée à 4,5:1 ; aux tailles d'accessibilité, le bouton d'appel passe avant les mots dans toutes les alertes, pour rester entier au-dessus du clavier ; à ces mêmes tailles, le titre « Aujourd'hui » du journal rapetisse au lieu de se couper en deux, et dans le journal la quantité passe sous l'heure, « compte 27 cl » entier à la ligne.
-- **Écarts admis sous le Verre, Mac** : le choix « Thème » dans Réglages › Général › Apparence ; la ligne « Urgence médicale ? », à 4,5:1 ; dans le détail d'un jour, « +25 cl · compte 20 cl » n'est plus coupé.
+- **Seuls écarts admis sous le Verre** : le titre « Pause » du formulaire de pause (« Mettre la série en pause » était tronqué) ; la ligne « Urgence médicale ? », montée à 4,5:1 ; aux tailles d'accessibilité, le bouton d'appel passe avant les mots dans toutes les alertes, pour rester entier au-dessus du clavier ; à ces mêmes tailles, le titre « Aujourd'hui » du journal rapetisse au lieu de se couper en deux, et dans le journal la quantité passe sous l'heure, « compte 27 cl » entier à la ligne ; à ces tailles toujours, dans la carte « Boissons » du tableau de bord, les chiffres passent sous le nom, qui n'est plus coupé.
+- **Écarts admis sous le Verre, Mac** : le choix « Thème » dans Réglages › Général › Apparence ; la ligne « Urgence médicale ? », à 4,5:1 ; dans le détail d'un jour, « +25 cl · compte 20 cl » n'est plus coupé ; dans le bilan d'un défi, les trois boutons gardent leur texte entier et passent sur deux lignes quand la langue le demande (français, allemand, néerlandais), au lieu de « Reco… ».
 
 ## 3. La matière
 
-- Une pièce = aplat + trame `FeltTile` en multiplication + bord à peine effiloché + ombre courte. La trame est très faible sous les textes (≈ 30 % de celle du fond).
+- Une pièce = aplat + trame `FeltTile` en multiplication + bord à peine effiloché + ombre courte. La trame est à 0,45 sous les textes (plaques, touches, boutons, lignes), à 0,3 sur la grande carte, à 1 sur le fond.
 - **Coutures, seulement ici** : bord de la grande carte, ce qu'il reste de l'anneau, une vague de l'eau, bouton principal, filet du pied de page. Aucune sur les touches, pastilles, plaques.
 - Anneau : un rail cousu, un boudin qui le recouvre. Second tour : boudin plus foncé. Allure : un bouton jaune à quatre trous, à la place du trait.
 - Eau : trois vagues découpées. Elle ondule, penche et suit les secousses comme en Verre. Bulles gardées.
 - Fond : jour, ciel abricot et mer cousue en bas ; nuit, ciel bleu nuit, trois petites étoiles en haut (jamais sous un texte), même mer plus sombre.
 
-- **Mac** : le ciel derrière tout, une seule grande carte cousue sous l'en-tête, des plaques miel, des touches, un bouton principal cousu. Ni mer ni étoiles sous un contenu qui défile, pas d'eau dans l'anneau. Mêmes hauteurs, mêmes marges qu'en Verre, au point près : un test compare les cinq pages.
+- **Mac** : le ciel derrière tout, une seule grande carte cousue sous l'en-tête, des plaques miel, des touches, un bouton principal cousu. Ni mer ni étoiles sous un contenu qui défile, pas d'eau dans l'anneau. Le ciel déborde largement du contenu : une hauteur qui s'anime ne le découvre jamais. La carte passe sous une barre de défilement toujours visible, sa couture reste entière.
+- **Hauteurs du popover** : mêmes marges et mêmes commandes qu'en Verre, au point. Un test compare cinq pages, journal rempli, et admet 1 pt : le système mesure parfois un champ de saisie avec 1 pt d'écart (environ une fois sur vingt, dans les deux thèmes).
+- **Jour ou nuit, sur le Mac** : sous la Feutrine le popover prend l'apparence de l'app et la suit ; sans cela, il suivrait la barre des menus, sombre devant un fond d'écran sombre. En Verre, rien n'est fixé.
+- Changer de thème popover ouvert garde la page, le jour ouvert et la saisie.
 
 ## 4. Couleurs
 
@@ -72,8 +75,8 @@ Accents aujourd'hui en `waterLight` : 1C67D0 le jour, 8FD0F7 la nuit.
 - Le mouvement reste fluide : pas de matière recalculée à chaque image ; seules l'eau et la découpe du boudin bougent.
 - « Augmenter le contraste » : la trame disparaît sous les textes, les coutures restent ; sans grain pour les fondre, les ombres de l'eau sont lisses, sans marches.
 - **Mémoire** : les images de feutrine tiennent en 70 Mo au plus. Un seul grand anneau est gardé, celui de l'apparence et de la couleur en cours ; de l'autre apparence, seulement le fond et les pièces. App en arrière-plan : tout est rendu, et rien ne se prépare. Au retour, le fond et les pièces de l'autre apparence se préparent de nouveau.
-- **Mémoire du Mac** : 10 Mo d'images au plus, popover ouvert. Le ciel est un carreau répété, la carte neuf morceaux : une autre hauteur ne redessine rien. La réserve est rendue après deux minutes popover fermé, quand le Mac manque de mémoire, et au retour au Verre.
-- **Clavier du Mac** : sous la Feutrine, le bouton visé porte un anneau à 3:1 au moins sur le ciel, la carte, la plaque et la touche.
+- **Mémoire du Mac** : 10 Mo d'images au plus, popover ouvert. Le ciel est un carreau répété, la carte neuf morceaux : une autre hauteur ne redessine rien. La réserve est rendue après deux minutes popover fermé, quand le Mac manque de mémoire, et au retour au Verre. La vignette Feutrine des Réglages rend la sienne quand la carte disparaît ou que la fenêtre se ferme.
+- **Clavier du Mac** : sous la Feutrine, le bouton visé porte un anneau à 3:1 au moins sur le ciel, la carte, la plaque et la touche, et sur le rouge d'une alerte (il y est blanc).
 - Second tour du boudin seulement si l'arrivée dépasse 100 % : le ressort, qui dépasse un peu sa cible, n'y suffit pas.
 - Aucun fichier de réglage existant n'est renommé ni réécrit.
 - 9 langues pour chaque texte neuf (« Thème », « Verre », « Feutrine »).

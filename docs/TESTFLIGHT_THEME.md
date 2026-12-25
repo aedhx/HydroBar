@@ -4,16 +4,24 @@ Une liste à suivre sur l'iPhone, puis sur le Mac, sans rien connaître au code.
 ★ : l'essentiel, à faire en premier.
 Après la flèche, ce que tu dois voir. Si c'est autre chose, dis à Claude le numéro et ce que tu vois.
 
-La partie Mac, essais 22 à 36, attend la mise à jour du Mac. Et cette mise à jour attend l'essai 25 de
+La partie Mac, essais 22 à 38, attend la mise à jour du Mac. Et cette mise à jour attend l'essai 25 de
 `TESTFLIGHT_COACH.md`, qui ne se joue qu'une fois : ne mets pas le Mac à jour avant.
 
 L'installation, c'est Claude qui s'en charge. Tes boissons et tes réglages ne bougent pas : le thème
 ne change que l'apparence, et seulement sur l'appareil où tu le choisis. La recherche et la phrase
 du formulaire se testent avec `TESTFLIGHT_ASSISTANT.md`, essais 3 à 10.
 
+## Avant de commencer
+
+★ Fais une sauvegarde sur chaque appareil : sur l'iPhone, Réglages › Données › « Sauvegarder
+(JSON)… » ; sur le Mac, Réglages › Général, le même bouton. Garde les deux fichiers. Les essais se
+font avec tes vraies données.
+
 ## Le choix
 
-1. ★ Ouvre HydroBar après la mise à jour → rien n'a changé, tu es en Verre.
+1. ★ Ouvre HydroBar après la mise à jour → rien n'a changé, tu es en Verre. Un
+   seul écart possible : si ta version d'avant avait « Demander » dans Aujourd'hui, il n'y est plus.
+   La recherche est dans Réglages › Comprendre, et la phrase dans « Ajouter une boisson oubliée… ».
 2. ★ Réglages › Apparence → « Thème » en haut, deux petites images : Verre, cochée, et Feutrine.
    Touche « Feutrine » → la page passe au sable tout de suite, sans éclair ni retour en haut. « Style
    des cartes » et « Fond d'écran » disparaissent ; les couleurs de l'anneau et les icônes restent.
@@ -45,7 +53,8 @@ du formulaire se testent avec `TESTFLIGHT_ASSISTANT.md`, essais 3 à 10.
 
 12. ★ Réglages de l'iPhone › Accessibilité › Affichage et taille du texte › Police plus grande, au
     maximum → dans Aujourd'hui, le journal et les Réglages, aucun texte coupé. Dans le
-    journal, pour un café, « compte 27 cl » est entier, à la ligne. Remets ta taille.
+    journal, pour un café, « compte 27 cl » est entier, à la ligne. Tableau de bord, carte
+    « Boissons » : chaque nom est entier, ses chiffres dessous. Remets ta taille.
 13. ★ Garde ce très grand texte pour un essai : journal › « Ajouter une boisson oubliée… », écris
     « j'ai mal à la poitrine » → « Appelez le 112 » se voit en entier (le numéro du pays réglé sur ton
     iPhone). Si tu le touches, l'iPhone demande confirmation : **toujours « Annuler »**. S'il appelle
@@ -58,7 +67,9 @@ du formulaire se testent avec `TESTFLIGHT_ASSISTANT.md`, essais 3 à 10.
 
 ## Ce qui ne change pas
 
-17. Widgets et écran verrouillé → comme avant.
+17. ★ Widgets, thème Feutrine choisi : sur l'écran d'accueil en couleurs normales, puis en teinté
+    (appui long sur l'écran › Modifier › Personnaliser › Teinté), puis sur l'écran verrouillé → les
+    trois sont comme avant, sans feutrine. Remets tes couleurs.
 18. ★ Partage une carte depuis le tableau de bord → la même image qu'en Verre. Annule l'envoi.
 19. ★ Réglages › Apparence › « Verre » → tout revient : ton fond d'écran, ton style de cartes.
 20. Garde la Feutrine une journée entière → dis à Claude si le téléphone chauffe, si la batterie
@@ -100,4 +111,9 @@ du formulaire se testent avec `TESTFLIGHT_ASSISTANT.md`, essais 3 à 10.
 34. « Réduire les animations » (Accessibilité › Mouvement) → à l'ouverture, l'anneau est déjà à sa place.
 35. Moniteur d'activité, HydroBar : popover ouvert, puis fermé depuis trois minutes → note les deux
     chiffres de mémoire et donne-les à Claude.
-36. ★ Réglages › Général › Apparence › « Verre » → tout revient, avec ton style de cartes.
+36. ★ Mac en clair, avec un fond d'écran très sombre (la barre des menus devient sombre) → sous la
+    Feutrine, HydroBar s'ouvre en jour, ciel abricot. Remets ton fond d'écran.
+37. ★ Réglages Système › Apparence › Barres de défilement › « Toujours ». Ouvre Statistiques et
+    défile → la barre passe sur le bord de la carte, la carte et sa couture restent entières.
+    Remets ton réglage.
+38. ★ Réglages › Général › Apparence › « Verre » → tout revient, avec ton style de cartes.
