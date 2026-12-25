@@ -22,6 +22,7 @@ struct DrinkBreakdownView: View, Equatable {
 
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.isFelt) private var isFelt
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
@@ -42,28 +43,43 @@ struct DrinkBreakdownView: View, Equatable {
             // Mêmes pourcentages que la ligne de la carte de partage.
             let percents = DrinkBreakdown.percents(of: slices)
             ForEach(Array(zip(slices, percents)), id: \.0.id) { slice, percent in
-                let drink = drink(of: slice)
-                HStack(spacing: 8) {
-                    DrinkIcon(drink: drink, textStyle: .callout)
-                        .frame(width: iconWidth)
-                    Text(verbatim: DrinkCatalog.displayName(drink))
-                        .foregroundStyle(primaryLabel)
-                        .lineLimit(1)
-                    Spacer(minLength: 8)
-                    Text(verbatim: unit.format(ml: slice.hydratedMl))
-                        .monospacedDigit()
-                        .foregroundStyle(primaryLabel)
-                    Text(verbatim: DrinkBreakdown.percentText(percent))
-                        .monospacedDigit()
-                        .foregroundStyle(secondaryLabel)
-                        .frame(minWidth: 40, alignment: .trailing)
-                }
+                legend(slice, percent: percent)
                 #if os(iOS)
                 .font(StatsFont.callout)
                 #else
                 .font(Theme.Font.callout)
                 #endif
                 .accessibilityElement(children: .combine)
+            }
+        }
+    }
+
+    /// Une boisson et sa part. Aux tailles d'accessibilité, les chiffres passent sous le nom, qui reste entier.
+    @ViewBuilder private func legend(_ slice: DrinkBreakdown.Slice, percent: Int) -> some View {
+        let drink = drink(of: slice), name = Text(verbatim: DrinkCatalog.displayName(drink)).foregroundStyle(primaryLabel)
+        let amount = Text(verbatim: unit.format(ml: slice.hydratedMl)).monospacedDigit().foregroundStyle(primaryLabel)
+        let share = Text(verbatim: DrinkBreakdown.percentText(percent)).monospacedDigit().foregroundStyle(secondaryLabel)
+        if dynamicTypeSize.isAccessibilitySize {
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                DrinkIcon(drink: drink, textStyle: .callout)
+                    .frame(width: iconWidth)
+                VStack(alignment: .leading, spacing: 2) {
+                    name.fixedSize(horizontal: false, vertical: true)
+                    HStack(spacing: 12) {
+                        amount
+                        share
+                    }
+                }
+                Spacer(minLength: 0)
+            }
+        } else {
+            HStack(spacing: 8) {
+                DrinkIcon(drink: drink, textStyle: .callout)
+                    .frame(width: iconWidth)
+                name.lineLimit(1)
+                Spacer(minLength: 8)
+                amount
+                share.frame(minWidth: 40, alignment: .trailing)
             }
         }
     }
