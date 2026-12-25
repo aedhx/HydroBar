@@ -1,13 +1,15 @@
 # Essayer le thème Feutrine
 
-Une liste à suivre sur l'iPhone, sans rien connaître au code. ★ : l'essentiel, à faire en premier.
+Une liste à suivre sur l'iPhone, puis sur le Mac, sans rien connaître au code.
+★ : l'essentiel, à faire en premier.
 Après la flèche, ce que tu dois voir. Si c'est autre chose, dis à Claude le numéro et ce que tu vois.
 
-Le Mac n'a pas encore ce thème : il garde son apparence, et n'en propose pas le choix.
+La partie Mac, essais 22 à 36, attend la mise à jour du Mac. Et cette mise à jour attend l'essai 25 de
+`TESTFLIGHT_COACH.md`, qui ne se joue qu'une fois : ne mets pas le Mac à jour avant.
 
 L'installation, c'est Claude qui s'en charge. Tes boissons et tes réglages ne bougent pas : le thème
-ne change que l'apparence, et seulement sur cet iPhone. La recherche et la phrase du formulaire se
-testent avec `TESTFLIGHT_ASSISTANT.md`, essais 3 à 10.
+ne change que l'apparence, et seulement sur l'appareil où tu le choisis. La recherche et la phrase
+du formulaire se testent avec `TESTFLIGHT_ASSISTANT.md`, essais 3 à 10.
 
 ## Le choix
 
@@ -42,7 +44,8 @@ testent avec `TESTFLIGHT_ASSISTANT.md`, essais 3 à 10.
 ## Lire et entendre
 
 12. ★ Réglages de l'iPhone › Accessibilité › Affichage et taille du texte › Police plus grande, au
-    maximum → dans Aujourd'hui, le journal et les Réglages, aucun texte coupé. Remets ta taille.
+    maximum → dans Aujourd'hui, le journal et les Réglages, aucun texte coupé. Dans le
+    journal, pour un café, « compte 27 cl » est entier, à la ligne. Remets ta taille.
 13. ★ Garde ce très grand texte pour un essai : journal › « Ajouter une boisson oubliée… », écris
     « j'ai mal à la poitrine » → « Appelez le 112 » se voit en entier (le numéro du pays réglé sur ton
     iPhone). Si tu le touches, l'iPhone demande confirmation : **toujours « Annuler »**. S'il appelle
@@ -65,3 +68,36 @@ testent avec `TESTFLIGHT_ASSISTANT.md`, essais 3 à 10.
 
 21. Seulement sur un iPhone sans HydroBar, ou en simulateur : à la page « Votre écran Aujourd'hui »,
     touche « Feutrine » → tout l'écran change aussitôt. Touche « Verre » → il revient.
+
+## Sur le Mac
+
+**À faire seulement une fois le Mac à jour**, donc après l'essai 25 de `TESTFLIGHT_COACH.md`.
+
+22. ★ Ouvre HydroBar dans la barre des menus → rien n'a changé, tu es en Verre.
+23. ★ Réglages › Général › Apparence → « Thème », deux petites images du popover, Verre cochée. Clique
+    « Feutrine » → « Style des cartes » disparaît. La fenêtre des Réglages, elle, ne change pas.
+24. ★ Rouvre HydroBar → ciel abricot autour (bleu nuit si ton Mac est en sombre), grande carte cousue,
+    même taille qu'avant. La petite flèche en haut a la couleur du ciel. L'icône de la barre des menus
+    n'a pas changé.
+25. ★ Réglages Système › Apparence : passe de clair à sombre, puis reviens → HydroBar suit, sans rester
+    entre les deux.
+26. ★ Garde « Maintenir pour ajouter » enfoncé → la quantité monte sur le bouton et l'anneau avance.
+    Relâche → le verre est noté. Annule-le avec ⌘Z.
+27. ★ Déplie « Journal du jour », puis « Ajouter une boisson oubliée… », écris « un café de 25 cl ce
+    matin » → Café, l'heure et 25 se remplissent, tout se lit. Clique « Annuler ».
+28. ★ Dans la même phrase, écris « j'ai mal à la poitrine » → « Appelez le 112 » en grand, sur rouge
+    (le numéro du pays réglé sur ton Mac). Ne clique pas dessus. Efface, puis « Annuler ».
+29. ★ Statistiques (les barres, en haut à gauche) : 7 jours, 30 jours, 1 an, puis clique un jour →
+    chiffres, barres et calendrier se lisent. Fais défiler vite → rien ne saccade.
+30. Dépasse ton objectif → l'anneau passe au vert. Annule ce verre.
+31. ★ Réglages Système › Clavier › « Navigation au clavier », allumée. Dans HydroBar, appuie plusieurs
+    fois sur Tab → un anneau bien visible entoure le bouton visé, un seul à la fois. Espace le presse.
+    Seul « Maintenir pour ajouter » n'en a pas : il se tient à la souris. Remets ton réglage.
+32. VoiceOver (⌘F5) → il dit les mêmes choses qu'en Verre ; dans Réglages, « sélectionné » sur le bon
+    thème. ⌘F5 pour l'éteindre.
+33. Réglages Système › Accessibilité › Affichage : « Augmenter le contraste » → la trame disparaît, les
+    coutures restent. « Réduire la transparence » → rien ne change. Remets tes réglages.
+34. « Réduire les animations » (Accessibilité › Mouvement) → à l'ouverture, l'anneau est déjà à sa place.
+35. Moniteur d'activité, HydroBar : popover ouvert, puis fermé depuis trois minutes → note les deux
+    chiffres de mémoire et donne-les à Claude.
+36. ★ Réglages › Général › Apparence › « Verre » → tout revient, avec ton style de cartes.
