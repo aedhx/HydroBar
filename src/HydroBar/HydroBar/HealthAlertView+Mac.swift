@@ -81,7 +81,8 @@ struct EmergencyLine: View {
             Spacer(minLength: 0)
         }
         .font(Theme.Font.captionMedium)
-        .foregroundStyle(.secondary)
+        // Le gris secondaire du système n'y ferait que 3,4:1.
+        .foregroundStyle(Color.primary.opacity(0.7))
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
