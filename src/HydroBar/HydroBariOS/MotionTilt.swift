@@ -12,9 +12,9 @@ import Foundation
 /// gravité dans le plan de l'écran, borné, puis filtré par `TiltFilter`
 /// (lissage et seuil de réveil d'environ 1°) : téléphone tenu en main, le
 /// tremblement ne relance pas l'animation. Ne tourne que quand
-/// on le démarre (écran Aujourd'hui visible et découvert, app active),
-/// jamais en mode économie d'énergie : il s'arrête quand ce mode s'allume
-/// et reprend quand il s'éteint.
+/// on le démarre (écran Aujourd'hui visible et découvert, app active). En
+/// mode économie d'énergie, celui de l'anneau s'arrête et reprend quand ce
+/// mode s'éteint ; celui du verre « Cul sec ! » continue (voir `MotionUse`).
 ///
 /// Mesures à 60 Hz : en plus de l'inclinaison, il relève les secousses
 /// (accélération de l'utilisateur, accumulée jusqu'à la lecture par la
@@ -64,8 +64,10 @@ final class MotionTilt: ObservableObject {
     /// d'énergie peut le couper puis le relancer entre-temps.
     private var isWanted = false
     private var powerObserver: NSObjectProtocol?
+    private let use: MotionUse
 
-    init() {
+    init(use: MotionUse) {
+        self.use = use
         powerObserver = NotificationCenter.default.addObserver(
             forName: .NSProcessInfoPowerStateDidChange, object: nil, queue: .main
         ) { [weak self] _ in
@@ -95,7 +97,7 @@ final class MotionTilt: ObservableObject {
         // économie d'énergie ne doit pas la remettre à plat.
         if Self.debugTilt != nil { return }
         #endif
-        if ProcessInfo.processInfo.isLowPowerModeEnabled { halt() } else { resume() }
+        if use.runs(lowPower: LowPowerMode.isOn) { resume() } else { halt() }
     }
 
     private func resume() {
@@ -107,7 +109,7 @@ final class MotionTilt: ObservableObject {
         }
         #endif
         guard motion.isDeviceMotionAvailable, !motion.isDeviceMotionActive,
-              !ProcessInfo.processInfo.isLowPowerModeEnabled else { return }
+              use.runs(lowPower: LowPowerMode.isOn) else { return }
         // 60 Hz : les secousses sont brèves ; le ressort lisse entre deux mesures.
         motion.deviceMotionUpdateInterval = 1.0 / 60
         isLive = true
@@ -145,5 +147,16 @@ final class MotionTilt: ObservableObject {
         if hasPendingShake { hasPendingShake = false }
         if isLive { isLive = false }
         gravity = Gravity(x: 0, y: -1, z: 0)
+    }
+}
+
+/// Le mode économie d'énergie de l'iPhone. En Debug, `-HBLowPower YES` le
+/// simule : le simulateur ne l'a pas.
+enum LowPowerMode {
+    static var isOn: Bool {
+        #if DEBUG
+        if UserDefaults.standard.bool(forKey: "HBLowPower") { return true }
+        #endif
+        return ProcessInfo.processInfo.isLowPowerModeEnabled
     }
 }

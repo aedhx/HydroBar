@@ -44610,6 +44610,60 @@
           }
         }
       }
+    },
+    "Low Power Mode: the water no longer follows your movements." : {
+      "comment" : "Appearance settings (iPhone): note under the ring preview, shown while the iPhone is in Low Power Mode",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stromsparmodus: Das Wasser folgt deinen Bewegungen nicht mehr."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Modo de bajo consumo: el agua ya no sigue tus movimientos."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Économie d'énergie : l'eau ne suit plus vos mouvements."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Risparmio energetico: l'acqua non segue più i tuoi movimenti."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "低電力モード中は、水がiPhoneの動きに反応しません。"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Energiebesparingsmodus: het water volgt je bewegingen niet meer."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Modo Pouca Energia: a água já não acompanha os seus movimentos."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "低电量模式下，水面不再随手机晃动。"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

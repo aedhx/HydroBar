@@ -388,8 +388,8 @@ haptique ; `-HBHaptics log` y écrit seulement les motifs joués).
   journée ? », « Ajouter » compte 25 cl (synchro Mac, Santé) puis « Annuler »
   le retire ; « Remplir » recommence ; ✕ et glissement vers le bas ferment.
   VoiceOver : « Boire une gorgée ». Réduire les animations : eau plate, mais
-  pencher boit toujours. Mode économie d'énergie : l'invite devient
-  « Touchez le verre pour boire une gorgée ».
+  pencher boit toujours. Mode économie d'énergie : on boit aussi en penchant ;
+  l'anneau, lui, reste calme et Réglages › Apparence le dit sous l'aperçu.
 - **Surface du verre au-delà de l'horizontale** : au-delà de 90°, la surface
   se remet à plat au lieu de basculer (corrigé dans la relecture finale) ;
   vérifier qu'elle ne saute pas en buvant vers 100–120°, et qu'en paysage

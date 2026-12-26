@@ -18,7 +18,7 @@ struct DrinkingGlassView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.isFelt) private var isFelt
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-    @StateObject private var motion = MotionTilt()
+    @StateObject private var motion = MotionTilt(use: .glass)
     @State private var glass = DrinkingGlass()
     @State private var slosh = SloshState.rest
     @State private var energy = WaveEnergy()

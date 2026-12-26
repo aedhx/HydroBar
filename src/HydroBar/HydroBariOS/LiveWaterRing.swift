@@ -24,7 +24,7 @@ struct LiveWaterRing: View {
     /// Faux quand une feuille couvre l'écran Aujourd'hui (onDisappear ne
     /// vient pas dans ce cas) : gyroscope coupé, plus aucune image calculée.
     let isActive: Bool
-    @StateObject private var tilt = MotionTilt()
+    @StateObject private var tilt = MotionTilt(use: .ring)
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.scenePhase) private var scenePhase
     @State private var slosh = SloshState.rest

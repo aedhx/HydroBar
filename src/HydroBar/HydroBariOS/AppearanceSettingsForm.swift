@@ -15,6 +15,8 @@ struct AppearanceSettingsForm: View {
     @ObservedObject var manager: HydrationManager
     @EnvironmentObject private var support: SupportStore
     @AppStorage(AppTheme.storageKey) private var storedTheme = AppTheme.glass.rawValue
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var isLowPower = LowPowerMode.isOn
     @State private var previewTheme: RingTheme?
     @State private var previewWallpaper: WallpaperStyle?
     @State private var previewIcon: AppIconChoice?
@@ -43,7 +45,14 @@ struct AppearanceSettingsForm: View {
                 Text(verbatim: ThemeText.footer)
             }
             if !isFelt { CardStyleSection(wallpaper: manager.effectiveWallpaper) }
-            Section { preview }
+            Section {
+                preview
+            } footer: {
+                if MotionUse.explainsStillRing(lowPower: isLowPower, reduceMotion: reduceMotion) {
+                    Text("Low Power Mode: the water no longer follows your movements.",
+                         comment: "Appearance settings (iPhone): note under the ring preview, shown while the iPhone is in Low Power Mode")
+                }
+            }
             Section {
                 ForEach(RingTheme.allCases, id: \.self) { theme in
                     themeRow(theme)
@@ -82,6 +91,8 @@ struct AppearanceSettingsForm: View {
         }
         .navigationTitle(Text("Appearance", comment: "Settings section: look of the app"))
         .navigationBarTitleDisplayMode(.inline)
+        .onReceive(NotificationCenter.default.publisher(for: .NSProcessInfoPowerStateDidChange)
+            .receive(on: DispatchQueue.main)) { _ in isLowPower = LowPowerMode.isOn }
         // Un fond essayé sous le Verre n'attend pas caché sous la Feutrine.
         .onChange(of: isFelt) { previewWallpaper = nil }
         .onDisappear {

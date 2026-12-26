@@ -99,7 +99,8 @@ renvoie au plus un choc par pas ; la cadence est limitée côté haptique (§ 5.
 ### 3.5 Inchangé
 
 « Réduire les animations » : eau plate, pas de gyroscope, pas de vibration de
-l'eau. Économie d'énergie : gyroscope coupé. Simulateur : pas de capteur ;
+l'eau. Économie d'énergie : gyroscope coupé pour l'anneau, Réglages › Apparence
+le dit ; il continue pour « Cul sec ! » (décidé le 2026-12-26). Simulateur : pas de capteur ;
 `-HBTilt` reste.
 
 ## 4. Service haptique (iPhone)
